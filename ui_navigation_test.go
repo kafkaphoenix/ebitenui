@@ -254,6 +254,10 @@ func TestUI_OnScreenKeyboard(t *testing.T) {
 	is.True(r.Max.Y == 600 && r.Min.X == 0 && r.Max.X == 800) // across the bottom
 	rows := k.GetContainer().Children()
 	is.True(rows[len(rows)-1].GetWidget().Rect.Max.Y <= r.Max.Y) // every key inside it
+	ui.Draw(ebiten.NewImage(1000, 700))
+	resized := k.GetContainer().GetWidget().Rect
+	is.True(resized.Max.Y == 700 && resized.Min.X == 0 && resized.Max.X == 1000) // still, on a larger screen
+	is.Equal(resized.Dy(), r.Dy())                                               // as tall
 
 	press(ebiten.StandardGamepadButtonLeftRight) // to "2"
 	press(ebiten.StandardGamepadButtonRightBottom)

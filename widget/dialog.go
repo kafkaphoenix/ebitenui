@@ -13,7 +13,8 @@ import (
 // and a button for each choice under them, stretched to the dialog's width.
 // One choice makes an alert, two a confirmation. Choosing fires ChoiceEvent
 // and closes the dialog, unless KeepOpen was set. Add Window to a UI to show
-// it, after CenterIn to place it.
+// it: in the middle of the UI's screen, there as the screen's size changes,
+// or where CenterIn places it.
 type Dialog struct {
 	ChoiceEvent *event.Event
 
@@ -172,8 +173,9 @@ func (d *Dialog) Window() *Window {
 }
 
 // CenterIn places the dialog, at its preferred size, in the middle of an
-// area such as the screen.
+// area, where it stays: no longer kept in the middle of the screen.
 func (d *Dialog) CenterIn(area image.Rectangle) {
+	d.window.Anchor = nil
 	w, h := d.contents.PreferredSize()
 	at := area.Min.Add(image.Pt((area.Dx()-w)/2, (area.Dy()-h)/2))
 	d.window.SetLocation(image.Rectangle{Min: at, Max: at.Add(image.Pt(w, h))})
@@ -201,7 +203,7 @@ func (d *Dialog) build() {
 	for i, label := range d.choices {
 		d.contents.AddChild(d.choiceButton(i, label))
 	}
-	d.window = NewWindow(append([]WindowOpt{WindowOpts.Contents(d.contents), WindowOpts.Modal()}, d.windowOpts...)...)
+	d.window = NewWindow(append([]WindowOpt{WindowOpts.Contents(d.contents), WindowOpts.Modal(), WindowOpts.Centered()}, d.windowOpts...)...)
 }
 
 func (d *Dialog) text(label string, face *text.Face, c color.Color) *Text {

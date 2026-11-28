@@ -195,11 +195,14 @@ func (o WindowOptions) Dynamic() WindowOpt {
 }
 
 // WindowAnchor is where on the screen a window is kept: at Horizontal and
-// Vertical, each the start, center or end of the screen less Margin, the
-// room it keeps from each of the screen's edges.
+// Vertical, each the start, center or end of the area the screen leaves
+// within Margin, the room kept from each of its edges. Stretched along an
+// axis, the window spans that area along it, whatever its own size there;
+// MinSize and MaxSize still bound it.
 type WindowAnchor struct {
-	Horizontal, Vertical AnchorLayoutPosition
-	Margin               Insets
+	Horizontal, Vertical               AnchorLayoutPosition
+	StretchHorizontal, StretchVertical bool
+	Margin                             Insets
 }
 
 // Anchor keeps the window at a place on the screen it is drawn on: at
@@ -212,6 +215,15 @@ type WindowAnchor struct {
 func (o WindowOptions) Anchor(horizontal, vertical AnchorLayoutPosition, margin Insets) WindowOpt {
 	return func(w *Window) {
 		w.Anchor = &WindowAnchor{Horizontal: horizontal, Vertical: vertical, Margin: margin}
+	}
+}
+
+// AnchorAt keeps the window at a place on the screen as Anchor does, given
+// as a WindowAnchor, which can also stretch it along an axis: a window
+// across the bottom of the screen, for one.
+func (o WindowOptions) AnchorAt(a WindowAnchor) WindowOpt {
+	return func(w *Window) {
+		w.Anchor = &a
 	}
 }
 
@@ -460,9 +472,16 @@ func (w *Window) anchor(screen image.Rectangle) {
 		r = image.Rect(0, 0, x, y)
 	}
 	area := a.Margin.Apply(screen)
-	at := image.Pt(anchoredAt(area.Min.X, area.Dx(), r.Dx(), a.Horizontal), anchoredAt(area.Min.Y, area.Dy(), r.Dy(), a.Vertical))
-	if r.Min != at {
-		w.SetLocation(r.Add(at.Sub(r.Min)))
+	size := r.Size()
+	if a.StretchHorizontal {
+		size.X = area.Dx()
+	}
+	if a.StretchVertical {
+		size.Y = area.Dy()
+	}
+	at := image.Pt(anchoredAt(area.Min.X, area.Dx(), size.X, a.Horizontal), anchoredAt(area.Min.Y, area.Dy(), size.Y, a.Vertical))
+	if want := (image.Rectangle{Min: at, Max: at.Add(size)}); want != r {
+		w.SetLocation(want)
 	}
 }
 

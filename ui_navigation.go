@@ -1,7 +1,6 @@
 package ebitenui
 
 import (
-	"image"
 	"math"
 	"time"
 
@@ -161,12 +160,10 @@ func (u *UI) openKeyboard() bool {
 		return false
 	}
 	if u.keyboardWindow == nil || u.keyboardWindow.Contents != k.GetContainer() {
-		u.keyboardWindow = widget.NewWindow(widget.WindowOpts.Contents(k.GetContainer()), widget.WindowOpts.Modal())
+		u.keyboardWindow = widget.NewWindow(widget.WindowOpts.Contents(k.GetContainer()), widget.WindowOpts.Modal(),
+			// Across the bottom of the screen, as tall as its keys.
+			widget.WindowOpts.AnchorAt(widget.WindowAnchor{Vertical: widget.AnchorLayoutPositionEnd, StretchHorizontal: true}))
 	}
-	screen := input.GetWindowSize()
-	u.ThemeWindow(u.keyboardWindow)
-	_, h := k.GetContainer().PreferredSize()
-	u.keyboardWindow.SetLocation(image.Rect(0, screen.Y-h, screen.X, screen.Y))
 	remove := u.AddWindow(u.keyboardWindow)
 	k.Open(t, func() {
 		remove()

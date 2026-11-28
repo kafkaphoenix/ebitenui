@@ -5,8 +5,10 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/widget"
 
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -125,4 +127,27 @@ func TestDialog_ThemeBackground(t *testing.T) {
 	own := newNineSliceEmpty(t)
 	d, _, _ = newDialog(t, widget.DialogOpts.BackgroundImage(own))
 	is.True(background(d, dark) == own)
+}
+
+// A dialog shows in the middle of its UI's screen unless placed, and stays
+// there as the screen's size changes; placed with CenterIn, it stays where
+// it was placed.
+func TestDialog_CenteredByDefault(t *testing.T) {
+	is := is.New(t)
+	d, _, _ := newDialog(t)
+	ui := &ebitenui.UI{Container: widget.NewContainer()}
+	ui.AddWindow(d.Window())
+	frame(ui, ebiten.NewImage(640, 480))
+	w, h := d.Contents().PreferredSize()
+	r := d.Window().GetContainer().GetWidget().Rect
+	is.Equal(r.Size(), img.Pt(w, h))
+	is.Equal(r.Min.Add(r.Max), img.Pt(640, 480)) // centered: twice the screen's middle
+	frame(ui, ebiten.NewImage(800, 600))
+	r = d.Window().GetContainer().GetWidget().Rect
+	is.Equal(r.Min.Add(r.Max), img.Pt(800, 600)) // still
+
+	d.CenterIn(img.Rect(0, 0, 400, 300))
+	frame(ui, ebiten.NewImage(1000, 700))
+	r = d.Window().GetContainer().GetWidget().Rect
+	is.Equal(r.Min.Add(r.Max), img.Pt(400, 300)) // where it was placed
 }
