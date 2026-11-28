@@ -314,7 +314,7 @@ func (c *Checkbox) State() CheckState {
 // This function will allow you to update the checkbox's current state.
 func (c *Checkbox) SetState(state CheckState) {
 	if state == Greyed && !c.triState {
-		panic("non-tri state Checkbox cannot be in greyed state")
+		panic("Checkbox: only a tri-state checkbox can be Greyed.")
 	}
 
 	if state != c.state {

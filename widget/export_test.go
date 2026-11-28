@@ -33,6 +33,7 @@ const TextPageSize = textPageSize
 type TextSlot = textSlot
 type ThemedPanel = themedPanel
 
+func (x *Button) Graphic() *Graphic                                   { return x.graphic }
 func (x *Button) Hovering() bool                                      { return x.hovering }
 func (x *Button) TextLabel() string                                   { return x.textLabel }
 func (x *Caret) Visible() bool                                        { return x.visible }
@@ -139,7 +140,7 @@ func (x *TextInput) WrappedLines() []string {
 	return s
 }
 func (x *ToolTip) Content() Containerer                                 { return x.content }
-func (x *Widget) LongPressDuration() int                                { return x.longPressDuration }
+func (x *Widget) LongPressDuration() int                                { return updatesIn(x.longPressDuration) }
 func (x *Window) Layer() *input.Layer                                   { return &x.layer }
 func (x *bbCodeText) Glyphs() []text.Glyph                              { return x.glyphs }
 func (x *bbCodeText) Text() string                                      { return x.text }

@@ -29,7 +29,3 @@ type Theme struct {
 	TableTheme           *TableParams
 	ChecklistTheme       *ChecklistParams
 }
-
-/*
-CheckboxTheme        *CheckboxParams
-*/

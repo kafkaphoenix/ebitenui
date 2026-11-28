@@ -43,6 +43,7 @@ type Button struct {
 
 	widgetOpts               []WidgetOpt
 	autoUpdateTextAndGraphic bool
+	graphicFirst             bool // the graphic before the text, not after it
 	validated                bool
 
 	init              *MultiOnce
@@ -403,7 +404,8 @@ func (o ButtonOptions) TextProcessBBCode(enabled bool) ButtonOpt {
 	}
 }
 
-// TODO: add parameter for image position (start/end).
+// TextAndImage sets the button's text and a graphic beside it, after the
+// text unless GraphicBeforeText puts it before.
 func (o ButtonOptions) TextAndImage(label string, face *text.Face, image *GraphicImage, color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
 		b.autoUpdateTextAndGraphic = true
@@ -411,7 +413,6 @@ func (o ButtonOptions) TextAndImage(label string, face *text.Face, image *Graphi
 		b.definedParams.TextFace = face
 		b.definedParams.TextColor = color
 		b.definedParams.GraphicImage = image
-		b.definedParams.TextColor = color
 	}
 }
 
@@ -436,6 +437,14 @@ func (o ButtonOptions) Graphic(image *GraphicImage) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.GraphicImage = image
 		b.autoUpdateTextAndGraphic = true
+	}
+}
+
+// GraphicBeforeText puts the button's graphic before its text, as an icon
+// leading its label; by default it comes after the text.
+func (o ButtonOptions) GraphicBeforeText() ButtonOpt {
+	return func(b *Button) {
+		b.graphicFirst = true
 	}
 }
 
@@ -990,10 +999,14 @@ func (b *Button) initWidget() {
 			})),
 			GraphicOpts.Image(b.computedParams.GraphicImage.Idle),
 		)
-		if b.text != nil {
-			c.AddChild(b.text)
+		switch {
+		case b.text == nil:
+			c.AddChild(b.graphic)
+		case b.graphicFirst:
+			c.AddChild(b.graphic, b.text)
+		default:
+			c.AddChild(b.text, b.graphic)
 		}
-		c.AddChild(b.graphic)
 	} else if b.text != nil {
 		b.container.AddChild(b.text)
 	}

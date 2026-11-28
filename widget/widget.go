@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"time"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -119,7 +120,7 @@ type Widget struct {
 	doubleClick                 *DoubleClickSettings // the UI's, as of the last update
 	uiState                     *UIState             // at the top of a UI's tree, the UI's (SetUIState)
 	longPressButton             ebiten.MouseButton
-	longPressDuration           int
+	longPressDuration           time.Duration
 	longPressCurrent            int
 	firstClick                  firstClick // a click a second may make a double click of
 	pressedByTouch              bool       // whether the left button's press on it is a touch
@@ -419,7 +420,7 @@ func NewWidget(opts ...WidgetOpt) *Widget {
 		ToolTipEvent:                  &event.Event{},
 		DragAndDropEvent:              &event.Event{},
 		ContextMenuCloseMode:          WindowCloseClick,
-		longPressDuration:             ebiten.TPS() / 2,
+		longPressDuration:             time.Second / 2,
 		longPressButton:               -1,
 	}
 
@@ -626,14 +627,14 @@ func (o WidgetOptions) OnUpdate(updateFunc UpdateFunc) WidgetOpt {
 	}
 }
 
-// This specifies how long in seconds a Long Press is.
-// Must be greater than 0.
-func (o WidgetOptions) LongPressDuration(seconds float64) WidgetOpt {
+// LongPressDuration sets how long a press is held to be a long press; by
+// default half a second. It must be positive.
+func (o WidgetOptions) LongPressDuration(d time.Duration) WidgetOpt {
 	return func(w *Widget) {
-		if seconds <= 0 {
-			panic("Long Press Duration must be a positive value.")
+		if d <= 0 {
+			panic("Widget: LongPressDuration must be positive.")
 		}
-		w.longPressDuration = int(float64(ebiten.TPS()) * seconds)
+		w.longPressDuration = d
 	}
 }
 
@@ -889,7 +890,7 @@ func (w *Widget) fireEvents() {
 			w.longPressCurrent = 0
 			w.longPressButton = -1
 		}
-		if w.longPressCurrent >= w.longPressDuration {
+		if w.longPressCurrent >= updatesIn(w.longPressDuration) {
 			off := p.Sub(w.Rect.Min)
 			w.MouseButtonLongPressedEvent.Fire(&MouseButtonLongPressedEventArgs{
 				Widget:  w,
