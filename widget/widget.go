@@ -118,7 +118,8 @@ type Widget struct {
 	raisedLayer                 input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                   Focuser
 	theme                       *Theme
-	uiTheme                     *Theme // at the top of a UI's tree, the UI's (SetUITheme)
+	uiTheme                     *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
+	doubleClick                 *DoubleClickSettings // the UI's, as of the last update
 	longPressButton             ebiten.MouseButton
 	longPressDuration           int
 	longPressCurrent            int
@@ -161,6 +162,8 @@ type UpdateObject struct {
 	// Actions are the update's navigation actions; the focused widget
 	// takes those it acts on.
 	Actions *Actions
+	// DoubleClick is the UI's double-click settings; nil for the defaults.
+	DoubleClick *DoubleClickSettings
 }
 
 // Updater may be implemented by concrete widget types that should be updated.
@@ -668,6 +671,7 @@ func (w *Widget) Render(screen *ebiten.Image) {
 }
 
 func (w *Widget) Update(updObj *UpdateObject) {
+	w.doubleClick = updObj.DoubleClick
 	if w.IsVisible() {
 		w.fireEvents()
 	}

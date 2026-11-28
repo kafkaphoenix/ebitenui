@@ -3,7 +3,9 @@ package widget_test
 import (
 	img "image"
 	"testing"
+	"time"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -15,10 +17,11 @@ import (
 // clicker is a widget at 0,0 to 100,100 that counts its double clicks of
 // each button, driven by the stand-in devices.
 type clicker struct {
-	w       *widget.Widget
-	d       *uitest.Devices
-	doubles map[ebiten.MouseButton]int
-	at      []img.Point // where each double click was, from the widget's corner
+	w        *widget.Widget
+	d        *uitest.Devices
+	settings *widget.DoubleClickSettings // what a UI hands its widgets; nil for the defaults
+	doubles  map[ebiten.MouseButton]int
+	at       []img.Point // where each double click was, from the widget's corner
 }
 
 func newClicker(t *testing.T) *clicker {
@@ -35,7 +38,7 @@ func newClicker(t *testing.T) *clicker {
 // update runs one update of the input and the widget.
 func (c *clicker) update() {
 	input.Update()
-	c.w.Update(&widget.UpdateObject{})
+	c.w.Update(&widget.UpdateObject{DoubleClick: c.settings})
 	input.AfterUpdate()
 	event.ExecuteDeferred()
 }
@@ -141,14 +144,40 @@ func TestWidget_DoubleTapAndSettings(t *testing.T) {
 	c.tap(35, 10) // 25 across
 	is.Equal(c.doubles[ebiten.MouseButtonLeft], 1)
 
-	old := widget.DoubleClick
-	t.Cleanup(func() { widget.DoubleClick = old })
-	widget.DoubleClick.Distance = 20
+	settings := widget.DefaultDoubleClick()
+	is.Equal(settings, widget.DoubleClickSettings{Interval: 500 * time.Millisecond, Distance: 4, TouchDistance: 24})
+	settings.Distance = 20
+	c.settings = &settings
 	c.click(ebiten.MouseButtonLeft, 10, 10)
 	c.click(ebiten.MouseButtonLeft, 30, 10)
 	is.Equal(c.doubles[ebiten.MouseButtonLeft], 2)
-	widget.DoubleClick.Interval = 0 // off
+	settings.Interval = 0 // off
 	c.click(ebiten.MouseButtonLeft, 10, 10)
 	c.click(ebiten.MouseButtonLeft, 10, 10)
 	is.Equal(c.doubles[ebiten.MouseButtonLeft], 2)
+}
+
+// Each UI hands its widgets its own double-click settings, the defaults
+// when it has none: a UI with double clicks off makes none, another beside
+// it does.
+func TestUI_DoubleClickSettings(t *testing.T) {
+	is := is.New(t)
+	doubles := func(settings *widget.DoubleClickSettings) int {
+		n := 0
+		area := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 100),
+			widget.WidgetOpts.MouseButtonDoubleClickedHandler(func(*widget.MouseButtonDoubleClickedEventArgs) { n++ })))
+		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+		root.AddChild(area)
+		ui := &ebitenui.UI{Container: root, DoubleClick: settings}
+		drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+		drv.Frames(1)
+		drv.Click(img.Pt(50, 50))
+		drv.Click(img.Pt(50, 50))
+		drv.Frames(1)
+		return n
+	}
+	off := widget.DefaultDoubleClick()
+	off.Interval = 0
+	is.Equal(doubles(nil), 1)  // the defaults
+	is.Equal(doubles(&off), 0) // off for this UI
 }

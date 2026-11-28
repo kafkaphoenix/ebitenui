@@ -12,17 +12,29 @@ import (
 // double click: the second lets go within Interval of the first, which is
 // counted in updates at Ebitengine's TPS, and lands within Distance pixels
 // of it along each axis, or TouchDistance for a tap, as a finger lands less
-// precisely. An Interval of 0 makes none.
+// precisely. An Interval of 0 makes none. A UI hands its widgets its own
+// (UI.DoubleClick).
 type DoubleClickSettings struct {
 	Interval                time.Duration
 	Distance, TouchDistance int
 }
 
-// DoubleClick is the settings of every widget's double clicks: by default
-// 500 ms and 4 pixels, as Windows has them, and 24 pixels for taps.
-// Ebitengine doesn't tell the platform's own; a game may offer the player
-// its own. Set it on the game's goroutine.
-var DoubleClick = DoubleClickSettings{Interval: 500 * time.Millisecond, Distance: 4, TouchDistance: 24}
+// DefaultDoubleClick returns the double-click settings a UI has unless
+// given its own: 500 ms and 4 pixels, as Windows has them, and 24 pixels
+// for taps. Ebitengine doesn't tell the platform's own; a game may offer
+// the player its own.
+func DefaultDoubleClick() DoubleClickSettings {
+	return DoubleClickSettings{Interval: 500 * time.Millisecond, Distance: 4, TouchDistance: 24}
+}
+
+// clickSettings returns the double-click settings the widget's UI handed it
+// at its last update, or the defaults.
+func (w *Widget) clickSettings() DoubleClickSettings {
+	if w.doubleClick != nil {
+		return *w.doubleClick
+	}
+	return DefaultDoubleClick()
+}
 
 // MouseButtonDoubleClickedEventArgs are the arguments of a double click,
 // fired after the second click's MouseButtonClickedEvent.
@@ -69,7 +81,7 @@ func (w *Widget) ageFirstClick(inside bool) {
 		return
 	}
 	f.updates++
-	if f.updates > updatesIn(DoubleClick.Interval) || !inside && input.MouseButtonJustPressed(f.button) {
+	if f.updates > updatesIn(w.clickSettings().Interval) || !inside && input.MouseButtonJustPressed(f.button) {
 		f.pending = false
 	}
 }
@@ -79,9 +91,10 @@ func (w *Widget) ageFirstClick(inside bool) {
 // a widget that acts on the second press asks.
 func (w *Widget) pairs(button ebiten.MouseButton, p image.Point, touch bool) bool {
 	f := &w.firstClick
-	d := DoubleClick.Distance
+	s := w.clickSettings()
+	d := s.Distance
 	if touch {
-		d = DoubleClick.TouchDistance
+		d = s.TouchDistance
 	}
 	return f.pending && f.button == button && abs(p.X-f.at.X) <= d && abs(p.Y-f.at.Y) <= d
 }
