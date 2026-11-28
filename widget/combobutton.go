@@ -142,7 +142,9 @@ func (c *ComboButton) Render(screen *ebiten.Image) {
 		if !ok {
 			return
 		}
-		AppendToDeferredRenderQueue(r.Render)
+		if !c.GetWidget().DeferRender(r.Render) {
+			r.Render(screen) // in no UI: now
+		}
 	}
 }
 

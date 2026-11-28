@@ -1,5 +1,7 @@
 package widget
 
+import "github.com/hajimehoshi/ebiten/v2"
+
 // UIState is what a UI's widgets share and the UI reads: the changes they
 // make to its picture by themselves (UI.Changed), the presses they take
 // over, as a scroll container dragging its content, and whether its texts
@@ -12,6 +14,8 @@ type UIState struct {
 	pressCancels uint64
 	textCache    bool
 	textPages    textPagePool
+	// deferredRenders draw after the rest of the UI, on top (DeferRender).
+	deferredRenders []RenderFunc
 }
 
 // Changes returns how many changes the UI's widgets have marked.
@@ -44,4 +48,14 @@ func (w *Widget) markChanged() {
 	if s := w.uiStateOf(); s != nil {
 		s.changes++
 	}
+}
+
+// RenderDeferred draws what the UI's widgets deferred this frame, in the
+// order they deferred it, and forgets it. The UI calls it as it draws.
+func (s *UIState) RenderDeferred(screen *ebiten.Image) {
+	for i := 0; i < len(s.deferredRenders); i++ { // a render may defer another
+		s.deferredRenders[i](screen)
+	}
+	clear(s.deferredRenders)
+	s.deferredRenders = s.deferredRenders[:0]
 }
