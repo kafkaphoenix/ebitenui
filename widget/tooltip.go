@@ -28,27 +28,16 @@ const (
 	ToolTipPositionScreen
 )
 
-type ToolTipAnchor int
-
-const (
-	// Anchor at the start of the element.
-	ToolTipAnchorStart ToolTipAnchor = iota
-	// Anchor in the middle of the element.
-	ToolTipAnchorMiddle
-	// Anchor at the end of the element.
-	ToolTipAnchorEnd
-)
-
 type ToolTipDirection int
 
 type ToolTip struct {
 	Position ToolTipPosition
 	// WidgetOriginVertical was renamed to AnchorOriginVertical to make the it more generic and reuse it for ToolTipPositionScreen
-	AnchorOriginVertical ToolTipAnchor
+	AnchorOriginVertical Anchor
 	// WidgetOriginHorizontal was renamed to AnchorOriginHorizontal to make the it more generic and reuse it for ToolTipPositionScreen
-	AnchorOriginHorizontal  ToolTipAnchor
-	ContentOriginVertical   ToolTipAnchor
-	ContentOriginHorizontal ToolTipAnchor
+	AnchorOriginHorizontal  Anchor
+	ContentOriginVertical   Anchor
+	ContentOriginHorizontal Anchor
 	Delay                   time.Duration
 	Offset                  image.Point
 	KeepOnHover             bool
@@ -77,10 +66,10 @@ func NewToolTip(opts ...ToolTipOpt) *ToolTip {
 		Offset: image.Point{10, 10},
 	}
 	t.state = t.idleState()
-	t.AnchorOriginHorizontal = ToolTipAnchorEnd
-	t.AnchorOriginVertical = ToolTipAnchorEnd
-	t.ContentOriginHorizontal = ToolTipAnchorEnd
-	t.ContentOriginVertical = ToolTipAnchorStart
+	t.AnchorOriginHorizontal = AnchorEnd
+	t.AnchorOriginVertical = AnchorEnd
+	t.ContentOriginHorizontal = AnchorEnd
+	t.ContentOriginVertical = AnchorStart
 	for _, o := range opts {
 		o(t)
 	}
@@ -106,8 +95,8 @@ func (t *ToolTip) Validate() {
 //   - Padding = Top/Bottom: 5px Left/Right: 10px
 //   - Delay = 800ms
 //   - Offset = 0, 20
-//   - ContentOriginHorizontal = ToolTipAnchorEnd
-//   - ContentOriginVertical = ToolTipAnchorStart
+//   - ContentOriginHorizontal = AnchorEnd
+//   - ContentOriginVertical = AnchorStart
 //
 // face, color and background may be nil: the tooltip then takes its theme's
 // text face and color and its theme's panel background.
@@ -136,8 +125,8 @@ func NewTextToolTip(label string, face *text.Face, color color.Color, background
 		ToolTipOpts.Content(c),
 		ToolTipOpts.Delay(800*time.Millisecond),
 		ToolTipOpts.Offset(image.Point{0, 20}),
-		ToolTipOpts.ContentOriginHorizontal(ToolTipAnchorStart),
-		ToolTipOpts.ContentOriginVertical(ToolTipAnchorStart),
+		ToolTipOpts.ContentOriginHorizontal(AnchorStart),
+		ToolTipOpts.ContentOriginVertical(AnchorStart),
 	)
 }
 
@@ -156,28 +145,28 @@ func (o ToolTipOptions) Offset(off image.Point) ToolTipOpt {
 }
 
 // The vertical position of the anchor on the widget. Only used when Position = WIDGET.
-func (o ToolTipOptions) AnchorOriginVertical(anchorOriginVertical ToolTipAnchor) ToolTipOpt {
+func (o ToolTipOptions) AnchorOriginVertical(anchorOriginVertical Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginVertical = anchorOriginVertical
 	}
 }
 
 // The horizontal position of the anchor on the widget. Only used when Position = WIDGET.
-func (o ToolTipOptions) AnchorOriginHorizontal(anchorOriginHorizontal ToolTipAnchor) ToolTipOpt {
+func (o ToolTipOptions) AnchorOriginHorizontal(anchorOriginHorizontal Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginHorizontal = anchorOriginHorizontal
 	}
 }
 
 // The vertical position of the anchor on the tooltip.
-func (o ToolTipOptions) ContentOriginVertical(contentOriginVertical ToolTipAnchor) ToolTipOpt {
+func (o ToolTipOptions) ContentOriginVertical(contentOriginVertical Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ContentOriginVertical = contentOriginVertical
 	}
 }
 
 // The horizontal position of the anchor on the tooltip.
-func (o ToolTipOptions) ContentOriginHorizontal(contentOriginHorizontal ToolTipAnchor) ToolTipOpt {
+func (o ToolTipOptions) ContentOriginHorizontal(contentOriginHorizontal Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ContentOriginHorizontal = contentOriginHorizontal
 	}
@@ -327,39 +316,39 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 func (t *ToolTip) processWidgetPosition(widgetRect image.Rectangle) image.Point {
 	p := image.Point{}
 	switch t.AnchorOriginVertical {
-	case ToolTipAnchorStart:
+	case AnchorStart:
 		switch t.AnchorOriginHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			p.X = widgetRect.Min.X
 			p.Y = widgetRect.Min.Y
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
 			p.Y = widgetRect.Min.Y
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X = widgetRect.Max.X
 			p.Y = widgetRect.Min.Y
 		}
-	case ToolTipAnchorMiddle:
+	case AnchorCenter:
 		switch t.AnchorOriginHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			p.X = widgetRect.Min.X
 			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
 			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X = widgetRect.Max.X
 			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
 		}
-	case ToolTipAnchorEnd:
+	case AnchorEnd:
 		switch t.AnchorOriginHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			p.X = widgetRect.Min.X
 			p.Y = widgetRect.Max.Y
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
 			p.Y = widgetRect.Max.Y
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X = widgetRect.Max.X
 			p.Y = widgetRect.Max.Y
 		}
@@ -371,19 +360,19 @@ func (t *ToolTip) processScreenPosition() image.Point {
 	windowSize := input.GetWindowSize()
 	p := image.Point{}
 	switch t.AnchorOriginHorizontal {
-	case ToolTipAnchorStart:
+	case AnchorStart:
 		p.X = 0
-	case ToolTipAnchorMiddle:
+	case AnchorCenter:
 		p.X = windowSize.X / 2
-	case ToolTipAnchorEnd:
+	case AnchorEnd:
 		p.X = windowSize.X
 	}
 	switch t.AnchorOriginVertical {
-	case ToolTipAnchorStart:
+	case AnchorStart:
 		p.Y = 0
-	case ToolTipAnchorMiddle:
+	case AnchorCenter:
 		p.Y = windowSize.Y / 2
-	case ToolTipAnchorEnd:
+	case AnchorEnd:
 		p.Y = windowSize.Y
 	}
 	return p
@@ -394,7 +383,7 @@ func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect i
 	windowSize := input.GetWindowSize()
 	horizontalAnchor := t.ContentOriginHorizontal
 	if result.X+sx > windowSize.X {
-		horizontalAnchor = ToolTipAnchorEnd
+		horizontalAnchor = AnchorEnd
 		if t.Position == ToolTipPositionWidget {
 			p.X = widgetRect.Min.X
 		}
@@ -402,7 +391,7 @@ func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect i
 		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, t.ContentOriginVertical)
 	} else if result.X < 0 {
 		p.X -= 2 * t.Offset.X
-		horizontalAnchor = ToolTipAnchorStart
+		horizontalAnchor = AnchorStart
 		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, t.ContentOriginVertical)
 	}
 
@@ -411,45 +400,45 @@ func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect i
 			p.Y = widgetRect.Min.Y
 		}
 		p.Y -= 2 * t.Offset.Y
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, ToolTipAnchorEnd)
+		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, AnchorEnd)
 	} else if result.Y < 0 {
 		p.Y -= 2 * t.Offset.Y
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, ToolTipAnchorStart)
+		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, AnchorStart)
 	}
 
 	return result
 }
 
-func processContentPositionWorker(p image.Point, sx int, sy int, originHorizontal ToolTipAnchor, originVertical ToolTipAnchor) image.Point {
+func processContentPositionWorker(p image.Point, sx int, sy int, originHorizontal Anchor, originVertical Anchor) image.Point {
 	switch originVertical {
-	case ToolTipAnchorStart:
+	case AnchorStart:
 		switch originHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			// Do nothing
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 		}
-	case ToolTipAnchorMiddle:
+	case AnchorCenter:
 		switch originHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			p.Y -= (sy / 2)
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
 			p.Y -= (sy / 2)
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 			p.Y -= (sy / 2)
 		}
-	case ToolTipAnchorEnd:
+	case AnchorEnd:
 		switch originHorizontal {
-		case ToolTipAnchorStart:
+		case AnchorStart:
 			p.Y -= sy
-		case ToolTipAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
 			p.Y -= sy
-		case ToolTipAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 			p.Y -= sy
 		}

@@ -41,8 +41,8 @@ func main() {
 		widget.CheckboxOpts.WidgetOpts(
 			// Set the location of the checkbox
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 		),
 		// Set the check object images

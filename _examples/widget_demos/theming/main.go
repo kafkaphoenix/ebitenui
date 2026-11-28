@@ -44,8 +44,8 @@ func main() {
 			widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 			),
 		),

@@ -47,8 +47,8 @@ func main() {
 		// since our button is a 2-widget object, we add the anchor info to the wrapping container
 		// instead of the button
 		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
 	btnRL := widget.NewContainer(

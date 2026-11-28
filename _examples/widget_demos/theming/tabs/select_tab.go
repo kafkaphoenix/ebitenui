@@ -24,8 +24,8 @@ func NewSelectTab() *widget.TabBookTab {
 		widget.ListComboButtonOpts.WidgetOpts(
 			//Set the combobox's position
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionStart,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorStart,
 				Padding:            widget.NewInsetsSimple(20),
 			}),
 		),

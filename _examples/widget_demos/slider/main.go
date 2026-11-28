@@ -37,8 +37,8 @@ func main() {
 		widget.SliderOpts.WidgetOpts(
 			// Set the Widget to layout in the center on the screen
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 			// Set the widget's dimensions
 			widget.WidgetOpts.MinSize(6, 200),

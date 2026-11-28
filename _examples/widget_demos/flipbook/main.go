@@ -69,16 +69,16 @@ func main() {
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			})),
 	)
 
 	redBtn := widget.NewText(
 		widget.TextOpts.Text("Red Tab Button", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
 	tabRed.AddChild(redBtn)
@@ -92,16 +92,16 @@ func main() {
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			})),
 	)
 	greenBtn := widget.NewText(
 		widget.TextOpts.Text("Green Tab Button\nThis is configured as the initial tab.", &face, color.Black),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
 	tabGreen.AddChild(greenBtn)
@@ -118,8 +118,8 @@ func main() {
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			})),
 	)
 	blueBtn1 := widget.NewText(

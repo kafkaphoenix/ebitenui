@@ -9,22 +9,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-type DragAndDropAnchor int
-
-const (
-	// Anchor at the start of the element.
-	DragAndDropAnchorStart DragAndDropAnchor = iota
-	// Anchor in the middle of the element.
-	DragAndDropAnchorMiddle
-	// Anchor at the end of the element.
-	DragAndDropAnchorEnd
-)
-
 type DragAndDrop struct {
 	dragLayer input.Layer // the dragged widget's input layer, kept from frame to frame
 
-	ContentsOriginVertical   DragAndDropAnchor
-	ContentsOriginHorizontal DragAndDropAnchor
+	ContentsOriginVertical   Anchor
+	ContentsOriginHorizontal Anchor
 	Offset                   image.Point
 
 	AvailableDropTargets []HasWidget
@@ -67,8 +56,8 @@ type dragAndDropState func(HasWidget) (dragAndDropState, bool)
 func NewDragAndDrop(opts ...DragAndDropOpt) *DragAndDrop {
 	d := &DragAndDrop{
 		minDragStartDistance:     15,
-		ContentsOriginVertical:   DragAndDropAnchorMiddle,
-		ContentsOriginHorizontal: DragAndDropAnchorMiddle,
+		ContentsOriginVertical:   AnchorCenter,
+		ContentsOriginHorizontal: AnchorCenter,
 		Offset:                   image.Point{0, 0},
 	}
 	d.state = d.idleState()
@@ -105,8 +94,8 @@ func (o DragAndDropOptions) MinDragStartDistance(d int) DragAndDropOpt {
 
 // The vertical position of the anchor on the tooltip.
 //
-//	Optional - Defaults to DragAndDropAnchorMiddle
-func (o DragAndDropOptions) ContentsOriginVertical(contentsOriginVertical DragAndDropAnchor) DragAndDropOpt {
+//	Optional - Defaults to AnchorCenter
+func (o DragAndDropOptions) ContentsOriginVertical(contentsOriginVertical Anchor) DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.ContentsOriginVertical = contentsOriginVertical
 	}
@@ -114,8 +103,8 @@ func (o DragAndDropOptions) ContentsOriginVertical(contentsOriginVertical DragAn
 
 // The horizontal position of the anchor on the tooltip.
 //
-//	Optional - Defaults to DragAndDropAnchorMiddle
-func (o DragAndDropOptions) ContentsOriginHorizontal(contentsOriginHorizontal DragAndDropAnchor) DragAndDropOpt {
+//	Optional - Defaults to AnchorCenter
+func (o DragAndDropOptions) ContentsOriginHorizontal(contentsOriginHorizontal Anchor) DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.ContentsOriginHorizontal = contentsOriginHorizontal
 	}
@@ -348,34 +337,34 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int, dragData a
 }
 func (d *DragAndDrop) processContentsPosition(p image.Point, sx int, sy int) image.Point {
 	switch d.ContentsOriginVertical {
-	case DragAndDropAnchorStart:
+	case AnchorStart:
 		switch d.ContentsOriginHorizontal {
-		case DragAndDropAnchorStart:
+		case AnchorStart:
 			// Do nothing
-		case DragAndDropAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
-		case DragAndDropAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 		}
-	case DragAndDropAnchorMiddle:
+	case AnchorCenter:
 		switch d.ContentsOriginHorizontal {
-		case DragAndDropAnchorStart:
+		case AnchorStart:
 			p.Y -= (sy / 2)
-		case DragAndDropAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
 			p.Y -= (sy / 2)
-		case DragAndDropAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 			p.Y -= (sy / 2)
 		}
-	case DragAndDropAnchorEnd:
+	case AnchorEnd:
 		switch d.ContentsOriginHorizontal {
-		case DragAndDropAnchorStart:
+		case AnchorStart:
 			p.Y -= sy
-		case DragAndDropAnchorMiddle:
+		case AnchorCenter:
 			p.X -= (sx / 2)
 			p.Y -= sy
-		case DragAndDropAnchorEnd:
+		case AnchorEnd:
 			p.X -= sx
 			p.Y -= sy
 		}

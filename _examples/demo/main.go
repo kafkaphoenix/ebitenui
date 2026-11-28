@@ -142,8 +142,8 @@ func header(label string, res *uiResources, opts ...widget.ContainerOpt) widget.
 
 	c.AddChild(widget.NewText(
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionStart,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorStart,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 		widget.TextOpts.Text(label, res.header.face, res.header.color),
 		widget.TextOpts.Position(widget.TextPositionStart, widget.TextPositionCenter),

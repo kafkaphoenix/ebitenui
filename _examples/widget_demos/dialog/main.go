@@ -42,8 +42,8 @@ func main() {
 	// a button that opens a confirmation dialog
 	rootContainer.AddChild(widget.NewButton(
 		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 		widget.ButtonOpts.Image(buttonImage),
 		widget.ButtonOpts.Text("Open dialog", &face, buttonText),

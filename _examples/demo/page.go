@@ -667,8 +667,8 @@ func dragAndDropPage(res *uiResources) *page {
 
 	sourcePanel.AddChild(widget.NewText(
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 		widget.TextOpts.Text("Drag\nFrom\nHere", res.text.face, res.text.disabledColor),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
@@ -676,8 +676,8 @@ func dragAndDropPage(res *uiResources) *page {
 
 	targetText := widget.NewText(
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 		widget.TextOpts.Text("Drop\nHere", res.text.face, res.text.disabledColor),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
@@ -1036,7 +1036,7 @@ func anchorLayoutPage(res *uiResources) *page {
 		widget.RadioGroupOpts.Elements(elements...),
 		widget.RadioGroupOpts.ChangedHandler(func(args *widget.RadioGroupChangedEventArgs) {
 			ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
-			ald.HorizontalPosition = widget.AnchorLayoutPosition(indexCheckbox(hCBs, args.Active))
+			ald.HorizontalPosition = widget.Anchor(indexCheckbox(hCBs, args.Active))
 			sp.GetWidget().LayoutData = ald
 			p.RequestRelayout()
 		}),
@@ -1067,7 +1067,7 @@ func anchorLayoutPage(res *uiResources) *page {
 		widget.RadioGroupOpts.Elements(vElements...),
 		widget.RadioGroupOpts.ChangedHandler(func(args *widget.RadioGroupChangedEventArgs) {
 			ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
-			ald.VerticalPosition = widget.AnchorLayoutPosition(indexCheckbox(vCBs, args.Active))
+			ald.VerticalPosition = widget.Anchor(indexCheckbox(vCBs, args.Active))
 			sp.GetWidget().LayoutData = ald
 			p.RequestRelayout()
 		}),

@@ -200,7 +200,7 @@ func (o WindowOptions) Dynamic() WindowOpt {
 // axis, the window spans that area along it, whatever its own size there;
 // MinSize and MaxSize still bound it.
 type WindowAnchor struct {
-	Horizontal, Vertical               AnchorLayoutPosition
+	Horizontal, Vertical               Anchor
 	StretchHorizontal, StretchVertical bool
 	Margin                             Insets
 }
@@ -208,11 +208,11 @@ type WindowAnchor struct {
 // Anchor keeps the window at a place on the screen it is drawn on: at
 // horizontal and vertical, each the start, center or end of the screen less
 // margin, the room kept from each of its edges; top right, for one, is
-// AnchorLayoutPositionEnd and AnchorLayoutPositionStart. The window is
+// AnchorEnd and AnchorStart. The window is
 // placed at its size, or its contents' preferred size when it has none,
 // again whenever its size or the screen's changes, and is left in place
 // otherwise. Dragging it does not move it.
-func (o WindowOptions) Anchor(horizontal, vertical AnchorLayoutPosition, margin Insets) WindowOpt {
+func (o WindowOptions) Anchor(horizontal, vertical Anchor, margin Insets) WindowOpt {
 	return func(w *Window) {
 		w.Anchor = &WindowAnchor{Horizontal: horizontal, Vertical: vertical, Margin: margin}
 	}
@@ -230,7 +230,7 @@ func (o WindowOptions) AnchorAt(a WindowAnchor) WindowOpt {
 // Centered keeps the window in the middle of the screen: Anchor at the
 // center on both axes, with no margin.
 func (o WindowOptions) Centered() WindowOpt {
-	return o.Anchor(AnchorLayoutPositionCenter, AnchorLayoutPositionCenter, Insets{})
+	return o.Anchor(AnchorCenter, AnchorCenter, Insets{})
 }
 
 // Set the way this window should close.
@@ -487,13 +487,13 @@ func (w *Window) anchor(screen image.Rectangle) {
 
 // anchoredAt returns where along an axis something size long starts when
 // placed at pos in the span from start, span long.
-func anchoredAt(start, span, size int, pos AnchorLayoutPosition) int {
+func anchoredAt(start, span, size int, pos Anchor) int {
 	switch pos {
-	case AnchorLayoutPositionCenter:
+	case AnchorCenter:
 		return start + (span-size)/2
-	case AnchorLayoutPositionEnd:
+	case AnchorEnd:
 		return start + span - size
-	case AnchorLayoutPositionStart:
+	case AnchorStart:
 		return start
 	default:
 		return start

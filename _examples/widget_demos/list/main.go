@@ -58,8 +58,8 @@ func main() {
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.MinSize(150, 0),
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionEnd,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorEnd,
 				StretchVertical:    true,
 				Padding:            widget.NewInsetsSimple(50),
 			}),
@@ -132,8 +132,8 @@ func main() {
 	buttonsContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionStart,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorStart,
 				Padding:            widget.NewInsetsSimple(5),
 			}),
 		),
