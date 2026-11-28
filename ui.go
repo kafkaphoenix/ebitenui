@@ -53,6 +53,19 @@ type UI struct {
 	// game may offer the player its own.
 	DoubleClick *widget.DoubleClickSettings
 
+	// TextCache, when true, has the texts draw from images of themselves.
+	// Each Text draws its glyphs into an image when what it shows changes
+	// (its label, face, color, shadow, padding, alignment, width when
+	// centered or aligned at the end, a hovered link) and draws that image
+	// every frame: one draw instead of one per glyph. The images share 1024
+	// by 1024 pages, the UI's, textures of their own outside Ebitengine's
+	// atlases, so their draws batch and GPU memory grows a page at a time
+	// (4 MiB); a text taller than 256 pixels or wider than a page gets a
+	// texture of its own, and one over 2048 pixels on a side still draws
+	// glyph by glyph. It covers every Text, those inside buttons, labels
+	// and lists too. Set it before the interface is first drawn.
+	TextCache bool
+
 	// ScreenTransform is the transform a game draws the interface with onto
 	// the screen, when it draws the interface on an image of its own and
 	// draws that image enlarged or moved: a pixel-art interface drawn small
@@ -150,6 +163,7 @@ func (u *UI) Update() {
 	if u.Container != nil {
 		u.Container.GetWidget().SetUIState(&u.state)
 	}
+	u.state.SetTextCache(u.TextCache)
 	internalinput.InputHandler.SetScreenTransform(u.ScreenTransform)
 	input.Update()
 	defer input.AfterUpdate()

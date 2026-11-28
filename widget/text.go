@@ -53,7 +53,7 @@ type Text struct {
 	widget       *Widget
 	measurements textMeasurements
 	measured     int        // measurements made, so an image of the text knows when it is stale
-	cache        *textCache // the text as an image, with SetTextCache
+	cache        *textCache // the text as an image, with its UI's TextCache
 	colorList    *datastructures.Stack[color.Color]
 	linkStack    *datastructures.Stack[linkData]
 	currentLink  *bbCodeText
@@ -580,7 +580,7 @@ func (t *Text) draw(screen *ebiten.Image) {
 		p = p.Add(image.Point{0, int(float64(r.Dy())-t.measurements.boundingBoxHeight) - t.computedParams.Padding.Bottom})
 	}
 
-	if textCacheOn && t.drawCached(screen, p) {
+	if s := t.widget.uiStateOf(); s != nil && s.textCache && t.drawCached(screen, p, &s.textPages) {
 		return
 	}
 

@@ -88,44 +88,44 @@ func TestTextPage_Free(t *testing.T) {
 // slots to a new page, and a page left empty beyond the first is released.
 func TestTextPages_Pool(t *testing.T) {
 	is := is.New(t)
-	widget.EmptyTextPages(t)
+	ui := widget.CachingUI()
 
-	is.True(widget.AllocTextSlot(100, widget.TextPageMaxSlot+1) == nil) // too tall
-	is.True(widget.AllocTextSlot(widget.TextPageSize, 14) == nil)       // too wide with its gap
+	is.True(widget.AllocTextSlot(ui, 100, widget.TextPageMaxSlot+1) == nil) // too tall
+	is.True(widget.AllocTextSlot(ui, widget.TextPageSize, 14) == nil)       // too wide with its gap
 
 	perPage := widget.TextPageSize / (widget.TextPageMaxSlot + 8) // 264 px shelves
 	slots := make([]*widget.TextSlot, 0, perPage)
 	for range perPage {
-		slots = append(slots, widget.AllocTextSlot(widget.TextPageSize-1, widget.TextPageMaxSlot))
+		slots = append(slots, widget.AllocTextSlot(ui, widget.TextPageSize-1, widget.TextPageMaxSlot))
 	}
-	is.Equal(widget.TextPageCount(), 1)
-	extra := widget.AllocTextSlot(widget.TextPageSize-1, widget.TextPageMaxSlot)
-	is.Equal(widget.TextPageCount(), 2) // the first page is full
+	is.Equal(widget.TextPageCount(ui), 1)
+	extra := widget.AllocTextSlot(ui, widget.TextPageSize-1, widget.TextPageMaxSlot)
+	is.Equal(widget.TextPageCount(ui), 2) // the first page is full
 	is.True(extra.Page() != slots[0].Page())
 
 	widget.FreeTextSlot(extra)
-	is.Equal(widget.TextPageCount(), 1) // released
+	is.Equal(widget.TextPageCount(ui), 1) // released
 	for _, s := range slots {
 		widget.FreeTextSlot(s)
 	}
-	is.Equal(widget.TextPageCount(), 1) // the first page stays
+	is.Equal(widget.TextPageCount(ui), 1) // the first page stays
 }
 
 // Between collections the cache doesn't go over its slots: the slot of a
 // text already gone is freed by the first sweep after a collection, not
 // before. Automatic collections are off, so only the test's count.
 func TestTextPages_SweepOnlyAfterACollection(t *testing.T) {
-	widget.EmptyTextPages(t)
+	ui := widget.CachingUI()
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
-	widget.SweepTextSlots()
-	s := widget.AllocTextSlot(10, 10)
+	widget.SweepTextSlots(ui)
+	s := widget.AllocTextSlot(ui, 10, 10)
 	widget.KeepTextSlot(s) // its text already gone: a zero weak pointer
-	widget.SweepTextSlots()
+	widget.SweepTextSlots(ui)
 	if s.Freed() {
 		t.Fatal("a slot was freed with no collection since the last sweep")
 	}
 	runtime.GC()
-	widget.SweepTextSlots()
+	widget.SweepTextSlots(ui)
 	if !s.Freed() {
 		t.Error("the slot of a text gone wasn't freed after a collection")
 	}

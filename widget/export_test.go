@@ -2,7 +2,6 @@ package widget
 
 import (
 	image2 "image"
-	"testing"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
@@ -13,8 +12,6 @@ import (
 
 // What the external tests reach inside the package.
 
-var AllocTextSlot = allocTextSlot
-
 type ColorSwatch = colorSwatch
 
 var FontAdvanceAt = fontAdvanceAt
@@ -24,7 +21,6 @@ var HueTrack = hueTrack
 var JoinPieces = joinPieces
 var RgbToHSV = rgbToHSV
 var RingPixels = ringPixels
-var SweepTextSlots = sweepTextSlots
 
 type TextPage = textPage
 
@@ -183,22 +179,25 @@ func (x *textSlot) Rect() image2.Rectangle                              { return
 func (x *themedPanel) ChildrenForTest() []PreferredSizeLocateableWidget { return x.children }
 func (x *themedPanel) ComputedParams() *PanelParams                     { return &x.computedParams }
 
-// EmptyTextPages gives a test a pool of text pages of its own.
-func EmptyTextPages(t testing.TB) {
-	t.Helper()
-	pages, kept := textPages.pages, textPages.kept
-	textPages.pages, textPages.kept = nil, nil
-	t.Cleanup(func() { textPages.pages, textPages.kept = pages, kept })
-}
+// CachingUI returns the state of a UI whose texts draw from images of
+// themselves, with text pages of its own.
+func CachingUI() *UIState { return &UIState{textCache: true} }
 
-// TextPageCount returns how many pages the text pool has.
-func TextPageCount() int { return len(textPages.pages) }
+// AllocTextSlot returns room for a w by h text on a page of ui's.
+func AllocTextSlot(ui *UIState, w, h int) *textSlot { return ui.textPages.alloc(w, h) }
 
-// TextPageUsed returns how many slots page i gives out.
-func TextPageUsed(i int) int { return textPages.pages[i].used }
+// SweepTextSlots sweeps ui's pages.
+func SweepTextSlots(ui *UIState) { ui.textPages.sweep() }
 
-// KeepTextSlot has the sweeps look at s, as at a slot a text keeps.
-func KeepTextSlot(s *textSlot) { textPages.kept = append(textPages.kept, s) }
+// TextPageCount returns how many pages ui's text pool has.
+func TextPageCount(ui *UIState) int { return len(ui.textPages.pages) }
+
+// TextPageUsed returns how many slots page i of ui's gives out.
+func TextPageUsed(ui *UIState, i int) int { return ui.textPages.pages[i].used }
+
+// KeepTextSlot has the sweeps of s's pool look at s, as at a slot a text
+// keeps.
+func KeepTextSlot(s *textSlot) { s.page.pool.kept = append(s.page.pool.kept, s) }
 
 // SetPreviousLink sets the link a text last had under the pointer.
 func (x *Text) SetPreviousLink(b *bbCodeText) { x.previousLink = b }
