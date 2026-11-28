@@ -266,3 +266,48 @@ func TestSlider_HandleStaysAsPressed(t *testing.T) {
 	drv.Frames(1) // the press, and a draw
 	is.Equal(s.Handle().GetWidget().Rect, at)
 }
+
+// resizeable returns a resizeable window of 200 by 120 at x, y.
+func resizeable(x, y int) *widget.Window {
+	return widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120)))),
+		widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(image.Rect(x, y, x+200, y+120)))
+}
+
+// A resizeable window dragged by its right edge grows wider, by its bottom
+// edge taller, each asking for its resize cursor over the edge; an edge
+// under another window is that window's.
+func TestWindow_ResizesByItsEdges(t *testing.T) {
+	is := is.New(t)
+	w := resizeable(100, 100)
+	ui, drv := updatedUI(t)
+	ui.AddWindow(w)
+	drv.Frames(2)
+	for _, c := range []struct {
+		at     image.Point
+		cursor string
+		size   image.Point
+	}{
+		{image.Pt(297, 160), input.CursorEWResize, image.Pt(230, 120)}, // the right edge
+		{image.Pt(200, 217), input.CursorNSResize, image.Pt(230, 150)}, // the bottom one
+	} {
+		drv.Cursor = c.at
+		ui.Update()
+		is.Equal(ui.Input().CursorShape(), c.cursor)
+		drv.Mouse[ebiten.MouseButtonLeft] = true
+		ui.Update()
+		drv.Cursor = c.at.Add(image.Pt(30, 30))
+		ui.Update()
+		ui.Update()
+		drv.Mouse[ebiten.MouseButtonLeft] = false
+		drv.Frames(2)
+		is.Equal(w.GetContainer().GetWidget().Rect.Size(), c.size)
+	}
+
+	above := resizeable(320, 100) // over the first's right edge, now at 330
+	ui.AddWindow(above)
+	drv.Frames(2)
+	drv.Cursor = image.Pt(327, 160)
+	ui.Update()
+	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
+}
