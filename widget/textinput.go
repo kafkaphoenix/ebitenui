@@ -1220,6 +1220,7 @@ func (t *TextInput) initWidget() {
 	t.caret.Validate()
 
 	t.text = NewText(TextOpts.Text("", t.computedParams.Face, color.White))
+	t.text.GetWidget().parent = t.widget // it draws from the input's UI's text cache
 	t.text.Validate()
 }
 

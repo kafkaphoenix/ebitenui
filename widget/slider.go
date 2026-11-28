@@ -667,6 +667,7 @@ func (s *Slider) createWidget() {
 			}
 		})),
 	}...)
+	s.handle.GetWidget().parent = s.widget // it reads the slider's UI's input
 }
 
 func (s *Slider) setChildComputedParams() {
