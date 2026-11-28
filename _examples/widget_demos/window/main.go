@@ -38,8 +38,8 @@ func main() {
 		// Configure the container to be centered in it's parent
 		widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 		),
 		// Configure the container to be a Vertical Row Layout.
@@ -226,8 +226,8 @@ func createWindow(ui *ebitenui.UI, label string) *widget.Window {
 	titleContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text(label+" Title", &titleFace, color.NRGBA{254, 255, 255, 255}),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	))
 

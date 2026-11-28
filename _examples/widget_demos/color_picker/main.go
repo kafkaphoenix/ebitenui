@@ -37,8 +37,8 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x40, 0xa0, 0xff, 0xff})),
 		widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionEnd,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorEnd,
 			}),
 			widget.WidgetOpts.MinSize(200, 40),
 		),
@@ -63,8 +63,8 @@ func main() {
 		widget.ColorPickerOpts.WidgetOpts(
 			// Set the picker to layout in the center on the screen
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 		),
 		// Set the callback to call when the color changes

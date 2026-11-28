@@ -55,8 +55,8 @@ func main() {
 		widget.ListComboButtonOpts.WidgetOpts(
 			//Set the combobox's position
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 		),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{

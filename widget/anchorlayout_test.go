@@ -56,28 +56,28 @@ func TestAnchorLayout_Layout(t *testing.T) {
 		},
 		{
 			widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionEnd,
-				VerticalPosition:   widget.AnchorLayoutPositionStart,
+				HorizontalPosition: widget.AnchorEnd,
+				VerticalPosition:   widget.AnchorStart,
 			},
 			wrect.Add(prect.Min).Add(image.Point{prect.Dx(), 0}).Sub(image.Point{ww, 0}),
 		},
 		{
 			widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			},
 			wrect.Add(prect.Min).Add(image.Point{(prect.Dx() - ww) / 2, (prect.Dy() - wh) / 2}),
 		},
 		{
 			widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionStart,
-				VerticalPosition:   widget.AnchorLayoutPositionEnd,
+				HorizontalPosition: widget.AnchorStart,
+				VerticalPosition:   widget.AnchorEnd,
 			},
 			wrect.Add(prect.Min).Add(image.Point{0, prect.Dy()}).Sub(image.Point{0, wh}),
 		},
 		{
 			widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
 				StretchVertical:    true,
 			},
 			image.Rect(prect.Min.X+(prect.Dx()-ww)/2, prect.Min.Y, prect.Min.X+(prect.Dx()-ww)/2+ww, prect.Max.Y),
@@ -85,7 +85,7 @@ func TestAnchorLayout_Layout(t *testing.T) {
 		{
 			widget.AnchorLayoutData{
 				StretchHorizontal: true,
-				VerticalPosition:  widget.AnchorLayoutPositionCenter,
+				VerticalPosition:  widget.AnchorCenter,
 			},
 			image.Rect(prect.Min.X, prect.Min.Y+(prect.Dy()-wh)/2, prect.Max.X, prect.Min.Y+(prect.Dy()-wh)/2+wh),
 		},

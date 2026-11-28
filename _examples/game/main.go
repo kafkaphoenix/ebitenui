@@ -106,8 +106,8 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{R: 200, G: 200, B: 200, A: 100})),
 		widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				VerticalPosition:   widget.AnchorLayoutPositionStart,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
+				VerticalPosition:   widget.AnchorStart,
+				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  true,
 				StretchVertical:    false,
 			}),
@@ -122,8 +122,8 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				VerticalPosition:   widget.AnchorLayoutPositionStart,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
+				VerticalPosition:   widget.AnchorStart,
+				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  false,
 				StretchVertical:    false,
 			}),
@@ -137,8 +137,8 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 	hProgressbar := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				VerticalPosition:   widget.AnchorLayoutPositionEnd,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
+				VerticalPosition:   widget.AnchorEnd,
+				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  true,
 				StretchVertical:    false,
 			}),
@@ -177,8 +177,8 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				VerticalPosition:   widget.AnchorLayoutPositionEnd,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
+				VerticalPosition:   widget.AnchorEnd,
+				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  false,
 				StretchVertical:    false,
 			}),

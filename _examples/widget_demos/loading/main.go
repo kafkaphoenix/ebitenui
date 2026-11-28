@@ -20,7 +20,7 @@ func main() {
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)))))
-	at := func(h, v widget.AnchorLayoutPosition, stretch bool) widget.LoadingOpt {
+	at := func(h, v widget.Anchor, stretch bool) widget.LoadingOpt {
 		return widget.LoadingOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: h, VerticalPosition: v, StretchHorizontal: stretch,
 		}))
@@ -28,11 +28,11 @@ func main() {
 
 	root.AddChild(
 		widget.NewLoading(widget.LoadingOpts.Spinner(), widget.LoadingOpts.SpinnerSize(48),
-			at(widget.AnchorLayoutPositionCenter, widget.AnchorLayoutPositionCenter, false)),
+			at(widget.AnchorCenter, widget.AnchorCenter, false)),
 		widget.NewLoading(widget.LoadingOpts.Spinner(), widget.LoadingOpts.SpinnerSize(20),
-			at(widget.AnchorLayoutPositionStart, widget.AnchorLayoutPositionStart, false)),
+			at(widget.AnchorStart, widget.AnchorStart, false)),
 		widget.NewLoading(widget.LoadingOpts.BarSize(80, 6), widget.LoadingOpts.Period(1500*time.Millisecond),
-			at(widget.AnchorLayoutPositionEnd, widget.AnchorLayoutPositionStart, false)),
+			at(widget.AnchorEnd, widget.AnchorStart, false)),
 		// Spanning the window: a bar of no width of its own, stretched.
 		widget.NewLoading(widget.LoadingOpts.Position(widget.TextPositionCenter),
 			widget.LoadingOpts.Tips([]string{
@@ -40,7 +40,7 @@ func main() {
 				"Tip: with a width of its own, a bar sits at its start, center or end.",
 				"Tip: a loading indicator draws only the frames that change.",
 			}, 3*time.Second),
-			at(widget.AnchorLayoutPositionCenter, widget.AnchorLayoutPositionEnd, true)),
+			at(widget.AnchorCenter, widget.AnchorEnd, true)),
 	)
 
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

@@ -59,8 +59,8 @@ func NewTabBookTab(opts ...TabBookTabOpt) *TabBookTab {
 	c.widgetOpts = append(c.widgetOpts, WidgetOpts.LayoutData(AnchorLayoutData{
 		StretchHorizontal:  true,
 		StretchVertical:    true,
-		HorizontalPosition: AnchorLayoutPositionCenter,
-		VerticalPosition:   AnchorLayoutPositionCenter,
+		HorizontalPosition: AnchorCenter,
+		VerticalPosition:   AnchorCenter,
 	}))
 
 	for _, o := range opts {

@@ -969,8 +969,8 @@ func (b *Button) initWidget() {
 	if b.computedParams.GraphicImage != nil {
 		c := NewContainer(
 			ContainerOpts.WidgetOpts(WidgetOpts.LayoutData(AnchorLayoutData{
-				HorizontalPosition: AnchorLayoutPositionCenter,
-				VerticalPosition:   AnchorLayoutPositionCenter,
+				HorizontalPosition: AnchorCenter,
+				VerticalPosition:   AnchorCenter,
 			})),
 			ContainerOpts.Layout(NewRowLayout(
 				RowLayoutOpts.Spacing(10),

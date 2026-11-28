@@ -64,8 +64,8 @@ func main() {
 	redBtn := widget.NewText(
 		widget.TextOpts.Text("Red Tab Button\nPress 'R' to select this tab.", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
 	game.TabRed.AddChild(redBtn)
@@ -81,8 +81,8 @@ func main() {
 		widget.TextOpts.Text("Green Tab Button\nThis is configured as the initial tab.\nPress 'G' to select this tab.", &face, color.Black),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
 	game.TabGreen.AddChild(greenBtn)
@@ -140,8 +140,8 @@ func main() {
 			widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorLayoutPositionCenter,
-				VerticalPosition:   widget.AnchorLayoutPositionCenter,
+				HorizontalPosition: widget.AnchorCenter,
+				VerticalPosition:   widget.AnchorCenter,
 			}),
 			),
 		),

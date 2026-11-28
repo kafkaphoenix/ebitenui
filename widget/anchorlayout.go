@@ -19,16 +19,18 @@ type AnchorLayoutOpt func(a *AnchorLayout)
 type AnchorLayoutOptions struct {
 }
 
-// AnchorLayoutPosition is the type used to specify an anchoring position.
-type AnchorLayoutPosition int
+// Anchor is where along an axis something is placed in the room it has:
+// at its start, left or top, its center, or its end, right or bottom. Anchor
+// layouts, windows (WindowAnchor), tooltips and drags place by it.
+type Anchor int
 
 // AnchorLayoutData specifies layout settings for a widget.
 type AnchorLayoutData struct {
 	// HorizontalPosition specifies the horizontal anchoring position.
-	HorizontalPosition AnchorLayoutPosition
+	HorizontalPosition Anchor
 
 	// VerticalPosition specifies the vertical anchoring position.
-	VerticalPosition AnchorLayoutPosition
+	VerticalPosition Anchor
 
 	// StretchHorizontal specifies whether to stretch in the horizontal direction.
 	StretchHorizontal bool
@@ -41,14 +43,14 @@ type AnchorLayoutData struct {
 }
 
 const (
-	// AnchorLayoutPositionStart is the anchoring position for "left" (in the horizontal direction) or "top" (in the vertical direction.)
-	AnchorLayoutPositionStart = AnchorLayoutPosition(iota)
+	// AnchorStart is the start of an axis: left, or top.
+	AnchorStart = Anchor(iota)
 
-	// AnchorLayoutPositionCenter is the center anchoring position.
-	AnchorLayoutPositionCenter
+	// AnchorCenter is the center of an axis.
+	AnchorCenter
 
-	// AnchorLayoutPositionEnd is the anchoring position for "right" (in the horizontal direction) or "bottom" (in the vertical direction.)
-	AnchorLayoutPositionEnd
+	// AnchorEnd is the end of an axis: right, or bottom.
+	AnchorEnd
 )
 
 // AnchorLayoutOpts contains functions that configure an AnchorLayout.
@@ -132,20 +134,20 @@ func (a *AnchorLayout) applyLayoutData(ld AnchorLayoutData, wx int, wy int, ww i
 	vPos := ld.VerticalPosition
 
 	switch hPos {
-	case AnchorLayoutPositionCenter:
+	case AnchorCenter:
 		wx = (rect.Dx() - ww) / 2
-	case AnchorLayoutPositionEnd:
+	case AnchorEnd:
 		wx = rect.Dx() - ww
-	case AnchorLayoutPositionStart:
+	case AnchorStart:
 		// Do nothing
 	}
 
 	switch vPos {
-	case AnchorLayoutPositionCenter:
+	case AnchorCenter:
 		wy = (rect.Dy() - wh) / 2
-	case AnchorLayoutPositionEnd:
+	case AnchorEnd:
 		wy = rect.Dy() - wh
-	case AnchorLayoutPositionStart:
+	case AnchorStart:
 		// Do nothing
 	}
 

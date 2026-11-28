@@ -72,10 +72,10 @@ func main() {
 				widget.ToolTipOpts.Position(widget.ToolTipPositionWidget),
 				// When the Position is set to ToolTipPositionWidget, you can configure where it opens with the optional parameters below
 				// They will default to what you see below if you do not provide them
-				widget.ToolTipOpts.AnchorOriginHorizontal(widget.ToolTipAnchorEnd),
-				widget.ToolTipOpts.AnchorOriginVertical(widget.ToolTipAnchorEnd),
-				widget.ToolTipOpts.ContentOriginHorizontal(widget.ToolTipAnchorEnd),
-				widget.ToolTipOpts.ContentOriginVertical(widget.ToolTipAnchorStart),
+				widget.ToolTipOpts.AnchorOriginHorizontal(widget.AnchorEnd),
+				widget.ToolTipOpts.AnchorOriginVertical(widget.AnchorEnd),
+				widget.ToolTipOpts.ContentOriginHorizontal(widget.AnchorEnd),
+				widget.ToolTipOpts.ContentOriginVertical(widget.AnchorStart),
 			)),
 		),
 
@@ -157,8 +157,8 @@ func main() {
 	btn3ToolTip.Position = widget.ToolTipPositionAbsolute
 	btn3ToolTip.Offset.X = 200
 	btn3ToolTip.Offset.Y = 100
-	btn3ToolTip.ContentOriginHorizontal = widget.ToolTipAnchorMiddle
-	btn3ToolTip.ContentOriginVertical = widget.ToolTipAnchorMiddle
+	btn3ToolTip.ContentOriginHorizontal = widget.AnchorCenter
+	btn3ToolTip.ContentOriginVertical = widget.AnchorCenter
 	btn3ToolTip.Delay = 0
 
 	// construct a button
@@ -206,10 +206,10 @@ func main() {
 	btn4ToolTip.Position = widget.ToolTipPositionScreen
 	btn4ToolTip.Offset.X = 0
 	btn4ToolTip.Offset.Y = 0
-	btn4ToolTip.ContentOriginHorizontal = widget.ToolTipAnchorMiddle
-	btn4ToolTip.ContentOriginVertical = widget.ToolTipAnchorMiddle
-	btn4ToolTip.AnchorOriginHorizontal = widget.ToolTipAnchorMiddle
-	btn4ToolTip.AnchorOriginVertical = widget.ToolTipAnchorMiddle
+	btn4ToolTip.ContentOriginHorizontal = widget.AnchorCenter
+	btn4ToolTip.ContentOriginVertical = widget.AnchorCenter
+	btn4ToolTip.AnchorOriginHorizontal = widget.AnchorCenter
+	btn4ToolTip.AnchorOriginVertical = widget.AnchorCenter
 	btn4ToolTip.Delay = 0
 
 	// construct a button
@@ -253,10 +253,10 @@ func main() {
 	// But every parameter is available to update after it has been created
 	btn5_1ToolTip.Position = widget.ToolTipPositionWidget
 	btn5_1ToolTip.Offset = img.Point{15, -45}
-	btn5_1ToolTip.ContentOriginHorizontal = widget.ToolTipAnchorEnd
-	btn5_1ToolTip.ContentOriginVertical = widget.ToolTipAnchorStart
-	btn5_1ToolTip.AnchorOriginHorizontal = widget.ToolTipAnchorMiddle
-	btn5_1ToolTip.AnchorOriginVertical = widget.ToolTipAnchorMiddle
+	btn5_1ToolTip.ContentOriginHorizontal = widget.AnchorEnd
+	btn5_1ToolTip.ContentOriginVertical = widget.AnchorStart
+	btn5_1ToolTip.AnchorOriginHorizontal = widget.AnchorCenter
+	btn5_1ToolTip.AnchorOriginVertical = widget.AnchorCenter
 	btn5_1ToolTip.Delay = 0
 
 	btn5_2ToolTip := widget.NewTextToolTip("M(2)-Hover me!",
@@ -267,10 +267,10 @@ func main() {
 	// But every parameter is available to update after it has been created
 	btn5_2ToolTip.Position = widget.ToolTipPositionWidget
 	btn5_2ToolTip.Offset = img.Point{15, 15}
-	btn5_2ToolTip.ContentOriginHorizontal = widget.ToolTipAnchorEnd
-	btn5_2ToolTip.ContentOriginVertical = widget.ToolTipAnchorStart
-	btn5_2ToolTip.AnchorOriginHorizontal = widget.ToolTipAnchorMiddle
-	btn5_2ToolTip.AnchorOriginVertical = widget.ToolTipAnchorMiddle
+	btn5_2ToolTip.ContentOriginHorizontal = widget.AnchorEnd
+	btn5_2ToolTip.ContentOriginVertical = widget.AnchorStart
+	btn5_2ToolTip.AnchorOriginHorizontal = widget.AnchorCenter
+	btn5_2ToolTip.AnchorOriginVertical = widget.AnchorCenter
 	btn5_2ToolTip.Delay = 0
 	btn5_2ToolTip.KeepOnHover = true
 

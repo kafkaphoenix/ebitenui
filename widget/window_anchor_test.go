@@ -80,12 +80,12 @@ func TestWindow_Anchored(t *testing.T) {
 	is := is.New(t)
 	margin := widget.Insets{Top: 10, Left: 20, Right: 30, Bottom: 40}
 	for _, tc := range []struct {
-		h, v      widget.AnchorLayoutPosition
+		h, v      widget.Anchor
 		want, big image.Rectangle // on 640 by 480, and on 800 by 600
 	}{
-		{widget.AnchorLayoutPositionEnd, widget.AnchorLayoutPositionStart, image.Rect(410, 10, 610, 110), image.Rect(570, 10, 770, 110)},
-		{widget.AnchorLayoutPositionStart, widget.AnchorLayoutPositionEnd, image.Rect(20, 340, 220, 440), image.Rect(20, 460, 220, 560)},
-		{widget.AnchorLayoutPositionCenter, widget.AnchorLayoutPositionCenter, image.Rect(215, 175, 415, 275), image.Rect(295, 235, 495, 335)},
+		{widget.AnchorEnd, widget.AnchorStart, image.Rect(410, 10, 610, 110), image.Rect(570, 10, 770, 110)},
+		{widget.AnchorStart, widget.AnchorEnd, image.Rect(20, 340, 220, 440), image.Rect(20, 460, 220, 560)},
+		{widget.AnchorCenter, widget.AnchorCenter, image.Rect(215, 175, 415, 275), image.Rect(295, 235, 495, 335)},
 	} {
 		w := widget.NewWindow(
 			widget.WindowOpts.Contents(widget.NewContainer()),
@@ -136,11 +136,11 @@ func TestWindow_AnchoredStretched(t *testing.T) {
 		anchor    widget.WindowAnchor
 		want, big image.Rectangle // on 640 by 480, and on 800 by 600
 	}{
-		{widget.WindowAnchor{Horizontal: widget.AnchorLayoutPositionEnd, Vertical: widget.AnchorLayoutPositionEnd, StretchHorizontal: true, Margin: margin},
+		{widget.WindowAnchor{Horizontal: widget.AnchorEnd, Vertical: widget.AnchorEnd, StretchHorizontal: true, Margin: margin},
 			image.Rect(20, 340, 610, 440), image.Rect(20, 460, 770, 560)}, // stretched, the axis's anchor makes no odds
 		{widget.WindowAnchor{StretchHorizontal: true, Margin: margin},
 			image.Rect(20, 10, 610, 110), image.Rect(20, 10, 770, 110)}, // across the top: only its width changes
-		{widget.WindowAnchor{Horizontal: widget.AnchorLayoutPositionEnd, StretchVertical: true, Margin: margin},
+		{widget.WindowAnchor{Horizontal: widget.AnchorEnd, StretchVertical: true, Margin: margin},
 			image.Rect(410, 10, 610, 440), image.Rect(570, 10, 770, 560)},
 	} {
 		w := widget.NewWindow(

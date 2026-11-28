@@ -44,8 +44,8 @@ func (dnd *dndWidget) Create(parent widget.HasWidget) (*widget.Container, any) {
 		)
 
 		dnd.text = widget.NewText(widget.TextOpts.Text("Cannot Drop", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorLayoutPositionCenter,
-			VerticalPosition:   widget.AnchorLayoutPositionCenter,
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
 		})))
 
 		dnd.dndObj.AddChild(dnd.text)
@@ -120,9 +120,9 @@ func main() {
 					//This is an optional parameter that defaults to 15 pixels
 					widget.DragAndDropOpts.MinDragStartDistance(15),
 					//This sets where to anchor the widget to the cursor - vertical orientation
-					widget.DragAndDropOpts.ContentsOriginVertical(widget.DragAndDropAnchorEnd),
+					widget.DragAndDropOpts.ContentsOriginVertical(widget.AnchorEnd),
 					//This sets where to anchor the widget to the cursor - horizontal orientation
-					widget.DragAndDropOpts.ContentsOriginHorizontal(widget.DragAndDropAnchorEnd),
+					widget.DragAndDropOpts.ContentsOriginHorizontal(widget.AnchorEnd),
 					//This sets of far off the cursor to offset the dragged element
 					widget.DragAndDropOpts.Offset(img.Point{-5, -5}),
 					//This will turn of Drag to initiate drag and drop
@@ -142,8 +142,8 @@ func main() {
 	)
 
 	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-		HorizontalPosition: widget.AnchorLayoutPositionCenter,
-		VerticalPosition:   widget.AnchorLayoutPositionCenter,
+		HorizontalPosition: widget.AnchorCenter,
+		VerticalPosition:   widget.AnchorCenter,
 	}))))
 
 	rootContainer.AddChild(leftSide)
@@ -173,8 +173,8 @@ func main() {
 		),
 	)
 	rightTopText = widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Drag to here\n(allowed)\n%d", count), &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-		HorizontalPosition: widget.AnchorLayoutPositionCenter,
-		VerticalPosition:   widget.AnchorLayoutPositionCenter,
+		HorizontalPosition: widget.AnchorCenter,
+		VerticalPosition:   widget.AnchorCenter,
 	})))
 	rightTop.AddChild(rightTopText)
 
@@ -199,8 +199,8 @@ func main() {
 	)
 
 	rightBottom.AddChild(widget.NewText(widget.TextOpts.Text("Drag to here\n(not allowed)", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-		HorizontalPosition: widget.AnchorLayoutPositionCenter,
-		VerticalPosition:   widget.AnchorLayoutPositionCenter,
+		HorizontalPosition: widget.AnchorCenter,
+		VerticalPosition:   widget.AnchorCenter,
 	}))))
 
 	rightSide.AddChild(rightBottom)
