@@ -14,15 +14,18 @@ const defaultToastDuration = 3 * time.Second
 
 // Toast shows a short message for a while, then hides: a gamepad plugged
 // in, a game saved, a setting applied. Show shows a message in place of
-// any showing, for the toast's Duration, fading in and out over its Fade
-// when it has one. Its time is counted in updates at Ebitengine's TPS, so
-// it pauses with the game's ticks; it works only while showing, and hidden
-// it neither counts nor marks changes.
+// any showing, ShowContent any widget, as an icon beside a title, for the
+// toast's Duration, fading in and out over its Fade when it has one. Its
+// time is counted in updates at Ebitengine's TPS, so it pauses with the
+// game's ticks, and waits while the game's window is unfocused, as
+// minimized, so it shows on for the player once the window is back. It
+// works only while showing: hidden, it neither counts nor marks changes.
+// For several messages at once, one after another, see Notifications.
 //
-// A toast is a container of the message's text, hidden until shown. The
-// game places it, as at the bottom of the screen with an AnchorLayoutData
-// among its ContainerOpts, and gives it its background (ContainerOpts),
-// padding (Padding) and text's look (TextOpts).
+// A toast is a container of its message's text or its content, hidden
+// until shown. The game places it, as at the bottom of the screen with an
+// AnchorLayoutData among its ContainerOpts, and gives it its background
+// (ContainerOpts), padding (Padding) and text's look (TextOpts).
 type Toast struct {
 	duration, fade time.Duration
 	padding        *Insets
@@ -83,19 +86,35 @@ func (o ToastOptions) TextOpts(opts ...TextOpt) ToastOpt {
 	return func(t *Toast) { t.textOpts = append(t.textOpts, opts...) }
 }
 
-// Show shows message for the toast's duration, in place of any message
-// showing: a toast hidden fades in, one showing shows the new message at
-// once, its time starting over.
+// Show shows message for the toast's duration, in place of any message or
+// content showing: a toast hidden fades in, one showing shows the new
+// message at once, its time starting over.
 func (t *Toast) Show(message string) {
 	t.init.Do()
+	t.text.Label = message
+	t.show(t.text)
+	t.message = message
+}
+
+// ShowContent shows content, any widget, as Show shows a message.
+func (t *Toast) ShowContent(content PreferredSizeLocateableWidget) {
+	t.init.Do()
+	t.show(content)
+}
+
+// show shows content for the toast's duration, in place of what shows.
+func (t *Toast) show(content PreferredSizeLocateableWidget) {
+	if c := t.container.Children(); len(c) != 1 || c[0] != content {
+		t.container.RemoveChildren()
+		t.container.AddChild(content)
+	}
 	fade := t.fadeUpdates()
 	if t.left == 0 || fade == 0 {
 		t.shown = 0
 	} else {
 		t.shown = fade // already in
 	}
-	t.message, t.left = message, updatesIn(t.duration)
-	t.text.Label = message
+	t.message, t.left = "", updatesIn(t.duration)
 	if fade > 0 {
 		t.container.SetOpacity(t.opacity())
 	}
@@ -109,8 +128,12 @@ func (t *Toast) Hide() {
 	t.container.GetWidget().SetVisibility(VisibilityHide)
 }
 
-// Message returns the message showing, or "" while the toast is hidden.
+// Message returns the message showing, or "" while the toast is hidden or
+// shows content.
 func (t *Toast) Message() string { return t.message }
+
+// Showing reports whether the toast shows a message or content.
+func (t *Toast) Showing() bool { return t.left > 0 }
 
 // Container returns the toast's container.
 func (t *Toast) Container() *Container {
@@ -166,11 +189,12 @@ func (t *Toast) Render(screen *ebiten.Image) {
 }
 
 // Update counts an update of the message showing, fading it, and hides it
-// once its time is up; while hidden it does nothing.
+// once its time is up; while hidden, or while the game's window is
+// unfocused, it counts nothing.
 func (t *Toast) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
-	if t.left == 0 {
+	if t.left == 0 || !input.WindowFocused() {
 		return
 	}
 	t.left--

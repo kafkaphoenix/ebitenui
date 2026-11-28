@@ -42,6 +42,9 @@ type Devices struct {
 	Touches      []image.Point
 	FirstTouchID ebiten.TouchID
 	Touchscreen  bool
+	// Unfocused makes the game's window one without the focus, as while it
+	// is minimized.
+	Unfocused bool
 }
 
 // Pad is a gamepad with the standard layout.
@@ -139,3 +142,5 @@ func (d *Devices) TouchPosition(id ebiten.TouchID) (int, int) {
 }
 
 func (d *Devices) IsTouchscreen() bool { return d.Touchscreen }
+
+func (d *Devices) IsFocused() bool { return !d.Unfocused }

@@ -9,6 +9,7 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -117,4 +118,47 @@ func TestToast_Fades(t *testing.T) {
 	toast.Show("Gamepad connected")
 	drv.Frames(1)
 	is.Equal(toast.Container().Opacity(), float32(1)) // a new message in place shows at once
+}
+
+// A toast shows any content as it shows a message, and a message again in
+// its place; Showing tells whether it shows anything.
+func TestToast_ShowContent(t *testing.T) {
+	is := is.New(t)
+	toast, _, drv := showToast(t, widget.ToastOpts.Duration(100*time.Millisecond))
+	is.True(!toast.Showing())
+
+	icon := widget.NewGraphic(widget.GraphicOpts.Image(ebiten.NewImage(24, 24)))
+	toast.ShowContent(icon)
+	drv.Frames(1)
+	is.True(toast.Showing())
+	is.Equal(toast.Message(), "")
+	is.Equal(toast.Container().Children(), []widget.PreferredSizeLocateableWidget{icon}) // the content alone
+	is.Equal(toast.GetWidget().Rect.Size(), image.Pt(24, 24))
+
+	toast.Show("Saved")
+	drv.Frames(1)
+	is.Equal(toast.Container().Children(), []widget.PreferredSizeLocateableWidget{toast.Text()}) // the message back
+	drv.Frames(5)
+	is.True(!toast.Showing())
+
+	toast.Show("Saved")
+	toast.ShowContent(icon)
+	is.Equal(toast.Message(), "") // content in the message's place
+}
+
+// While the game's window is unfocused, as minimized, a toast's time
+// waits: it shows on for the player once the window is back.
+func TestToast_WaitsWhileUnfocused(t *testing.T) {
+	is := is.New(t)
+	toast, _, drv := showToast(t, widget.ToastOpts.Duration(100*time.Millisecond))
+	toast.Show("Saved")
+	drv.Frames(2)
+	drv.Unfocused = true
+	drv.Frames(60)
+	is.True(toast.Showing()) // waited
+	drv.Unfocused = false
+	drv.Frames(3)
+	is.True(toast.Showing()) // 5 of its 6 updates
+	drv.Frames(1)
+	is.True(!toast.Showing())
 }
