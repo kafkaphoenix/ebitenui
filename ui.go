@@ -4,7 +4,6 @@ import (
 	"image"
 	"slices"
 	"sort"
-	"time"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -39,12 +38,10 @@ type UI struct {
 	// (WindowCloseClick) closes too as a key or a gamepad chooses in it.
 	GamepadFocus bool
 
-	// A direction held, from a key or a gamepad, acts as it goes down, then
-	// after NavigationRepeatDelay once every NavigationRepeatInterval;
-	// unset, 0.4 s and 0.08 s. They count in updates at Ebitengine's TPS,
-	// 60 a second when the TPS follows the display.
-	NavigationRepeatDelay    time.Duration
-	NavigationRepeatInterval time.Duration
+	// Repeat tells how a press held repeats (widget.RepeatSettings): a
+	// direction, from a key or a gamepad, moving the focus or a slider, and
+	// a press on a slider's track; nil, unset, for widget.DefaultRepeat.
+	Repeat *widget.RepeatSettings
 
 	// DoubleClick tells which two clicks on a widget make a double click
 	// (widget.DoubleClickSettings): nil, unset, for widget.DefaultDoubleClick;
@@ -282,6 +279,7 @@ func (u *UI) resetUpdateObject() {
 	u.updObj.DebugMode = u.debugMode
 	u.updObj.Actions = &u.navigation.actions
 	u.updObj.DoubleClick = u.DoubleClick
+	u.updObj.Repeat = u.Repeat
 }
 
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.

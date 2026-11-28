@@ -114,17 +114,16 @@ func TestUI_DirectionsRepeatWhileHeld(t *testing.T) {
 	key := func(down bool) { d.Keys[ebiten.KeyArrowRight] = down }
 	pad := func(down bool) { d.Pads[0].Buttons[ebiten.StandardGamepadButtonLeftRight] = down }
 
-	ui.NavigationRepeatDelay = 100 * time.Millisecond   // 6 updates
-	ui.NavigationRepeatInterval = 50 * time.Millisecond // 3
+	ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond} // 6 updates, then 3
 
 	is.Equal(steps(key, 6), 1)  // within the delay
 	is.Equal(steps(key, 7), 2)  // past it
 	is.Equal(steps(pad, 13), 4) // and twice the interval more
 
-	ui.NavigationRepeatInterval = time.Millisecond // under an update: every update
+	ui.Repeat.Interval = time.Millisecond // under an update: every update
 	is.Equal(steps(key, 9), 4)
 
-	ui.NavigationRepeatDelay, ui.NavigationRepeatInterval = 0, 0 // 24 updates, then 5
+	ui.Repeat = nil // the defaults: 24 updates, then 5
 	is.Equal(steps(key, 24), 1)
 	is.Equal(steps(key, 25), 2)
 	is.Equal(steps(key, 30), 3)

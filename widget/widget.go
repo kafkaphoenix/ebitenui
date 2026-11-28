@@ -162,6 +162,8 @@ type UpdateObject struct {
 	Actions *Actions
 	// DoubleClick is the UI's double-click settings; nil for the defaults.
 	DoubleClick *DoubleClickSettings
+	// Repeat is how the UI's presses held repeat; nil for the defaults.
+	Repeat *RepeatSettings
 }
 
 // Updater may be implemented by concrete widget types that should be updated.

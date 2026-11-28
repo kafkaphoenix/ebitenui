@@ -1,9 +1,6 @@
 package ebitenui
 
 import (
-	"math"
-	"time"
-
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -22,12 +19,6 @@ var directions = [...]struct {
 	{widget.ActionLeft, ebiten.KeyArrowLeft, ebiten.StandardGamepadButtonLeftLeft, widget.FocusWest},
 	{widget.ActionRight, ebiten.KeyArrowRight, ebiten.StandardGamepadButtonLeftRight, widget.FocusEast},
 }
-
-// The repeat of a direction held, unless the UI sets its own.
-const (
-	defaultRepeatDelay    = 400 * time.Millisecond
-	defaultRepeatInterval = 80 * time.Millisecond
-)
 
 // The left stick points a way once pushed past stickPress along it, and
 // keeps pointing it until it falls under stickRelease.
@@ -54,7 +45,10 @@ func (u *UI) giveActions() {
 	n.actions.Reset()
 	n.stick = stickDirection(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickHorizontal),
 		u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), n.stick)
-	delay, interval := u.repeatUpdates()
+	repeat := widget.DefaultRepeat()
+	if u.Repeat != nil {
+		repeat = *u.Repeat
+	}
 	for i, d := range directions {
 		byPad := u.GamepadFocus && (u.state.Input().GamepadButtonPressed(d.button) || n.stick == i+1)
 		if !byPad && !u.state.Input().KeyPressed(d.key) {
@@ -62,7 +56,7 @@ func (u *UI) giveActions() {
 			continue
 		}
 		n.held[i]++
-		if repeats(n.held[i], delay, interval) {
+		if repeat.Acts(n.held[i]) {
 			n.actions.Give(d.action)
 			n.byPad[i] = byPad
 		}
@@ -96,30 +90,6 @@ func stickDirection(x, y float64, last int) int {
 		}
 	}
 	return pointed
-}
-
-// repeatUpdates returns the repeat's delay and interval in updates, at
-// Ebitengine's TPS, or 60 a second when the TPS follows the display.
-func (u *UI) repeatUpdates() (delay, interval int) {
-	tps := float64(ebiten.TPS())
-	if tps <= 0 {
-		tps = ebiten.DefaultTPS
-	}
-	d, i := u.NavigationRepeatDelay, u.NavigationRepeatInterval
-	if d <= 0 {
-		d = defaultRepeatDelay
-	}
-	if i <= 0 {
-		i = defaultRepeatInterval
-	}
-	return int(math.Round(d.Seconds() * tps)), max(1, int(math.Round(i.Seconds()*tps)))
-}
-
-// repeats reports whether a direction held for held updates acts in this
-// one: as it goes down, then once delay updates have passed, every
-// interval updates.
-func repeats(held, delay, interval int) bool {
-	return held == 1 || held > delay && (held-1-delay)%interval == 0
 }
 
 // actOnActionsLeft acts on the actions no widget took: a direction from a
