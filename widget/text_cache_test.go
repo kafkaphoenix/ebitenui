@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -15,13 +16,12 @@ import (
 	"github.com/matryer/is"
 )
 
-// cachedText returns a text drawn from an image of itself, 200 by 100 px,
-// drawn once.
-func cachedText(t *testing.T, label string, opts ...widget.TextOpt) *widget.Text {
+// cachedText returns a text drawn from an image of itself, on a page of
+// ui's, 200 by 100 px, drawn once.
+func cachedText(t *testing.T, ui *widget.UIState, label string, opts ...widget.TextOpt) *widget.Text {
 	t.Helper()
-	widget.SetTextCache(true)
-	t.Cleanup(func() { widget.SetTextCache(false) })
 	txt := widget.NewText(append([]widget.TextOpt{widget.TextOpts.Text(label, loadFont(t), color.White)}, opts...)...)
+	txt.GetWidget().SetUIState(ui)
 	txt.SetLocation(img.Rect(0, 0, 200, 100))
 	txt.Validate()
 	txt.Render(ebiten.NewImage(200, 100))
@@ -33,7 +33,7 @@ func cachedText(t *testing.T, label string, opts ...widget.TextOpt) *widget.Text
 func TestText_CacheDrawsOnceUntilChanged(t *testing.T) {
 	is := is.New(t)
 
-	txt := cachedText(t, "Hello\nworld", widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionStart))
+	txt := cachedText(t, widget.CachingUI(), "Hello\nworld", widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionStart))
 	screen := ebiten.NewImage(200, 100)
 	is.Equal(txt.Cache().Renders(), 1)
 	txt.Render(screen)
@@ -64,7 +64,7 @@ func TestText_CacheDrawsOnceUntilChanged(t *testing.T) {
 func TestText_CacheWidthAndLinks(t *testing.T) {
 	is := is.New(t)
 
-	txt := cachedText(t, "A [link=x]link[/link]", widget.TextOpts.ProcessBBCode(true),
+	txt := cachedText(t, widget.CachingUI(), "A [link=x]link[/link]", widget.TextOpts.ProcessBBCode(true),
 		widget.TextOpts.LinkColor(&widget.TextLinkColor{Idle: color.White, Hover: color.Black}))
 	screen := ebiten.NewImage(200, 100)
 	txt.SetLocation(img.Rect(0, 0, 150, 100))
@@ -85,9 +85,9 @@ func TestText_CacheWidthAndLinks(t *testing.T) {
 // gives its slot back.
 func TestText_CacheKeepsItsSlot(t *testing.T) {
 	is := is.New(t)
-	widget.EmptyTextPages(t)
+	ui := widget.CachingUI()
 
-	txt := cachedText(t, "Hello")
+	txt := cachedText(t, ui, "Hello")
 	screen := ebiten.NewImage(200, 100)
 	slot := txt.Cache().Slot()
 	is.True(slot != nil)
@@ -108,21 +108,21 @@ func TestText_CacheKeepsItsSlot(t *testing.T) {
 	txt.Label = ""
 	txt.Render(screen)
 	is.True(txt.Cache().Slot() == nil && txt.Cache().Image() == nil) // nothing to keep
-	is.Equal(widget.TextPageUsed(0), 0)
+	is.Equal(widget.TextPageUsed(ui, 0), 0)
 }
 
 // Cached texts share a page; a text too tall for a page's slots gets a
 // texture of its own, and back on a page when it fits again.
 func TestText_CacheSharesPages(t *testing.T) {
 	is := is.New(t)
-	widget.EmptyTextPages(t)
+	ui := widget.CachingUI()
 
-	a := cachedText(t, "Hello")
-	b := cachedText(t, "World")
+	a := cachedText(t, ui, "Hello")
+	b := cachedText(t, ui, "World")
 	is.True(a.Cache().Slot().Page() == b.Cache().Slot().Page())
-	is.Equal(widget.TextPageCount(), 1)
+	is.Equal(widget.TextPageCount(ui), 1)
 
-	tall := cachedText(t, strings.Repeat("line\n", 15)) // over 256 px, under 2048
+	tall := cachedText(t, ui, strings.Repeat("line\n", 15)) // over 256 px, under 2048
 	is.True(tall.Cache().Slot() == nil)
 	is.True(tall.Cache().Own() != nil && tall.Cache().Image() == tall.Cache().Own())
 
@@ -136,12 +136,12 @@ func TestText_CacheSharesPages(t *testing.T) {
 // before is not freed again.
 func TestText_CacheSlotFreedWhenCollected(t *testing.T) {
 	is := is.New(t)
-	widget.EmptyTextPages(t)
+	ui := widget.CachingUI()
 
-	kept := cachedText(t, "Kept")
+	kept := cachedText(t, ui, "Kept")
 	screen := ebiten.NewImage(200, 100)
 	func() {
-		txt := cachedText(t, "Hello")
+		txt := cachedText(t, ui, "Hello")
 		txt.Label = "Hello, world" // outgrows its first slot and frees it now
 		txt.Render(screen)
 	}()
@@ -159,20 +159,21 @@ func TestText_CacheSlotFreedWhenCollected(t *testing.T) {
 func TestText_CacheLimits(t *testing.T) {
 	is := is.New(t)
 
-	tall := cachedText(t, strings.Repeat("line\n", 200))
+	tall := cachedText(t, widget.CachingUI(), strings.Repeat("line\n", 200))
 	tall.Render(ebiten.NewImage(200, 100))
 	is.True(tall.Cache().Image() == nil)
 	is.True(tall.Cache().TooLarge())
 
-	empty := cachedText(t, "")
+	empty := cachedText(t, widget.CachingUI(), "")
 	is.True(empty.Cache().Image() == nil)
 }
 
-// Without SetTextCache, texts keep no image.
+// In a UI without the text cache, texts keep no image.
 func TestText_CacheOff(t *testing.T) {
 	is := is.New(t)
 
 	txt := widget.NewText(widget.TextOpts.Text("Hello", loadFont(t), color.White))
+	txt.GetWidget().SetUIState(&widget.UIState{})
 	txt.SetLocation(img.Rect(0, 0, 200, 100))
 	render(txt, t)
 	is.True(txt.Cache() == nil)
@@ -186,7 +187,7 @@ func TestText_CacheDrawsWithoutAllocating(t *testing.T) {
 		t.Skip("Ebitengine's allocations per draw vary under the race detector")
 	}
 
-	txt := cachedText(t, "Hello\nworld", widget.TextOpts.Shadow(color.Black, 1, 1))
+	txt := cachedText(t, widget.CachingUI(), "Hello\nworld", widget.TextOpts.Shadow(color.Black, 1, 1))
 	screen := ebiten.NewImage(200, 100)
 	op := &ebiten.DrawImageOptions{}
 	oneDraw := testing.AllocsPerRun(10, func() { screen.DrawImage(txt.Cache().Image(), op) })
@@ -206,9 +207,10 @@ func BenchmarkText_Draw(b *testing.B) {
 			name = "image"
 		}
 		b.Run(name, func(b *testing.B) {
-			widget.SetTextCache(cache)
-			defer widget.SetTextCache(false)
+			ui := &widget.UIState{}
+			ui.SetTextCache(cache)
 			txt := widget.NewText(widget.TextOpts.Text(label, &face, color.White))
+			txt.GetWidget().SetUIState(ui)
 			txt.SetLocation(img.Rect(0, 0, 800, 600))
 			txt.Validate()
 			screen := ebiten.NewImage(800, 600)
@@ -220,4 +222,24 @@ func BenchmarkText_Draw(b *testing.B) {
 			}
 		})
 	}
+}
+
+// Each UI has its own text cache: a text in a UI with it on draws from an
+// image on that UI's pages, one in a UI beside it without draws glyph by
+// glyph.
+func TestText_CacheEachUIItsOwn(t *testing.T) {
+	is := is.New(t)
+
+	textIn := func(cache bool) *widget.Text {
+		txt := widget.NewText(widget.TextOpts.Text("Hello", loadFont(t), color.White))
+		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+		root.AddChild(txt)
+		ui := &ebitenui.UI{Container: root, TextCache: cache}
+		ui.Update()
+		ui.Draw(ebiten.NewImage(200, 100))
+		return txt
+	}
+	cached, plain := textIn(true), textIn(false)
+	is.True(cached.Cache() != nil && cached.Cache().Image() != nil) // from its image
+	is.True(plain.Cache() == nil)                                   // glyph by glyph
 }

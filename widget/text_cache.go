@@ -9,32 +9,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
-// textCacheOn is SetTextCache's setting.
-var textCacheOn bool
-
 // textCacheMaxSide is the longest side of a text kept as an image, in
 // pixels; a larger text draws glyph by glyph.
 const textCacheMaxSide = 2048
-
-// SetTextCache sets whether texts draw from images of themselves. Each Text
-// draws its glyphs into an image when what it shows changes (its label,
-// face, color, shadow, padding, alignment, width when centered or aligned
-// at the end, a hovered link) and draws that image every frame: one draw
-// instead of one per glyph. The images share 1024 by 1024 pages, textures
-// of their own outside Ebitengine's atlases, so their draws batch and GPU
-// memory grows a page at a time (4 MiB); a text taller than 256 pixels or
-// wider than a page gets a texture of its own, and one over 2048 pixels on a
-// side still draws glyph by glyph. It covers every Text, those inside
-// buttons, labels and lists too. Set it before the interface is first drawn.
-func SetTextCache(on bool) {
-	textCacheOn = on
-}
 
 // textCache is a text drawn into an image, kept while what the text shows
 // stays the same.
 type textCache struct {
 	image    *ebiten.Image // the slot's part of its page, or own; nil while the text has no glyphs
 	slot     *textSlot     // the text's room on a page
+	pool     *textPagePool // its UI's pages, where it takes a slot
 	own      *ebiten.Image // a texture of its own, for a text too large for a page
 	at       image.Point   // where the image's top left goes, from the text's origin
 	key      textCacheKey
@@ -94,15 +78,16 @@ func (t *Text) cacheKey(w int) textCacheKey {
 	return k
 }
 
-// drawCached draws the text from its image, its first line's top left at
-// origin, drawing the text into the image first when what it shows has
-// changed. It reports false for a text too large to keep as an image, which
-// draws glyph by glyph instead.
-func (t *Text) drawCached(screen *ebiten.Image, origin image.Point) bool {
+// drawCached draws the text from its image, on a page of pool, its UI's,
+// its first line's top left at origin, drawing the text into the image
+// first when what it shows has changed. It reports false for a text too
+// large to keep as an image, which draws glyph by glyph instead.
+func (t *Text) drawCached(screen *ebiten.Image, origin image.Point, pool *textPagePool) bool {
 	if t.cache == nil {
 		t.cache = &textCache{}
 	}
-	sweepTextSlots()
+	t.cache.pool = pool
+	pool.sweep()
 	c := t.cache
 	w := t.widget.Rect.Dx()
 	if k := t.cacheKey(w); !c.valid || k != c.key {
@@ -176,7 +161,7 @@ func (t *Text) cacheTarget(sw, sh int) *ebiten.Image {
 		return c.image
 	}
 	t.dropSlot()
-	if s := allocTextSlot(sw, sh); s != nil {
+	if s := c.pool.alloc(sw, sh); s != nil {
 		img, ok := s.page.image.SubImage(s.rect).(*ebiten.Image)
 		if ok {
 			t.keepSlot(s)

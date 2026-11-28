@@ -31,11 +31,13 @@ type textSlot struct {
 	freed bool
 }
 
-// textPage is a page's texture and its shelves, top to bottom.
+// textPage is a page's texture and its shelves, top to bottom, in the pool
+// of the UI it was made for.
 type textPage struct {
 	image   *ebiten.Image
 	shelves []textShelf
 	used    int // slots given and not freed
+	pool    *textPagePool
 }
 
 // textShelf is a row of slots up to h pixels tall, gaps included, with the
@@ -47,11 +49,11 @@ type textShelf struct {
 
 type textSpan struct{ x0, x1 int }
 
-// textPages is the pool of pages and the slots given out. The slots of
-// texts the collector dropped are freed by the next draw from a page or
+// textPagePool is a UI's pages and the slots given out on them. The slots
+// of texts the collector dropped are freed by the next draw from a page or
 // allocation after a collection: collected tells, so nothing goes over the
 // slots in the frames between.
-var textPages struct {
+type textPagePool struct {
 	pages     []*textPage
 	kept      []*textSlot
 	collected weak.Pointer[gcSentinel] // nil once the collector ran since the last sweep
@@ -62,43 +64,43 @@ var textPages struct {
 // allocator's blocks, which would keep it alive.
 type gcSentinel [32]byte
 
-// allocTextSlot returns room for a w by h text on a page, making a page when
-// none has room, or nil when the text is too tall or too wide for a page.
-func allocTextSlot(w, h int) *textSlot {
-	sweepTextSlots()
+// alloc returns room for a w by h text on a page, making a page when none
+// has room, or nil when the text is too tall or too wide for a page.
+func (pool *textPagePool) alloc(w, h int) *textSlot {
+	pool.sweep()
 	if w+1 > textPageSize || h > textPageMaxSlot {
 		return nil
 	}
-	for _, p := range textPages.pages {
+	for _, p := range pool.pages {
 		if s := p.alloc(w, h); s != nil {
 			return s
 		}
 	}
 	p := &textPage{image: ebiten.NewImageWithOptions(image.Rect(0, 0, textPageSize, textPageSize),
-		&ebiten.NewImageOptions{Unmanaged: true})}
-	textPages.pages = append(textPages.pages, p)
+		&ebiten.NewImageOptions{Unmanaged: true}), pool: pool}
+	pool.pages = append(pool.pages, p)
 	return p.alloc(w, h)
 }
 
 // freeTextSlot gives s's room back, and releases its page when the page is
-// left empty and another one remains.
+// left empty and another one remains in its pool.
 func freeTextSlot(s *textSlot) {
 	s.freed = true
 	p := s.page
 	p.free(s)
-	if p.used == 0 && len(textPages.pages) > 1 {
-		textPages.pages = slices.DeleteFunc(textPages.pages, func(q *textPage) bool { return q == p })
+	if pool := p.pool; p.used == 0 && len(pool.pages) > 1 {
+		pool.pages = slices.DeleteFunc(pool.pages, func(q *textPage) bool { return q == p })
 		p.image.Deallocate()
 	}
 }
 
-// sweepTextSlots frees the slots of texts the collector dropped, if it ran
-// since the last sweep, and forgets those freed already.
-func sweepTextSlots() {
-	if textPages.collected.Value() != nil {
+// sweep frees the slots of texts the collector dropped, if it ran since
+// the last sweep, and forgets those freed already.
+func (pool *textPagePool) sweep() {
+	if pool.collected.Value() != nil {
 		return
 	}
-	textPages.kept = slices.DeleteFunc(textPages.kept, func(s *textSlot) bool {
+	pool.kept = slices.DeleteFunc(pool.kept, func(s *textSlot) bool {
 		if s.freed {
 			return true
 		}
@@ -108,7 +110,7 @@ func sweepTextSlots() {
 		}
 		return false
 	})
-	textPages.collected = weak.Make(new(gcSentinel))
+	pool.collected = weak.Make(new(gcSentinel))
 }
 
 // alloc gives room for a w by h text: on the tightest shelf at most half
@@ -204,7 +206,7 @@ func (s *textShelf) empty() bool {
 func (t *Text) keepSlot(s *textSlot) {
 	t.cache.slot = s
 	s.owner = weak.Make(t)
-	textPages.kept = append(textPages.kept, s)
+	s.page.pool.kept = append(s.page.pool.kept, s)
 }
 
 // dropSlot frees the text's slot now, if it has one; the next sweep

@@ -12,7 +12,7 @@ import (
 )
 
 // Three hundred texts, drawn glyph by glyph or, with the checkbox ticked,
-// each from an image of itself (widget.SetTextCache); the label shows how
+// each from an image of itself (UI.TextCache); the label shows how
 // long the interface takes to draw.
 func main() {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -25,7 +25,7 @@ func main() {
 	root.AddChild(widget.NewCheckbox(
 		widget.CheckboxOpts.TextLabel("Draw each text from an image of itself"),
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			widget.SetTextCache(args.State == widget.Checked)
+			g.ui.TextCache = args.State == widget.Checked
 		}),
 	))
 	root.AddChild(g.timing)
