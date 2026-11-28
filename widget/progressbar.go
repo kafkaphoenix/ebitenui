@@ -69,7 +69,7 @@ func (p *ProgressBar) Validate() {
 		panic("ProgressBar: TrackImage is required.")
 	}
 	if p.computedParams.TrackImage.Idle == nil {
-		panic("ProgressBar: TrackImage.Idle is required")
+		panic("ProgressBar: TrackImage.Idle is required.")
 	}
 }
 

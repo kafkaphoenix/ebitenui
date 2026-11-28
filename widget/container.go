@@ -130,7 +130,7 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 
 	for _, child := range children {
 		if child == nil {
-			panic("cannot add nil child")
+			panic("Container: cannot add a nil child.")
 		}
 
 		c.addChildInit(child)

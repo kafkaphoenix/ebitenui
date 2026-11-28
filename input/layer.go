@@ -99,7 +99,7 @@ func (ls *Layers) Default() *Layer {
 // frame.
 func (ls *Layers) Add(l *Layer) {
 	if l.EventTypes == LayerEventTypeAny {
-		panic("LayerEventTypeAny is invalid for an input layer, perhaps you meant to use LayerEventTypeAll instead")
+		panic("input: LayerEventTypeAny is not a layer's event types; LayerEventTypeAll is every type.")
 	}
 
 	l.invalid = false

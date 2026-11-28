@@ -73,11 +73,11 @@ func (g *Graphic) validate() {
 		if b && !hasImage {
 			hasImage = true
 		} else if b && hasImage {
-			panic("Only one type of image: Image, ImageNineSlice, Images or GIF can be defined")
+			panic("Graphic: only one of Image, ImageNineSlice, Images or GIF can be given.")
 		}
 	}
 	if !hasImage {
-		panic("One image is required: Image, ImageNineSlice, Images or GIF")
+		panic("Graphic: one of Image, ImageNineSlice, Images or GIF is required.")
 	}
 }
 

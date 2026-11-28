@@ -210,3 +210,21 @@ func TestButton_ContentLaidOutWhenNeeded(t *testing.T) {
 	b.Render(screen)
 	is.Equal(content.placed, placed+2) // asked to
 }
+
+// A button's graphic comes after its text, or before it with
+// GraphicBeforeText.
+func TestButton_GraphicBeforeText(t *testing.T) {
+	is := is.New(t)
+	for _, first := range []bool{false, true} {
+		opts := []widget.ButtonOpt{widget.ButtonOpts.TextAndImage("Save", loadFont(t),
+			&widget.GraphicImage{Idle: ebiten.NewImage(16, 16)}, &widget.ButtonTextColor{Idle: color.White})}
+		if first {
+			opts = append(opts, widget.ButtonOpts.GraphicBeforeText())
+		}
+		b := newButton(t, opts...)
+		b.SetLocation(img.Rect(0, 0, 200, 40))
+		render(b, t)
+		g, txt := b.Graphic().GetWidget().Rect, b.Text().GetWidget().Rect
+		is.Equal(g.Min.X < txt.Min.X, first)
+	}
+}

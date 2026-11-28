@@ -3,6 +3,7 @@ package widget_test
 import (
 	img "image"
 	"testing"
+	"time"
 
 	"github.com/ebitenui/ebitenui/widget"
 
@@ -16,13 +17,13 @@ import (
 // absent mouse points, counting its clicks and context menus opened, on a
 // touch screen or a desktop with one, and step, which runs an update with
 // the fingers given down.
-func touchButton(t *testing.T, touchscreen bool) (b *widget.Button, clicks, menus *int, step func(fingers ...img.Point)) {
+func touchButton(t *testing.T, touchscreen bool, opts ...widget.WidgetOpt) (b *widget.Button, clicks, menus *int, step func(fingers ...img.Point)) {
 	t.Helper()
 	d := uitest.Use(t)
 	d.Touchscreen = touchscreen
 	clicks, menus = new(int), new(int)
 	b = newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(widget.NewContainer())))
+		widget.ButtonOpts.WidgetOpts(append(opts, widget.WidgetOpts.ContextMenu(widget.NewContainer()))...))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	inUI(b) // a long press takes the press over in its UI
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
@@ -84,6 +85,22 @@ func TestTouch_LongPress(t *testing.T) {
 	step()
 	is.True(!b.Hovering())
 	is.Equal(*clicks, 1)
+}
+
+// A long press is half a second by default, 30 updates at Ebitengine's 60
+// a second; LongPressDuration sets it.
+func TestTouch_LongPressDuration(t *testing.T) {
+	is := is.New(t)
+
+	_, _, menus, step := touchButton(t, true, widget.WidgetOpts.LongPressDuration(time.Second))
+	is.Equal(newButton(t).GetWidget().LongPressDuration(), 30)
+	at := img.Pt(70, 40)
+	for range 59 {
+		step(at)
+	}
+	is.Equal(*menus, 0) // held a second less an update
+	step(at)
+	is.Equal(*menus, 1) // held a second
 }
 
 // A second finger makes the touch a gesture: lifting the fingers clicks

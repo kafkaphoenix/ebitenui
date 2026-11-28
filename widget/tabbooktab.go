@@ -30,7 +30,7 @@ type TabBookTabOpt func(o *TabBookTab)
 
 var TabBookTabOpts TabBookTabOptions
 
-func (o *TabBookTabOptions) ContainerOpts(opts ...ContainerOpt) TabBookTabOpt {
+func (o TabBookTabOptions) ContainerOpts(opts ...ContainerOpt) TabBookTabOpt {
 	return func(t *TabBookTab) {
 		for _, o := range opts {
 			o(&t.Container)
@@ -38,13 +38,13 @@ func (o *TabBookTabOptions) ContainerOpts(opts ...ContainerOpt) TabBookTabOpt {
 	}
 }
 
-func (o *TabBookTabOptions) Image(img *GraphicImage) TabBookTabOpt {
+func (o TabBookTabOptions) Image(img *GraphicImage) TabBookTabOpt {
 	return func(t *TabBookTab) {
 		t.image = img
 	}
 }
 
-func (o *TabBookTabOptions) Label(label string) TabBookTabOpt {
+func (o TabBookTabOptions) Label(label string) TabBookTabOpt {
 	return func(t *TabBookTab) {
 		t.label = label
 	}
