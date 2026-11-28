@@ -154,6 +154,6 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 ## What every widget has
 
 - **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. Demos: `gamepad_navigation`, `manual_focus`.
-- **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`.
+- **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`. How close in time and place two clicks make a double click is the interface's `DoubleClick` setting, which a game may let the player change.
 - **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
 - **Testing**: the `uitest` package plays a player in tests, clicking, typing and pressing gamepad buttons where a player would; see the README.

@@ -49,6 +49,11 @@ type UI struct {
 	NavigationRepeatDelay    time.Duration
 	NavigationRepeatInterval time.Duration
 
+	// DoubleClick tells which two clicks on a widget make a double click
+	// (widget.DoubleClickSettings); nil for widget.DefaultDoubleClick. A
+	// game may offer the player its own.
+	DoubleClick *widget.DoubleClickSettings
+
 	// ScreenTransform is the transform a game draws the interface with onto
 	// the screen, when it draws the interface on an image of its own and
 	// draws that image enlarged or moved: a pixel-art interface drawn small
@@ -229,6 +234,7 @@ func (u *UI) resetUpdateObject() {
 	u.updObj.CloseEphemeralWindows = false
 	u.updObj.DebugMode = u.debugMode
 	u.updObj.Actions = &u.navigation.actions
+	u.updObj.DoubleClick = u.DoubleClick
 }
 
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.
