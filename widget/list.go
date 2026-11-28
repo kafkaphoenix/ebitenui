@@ -619,21 +619,8 @@ func (l *List) SetupInputLayer(layers *input.Layers) {
 func (l *List) Render(screen *ebiten.Image) {
 	l.init.Do()
 
-	d := l.container.GetWidget().Disabled
-	if l.vSlider != nil {
-		l.vSlider.DrawTrackDisabled = d
-	}
-	if l.hSlider != nil {
-		l.hSlider.DrawTrackDisabled = d
-	}
-	l.scrollContainer.GetWidget().Disabled = d
-
 	if l.focusIndex != l.prevFocusIndex && l.focusIndex >= 0 && l.focusIndex < len(l.entries) {
 		l.scrollVisible(l.rows.rowRect(l.focusIndex))
-	}
-
-	if *l.computedParams.SelectFocus {
-		l.SelectFocused()
 	}
 
 	if l.slidersWhenNeeded {
@@ -672,7 +659,18 @@ func (l *List) showSlidersWhenNeeded() {
 func (l *List) Update(updObj *UpdateObject) {
 	l.init.Do()
 
+	d := l.container.GetWidget().Disabled
+	if l.vSlider != nil {
+		l.vSlider.DrawTrackDisabled = d
+	}
+	if l.hSlider != nil {
+		l.hSlider.DrawTrackDisabled = d
+	}
+	l.scrollContainer.GetWidget().Disabled = d
 	l.handleInput(updObj.Actions)
+	if f := l.computedParams.SelectFocus; f != nil && *f {
+		l.SelectFocused()
+	}
 	l.container.Update(updObj)
 }
 

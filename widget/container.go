@@ -286,12 +286,6 @@ func (c *Container) Render(screen *ebiten.Image) {
 		return
 	}
 
-	if c.AutoDisableChildren {
-		for _, ch := range c.children {
-			ch.GetWidget().Disabled = c.widget.Disabled
-		}
-	}
-
 	if c.hasEffect() {
 		c.renderWithEffect(screen)
 		return
@@ -322,6 +316,11 @@ func (c *Container) Update(updObj *UpdateObject) {
 
 	c.widget.Update(updObj)
 
+	if c.AutoDisableChildren {
+		for _, ch := range c.children {
+			ch.GetWidget().Disabled = c.widget.Disabled
+		}
+	}
 	for _, ch := range c.children {
 		if cu, ok := ch.(Updater); ok {
 			cu.Update(updObj)

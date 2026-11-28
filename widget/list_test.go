@@ -516,6 +516,7 @@ func TestList_WideEntriesScroll(t *testing.T) {
 	screen := ebiten.NewImage(200, 100)
 	frames := func(n int) {
 		for range n {
+			l.Update(&widget.UpdateObject{})
 			l.Render(screen)
 			event.ExecuteDeferred()
 		}
@@ -551,8 +552,8 @@ func TestList_WideEntriesScroll(t *testing.T) {
 	is.Equal([]int{first.Min.Y, first.Min.X}, []int{view.Min.Y, view.Min.X}) // its start, at the view's
 }
 
-// With SelectFocus, which selects the focused entry as the list draws, the
-// wheel still scrolls the list away from that entry.
+// With SelectFocus, which selects the focused entry as the list updates,
+// the wheel still scrolls the list away from that entry.
 func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 	is := is.New(t)
 
@@ -566,6 +567,7 @@ func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 	screen := ebiten.NewImage(200, 100)
 	frames := func(n int) {
 		for range n {
+			l.Update(&widget.UpdateObject{})
 			l.Render(screen)
 			event.ExecuteDeferred()
 		}

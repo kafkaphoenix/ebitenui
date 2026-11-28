@@ -670,7 +670,6 @@ func (b *Button) Render(screen *ebiten.Image) {
 			w.Rect = b.widget.Rect
 			b.container.RequestRelayout()
 		}
-		w.Disabled = b.widget.Disabled
 	}
 
 	b.widget.Render(screen)
@@ -731,6 +730,7 @@ func (b *Button) Update(updObj *UpdateObject) {
 	b.init.Do()
 	b.widget.Update(updObj)
 	if b.container != nil {
+		b.container.GetWidget().Disabled = b.widget.Disabled
 		b.container.Update(updObj)
 	}
 

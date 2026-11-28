@@ -21,6 +21,8 @@ func TestSlider_Current_Initial(t *testing.T) {
 		widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
 			eventArgs = args
 		}))
+	s.Update(&widget.UpdateObject{}) // tells of its value
+	event.ExecuteDeferred()
 
 	is.Equal(s.Current, 10)
 	is.Equal(eventArgs.Current, 10)

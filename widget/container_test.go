@@ -50,7 +50,9 @@ func TestContainer_Render(t *testing.T) {
 	}
 }
 
-func TestContainer_Render_AutoDisableChildren(t *testing.T) {
+// A container disabled disables its children with AutoDisableChildren,
+// as it updates, before they update.
+func TestContainer_AutoDisableChildren(t *testing.T) {
 	is := is.New(t)
 
 	m := newControl()
@@ -60,7 +62,7 @@ func TestContainer_Render_AutoDisableChildren(t *testing.T) {
 	c.AddChild(m)
 
 	c.Widget().Disabled = true
-	render(c, t)
+	c.Update(&widget.UpdateObject{})
 
 	is.True(m.widget.Disabled)
 }
