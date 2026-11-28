@@ -228,3 +228,15 @@ func TestOnScreenKeyboard_LayoutsAreCopies(t *testing.T) {
 	rows[1] = "zyx"
 	is.Equal(key(t, newKeyboard(t), "q").TextLabel(), "q") // the default untouched
 }
+
+// The keyboard opens on an input not laid out or themed yet, as a game
+// may open it before the input's first frame: a secure input's text shows
+// as stars.
+func TestOnScreenKeyboard_OpensOnANewInput(t *testing.T) {
+	is := is.New(t)
+	k := newKeyboard(t)
+	in := widget.NewTextInput(widget.TextInputOpts.Secure(true))
+	in.SetText("ab")
+	k.Open(in, func() {})
+	is.Equal(k.Preview().Label, "**")
+}
