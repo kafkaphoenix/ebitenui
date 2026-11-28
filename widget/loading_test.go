@@ -7,6 +7,8 @@ import (
 	"time"
 
 	eimage "github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -66,6 +68,7 @@ func TestLoading_BarSweeps(t *testing.T) {
 // changes nothing.
 func TestLoading_Tips(t *testing.T) {
 	is := is.New(t)
+	uitest.Use(t) // the window focused, as a new one's
 
 	slow := widget.LoadingOpts.Period(1000 * time.Second) // so that the spinner keeps still
 	one := newLoading(t, img.Rect(0, 0, 200, 60), widget.LoadingOpts.Spinner(), slow, widget.LoadingOpts.Tips([]string{"only"}, time.Second))
@@ -141,4 +144,32 @@ func TestLoading_Theme(t *testing.T) {
 	l.Validate()
 	p := l.ComputedParams()
 	is.Equal([]any{p.TrackImage, p.FillImage, p.Color, p.TipColor}, []any{track, fill, color.Black, color.Black})
+}
+
+// While the game's window is unfocused, the tips wait, so none goes by
+// unread; the spinner, there to show work goes on, keeps turning.
+func TestLoading_TipsWaitWhileUnfocused(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	l := newLoading(t, img.Rect(0, 0, 200, 60), widget.LoadingOpts.Spinner(), widget.LoadingOpts.Tips([]string{"a", "b", "c"}, time.Second))
+	d.Unfocused = true
+	steps := 0
+	for range 2 * ebiten.TPS() {
+		input.Update()
+		before := l.Step()
+		l.Update(&widget.UpdateObject{})
+		if l.Step() != before {
+			steps++
+		}
+		input.AfterUpdate()
+	}
+	is.Equal(l.Tip(), "a") // waited
+	is.True(steps > 0)     // turning all the while
+	d.Unfocused = false
+	for range ebiten.TPS() {
+		input.Update()
+		l.Update(&widget.UpdateObject{})
+		input.AfterUpdate()
+	}
+	is.Equal(l.Tip(), "b") // its own second: the next tip, not the one three seconds would give
 }

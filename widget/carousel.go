@@ -516,6 +516,9 @@ func (c *Carousel) autoAdvance() {
 		c.idle = 0
 		return
 	}
+	if !input.WindowFocused() { // no page goes by unseen
+		return
+	}
 	c.idle++
 	if c.idle >= updatesIn(c.autoEvery) {
 		c.idle = 0

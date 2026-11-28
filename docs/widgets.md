@@ -130,7 +130,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`ScrollPane`** is a scroll container with its scrollbar: the bar shows only while the content is taller than the view, which can be capped in height, and a widget inside given the focus is scrolled into view. Use it for a settings page or any column of controls that may not fit.
 - **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flipbook`.
 - **`TabBook`** shows pages behind a row of tabs. Demo: `tabbook`.
-- **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
+- **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
 
 ## Windows and popups
 
@@ -145,7 +145,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 ## Progress
 
 - **`ProgressBar`** shows progress that is known, such as a download's percentage. Demo: `progressbar`.
-- **`Loading`** shows that something is loading for an unknown time: a bar with a sweeping band, or a spinner, with optional tips under it. Demo: `loading`.
+- **`Loading`** shows that something is loading for an unknown time: a bar with a sweeping band, or a spinner, with optional tips under it, which wait while the game's window is unfocused. Demo: `loading`.
 - **`Checklist`** shows things to do, each with a mark for its state: pending, done or failed. Use it for tasks, a mission's objectives or a tutorial's steps. The game sets each item's state as it happens, and the player ticks the items that are tickable. Done items fade and can be struck through, an item can show a count such as "3/5", and a title line can show the progress in your words. In sequential mode the current step is highlighted, and the steps after it fade, or stay hidden until it is reached. Demo: `checklist`.
 
 ## Your own drawing

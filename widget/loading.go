@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -49,7 +50,8 @@ type Loading struct {
 	tips     []string
 	tipEvery time.Duration
 
-	updates int // since it was made
+	updates    int // since it was made
+	tipUpdates int // while the game's window had the focus, the tips' time
 
 	tip  *Text
 	dot  *ebiten.Image // a spinner's dot, drawn once
@@ -311,7 +313,7 @@ func (l *Loading) bandX() int {
 }
 
 func (l *Loading) tipIndex() int {
-	return l.updates / updatesIn(l.tipEvery) % len(l.tips)
+	return l.tipUpdates / updatesIn(l.tipEvery) % len(l.tips)
 }
 
 // Update moves the animation an update on, telling UI.Changed as what it
@@ -327,6 +329,9 @@ func (l *Loading) Update(updObj *UpdateObject) {
 		tip = l.tipIndex()
 	}
 	l.updates++
+	if input.WindowFocused() { // no tip goes by unread
+		l.tipUpdates++
+	}
 	switch {
 	case l.spinner && l.step() != step, !l.spinner && l.bandX() != band:
 		l.widget.markChanged()
