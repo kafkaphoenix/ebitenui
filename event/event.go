@@ -80,7 +80,9 @@ func (e *Event) removeHandler(id uint32) {
 // which are in turn passed on to event handlers.
 //
 // Events are not fired directly, but are put into a deferred queue. This queue is then
-// processed by the UI.
+// processed by the UI, at the end of its update. The queue is the process's:
+// UIs updating one after another on the game's goroutine each process what
+// their own update fired.
 func (e *Event) Fire(args any) {
 	internalevent.AddDeferred(&deferredEvent{
 		event: e,

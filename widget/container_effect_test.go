@@ -10,17 +10,24 @@ import (
 	"github.com/matryer/is"
 )
 
-// recordingWidget remembers the image it was last drawn onto.
+// recordingWidget remembers the image it was last drawn onto, and calls
+// drew, when set, as it draws.
 type recordingWidget struct {
 	widget  *widget.Widget
 	drawnOn *ebiten.Image
+	drew    func()
 }
 
 func (r *recordingWidget) GetWidget() *widget.Widget      { return r.widget }
 func (r *recordingWidget) PreferredSize() (int, int)      { return 10, 10 }
 func (r *recordingWidget) SetLocation(rect img.Rectangle) { r.widget.Rect = rect }
 func (r *recordingWidget) Validate()                      {}
-func (r *recordingWidget) Render(screen *ebiten.Image)    { r.drawnOn = screen }
+func (r *recordingWidget) Render(screen *ebiten.Image) {
+	r.drawnOn = screen
+	if r.drew != nil {
+		r.drew()
+	}
+}
 
 func newRecordingContainer(t *testing.T) (*widget.Container, *recordingWidget) {
 	t.Helper()

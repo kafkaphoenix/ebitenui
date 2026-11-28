@@ -401,8 +401,6 @@ type WidgetOptions struct {
 // WidgetOpts contains functions that configure a Widget.
 var WidgetOpts WidgetOptions
 
-var deferredRenders []RenderFunc
-
 // NewWidget constructs a new Widget configured with opts.
 func NewWidget(opts ...WidgetOpt) *Widget {
 	w := &Widget{
@@ -984,22 +982,17 @@ func (w *Widget) IsVisible() bool {
 	return true
 }
 
-// RenderWithDeferred renders r to screen. This function should not be called directly.
-func RenderDeferred(screen *ebiten.Image) {
-	defer func(d []RenderFunc) {
-		deferredRenders = d[:0]
-	}(deferredRenders)
-
-	for len(deferredRenders) > 0 {
-		r := deferredRenders[0]
-		deferredRenders = deferredRenders[1:]
-
-		r(screen)
+// DeferRender has r draw after the rest of the widget's UI, on top of it,
+// as a combo button's list over what is below it. It reports false for a
+// widget in no UI, which has nothing to draw it after: the caller draws it
+// then.
+func (w *Widget) DeferRender(r RenderFunc) bool {
+	s := w.uiStateOf()
+	if s == nil {
+		return false
 	}
-}
-
-func AppendToDeferredRenderQueue(r RenderFunc) {
-	deferredRenders = append(deferredRenders, r)
+	s.deferredRenders = append(s.deferredRenders, r)
+	return true
 }
 
 // In checks if the x and y are inside of the widget

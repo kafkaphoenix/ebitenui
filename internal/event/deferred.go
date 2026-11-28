@@ -6,6 +6,13 @@ type DeferredAction interface {
 	Do()
 }
 
+// deferredActions is the process's queue of deferred actions: events fired
+// and handlers added, done at the end of the update that queued them, as
+// each UI drains it (UI.Update). It is the process's, not a UI's, as an
+// event.Event has no owner to tell whose UI it belongs to: UIs updating
+// one after another on the game's goroutine, as Ebitengine runs them, each
+// drain what their own update queued. UIs updating at once on different
+// goroutines would share it, and aren't supported.
 var deferredActions []DeferredAction
 
 // AddDeferred adds d to the queue of deferred actions.

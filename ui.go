@@ -265,7 +265,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	u.Container.SetLocation(rect)
 	u.render(screen)
 	// Render elements that pop up (like combobox) on top of everything else
-	widget.RenderDeferred(screen)
+	u.state.RenderDeferred(screen)
 }
 
 // Layout lays the interface out on a screen width by height pixels, as
