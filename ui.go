@@ -332,13 +332,13 @@ func (u *UI) setTheme() {
 	// Handle the user setting a new theme.
 	if u.Container != nil {
 		if (u.PrimaryTheme != nil && u.Container.GetWidget().GetTheme() == nil) || u.PrimaryTheme != u.previousTheme {
-			widget.SetUITheme(u.PrimaryTheme)
-			u.Container.GetWidget().SetTheme(u.PrimaryTheme)
+			u.Container.GetWidget().SetUITheme(u.PrimaryTheme)
 			u.previousTheme = u.PrimaryTheme
 
 			// Validate the main container and the open windows with the new theme.
 			u.Container.Validate()
 			for _, w := range u.windows {
+				w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
 				w.GetContainer().Validate()
 			}
 		} else if !u.Container.IsValidated() {
@@ -521,17 +521,28 @@ func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widg
 	return w.GetCloseFunction()
 }
 
+// ThemeWindow gives a window the UI's theme, which it takes when it has
+// none of its own, and validates its contents with it, without opening it:
+// a window can be measured so, to place it before it is added. AddWindow
+// does it too.
+func (u *UI) ThemeWindow(w *widget.Window) {
+	if u.PrimaryTheme == nil {
+		u.followColorMode() // before the first update: the system's mode's
+	}
+	w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
+	w.GetContainer().Validate()
+}
+
 func (u *UI) addWindow(w *widget.Window) bool {
 	if u.IsWindowOpen(w) {
 		w.Reopen() // a window still on its way out comes back
 		return false
 	}
 
-	// A window without a theme of its own takes the UI's, through
-	// widget.SetUITheme, and so follows it when it changes. The UI hands
-	// its theme out here too, for windows added before its first update.
-	u.setTheme()
-	w.GetContainer().Validate()
+	// A window without a theme of its own takes the UI's, and follows it
+	// when it changes. The UI hands its theme out here too, for windows
+	// added before its first update.
+	u.ThemeWindow(w)
 
 	closeFunc := func() {
 		u.removeWindow(w)

@@ -16,7 +16,6 @@ import (
 // the themes are the caller's own.
 func TestUI_FollowsTheSystemMode(t *testing.T) {
 	is := is.New(t)
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 
 	dark, light := themes.GetBasicDarkTheme(), themes.GetBasicLightTheme()
 	mode := ebiten.ColorModeDark
@@ -49,4 +48,16 @@ func TestUI_FollowsTheSystemMode(t *testing.T) {
 	plain.SetColorMode(func() ebiten.ColorMode { return ebiten.ColorModeLight })
 	plain.Update()
 	is.True(plain.PrimaryTheme == own) // neither given: the UI keeps its own
+}
+
+// Before its first update, a UI following the system's mode gives a window
+// the mode's theme.
+func TestUI_ThemeWindowBeforeTheFirstUpdate(t *testing.T) {
+	is := is.New(t)
+	dark, light := themes.GetBasicDarkTheme(), themes.GetBasicLightTheme()
+	ui := &ebitenui.UI{Container: widget.NewContainer(), DarkTheme: dark, LightTheme: light}
+	ui.SetColorMode(func() ebiten.ColorMode { return ebiten.ColorModeDark })
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	ui.ThemeWindow(w)
+	is.True(w.Contents.GetWidget().GetTheme() == dark)
 }

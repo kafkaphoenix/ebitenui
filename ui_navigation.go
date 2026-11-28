@@ -164,6 +164,7 @@ func (u *UI) openKeyboard() bool {
 		u.keyboardWindow = widget.NewWindow(widget.WindowOpts.Contents(k.GetContainer()), widget.WindowOpts.Modal())
 	}
 	screen := input.GetWindowSize()
+	u.ThemeWindow(u.keyboardWindow)
 	_, h := k.GetContainer().PreferredSize()
 	u.keyboardWindow.SetLocation(image.Rect(0, screen.Y-h, screen.X, screen.Y))
 	remove := u.AddWindow(u.keyboardWindow)

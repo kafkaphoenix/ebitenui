@@ -2,6 +2,7 @@ package ebitenui_test
 
 import (
 	"image"
+	"image/color"
 	"testing"
 
 	"github.com/ebitenui/ebitenui/widget"
@@ -132,4 +133,23 @@ func TestUI_AMenuKeysOpenedClosesOnAChoice(t *testing.T) {
 			}
 		})
 	}
+}
+
+// A context menu whose text takes its looks from the theme is measured with
+// the UI's theme as it opens, and placed at its size.
+func TestUI_ContextMenuTakesTheUIsTheme(t *testing.T) {
+	is := is.New(t)
+	theme := textTheme(t, color.White)
+	menu := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	menu.AddChild(widget.NewText(widget.TextOpts.TextLabel("Copy")))
+	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
+	ui := focusUI(b)
+	ui.PrimaryTheme = theme
+	_, press := useDevices(t, ui)
+	ui.SetFocusedWidget(b)
+	press(ebiten.KeyContextMenu)
+	w := b.GetWidget().ContextMenuWindow
+	is.True(w != nil && ui.IsWindowOpen(w))
+	is.Equal(menu.GetWidget().GetTheme(), theme)
+	is.True(w.GetContainer().GetWidget().Rect.Dx() > 0) // placed at its size
 }

@@ -27,12 +27,10 @@ func newMaskedScroll() *widget.ScrollContainer {
 }
 
 // newBufferUI returns a UI in the dark theme over a row of children, and a
-// frame of it: an update and a draw. The input starts over for it, and the
-// theme the UI sets for every widget goes as the test ends.
+// frame of it: an update and a draw. The input starts over for it.
 func newBufferUI(t *testing.T, children ...widget.PreferredSizeLocateableWidget) (*ebitenui.UI, *widget.Container, func()) {
 	t.Helper()
 	uitest.Use(t)
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(children...)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
