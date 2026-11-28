@@ -71,3 +71,31 @@ func TestWindow_NotCentered(t *testing.T) {
 	drv.Frames(1)
 	is.Equal(shownRect(w), image.Rect(10, 20, 210, 120))
 }
+
+// An anchored window is placed at its anchor on each axis, its margin in
+// from the screen's edges: top right, bottom left, and centered within the
+// margins; and placed again when the screen's size changes.
+func TestWindow_Anchored(t *testing.T) {
+	is := is.New(t)
+	margin := widget.Insets{Top: 10, Left: 20, Right: 30, Bottom: 40}
+	for _, tc := range []struct {
+		h, v      widget.AnchorLayoutPosition
+		want, big image.Rectangle // on 640 by 480, and on 800 by 600
+	}{
+		{widget.AnchorLayoutPositionEnd, widget.AnchorLayoutPositionStart, image.Rect(410, 10, 610, 110), image.Rect(570, 10, 770, 110)},
+		{widget.AnchorLayoutPositionStart, widget.AnchorLayoutPositionEnd, image.Rect(20, 340, 220, 440), image.Rect(20, 460, 220, 560)},
+		{widget.AnchorLayoutPositionCenter, widget.AnchorLayoutPositionCenter, image.Rect(215, 175, 415, 275), image.Rect(295, 235, 495, 335)},
+	} {
+		w := widget.NewWindow(
+			widget.WindowOpts.Contents(widget.NewContainer()),
+			widget.WindowOpts.Location(image.Rect(0, 0, 200, 100)),
+			widget.WindowOpts.Anchor(tc.h, tc.v, margin),
+		)
+		ui, _ := openWindow(t, w)
+		is.Equal(shownRect(w), tc.want) // at its anchor
+
+		ui.Update()
+		ui.Draw(ebiten.NewImage(800, 600))
+		is.Equal(shownRect(w), tc.big) // there on a larger screen
+	}
+}
