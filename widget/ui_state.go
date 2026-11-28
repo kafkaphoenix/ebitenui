@@ -32,15 +32,15 @@ func (w *Widget) SetUIState(s *UIState) {
 	w.uiState = s
 }
 
-// uiStateOf returns the state of the UI the widget is in, found at the top
-// of its tree; nil in no UI.
+// uiStateOf returns the state of the UI the widget is in: the one given to
+// the top of its tree; nil in no UI. A widget that headed a tree once and
+// is now under another takes the state of the tree it is in, as with the
+// theme.
 func (w *Widget) uiStateOf() *UIState {
-	for ; w != nil; w = w.parent {
-		if w.uiState != nil {
-			return w.uiState
-		}
+	for w.parent != nil {
+		w = w.parent
 	}
-	return nil
+	return w.uiState
 }
 
 // markChanged marks a change of its UI's picture the widget made by itself.
@@ -50,8 +50,17 @@ func (w *Widget) markChanged() {
 	}
 }
 
-// RenderDeferred draws what the UI's widgets deferred this frame, in the
-// order they deferred it, and forgets it. The UI calls it as it draws.
+// DropDeferred forgets what was deferred outside a draw, so it doesn't
+// carry into the next. The UI calls it as each draw begins.
+func (s *UIState) DropDeferred() {
+	clear(s.deferredRenders)
+	s.deferredRenders = s.deferredRenders[:0]
+}
+
+// RenderDeferred draws what the UI's widgets deferred as they drew this
+// frame, in the order they deferred it, a render deferred by a deferred
+// one after those before it, and forgets it. The UI calls it as its draw
+// ends.
 func (s *UIState) RenderDeferred(screen *ebiten.Image) {
 	for i := 0; i < len(s.deferredRenders); i++ { // a render may defer another
 		s.deferredRenders[i](screen)

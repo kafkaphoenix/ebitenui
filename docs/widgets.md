@@ -81,6 +81,8 @@ A few of its methods help with special cases:
 - `Layout(width, height)` lays the interface out without drawing it, so the game can place things by its widgets before the first frame.
 - `ScreenTransform` makes the pointer work on an interface drawn scaled or moved, such as a pixel-art interface drawn small and enlarged.
 
+Each interface owns what its widgets share: its theme, its settings (`DoubleClick`, `TextCache`), the changes `Changed` reports, the text cache's pages and the popups drawn on top. A widget finds them through the container or window at the top of its tree, so two interfaces side by side keep apart, a widget moved into another interface takes that one's, and a widget in none, not added yet or removed, shares nothing until it is added. The devices, the mouse, keyboard, gamepads and touch screen, and the queue events go through, are the process's: interfaces update one after another on the game's goroutine, as Ebitengine runs them, and each handles the events its own update fired; updating interfaces at once on several goroutines isn't supported.
+
 Demos: `demo`, `gamepad_navigation`, `touch`.
 
 **`Container`** holds widgets and lays them out, on an optional background. **`Panel`** is a container drawn on the theme's panel background. Demo: `basic_container`.

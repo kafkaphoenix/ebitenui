@@ -49,8 +49,9 @@ type UI struct {
 	NavigationRepeatInterval time.Duration
 
 	// DoubleClick tells which two clicks on a widget make a double click
-	// (widget.DoubleClickSettings); nil for widget.DefaultDoubleClick. A
-	// game may offer the player its own.
+	// (widget.DoubleClickSettings): nil, unset, for widget.DefaultDoubleClick;
+	// settings with an Interval of 0 turn double clicks off. A game may offer
+	// the player its own.
 	DoubleClick *widget.DoubleClickSettings
 
 	// TextCache, when true, has the texts draw from images of themselves.
@@ -139,8 +140,9 @@ type UI struct {
 
 	debugMode bool
 
-	state   widget.UIState // what its widgets share: their changes, the presses taken over
-	changes uint64         // the changes its widgets made by themselves, as Changed last saw them
+	state   widget.UIState     // what its widgets share: their changes, the presses taken over
+	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
+	themed  widget.Containerer // the container last given the UI's theme
 }
 
 // Changed reports whether widgets changed the interface's picture by
@@ -259,6 +261,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	u.setTheme()
 	input.Draw(screen)
 	defer input.AfterDraw(screen)
+	u.state.DropDeferred()
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
 	u.setupInputLayers()
@@ -354,9 +357,9 @@ func (u *UI) followColorMode() {
 func (u *UI) setTheme() {
 	// Handle the user setting a new theme.
 	if u.Container != nil {
-		if (u.PrimaryTheme != nil && u.Container.GetWidget().GetTheme() == nil) || u.PrimaryTheme != u.previousTheme {
+		if u.PrimaryTheme != u.previousTheme || u.Container != u.themed {
 			u.Container.GetWidget().SetUITheme(u.PrimaryTheme)
-			u.previousTheme = u.PrimaryTheme
+			u.previousTheme, u.themed = u.PrimaryTheme, u.Container
 
 			// Validate the main container and the open windows with the new theme.
 			u.Container.Validate()
@@ -592,6 +595,9 @@ func (u *UI) removeWindow(w *widget.Window) {
 	}
 	if windowIdx != -1 {
 		w.ReleaseBuffers() // gone from the screen: what its widgets draw through goes back
+		// In no UI now: neither its theme nor its state, until added again.
+		w.GetContainer().GetWidget().SetUITheme(nil)
+		w.GetContainer().GetWidget().SetUIState(nil)
 	}
 	if windowIdx != -1 && !w.Ephemeral {
 		u.closeEphemeralWindows(windowIdx)
