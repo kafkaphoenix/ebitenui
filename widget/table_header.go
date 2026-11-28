@@ -106,9 +106,13 @@ func (h *tableHeader) columnAt(x int) (int, bool) {
 
 // Update follows the pointer: a press on a cell and its release there
 // sorts by the column, with Shift by one more; a press at a column's edge
-// drags its width.
+// drags its width. Hidden, it takes no pointer, and forgets a press.
 func (h *tableHeader) Update(updObj *UpdateObject) {
 	h.widget.Update(updObj)
+	if !h.widget.IsVisible() {
+		h.hover, h.pressed, h.resizing = -1, -1, -1
+		return
+	}
 	t := h.table
 	x, y := h.widget.Input().CursorPosition()
 	in := img.Pt(x, y).In(h.clip())

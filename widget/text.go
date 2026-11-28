@@ -444,7 +444,7 @@ func (t *Text) Update(updObj *UpdateObject) {
 
 	t.relayoutIfResized()
 	t.widget.Update(updObj)
-	if t.ProcessBBCode {
+	if t.ProcessBBCode && t.widget.IsVisible() { // links take the pointer only shown
 		t.handleLinkEvents()
 	}
 }

@@ -17,8 +17,9 @@ const defaultToastDuration = 3 * time.Second
 // toast's Duration, fading in and out over its Fade when it has one. Its
 // time is counted in updates at Ebitengine's TPS, so it pauses with the
 // game's ticks, and waits while the game's window is unfocused, as
-// minimized, so it shows on for the player once the window is back. It
-// works only while showing: hidden, it neither counts nor marks changes.
+// minimized, so it shows on for the player once the window is back, and
+// while a container it is in is hidden. It works only while showing:
+// hidden, it neither counts nor marks changes.
 // For several messages at once, one after another, see Notifications.
 //
 // A toast is a container of its message's text or its content, hidden
@@ -193,7 +194,7 @@ func (t *Toast) Render(screen *ebiten.Image) {
 func (t *Toast) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
-	if t.left == 0 || !t.container.GetWidget().Input().WindowFocused() {
+	if t.left == 0 || !t.container.GetWidget().Input().WindowFocused() || !t.container.GetWidget().IsVisible() {
 		return
 	}
 	t.left--

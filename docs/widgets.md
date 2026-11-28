@@ -142,7 +142,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`Dialog`** is a window asking the player to choose, such as an alert or a yes/no question. It stays in the middle of the screen unless placed with `CenterIn`. Demo: `dialog`.
 - **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `contextmenu`.
 - **`ToolTip`** shows content while the pointer rests on a widget, or on a long press with a finger. Demo: `tooltips`.
-- **`Toast`** shows a short message, or any widget such as an icon beside a title, for a few seconds: a game saved, a gamepad plugged in. It can fade in and out, and a new message takes the place of the one showing. Its time waits while the game's window is unfocused, so the player doesn't miss it.
+- **`Toast`** shows a short message, or any widget such as an icon beside a title, for a few seconds: a game saved, a gamepad plugged in. It can fade in and out, and a new message takes the place of the one showing. Its time waits while the game's window is unfocused or the toast is hidden, so the player doesn't miss it.
 - **`Notifications`** shows notices in toasts, one under another: achievements, saves, a friend online. As many show at once as you allow, one by default, and the rest wait their turn, so none is lost when several come at once. Each notice's time starts when it shows.
 - **`DragAndDrop`** lets the player drag something from one widget and drop it on another. Demo: `draganddrop`.
 
@@ -161,5 +161,5 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 - **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. Demos: `gamepad_navigation`, `manual_focus`.
 - **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`. How close in time and place two clicks make a double click is the interface's `DoubleClick` setting, which a game may let the player change.
-- **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
+- **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. A hidden widget, or one in a hidden container, takes no pointer or keys and does no work: its timers wait, as a toast's or a carousel's, and what moved on by itself, as a list gliding after a drag, stops. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
 - **Testing**: the `uitest` package plays a player in tests, clicking, typing and pressing gamepad buttons where a player would; see the README.
