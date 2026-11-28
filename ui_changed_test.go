@@ -31,7 +31,7 @@ func TestUIChangedAsTheCaretBlinks(t *testing.T) {
 	)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(in)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root}
 	d := uitest.New(t, 200, 50, ui.Update, ui.Draw)
 	d.Frames(2)
 	in.Focus(true)
@@ -67,7 +67,7 @@ func changedOver(d *uitest.Driver, ui *ebitenui.UI, n int) []int {
 // A window coming in changes the picture each update of its transition,
 // and no more once it is in.
 func TestUIChangedAsAWindowComesIn(t *testing.T) {
-	ui := &ebitenui.UI{Container: widget.NewContainer()}
+	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer()}
 	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	d.Frames(1)
 	w := widget.NewWindow(
@@ -90,7 +90,7 @@ func TestUIChangedAsAGIFPlays(t *testing.T) {
 	g := widget.NewGraphic(widget.GraphicOpts.GIF(&gif.GIF{Image: []*image.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(g)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root}
 	d := uitest.New(t, 100, 100, ui.Update, ui.Draw)
 	d.Frames(1)
 	if at := changedOver(d, ui, 12); len(at) != 4 || at[1]-at[0] != 3 {
@@ -105,7 +105,7 @@ func TestUIChangedAsATooltipShows(t *testing.T) {
 	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 40), widget.WidgetOpts.ToolTip(tip)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(target)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root}
 	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	d.Frames(1)
 	d.Cursor = image.Pt(20, 20)
@@ -130,7 +130,7 @@ func TestUIChangedAsAListGlides(t *testing.T) {
 	)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(scroll)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root}
 	d := uitest.New(t, 200, 200, ui.Update, ui.Draw)
 	d.Frames(1)
 	d.Cursor = image.Pt(50, 90)
@@ -154,9 +154,9 @@ func TestUIChangedAsAListGlides(t *testing.T) {
 // marked changed in one changes no other, nor does a window coming in.
 func TestUIChangedOwnWidgetsOnly(t *testing.T) {
 	canvas := widget.NewCanvas()
-	a := &ebitenui.UI{Container: widget.NewContainer()}
+	a := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer()}
 	a.Container.AddChild(canvas)
-	b := &ebitenui.UI{Container: widget.NewContainer()}
+	b := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer()}
 	screen := ebiten.NewImage(200, 200)
 	for _, ui := range []*ebitenui.UI{a, b} {
 		ui.Update()

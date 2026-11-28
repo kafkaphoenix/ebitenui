@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -35,9 +34,10 @@ func newCarousel(t *testing.T, n int, opts ...widget.CarouselOpt) (*widget.Carou
 // updateCarousel runs n updates of c, the input's too, and draws it.
 func updateCarousel(c *widget.Carousel, n int) {
 	for range n {
-		input.Update()
+		in := inputOf(c)
+		in.update()
 		c.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 	}
 	c.Render(ebiten.NewImage(300, 200))
@@ -272,10 +272,11 @@ func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
 	c, _ := newCarousel(t, 3)
 	updateCarousel(c, 1)
 	u := &widget.UpdateObject{}
+	in := inputOf(c)
 	if n := testing.AllocsPerRun(100, func() {
-		input.Update()
+		in.update()
 		c.Update(u)
-		input.AfterUpdate()
+		in.after()
 	}); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}

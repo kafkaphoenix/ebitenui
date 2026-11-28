@@ -156,7 +156,9 @@ func main() {
 
 	// construct the UI
 	game.UI = ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	// Ebiten setup

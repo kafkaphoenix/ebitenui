@@ -6,8 +6,6 @@ import (
 	"sort"
 	"time"
 
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
-
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/utilities/sliceutil"
@@ -53,6 +51,21 @@ type UI struct {
 	// settings with an Interval of 0 turn double clicks off. A game may offer
 	// the player its own.
 	DoubleClick *widget.DoubleClickSettings
+
+	// KeyFocus is whether the UI takes the keyboard, typed text and the
+	// gamepads' buttons and sticks, and navigates by them: off by default,
+	// the game gives it to the UI that should, one of several side by side.
+	// The pointer and the fingers a UI takes either way.
+	KeyFocus bool
+
+	// ManageCursor has the UI set the system's cursor to the shape its
+	// widgets wish, or draw its image for it: off by default, the game
+	// gives it to the UI that should, as the one under the pointer.
+	ManageCursor bool
+
+	// CursorUpdater, when set, gives the UI's pointer and its cursor's
+	// images in place of the devices.
+	CursorUpdater input.CursorUpdater
 
 	// TextCache, when true, has the texts draw from images of themselves.
 	// Each Text draws its glyphs into an image when what it shows changes
@@ -143,6 +156,7 @@ type UI struct {
 	state   widget.UIState     // what its widgets share: their changes, the presses taken over
 	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
 	themed  widget.Containerer // the container last given the UI's theme
+	snap    input.Snapshot     // the devices, read each update
 }
 
 // Changed reports whether widgets changed the interface's picture by
@@ -160,15 +174,36 @@ func (u *UI) Changed() bool {
 	return changed
 }
 
-// Update updates u. This method should be called in the Ebiten Update function.
+// Update updates u, reading the devices for it: call it in the game's
+// Update. A game with several UIs may read the devices once and give them
+// to each (UpdateFrom).
 func (u *UI) Update() {
+	u.snap.Read()
+	u.UpdateFrom(&u.snap)
+}
+
+// Input returns the UI's input: what it made of the devices this frame,
+// whether it is hovered, the cursor's shape it wishes.
+func (u *UI) Input() *input.State { return u.state.Input() }
+
+// Hovered reports whether the pointer was on one of the UI's widgets as it
+// last drew: a game passes the pointer to its world only when not.
+func (u *UI) Hovered() bool { return u.state.Input().Hovered() }
+
+// UpdateFrom updates u as Update does, from s, the devices this frame, read
+// once for every UI of the game (input.Snapshot.Read): each works out what
+// changed for itself, so each sees every press once.
+func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.Container != nil {
 		u.Container.GetWidget().SetUIState(&u.state)
 	}
 	u.state.SetTextCache(u.TextCache)
-	internalinput.InputHandler.SetScreenTransform(u.ScreenTransform)
-	input.Update()
-	defer input.AfterUpdate()
+	in := u.state.Input()
+	in.KeyFocus = u.KeyFocus
+	in.SetScreenTransform(u.ScreenTransform)
+	in.SetCursorUpdater(u.CursorUpdater)
+	in.Update(s)
+	defer in.AfterUpdate()
 	u.followColorMode()
 
 	if u.previousContainer == nil || u.previousContainer != u.Container {
@@ -195,22 +230,8 @@ func (u *UI) Update() {
 	}
 	resortFocusedWindow := false
 	index := 0
-	for ; index < len(u.windows); index++ {
-		if u.windows[index].DrawLayer < 0 {
-			u.resetUpdateObject()
-			u.windows[index].Update(u.updObj)
-			if u.updObj.RelayoutRequested {
-				u.windows[index].RequestRelayout()
-			}
-			if u.windows[index].FocusedWindow {
-				u.windows[index].FocusedWindow = false
-				u.focusedWindow = u.windows[index]
-				u.focusedWindowIndex = index
-				resortFocusedWindow = true
-			}
-		} else {
-			break
-		}
+	for ; index < len(u.windows) && u.windows[index].DrawLayer < 0; index++ { // the windows under the container
+		resortFocusedWindow = u.updateWindow(index) || resortFocusedWindow
 	}
 
 	u.resetUpdateObject()
@@ -222,17 +243,7 @@ func (u *UI) Update() {
 		u.closeEphemeralWindows(0)
 	}
 	for ; index < len(u.windows); index++ {
-		u.resetUpdateObject()
-		u.windows[index].Update(u.updObj)
-		if u.updObj.RelayoutRequested {
-			u.windows[index].RequestRelayout()
-		}
-		if u.windows[index].FocusedWindow {
-			u.windows[index].FocusedWindow = false
-			u.focusedWindow = u.windows[index]
-			u.focusedWindowIndex = index
-			resortFocusedWindow = true
-		}
+		resortFocusedWindow = u.updateWindow(index) || resortFocusedWindow
 	}
 
 	if !u.DisableWindowRelayering && resortFocusedWindow {
@@ -241,6 +252,23 @@ func (u *UI) Update() {
 
 	u.actOnActionsLeft()
 	event.ExecuteDeferred()
+}
+
+// updateWindow updates the window at index, reporting whether it took the
+// focus, to be drawn above the others.
+func (u *UI) updateWindow(index int) bool {
+	w := u.windows[index]
+	u.resetUpdateObject()
+	w.Update(u.updObj)
+	if u.updObj.RelayoutRequested {
+		w.RequestRelayout()
+	}
+	if !w.FocusedWindow {
+		return false
+	}
+	w.FocusedWindow = false
+	u.focusedWindow, u.focusedWindowIndex = w, index
+	return true
 }
 
 func (u *UI) resetUpdateObject() {
@@ -259,8 +287,9 @@ func (u *UI) resetUpdateObject() {
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.
 func (u *UI) Draw(screen *ebiten.Image) {
 	u.setTheme()
-	input.Draw(screen)
-	defer input.AfterDraw(screen)
+	in := u.state.Input()
+	in.Draw(screen)
+	defer in.AfterDraw(screen, u.ManageCursor)
 	u.state.DropDeferred()
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
@@ -429,10 +458,10 @@ func (u *UI) getDropTargets() []widget.HasWidget {
 
 func (u *UI) handleFocusChangeRequest() {
 	if !u.DisableDefaultFocus {
-		if input.KeyPressed(ebiten.KeyTab) {
+		if u.state.Input().KeyPressed(ebiten.KeyTab) {
 			if !u.tabWasPressed {
 				u.tabWasPressed = true
-				if input.KeyPressed(ebiten.KeyShift) {
+				if u.state.Input().KeyPressed(ebiten.KeyShift) {
 					u.ChangeFocus(widget.FocusPrevious)
 				} else {
 					u.ChangeFocus(widget.FocusNext)

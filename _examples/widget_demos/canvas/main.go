@@ -63,7 +63,7 @@ func main() {
 		widget.WindowOpts.Location(image.Rect(40, 40, 260, 260)),
 	)
 	root := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})))
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ui.AddWindow(window)
 
 	ebiten.SetWindowSize(640, 480)

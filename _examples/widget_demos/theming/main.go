@@ -59,6 +59,8 @@ func main() {
 	darkTheme := themes.GetBasicDarkTheme()
 	// construct the UI
 	ui := ebitenui.UI{
+		KeyFocus:     true,
+		ManageCursor: true,
 		Container:    rootContainer,
 		PrimaryTheme: darkTheme,
 	}

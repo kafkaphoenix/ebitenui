@@ -7,7 +7,6 @@ import (
 	"time"
 
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -27,10 +26,11 @@ func newLoading(t *testing.T, rect img.Rectangle, opts ...widget.LoadingOpt) *wi
 // tells of, which keep a game that skips unchanged frames drawing them.
 func marks(l *widget.Loading, n int) int {
 	count := changesOf(l)
+	before := count()
 	for range n {
 		l.Update(&widget.UpdateObject{})
 	}
-	return int(count())
+	return int(count() - before)
 }
 
 // A spinner turns a dot a step, Period over its dots, and marks a change
@@ -155,21 +155,23 @@ func TestLoading_TipsWaitWhileUnfocused(t *testing.T) {
 	d.Unfocused = true
 	steps := 0
 	for range 2 * ebiten.TPS() {
-		input.Update()
+		in := inputOf(l)
+		in.update()
 		before := l.Step()
 		l.Update(&widget.UpdateObject{})
 		if l.Step() != before {
 			steps++
 		}
-		input.AfterUpdate()
+		in.after()
 	}
 	is.Equal(l.Tip(), "a") // waited
 	is.True(steps > 0)     // turning all the while
 	d.Unfocused = false
 	for range ebiten.TPS() {
-		input.Update()
+		in := inputOf(l)
+		in.update()
 		l.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 	}
 	is.Equal(l.Tip(), "b") // its own second: the next tip, not the one three seconds would give
 }

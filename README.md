@@ -47,12 +47,12 @@ The examples can also be tested as WASM by running the following commands in the
 
 Testing
 ------
-Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen and the window's focus, and runs the interface frame by frame, so a test presses where a player would. Each test starts as a new window does, with nothing hovered and no input layers, whatever the test before it left.
+Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen and the window's focus, and runs the interface frame by frame, so a test presses where a player would. Each interface's input is its own, so a new one starts as a new window does, nothing held, hovered or just let go; give it `KeyFocus` for it to take the keys.
 
 The library's own tests are external packages (`package widget_test`); what they reach inside a package is in its `export_test.go`. Tests that read drawn pixels back need Ebitengine's game loop and a display: they sit in `internal/gputest`, which runs them inside the loop, built with the `gpu` tag (`go test -tags gpu ./internal/gputest/`).
 
 ```go
-ui := &ebitenui.UI{Container: root}
+ui := &ebitenui.UI{Container: root, KeyFocus: true}
 drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 drv.Frames(1)                        // laid out
 drv.ClickIn(button.GetWidget().Rect) // pressed and released over two frames

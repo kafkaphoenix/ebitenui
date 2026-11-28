@@ -211,16 +211,16 @@ func (t *ToolTip) Update(parent *Widget) {
 
 func (t *ToolTip) idleState() toolTipState {
 	return func(parent *Widget) toolTipState {
-		if input.MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			input.MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			input.MouseButtonPressed(ebiten.MouseButtonRight) ||
+		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
 			!parent.IsVisible() {
 			t.visible = false
 			parent.FireToolTipEvent(t.window, false)
 			return nil
 		}
 
-		x, y := input.CursorPosition()
+		x, y := parent.Input().CursorPosition()
 		p := image.Point{x, y}
 		if !p.In(parent.Rect) {
 			return nil
@@ -242,12 +242,12 @@ func (t *ToolTip) idleState() toolTipState {
 // counted in updates, then shows the tooltip from the next update on.
 func (t *ToolTip) armedState() toolTipState {
 	return func(parent *Widget) toolTipState {
-		x, y := input.CursorPosition()
+		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
 
-		if input.MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			input.MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			input.MouseButtonPressed(ebiten.MouseButtonRight) ||
+		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
 			!cp.In(parent.Rect) ||
 			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
 			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
@@ -266,11 +266,11 @@ func (t *ToolTip) armedState() toolTipState {
 
 func (t *ToolTip) showingState(p image.Point) toolTipState {
 	return func(parent *Widget) toolTipState {
-		x, y := input.CursorPosition()
+		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
-		if input.MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			input.MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			input.MouseButtonPressed(ebiten.MouseButtonRight) ||
+		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
+			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
 			!cp.In(parent.Rect) ||
 			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
 			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
@@ -292,10 +292,10 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 		case ToolTipPositionAbsolute:
 			position = image.Point{}
 		case ToolTipPositionScreen:
-			position = t.processScreenPosition()
+			position = t.processScreenPosition(parent.Input().Size())
 		}
 		position = position.Add(t.Offset)
-		position = t.processContentPosition(position, sx, sy, parent.Rect)
+		position = t.processContentPosition(position, sx, sy, parent.Rect, parent.Input().Size())
 
 		if t.ToolTipUpdater != nil {
 			t.ToolTipUpdater(t.content)
@@ -356,8 +356,8 @@ func (t *ToolTip) processWidgetPosition(widgetRect image.Rectangle) image.Point 
 	return p
 }
 
-func (t *ToolTip) processScreenPosition() image.Point {
-	windowSize := input.GetWindowSize()
+func (t *ToolTip) processScreenPosition(screen image.Point) image.Point {
+	windowSize := screen
 	p := image.Point{}
 	switch t.AnchorOriginHorizontal {
 	case AnchorStart:
@@ -378,9 +378,9 @@ func (t *ToolTip) processScreenPosition() image.Point {
 	return p
 }
 
-func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect image.Rectangle) image.Point {
+func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect image.Rectangle, screen image.Point) image.Point {
 	result := processContentPositionWorker(p, sx, sy, t.ContentOriginHorizontal, t.ContentOriginVertical)
-	windowSize := input.GetWindowSize()
+	windowSize := screen
 	horizontalAnchor := t.ContentOriginHorizontal
 	if result.X+sx > windowSize.X {
 		horizontalAnchor = AnchorEnd

@@ -43,7 +43,7 @@ func main() {
 			at(widget.AnchorCenter, widget.AnchorEnd, true)),
 	)
 
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	ebiten.SetWindowSize(600, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Loading")
 	ebiten.SetScreenClearedEveryFrame(false) // the frames not drawn keep the last

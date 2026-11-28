@@ -37,7 +37,7 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
-	ui := &ebitenui.UI{Container: rootContainer}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: rootContainer}
 
 	// a button that opens a confirmation dialog
 	rootContainer.AddChild(widget.NewButton(

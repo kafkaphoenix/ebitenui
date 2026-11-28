@@ -861,7 +861,7 @@ func (b *Button) Release() {
 }
 
 func (b *Button) handleSubmit() {
-	if input.KeyPressed(ebiten.KeyEnter) || input.KeyPressed(ebiten.KeySpace) {
+	if b.widget.Input().KeyPressed(ebiten.KeyEnter) || b.widget.Input().KeyPressed(ebiten.KeySpace) {
 		if !b.justSubmitted && b.focused {
 			b.justSubmitted = true
 			b.Press()

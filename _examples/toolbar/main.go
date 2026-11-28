@@ -35,7 +35,9 @@ func main() {
 	)
 
 	ui := ebitenui.UI{
-		Container: root,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    root,
 	}
 
 	// Create a toolbar and add it to the UI.

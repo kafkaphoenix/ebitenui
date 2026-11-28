@@ -68,7 +68,7 @@ func TestUI_Layout(t *testing.T) {
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 40))))
 	own := &placed{Container: box(20, 20), child: box(10, 10)}
 
-	ui := &ebitenui.UI{Container: column(box(60, 20), scroll, tabs, flip, list, area, own), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{KeyFocus: true, Container: column(box(60, 20), scroll, tabs, flip, list, area, own), PrimaryTheme: themes.GetBasicDarkTheme()}
 	inWindow := box(25, 25)
 	window := widget.NewWindow(widget.WindowOpts.Contents(column(inWindow)), widget.WindowOpts.Location(image.Rect(300, 200, 360, 260)))
 	ui.AddWindow(window)

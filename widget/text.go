@@ -476,7 +476,7 @@ func (t *Text) handleLinkEvents() {
 	}
 
 	// Process Hovered
-	cursorX, cursorY := input.CursorPosition()
+	cursorX, cursorY := t.widget.Input().CursorPosition()
 	cursorPoint := image.Point{X: cursorX, Y: cursorY}
 	drawnRectangle := t.widget.Rect
 	if t.widget.parent != nil {
@@ -505,7 +505,7 @@ func (t *Text) handleLinkEvents() {
 
 				if t.measurements.processedLines[linesIdx][idx].linkValue != nil {
 					if cursorPoint.In(image.Rect(int(hoverLX), int(ly), int(hoverLX+wordWidth), int(ly+t.measurements.lineHeight))) {
-						input.SetCursorShape(input.CursorPointer)
+						t.widget.Input().SetCursorShape(input.CursorPointer)
 						t.currentLink = t.measurements.processedLines[linesIdx][idx]
 						t.measurements.processedLines[linesIdx][idx].hovered = true
 						for additionalIdx := range t.measurements.processedLines[linesIdx][idx].linkValue.textBlocks {
@@ -546,7 +546,7 @@ func (t *Text) handleLinkEvents() {
 		}
 	}
 
-	if t.currentLink != nil && input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
+	if t.currentLink != nil && t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
 		if t.LinkClickedEvent != nil {
 			off := t.getCursorOffset()
 			t.LinkClickedEvent.Fire(&LinkEventArgs{
@@ -937,7 +937,7 @@ func joinPieces(pieces []*bbCodeText) string {
 }
 
 func (t *Text) getCursorOffset() image.Point {
-	x, y := input.CursorPosition()
+	x, y := t.widget.Input().CursorPosition()
 	p := image.Point{x, y}
 	return p.Sub(t.widget.Rect.Min)
 }

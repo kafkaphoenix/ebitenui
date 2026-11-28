@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
@@ -44,18 +43,6 @@ func placedInput(t *testing.T, opts ...widget.TextInputOpt) *widget.TextInput {
 // drawInput draws ti on a screen its size, without validating it again.
 func drawInput(ti *widget.TextInput) {
 	ti.Render(ebiten.NewImage(200, 30))
-}
-
-func pressKey(t *testing.T, k ebiten.Key) {
-	t.Helper()
-	internalinput.InputHandler.KeyPressed[k] = true
-	t.Cleanup(func() { internalinput.InputHandler.KeyPressed[k] = false })
-}
-
-func typeChars(t *testing.T, s string) {
-	t.Helper()
-	internalinput.InputHandler.InputChars = append(internalinput.InputHandler.InputChars[:0], []rune(s)...)
-	t.Cleanup(func() { internalinput.InputHandler.InputChars = internalinput.InputHandler.InputChars[:0] })
 }
 
 // Committed text goes in at the caret, on one line.
@@ -145,8 +132,11 @@ func TestTextInput_IMEKeys(t *testing.T) {
 	ti.SetText("foo")
 	ti.Focus(true)
 	ime := stubIME(t)
-	pressKey(t, ebiten.KeyBackspace)
-	typeChars(t, "x")
+	d := uitest.Use(t)
+	d.Keys[ebiten.KeyBackspace] = true
+	d.Chars = []rune("x")
+	in := inputOf(ti)
+	in.update()
 
 	ime.handled = true
 	ti.Update(&widget.UpdateObject{})
@@ -171,13 +161,13 @@ func TestTextInput_IMESessionEnds(t *testing.T) {
 	ime := stubIME(t)
 	r := ti.GetWidget().Rect
 	d := uitest.Use(t)
-	point(d, r.Min.X+1, r.Min.Y+r.Dy()/2, true) // a press in the input
+	inputOf(ti).point(d, r.Min.X+1, r.Min.Y+r.Dy()/2, true) // a press in the input
 
 	ti.Update(&widget.UpdateObject{})
 	is.Equal(ime.ends, []bool{true}) // before the caret moved
 	is.Equal(ti.CursorPosition(), 0)
 
-	point(d, 0, 0, false)
+	inputOf(ti).point(d, 0, 0, false)
 	ti.GetWidget().Disabled = true
 	ti.Update(&widget.UpdateObject{})
 	is.Equal(ime.updates, 1)                // not asked while disabled

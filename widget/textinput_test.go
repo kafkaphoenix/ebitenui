@@ -9,7 +9,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -158,10 +157,11 @@ func TestTextInput_TypingWithControlHeld(t *testing.T) {
 		{false, "a"},
 	} {
 		d.Keys[ebiten.KeyControl] = s.control
-		input.Update()
-		typeChars(t, "a")
+		d.Chars = []rune("a")
+		in := inputOf(ti)
+		in.update()
 		ti.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		is.Equal([]any{i, ti.GetText()}, []any{i, s.text})
 	}
 }

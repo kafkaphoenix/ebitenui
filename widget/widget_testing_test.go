@@ -3,6 +3,7 @@ package widget_test
 import (
 	"bytes"
 	_ "embed"
+	"fmt"
 	img "image"
 	"log"
 	"sync"
@@ -140,24 +141,72 @@ func render(r ValidatedRenderer, t *testing.T) {
 	event.ExecuteDeferred()
 }
 
+// widgetOf returns w's widget: w itself, or a widget's.
+func widgetOf(w any) *widget.Widget {
+	switch w := w.(type) {
+	case *widget.Widget:
+		return w
+	case widget.HasWidget:
+		return w.GetWidget()
+	}
+	panic(fmt.Sprintf("%T has no widget", w))
+}
+
+// stateOf returns the state of the UI w is in, giving the top of its tree
+// one of its own when it is in none, as a UI gives the top of its trees;
+// w is a widget or has one.
+func stateOf(w any) *widget.UIState {
+	if s := widgetOf(w).UIStateOf(); s != nil {
+		return s
+	}
+	top := widgetOf(w)
+	for top.Parent() != nil {
+		top = top.Parent()
+	}
+	s := &widget.UIState{}
+	top.SetUIState(s)
+	return s
+}
+
+// changesOf returns a reader of the changes w and the widgets in its UI
+// mark there by themselves, those UI.Changed tells of, giving it a UI of
+// its own when it is in none.
+func changesOf(w any) func() uint64 { return stateOf(w).Changes }
+
+// inUI gives w a UI of its own when it is in none, for what its widgets
+// share, as a press one of them takes over.
+func inUI(w any) { stateOf(w) }
+
+// testInput is the input of a widget's UI in a test, with the key focus,
+// read from the stand-in devices a frame at a time.
+type testInput struct {
+	*input.State
+	snap input.Snapshot
+}
+
+// inputOf returns the input of w's UI, giving it a UI of its own when it is
+// in none.
+func inputOf(w any) *testInput {
+	in := stateOf(w).Input()
+	in.KeyFocus = true
+	return &testInput{State: in}
+}
+
+// update starts a frame of the input, reading the stand-in devices, as a
+// UI's update does before its widgets update.
+func (in *testInput) update() {
+	in.snap.Read()
+	in.Update(&in.snap)
+}
+
+// after ends the frame: what was typed, turned and scrolled goes.
+func (in *testInput) after() { in.AfterUpdate() }
+
 // point moves the stand-in pointer to x, y with the left button down or
-// not, and updates the input with it, as a frame does before its widgets
-// update: a button goes down or comes up in the first update after.
-func point(d *uitest.Devices, x, y int, down bool) {
+// not, and starts a frame of the input with it: a button goes down or
+// comes up in the first update after.
+func (in *testInput) point(d *uitest.Devices, x, y int, down bool) {
 	d.Cursor = img.Pt(x, y)
 	d.Mouse[ebiten.MouseButtonLeft] = down
-	input.Update()
+	in.update()
 }
-
-// changesOf gives w the state of a UI of its own, as a UI gives the top of
-// its trees, and returns a reader of the changes w and the widgets under
-// it mark there by themselves, those UI.Changed tells of.
-func changesOf(w widget.HasWidget) func() uint64 {
-	s := &widget.UIState{}
-	w.GetWidget().SetUIState(s)
-	return s.Changes
-}
-
-// inUI gives w the state of a UI of its own, as a UI gives the top of its
-// trees, for what its widgets share, as a press one of them takes over.
-func inUI(w widget.HasWidget) { changesOf(w) }

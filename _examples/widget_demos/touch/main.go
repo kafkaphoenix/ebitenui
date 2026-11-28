@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -78,7 +77,7 @@ func main() {
 		widget.TextInputOpts.Placeholder("Type with the phone's keyboard"))
 	root.AddChild(status, withMenu, withTip, list, name, gesture)
 
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	ebiten.SetWindowSize(420, 720)
 	ebiten.SetWindowTitle("Ebiten UI - Touch")
 	if err := ebiten.RunGame(&game{ui: ui, gesture: gesture, zoom: 1}); err != nil {
@@ -96,10 +95,10 @@ type game struct {
 // Update follows two fingers as a game's camera would.
 func (g *game) Update() error {
 	g.ui.Update()
-	g.zoom *= input.TouchPinch()
-	x, y := input.TouchPan()
+	g.zoom *= g.ui.Input().TouchPinch()
+	x, y := g.ui.Input().TouchPan()
 	g.panX, g.panY = g.panX+x, g.panY+y
-	g.gesture.Label = fmt.Sprintf("Fingers %d. Zoom ×%.2f, pan %.0f, %.0f", input.TouchCount(), g.zoom, g.panX, g.panY)
+	g.gesture.Label = fmt.Sprintf("Fingers %d. Zoom ×%.2f, pan %.0f, %.0f", g.ui.Input().TouchCount(), g.zoom, g.panX, g.panY)
 	return nil
 }
 

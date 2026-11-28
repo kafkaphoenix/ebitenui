@@ -28,7 +28,7 @@ func textTheme(t *testing.T, c color.Color) *widget.Theme {
 
 func newThemedUI(t *testing.T, theme *widget.Theme) *ebitenui.UI {
 	t.Helper()
-	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer(), PrimaryTheme: theme}
 	ui.Update()
 	return ui
 }
@@ -88,7 +88,7 @@ func TestUI_OwnThemesKept(t *testing.T) {
 	own, uis := textTheme(t, color.Black), textTheme(t, color.White)
 	root := widget.NewContainer()
 	root.GetWidget().SetTheme(own)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: uis}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root, PrimaryTheme: uis}
 	w, label := newTextWindow()
 	w.GetContainer().GetWidget().SetTheme(own)
 	ui.AddWindow(w)
@@ -103,7 +103,7 @@ func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 	is := is.New(t)
 
 	theme := textTheme(t, color.White)
-	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer(), PrimaryTheme: theme}
 	w, label := newTextWindow()
 	ui.AddWindow(w)
 
@@ -171,7 +171,7 @@ func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(b)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{KeyFocus: true, Container: root}
 	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	drv.Frames(1)
 	drv.Click(image.Pt(50, 25))

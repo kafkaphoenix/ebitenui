@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -16,14 +15,16 @@ import (
 func holdKey(ti *widget.TextInput, d *uitest.Devices, key ebiten.Key, n int) {
 	d.Keys[key] = true
 	for range n {
-		input.Update()
+		in := inputOf(ti)
+		in.update()
 		ti.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 	}
 	d.Keys[key] = false
-	input.Update()
+	in := inputOf(ti)
+	in.update()
 	ti.Update(&widget.UpdateObject{})
-	input.AfterUpdate()
+	in.after()
 }
 
 // A held key's command runs as it goes down, again after the repeat delay
@@ -69,10 +70,11 @@ func TestTextInput_IdleUpdateAllocatesNothing(t *testing.T) {
 	d.Cursor = image.Pt(20, 15)
 	for _, focused := range []bool{false, true} {
 		ti.Focus(focused)
+		in := inputOf(ti)
 		n := testing.AllocsPerRun(100, func() {
-			input.Update()
+			in.update()
 			ti.Update(&widget.UpdateObject{})
-			input.AfterUpdate()
+			in.after()
 		})
 		if n != 0 {
 			t.Errorf("focused %v: an update allocated %v times, want 0", focused, n)

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 )
 
@@ -932,7 +931,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 			fmt.Println("Move: ", args.Rect)
 		}),
 	)
-	windowSize := input.GetWindowSize()
+	windowSize := ui().Input().Size()
 	r := image.Rect(0, 0, 550, 250)
 	r = r.Add(image.Point{windowSize.X / 4 / 2, windowSize.Y * 2 / 3 / 2})
 	window.SetLocation(r)
@@ -972,7 +971,7 @@ func openWindow2(res *uiResources, ui func() *ebitenui.UI) {
 		widget.WindowOpts.CloseMode(widget.WindowCloseClickOut),
 	)
 
-	windowSize := input.GetWindowSize()
+	windowSize := ui().Input().Size()
 	r := image.Rect(0, 0, windowSize.X/2, windowSize.Y/2)
 	r = r.Add(image.Point{windowSize.X * 4 / 10, windowSize.Y / 2 / 2})
 	w.SetLocation(r)

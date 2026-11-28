@@ -28,7 +28,9 @@ func main() {
 
 	// This adds the root container to the UI, so that it will be rendered.
 	eui := &ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))

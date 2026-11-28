@@ -438,15 +438,15 @@ func (s *ScrollContainer) updateDrag() {
 		return
 	}
 	d := &s.drag
-	x, y := input.CursorPosition()
+	x, y := s.widget.Input().CursorPosition()
 	spanX, spanY := s.scrollSpan()
-	if input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
+	if s.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
 		img.Pt(x, y).In(s.ViewRect()) {
 		*d = scrollDrag{pressed: true, startX: x, startY: y, lastX: x, lastY: y,
 			startLeft: s.ScrollLeft * float64(spanX), startTop: s.ScrollTop * float64(spanY)}
 		return
 	}
-	if d.pressed && input.MouseButtonPressed(ebiten.MouseButtonLeft) {
+	if d.pressed && s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 		dx, dy := x-d.startX, y-d.startY
 		if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
 			d.dragging = true
@@ -531,5 +531,6 @@ func (s *ScrollContainer) createWidget() {
 	s.widget = NewWidget(s.widgetOpts...)
 	s.widgetOpts = nil
 	s.widget.self = s
+	s.content.GetWidget().parent = s.widget // in the container's UI before it is first validated
 	s.content.GetWidget().self = s.content
 }

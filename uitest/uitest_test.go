@@ -17,6 +17,24 @@ import (
 	"golang.org/x/image/font/basicfont"
 )
 
+// ui is a UI's input over the devices, with the key focus.
+type ui struct {
+	input.State
+	snap input.Snapshot
+}
+
+func newInput() *ui {
+	u := &ui{}
+	u.KeyFocus = true
+	return u
+}
+
+// update starts a frame of the UI's input, reading the devices.
+func (u *ui) update() {
+	u.snap.Read()
+	u.Update(&u.snap)
+}
+
 // The mouse reads as the test sets it: where the cursor is, and each
 // button pressed, just pressed in the update it goes down and just
 // released in the update it comes up.
@@ -24,6 +42,7 @@ func TestMouse(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newInput()
 	d.Cursor = image.Pt(5, 6)
 	b := ebiten.MouseButtonRight
 	for i, s := range []struct{ down, pressed, just, released bool }{
@@ -33,85 +52,70 @@ func TestMouse(t *testing.T) {
 		{false, false, false, true},
 	} {
 		d.Mouse[b] = s.down
-		input.Update()
-		x, y := input.CursorPosition()
-		is.Equal([]any{i, x, y, input.MouseButtonPressed(b), input.MouseButtonJustPressed(b), input.MouseButtonJustReleased(b)},
+		u.update()
+		x, y := u.CursorPosition()
+		is.Equal([]any{i, x, y, u.MouseButtonPressed(b), u.MouseButtonJustPressed(b), u.MouseButtonJustReleased(b)},
 			[]any{i, 5, 6, s.pressed, s.just, s.released})
-		input.AfterUpdate()
+		u.AfterUpdate()
 	}
 }
 
 // The wheel turns, the pixels they scroll and the text typed count in the
-// next update only, as Ebitengine reports each update's.
+// next read only, as Ebitengine reports each frame's.
 func TestWheelAndTextOnce(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newInput()
 	d.WheelX, d.WheelY = 1, -2
 	d.ScrollX, d.ScrollY = 3, -4.5
 	d.Chars = []rune("hé")
-	input.Update()
-	wx, wy := input.Wheel()
-	sx, sy := input.ScrollDelta()
-	is.Equal([]any{wx, wy, sx, sy, string(input.Chars())}, []any{1.0, -2.0, 3.0, -4.5, "hé"})
-	input.AfterUpdate()
+	u.update()
+	wx, wy := u.Wheel()
+	sx, sy := u.ScrollDelta()
+	is.Equal([]any{wx, wy, sx, sy, string(u.Chars())}, []any{1.0, -2.0, 3.0, -4.5, "hé"})
+	u.AfterUpdate()
 
-	input.Update()
-	wx, wy = input.Wheel()
-	sx, sy = input.ScrollDelta()
-	is.Equal([]any{wx, wy, sx, sy, len(input.Chars())}, []any{0.0, 0.0, 0.0, 0.0, 0})
-	input.AfterUpdate()
+	u.update()
+	wx, wy = u.Wheel()
+	sx, sy = u.ScrollDelta()
+	is.Equal([]any{wx, wy, sx, sy, len(u.Chars())}, []any{0.0, 0.0, 0.0, 0.0, 0})
+	u.AfterUpdate()
 }
 
-// When the test ends, the input reads Ebitengine again, and nothing the
-// test held stays pressed.
-func TestUseEnds(t *testing.T) {
-	t.Run("holding", func(t *testing.T) {
+// Use puts the stand-in in place of the process's devices for the test,
+// and the devices back as it ends.
+func TestUsePutsTheDevicesBack(t *testing.T) {
+	before := internalinput.Process
+	t.Run("a test", func(t *testing.T) {
 		d := uitest.Use(t)
-		d.Mouse[ebiten.MouseButtonLeft], d.Keys[ebiten.KeyA] = true, true
-		input.Update()
-		input.AfterUpdate()
+		if internalinput.Process != d {
+			t.Error("the stand-in isn't the process's devices")
+		}
 	})
-	if input.MouseButtonJustReleased(ebiten.MouseButtonLeft) {
-		t.Error("the button the test held reads as just let go") // as to a test that doesn't update the input
-	}
-	input.Update()
-	defer input.AfterUpdate()
-	if input.MouseButtonPressed(ebiten.MouseButtonLeft) || input.KeyPressed(ebiten.KeyA) {
-		t.Error("the button or key the test held is still pressed")
+	if internalinput.Process != before {
+		t.Error("the devices aren't back after the test")
 	}
 }
 
 // The window reads as focused unless the test says it isn't, as when it
-// is minimized; the next test starts focused again.
+// is minimized.
 func TestWindowFocus(t *testing.T) {
-	t.Run("unfocused", func(t *testing.T) {
-		d := uitest.Use(t)
-		input.Update()
-		input.AfterUpdate()
-		if !input.WindowFocused() {
-			t.Error("unfocused before the test says so")
-		}
-		d.Unfocused = true
-		input.Update()
-		input.AfterUpdate()
-		if input.WindowFocused() {
-			t.Error("focused though the test unfocused it")
-		}
-	})
-	uitest.Use(t)
-	if !input.WindowFocused() {
-		t.Error("the next test starts unfocused")
+	d := uitest.Use(t)
+	u := newInput()
+	u.update()
+	if !u.WindowFocused() {
+		t.Error("unfocused before the test says so")
 	}
-
-	internalinput.InputHandler.Focused = false // as after an update reading the real devices, with no game running
-	uitest.Use(t)
-	if !input.WindowFocused() {
-		t.Error("a test starts unfocused after one that read the real devices")
+	d.Unfocused = true
+	u.update()
+	if u.WindowFocused() {
+		t.Error("focused though the test unfocused it")
 	}
 }
 
-// newUI is a window of a button and a text input, one above the other.
+// newUI is a window of a button and a text input, one above the other,
+// with the key focus.
 func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *int) {
 	t.Helper()
 	clicks := new(int)
@@ -130,7 +134,7 @@ func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *in
 	)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(button, field)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{Container: root, KeyFocus: true}
 	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	drv.Frames(1)
 	return drv, button, field, clicks
@@ -188,67 +192,21 @@ func TestDriverFrames(t *testing.T) {
 	is.Equal([]int{updates, draws}, []int{3, 3})
 }
 
-// Each test starts with the input as a new window does, nothing hovered,
-// whatever the test before it left, and leaves it so.
-func TestUseStartsOver(t *testing.T) {
-	t.Run("a test that leaves state", func(t *testing.T) {
-		uitest.Use(t)
-		input.UIHovered = true
-	})
-	if input.UIHovered {
-		t.Error("after a test, still hovered")
-	}
-
-	input.UIHovered = true
-	uitest.Use(t)
-	if input.UIHovered {
-		t.Error("as a test starts, hovered from before it")
-	}
-
-	t.Run("a test that ends in a gesture", func(t *testing.T) {
-		d := uitest.Use(t)
-		d.Touches = []image.Point{{10, 10}, {50, 10}}
-		input.Update()
-		input.AfterUpdate()
-	})
-	if input.TouchGesture() {
-		t.Error("after a test, its two fingers' gesture goes on")
-	}
-}
-
-// Use starts over the transform an interface is drawn to the screen with,
-// so a test's scaled interface leaves the next one's pointer as it is.
-func TestUseStartsTheScreenTransformOver(t *testing.T) {
-	is := is.New(t)
-
-	t.Run("scaled", func(t *testing.T) {
-		uitest.Use(t)
-		var g ebiten.GeoM
-		g.Scale(2, 2)
-		internalinput.InputHandler.SetScreenTransform(g)
-	})
-	d := uitest.Use(t)
-	d.Cursor = image.Pt(10, 10)
-	input.Update()
-	x, y := input.CursorPosition()
-	input.AfterUpdate()
-	is.Equal([]int{x, y}, []int{10, 10})
-}
-
 // Two fingers' pan is in the interface's pixels too: half the screen's
 // on an interface drawn twice its size.
 func TestScreenTransformScalesThePan(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newInput()
 	var g ebiten.GeoM
 	g.Scale(2, 2)
-	internalinput.InputHandler.SetScreenTransform(g)
+	u.SetScreenTransform(g)
 	for _, dx := range []int{0, 20} {
 		d.Touches = append(d.Touches[:0], image.Pt(100+dx, 100), image.Pt(200+dx, 100))
-		input.Update()
-		input.AfterUpdate()
+		u.update()
+		u.AfterUpdate()
 	}
-	x, _ := input.TouchPan()
+	x, _ := u.TouchPan()
 	is.Equal(x, 10.0)
 }

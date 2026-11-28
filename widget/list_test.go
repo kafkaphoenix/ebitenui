@@ -7,7 +7,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 
@@ -632,9 +631,10 @@ func TestList_EnterAndSpaceChooseTheFocusedEntry(t *testing.T) {
 			l.Focus(true)
 			l.Update(&widget.UpdateObject{Actions: given(widget.ActionDown)})
 			d.Keys[key] = true
-			input.Update()
+			in := inputOf(l)
+			in.update()
 			l.Update(&widget.UpdateObject{Actions: given()})
-			input.AfterUpdate()
+			in.after()
 			event.ExecuteDeferred()
 			if len(chosen) != 1 || chosen[0] != "b" {
 				t.Errorf("%v on the focused entry b chose %v", key, chosen)

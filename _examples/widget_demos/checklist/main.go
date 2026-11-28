@@ -81,7 +81,7 @@ func main() {
 		column(todo),
 	)
 
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(1000, 360)
 	ebiten.SetWindowTitle("Ebiten UI - Checklist")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {

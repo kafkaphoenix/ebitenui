@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -758,7 +757,7 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 	c.widget.Update(updObj)
 	hover := -1
 	if c.hovering && !c.widget.Disabled {
-		_, y := input.CursorPosition()
+		_, y := c.widget.Input().CursorPosition()
 		if i := c.rowAt(y - c.widget.Rect.Min.Y); i >= 0 && c.items[i].Tickable {
 			hover = i
 		}
@@ -784,7 +783,7 @@ func (c *Checklist) handleKeys(actions *Actions) {
 		c.focused = n
 		c.widget.markChanged()
 	}
-	if c.focused >= 0 && (actions.Take(ActionActivate) || input.KeyJustPressed(ebiten.KeyEnter) || input.KeyJustPressed(ebiten.KeySpace)) {
+	if c.focused >= 0 && (actions.Take(ActionActivate) || c.widget.Input().KeyJustPressed(ebiten.KeyEnter) || c.widget.Input().KeyJustPressed(ebiten.KeySpace)) {
 		c.Toggle(c.focused)
 	}
 }

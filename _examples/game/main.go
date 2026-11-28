@@ -25,7 +25,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
@@ -70,10 +69,10 @@ func (g *Game) Update() error {
 	g.ui.Update()
 
 	// Update the Label text to indicate if the ui is currently being hovered over or not
-	g.headerLbl.Label = fmt.Sprintf("Game Demo!\nUI is hovered: %t", input.UIHovered)
+	g.headerLbl.Label = fmt.Sprintf("Game Demo!\nUI is hovered: %t", g.ui.Hovered())
 
 	// Log out if we have clicked on the gamefield and NOT the ui
-	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && !input.UIHovered {
+	if inpututil.IsMouseButtonJustPressed(ebiten.MouseButtonLeft) && !g.ui.Hovered() {
 		log.Println("Mouse clicked on gamefield")
 	}
 
@@ -187,14 +186,16 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 	rootContainer.AddChild(label2)
 
 	return &ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 		//Call a render method after the rootContainer is drawn but before any ebitenui.Windows are drawn
 		//PostRenderHook: g.Render,
 	}
 }
 
 func (g *Game) Render(screen *ebiten.Image) {
-	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %f, UI Hovered %t", ebiten.ActualFPS(), input.UIHovered))
+	ebitenutil.DebugPrint(screen, fmt.Sprintf("FPS: %f, UI Hovered %t", ebiten.ActualFPS(), g.ui.Hovered()))
 }
 
 func (g *Game) drawGameWorld(screen *ebiten.Image) {

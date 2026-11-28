@@ -123,7 +123,9 @@ func main() {
 
 	// construct the UI
 	ui := ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	// Ebiten setup

@@ -7,7 +7,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -29,9 +28,10 @@ func touchButton(t *testing.T, touchscreen bool) (b *widget.Button, clicks, menu
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
 	step = func(fingers ...img.Point) {
 		d.Touches = fingers
-		input.Update()
+		in := inputOf(b)
+		in.update()
 		b.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 	}
 	return b, clicks, menus, step
@@ -56,7 +56,7 @@ func TestTouch_TapLeavesNoHover(t *testing.T) {
 	is.Equal(*clicks, 1)
 	is.True(b.Hovering()) // the pointer over it, up
 	step()                // the next update
-	x, y := input.CursorPosition()
+	x, y := b.GetWidget().Input().CursorPosition()
 	is.Equal([]int{x, y}, []int{-1, -1})
 	is.True(!b.Hovering())
 	is.Equal(*menus, 0)
@@ -118,18 +118,19 @@ func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 	b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	update := func() {
-		input.Update()
+		in := inputOf(b)
+		in.update()
 		b.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 	}
 	d.Touches = []img.Point{{200, 200}, {300, 200}} // a pan, away from the button
 	update()
 	d.Touches = nil
 	update()
-	is.True(input.TouchGesture()) // the update they lift in
+	is.True(b.GetWidget().Input().TouchGesture()) // the update they lift in
 	update()
-	is.True(!input.TouchGesture())
+	is.True(!b.GetWidget().Input().TouchGesture())
 	click := func() {
 		d.Cursor = img.Pt(70, 40)
 		d.Mouse[ebiten.MouseButtonLeft] = true
@@ -150,7 +151,7 @@ func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 	d.Touches = nil
 	update()
 	update()
-	is.True(!input.TouchGesture())
+	is.True(!b.GetWidget().Input().TouchGesture())
 	click()
 	is.Equal(clicks, 2)
 }
@@ -167,11 +168,11 @@ func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 	b.SetLocation(img.Rect(0, 0, 100, 40))
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { menus++ })
 	for range b.GetWidget().LongPressDuration() + 2 {
-		point(d, 50, 20, true)
+		inputOf(b).point(d, 50, 20, true)
 		b.Update(&widget.UpdateObject{})
 		event.ExecuteDeferred()
 	}
-	point(d, 50, 20, false)
+	inputOf(b).point(d, 50, 20, false)
 	b.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 	is.Equal(menus, 0)

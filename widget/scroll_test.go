@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -43,9 +42,10 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(100, 150)
 	d.WheelY, d.ScrollY = -1, -7
-	input.Update()
+	in := inputOf(l)
+	in.update()
 	l.Update(&widget.UpdateObject{})
-	input.AfterUpdate()
+	in.after()
 	event.ExecuteDeferred()
 	for range 2 {
 		l.Render(screen)

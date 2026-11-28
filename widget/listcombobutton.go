@@ -415,7 +415,7 @@ func (l *ListComboButton) handleActions(actions *Actions) {
 		return
 	}
 	if !l.ContentVisible() {
-		if actions.Take(ActionActivate) || input.KeyJustPressed(ebiten.KeyArrowDown) || input.KeyJustPressed(ebiten.KeyArrowUp) {
+		if actions.Take(ActionActivate) || l.widget.Input().KeyJustPressed(ebiten.KeyArrowDown) || l.widget.Input().KeyJustPressed(ebiten.KeyArrowUp) {
 			l.SetContentVisible(true)
 		}
 		return

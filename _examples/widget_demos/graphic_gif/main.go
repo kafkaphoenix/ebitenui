@@ -39,7 +39,9 @@ func main() {
 
 	game := game{
 		ui: &ebitenui.UI{
-			Container: root,
+			KeyFocus:     true,
+			ManageCursor: true,
+			Container:    root,
 		},
 	}
 

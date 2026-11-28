@@ -11,7 +11,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -109,9 +108,10 @@ func clickHeader(tb *widget.Table, d *uitest.Devices, i int, shift bool) {
 	d.Keys[ebiten.KeyShift] = shift
 	for _, down := range []bool{true, false} {
 		d.Mouse[ebiten.MouseButtonLeft] = down
-		input.Update()
+		in := inputOf(tb)
+		in.update()
 		tb.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 		drawTable(tb)
 	}
@@ -192,9 +192,10 @@ func TestTable_ResizesColumns(t *testing.T) {
 		}{{from, true}, {to, true}, {to, false}} {
 			d.Cursor = img.Pt(s.x, 5)
 			d.Mouse[ebiten.MouseButtonLeft] = s.down
-			input.Update()
+			in := inputOf(tb)
+			in.update()
 			tb.Update(&widget.UpdateObject{})
-			input.AfterUpdate()
+			in.after()
 			event.ExecuteDeferred()
 			drawTable(tb)
 		}
@@ -241,9 +242,10 @@ func TestTable_ChoosesAndActivates(t *testing.T) {
 	for range 2 {
 		for _, down := range []bool{true, false} {
 			d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(100, y), down
-			input.Update()
+			in := inputOf(tb)
+			in.update()
 			tb.Update(&widget.UpdateObject{})
-			input.AfterUpdate()
+			in.after()
 			event.ExecuteDeferred()
 			drawTable(tb)
 		}
@@ -301,10 +303,11 @@ func TestTable_IdleUpdateAllocatesNothing(t *testing.T) {
 	uitest.Use(t)
 	tb := newTable(t, 500, bodies())
 	u := &widget.UpdateObject{}
+	in := inputOf(tb)
 	if n := testing.AllocsPerRun(100, func() {
-		input.Update()
+		in.update()
 		tb.Update(u)
-		input.AfterUpdate()
+		in.after()
 	}); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
@@ -325,9 +328,10 @@ func TestTable_APressMovedOffSortsNothing(t *testing.T) {
 		down bool
 	}{{center(0), true}, {center(2), true}, {center(2), false}} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = s.at, s.down
-		input.Update()
+		in := inputOf(tb)
+		in.update()
 		tb.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 	}
 	is.Equal(tb.SortedBy(), []widget.TableSort(nil))

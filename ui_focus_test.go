@@ -26,7 +26,7 @@ func focusButton(rect image.Rectangle, opts ...widget.ButtonOpt) *widget.Button 
 // focusUI returns a UI holding widgets where they are placed; its container
 // has no layout, so they stay there.
 func focusUI(widgets ...widget.PreferredSizeLocateableWidget) *ebitenui.UI {
-	ui := &ebitenui.UI{Container: widget.NewContainer()}
+	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer()}
 	ui.Container.AddChild(widgets...)
 	return ui
 }

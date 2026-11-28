@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -34,9 +33,9 @@ func statesInput(t *testing.T, images *widget.TextInputImage, colors *widget.Tex
 // drew with.
 func at(t *testing.T, ti *widget.TextInput, d *uitest.Devices, x int, down bool) (*eimage.NineSlice, color.Color) {
 	t.Helper()
-	point(d, x, 10, down)
+	inputOf(ti).point(d, x, 10, down)
 	ti.Update(&widget.UpdateObject{})
-	input.AfterUpdate()
+	inputOf(ti).after()
 	event.ExecuteDeferred()
 	ti.Render(ebiten.NewImage(200, 20))
 	return ti.StateImage(), ti.Text().ComputedParams().Color

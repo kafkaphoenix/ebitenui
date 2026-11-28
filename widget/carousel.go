@@ -516,7 +516,7 @@ func (c *Carousel) autoAdvance() {
 		c.idle = 0
 		return
 	}
-	if !input.WindowFocused() { // no page goes by unseen
+	if !c.widget.Input().WindowFocused() { // no page goes by unseen
 		return
 	}
 	c.idle++
@@ -534,14 +534,14 @@ func (c *Carousel) updateSwipe() {
 		return
 	}
 	s := &c.swipe
-	x, y := input.CursorPosition()
+	x, y := c.widget.Input().CursorPosition()
 	pr := c.pageRect()
 	switch {
-	case input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, c.widget.EffectiveInputLayer()):
+	case c.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, c.widget.EffectiveInputLayer()):
 		if img.Pt(x, y).In(pr) && !c.onArrow(x, y) && c.from < 0 {
 			s.down, s.moving, s.x, s.offset = true, false, x, 0
 		}
-	case s.down && input.MouseButtonPressed(ebiten.MouseButtonLeft):
+	case s.down && c.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft):
 		c.followSwipe(c.clampSwipe(x-s.x, pr.Dx()))
 	case s.down:
 		c.endSwipe(pr.Dx())

@@ -162,8 +162,8 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 }
 
 func (c *ComboButton) handleClick() {
-	if input.MouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		x, y := input.CursorPosition()
+	if c.button.GetWidget().Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		x, y := c.button.GetWidget().Input().CursorPosition()
 		p := image.Point{x, y}
 		if !p.In(c.button.GetWidget().Rect) && !p.In(c.content.GetWidget().Rect) {
 			c.ContentVisible = false

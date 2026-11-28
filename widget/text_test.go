@@ -61,7 +61,7 @@ func TestText_LinkHover(t *testing.T) {
 	face := *loadFont(t)
 	before, _ := text.Measure("go further ", face, 0)
 	link, _ := text.Measure("there", face, 0)
-	point(uitest.Use(t), int(before+link/2), int(tw.Measurements().LineHeight()/2), false)
+	inputOf(tw).point(uitest.Use(t), int(before+link/2), int(tw.Measurements().LineHeight()/2), false)
 
 	tw.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
@@ -258,7 +258,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	press := func() { // and let go
 		r := tw.GetWidget().Rect
 		for _, down := range []bool{true, false} {
-			point(d, r.Min.X+5, r.Min.Y+r.Dy()/2, down)
+			inputOf(tw).point(d, r.Min.X+5, r.Min.Y+r.Dy()/2, down)
 			tw.Update(&widget.UpdateObject{})
 			event.ExecuteDeferred()
 		}

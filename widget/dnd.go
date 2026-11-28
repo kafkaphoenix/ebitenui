@@ -159,7 +159,7 @@ func (d *DragAndDrop) Update(parent HasWidget) {
 func (d *DragAndDrop) idleState() dragAndDropState {
 	return func(parent HasWidget) (dragAndDropState, bool) {
 		d.dragWidget = nil
-		if (!input.MouseButtonJustPressed(ebiten.MouseButtonLeft) && !d.dndTriggered) || d.dndStopped {
+		if (!parent.GetWidget().Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) && !d.dndTriggered) || d.dndStopped {
 			d.dndStopped = false
 			if d.window != nil {
 				parent.GetWidget().FireDragAndDropEvent(d.window, false, d)
@@ -168,7 +168,7 @@ func (d *DragAndDrop) idleState() dragAndDropState {
 			return nil, false
 		}
 
-		x, y := input.CursorPosition()
+		x, y := parent.GetWidget().Input().CursorPosition()
 		if !parent.GetWidget().In(x, y) && !d.dndTriggered {
 			return nil, false
 		}
@@ -181,12 +181,12 @@ func (d *DragAndDrop) idleState() dragAndDropState {
 }
 
 func (d *DragAndDrop) dragArmedState(srcX int, srcY int) dragAndDropState {
-	return func(_ HasWidget) (dragAndDropState, bool) {
-		if !input.MouseButtonPressed(ebiten.MouseButtonLeft) && !d.dndTriggered {
+	return func(parent HasWidget) (dragAndDropState, bool) {
+		if !parent.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft) && !d.dndTriggered {
 			return d.idleState(), false
 		}
 		if !d.dndTriggered {
-			x, y := input.CursorPosition()
+			x, y := parent.GetWidget().Input().CursorPosition()
 			dx, dy := math.Abs(float64(x-srcX)), math.Abs(float64(y-srcY))
 			dist := math.Sqrt(dx*dx + dy*dy)
 			if dist < float64(d.minDragStartDistance) || d.dragDisabled {
@@ -199,11 +199,11 @@ func (d *DragAndDrop) dragArmedState(srcX int, srcY int) dragAndDropState {
 
 func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, dragData any, mousePressed bool) dragAndDropState {
 	return func(parent HasWidget) (dragAndDropState, bool) {
-		x, y := input.CursorPosition()
+		x, y := parent.GetWidget().Input().CursorPosition()
 
 		d.dndTriggered = false
 
-		if input.MouseButtonPressed(ebiten.MouseButtonLeft) != mousePressed {
+		if parent.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft) != mousePressed {
 			return d.droppingState(srcX, srcY, x, y, dragData), true
 		}
 
@@ -231,7 +231,7 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			droppable := false
 			var element HasWidget
 
-			if !input.KeyPressed(ebiten.KeyEscape) && !d.dndStopped {
+			if !parent.GetWidget().Input().KeyPressed(ebiten.KeyEscape) && !d.dndStopped {
 				args := &DragAndDropDroppedEventArgs{
 					Source:  parent,
 					SourceX: srcX,
@@ -260,7 +260,7 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			u.Update(droppable, element, dragData)
 		}
 
-		if input.KeyPressed(ebiten.KeyEscape) || d.dndStopped {
+		if parent.GetWidget().Input().KeyPressed(ebiten.KeyEscape) || d.dndStopped {
 			if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
 				e := &event.Event{}
 				event.AddEventHandlerOneShot(e, func(_ any) {

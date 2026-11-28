@@ -22,7 +22,7 @@ type game struct {
 
 func main() {
 	// construct the UI
-	ui := ebitenui.UI{}
+	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(

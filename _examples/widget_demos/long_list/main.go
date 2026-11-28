@@ -40,7 +40,7 @@ func main() {
 	)
 	root.AddChild(list)
 
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	ebiten.SetWindowSize(400, 500)
 	ebiten.SetWindowTitle("Ebiten UI - Long List")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {

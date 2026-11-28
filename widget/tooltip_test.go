@@ -63,7 +63,7 @@ func TestListComboButton_ToolTip(t *testing.T) {
 		}
 	})
 
-	point(d, 50, 15, false)
+	inputOf(l).point(d, 50, 15, false)
 	for range 2 {
 		l.Update(&widget.UpdateObject{})
 		event.ExecuteDeferred()
@@ -95,16 +95,16 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 		return shown
 	}
 
-	point(d, 50, 15, false)
+	inputOf(l).point(d, 50, 15, false)
 	if got := update(31); got != 0 {
 		t.Fatalf("shown %d times in the 31 updates since the pointer came, want none yet", got)
 	}
 	if got := update(1); got != 1 {
 		t.Fatalf("shown %d times in the 32 updates since the pointer came, want once", got)
 	}
-	point(d, 500, 500, false)
+	inputOf(l).point(d, 500, 500, false)
 	update(1)
-	point(d, 50, 15, false)
+	inputOf(l).point(d, 50, 15, false)
 	if got := update(31); got != 1 {
 		t.Errorf("shown %d times in the 31 updates since the pointer came back, want no new show yet", got)
 	}

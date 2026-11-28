@@ -37,7 +37,9 @@ func main() {
 	// This ui object has an Update method and Draw method that must be
 	// called in the ebitengine Update and Draw methods as seen below.
 	ui := ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	// Ebiten setup

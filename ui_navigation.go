@@ -4,7 +4,6 @@ import (
 	"math"
 	"time"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -53,12 +52,12 @@ type navigation struct {
 func (u *UI) giveActions() {
 	n := &u.navigation
 	n.actions.Reset()
-	n.stick = stickDirection(input.GamepadAxis(ebiten.StandardGamepadAxisLeftStickHorizontal),
-		input.GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), n.stick)
+	n.stick = stickDirection(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickHorizontal),
+		u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), n.stick)
 	delay, interval := u.repeatUpdates()
 	for i, d := range directions {
-		byPad := u.GamepadFocus && (input.GamepadButtonPressed(d.button) || n.stick == i+1)
-		if !byPad && !input.KeyPressed(d.key) {
+		byPad := u.GamepadFocus && (u.state.Input().GamepadButtonPressed(d.button) || n.stick == i+1)
+		if !byPad && !u.state.Input().KeyPressed(d.key) {
 			n.held[i] = 0
 			continue
 		}
@@ -68,16 +67,16 @@ func (u *UI) giveActions() {
 			n.byPad[i] = byPad
 		}
 	}
-	if u.GamepadFocus && input.GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightBottom) {
+	if u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightBottom) {
 		n.actions.Give(widget.ActionActivate)
 	}
-	if input.KeyJustPressed(ebiten.KeyEscape) ||
-		u.GamepadFocus && input.GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightRight) {
+	if u.state.Input().KeyJustPressed(ebiten.KeyEscape) ||
+		u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightRight) {
 		n.actions.Give(widget.ActionBack)
 	}
-	if input.KeyJustPressed(ebiten.KeyContextMenu) ||
-		input.KeyJustPressed(ebiten.KeyF10) && input.KeyPressed(ebiten.KeyShift) ||
-		u.GamepadFocus && input.GamepadButtonJustPressed(ebiten.StandardGamepadButtonCenterRight) {
+	if u.state.Input().KeyJustPressed(ebiten.KeyContextMenu) ||
+		u.state.Input().KeyJustPressed(ebiten.KeyF10) && u.state.Input().KeyPressed(ebiten.KeyShift) ||
+		u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonCenterRight) {
 		n.actions.Give(widget.ActionMenu)
 	}
 }

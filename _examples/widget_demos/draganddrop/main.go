@@ -208,7 +208,9 @@ func main() {
 	rootContainer.AddChild(rightSide)
 	// construct the UI
 	ui := ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	// Ebiten setup

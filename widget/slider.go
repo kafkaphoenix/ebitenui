@@ -484,7 +484,7 @@ func (s *Slider) updateHandleLocation(handleLength float64, trackLength float64)
 
 	var i float64
 	if s.dragging {
-		x, y := input.CursorPosition()
+		x, y := s.widget.Input().CursorPosition()
 
 		var dragOffset int
 		if *s.computedParams.Orientation == DirectionHorizontal {
@@ -621,7 +621,7 @@ func (s *Slider) createWidget() {
 		// TODO: keeping the mouse button pressed should move the handle repeatedly (in PageSize steps) until it stops under the cursor
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !s.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
-				x, y := input.CursorPosition()
+				x, y := s.widget.Input().CursorPosition()
 				ps := s.computedParams.PageSizeFunc()
 				rect := s.handle.GetWidget().Rect
 				if *s.computedParams.Orientation == DirectionHorizontal {
@@ -650,7 +650,7 @@ func (s *Slider) createWidget() {
 
 		ButtonOpts.PressedHandler(func(args *ButtonPressedEventArgs) {
 			s.dragging = true
-			s.handlePressedCursorX, s.handlePressedCursorY = input.CursorPosition()
+			s.handlePressedCursorX, s.handlePressedCursorY = s.widget.Input().CursorPosition()
 			s.handlePressedOffsetX = args.OffsetX
 			s.handlePressedOffsetY = args.OffsetY
 			s.handlePressedInternalCurrent = s.currentToInternal(s.Current)
@@ -667,6 +667,7 @@ func (s *Slider) createWidget() {
 			}
 		})),
 	}...)
+	s.handle.GetWidget().parent = s.widget // it reads the slider's UI's input
 }
 
 func (s *Slider) setChildComputedParams() {

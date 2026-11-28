@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -35,9 +34,10 @@ func newSearchBar(t *testing.T, opts ...widget.SearchBarOpt) (*widget.SearchBar,
 // typed, as a player pausing.
 func typeAndWait(s *widget.SearchBar, d *uitest.Devices, chars string, n int, actions *widget.Actions) {
 	step := func() {
-		input.Update()
+		in := inputOf(s)
+		in.update()
 		s.Update(&widget.UpdateObject{Actions: actions})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 		s.Render(ebiten.NewImage(200, 30))
 	}
@@ -150,10 +150,11 @@ func TestSearchBar_IdleUpdateAllocatesNothing(t *testing.T) {
 	s, _ := newSearchBar(t)
 	s.SetQuery("ice")
 	u := &widget.UpdateObject{}
+	in := inputOf(s)
 	if n := testing.AllocsPerRun(100, func() {
-		input.Update()
+		in.update()
 		s.Update(u)
-		input.AfterUpdate()
+		in.after()
 	}); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}

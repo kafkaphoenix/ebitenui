@@ -11,7 +11,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/internal/jsUtil"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -599,7 +598,7 @@ func (t *TextInput) handleInput() {
 		return
 	}
 	if t.heldCommand != 0 {
-		if input.KeyPressed(t.heldKey) {
+		if t.widget.Input().KeyPressed(t.heldKey) {
 			t.repeatHeldCommand()
 			return
 		}
@@ -610,8 +609,8 @@ func (t *TextInput) handleInput() {
 		if t.updateIME() {
 			return
 		}
-	} else if chars := input.Chars(); len(chars) > 0 {
-		if !input.KeyPressed(ebiten.KeyControl) { // either Control key
+	} else if chars := t.widget.Input().Chars(); len(chars) > 0 {
+		if !t.widget.Input().KeyPressed(ebiten.KeyControl) { // either Control key
 			t.DeleteSelectedText()
 			if !t.widget.Disabled {
 				t.Insert(string(chars))
@@ -624,7 +623,7 @@ func (t *TextInput) handleInput() {
 	}
 
 	for _, k := range textInputKeys {
-		if input.KeyPressed(k.key) {
+		if t.widget.Input().KeyPressed(k.key) {
 			t.heldKey, t.heldCommand, t.heldUpdates, t.repeating = k.key, k.cmd, 0, false
 			t.runCommand(k.cmd)
 			return
@@ -660,9 +659,9 @@ func (t *TextInput) runCommand(cmd textInputControlCommand) {
 // works out where the pointer points only while the button acts.
 func (t *TextInput) handlePointer() {
 	layer := t.widget.EffectiveInputLayer()
-	justPressed := input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer)
-	pressed := input.MouseButtonPressed(ebiten.MouseButtonLeft)
-	released := input.MouseButtonJustReleasedLayer(ebiten.MouseButtonLeft, layer)
+	justPressed := t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer)
+	pressed := t.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft)
+	released := t.widget.Input().MouseButtonJustReleasedLayer(ebiten.MouseButtonLeft, layer)
 
 	if justPressed || pressed || released {
 		x, curIdx := t.pointerIndex()
@@ -697,14 +696,14 @@ func (t *TextInput) handlePointer() {
 // Shift held, it selects from the caret there; as the second press of a
 // double click (DoubleClick), it selects the word there.
 func (t *TextInput) press(index int) {
-	x, y := input.CursorPosition()
+	x, y := t.widget.Input().CursorPosition()
 	switch {
-	case input.KeyPressed(ebiten.KeyShift):
+	case t.widget.Input().KeyPressed(ebiten.KeyShift):
 		if t.dragStartIndex == -1 {
 			t.dragStartIndex = t.cursorPosition
 		}
 		t.cursorPosition = index
-	case t.widget.pairs(ebiten.MouseButtonLeft, img.Pt(x, y), input.TouchCount() > 0):
+	case t.widget.pairs(ebiten.MouseButtonLeft, img.Pt(x, y), t.widget.Input().TouchCount() > 0):
 		t.dragStartIndex, t.cursorPosition = wordBounds([]rune(t.inputText), index)
 		t.wordSelected = true
 	default:
@@ -717,7 +716,7 @@ func (t *TextInput) press(index int) {
 // while Shift is held.
 func (t *TextInput) selectingMove(move func(), towardStart bool) textInputCommandFunc {
 	return func() {
-		t.moveCursor(move, towardStart, input.KeyPressed(ebiten.KeyShift))
+		t.moveCursor(move, towardStart, t.widget.Input().KeyPressed(ebiten.KeyShift))
 	}
 }
 
@@ -802,7 +801,7 @@ func (t *TextInput) dragTo(x, idx int) {
 // where in the text it points: in the input, the nearest place between
 // two letters; outside, the start above it and the end below it.
 func (t *TextInput) pointerIndex() (x, idx int) {
-	x, y := input.CursorPosition()
+	x, y := t.widget.Input().CursorPosition()
 	p := img.Point{x, y}
 	tr := t.computedParams.Padding.Apply(t.widget.Rect)
 	x = min(max(x, tr.Min.X), tr.Max.X)
@@ -1221,6 +1220,7 @@ func (t *TextInput) initWidget() {
 	t.caret.Validate()
 
 	t.text = NewText(TextOpts.Text("", t.computedParams.Face, color.White))
+	t.text.GetWidget().parent = t.widget // it draws from the input's UI's text cache
 	t.text.Validate()
 }
 

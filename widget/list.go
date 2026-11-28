@@ -714,7 +714,7 @@ func (l *List) handleInput(actions *Actions) {
 			l.FocusPrevious()
 		}
 		// The player chooses the focused entry, as a click on it would.
-		if actions.Take(ActionActivate) || input.KeyJustPressed(ebiten.KeyEnter) || input.KeyJustPressed(ebiten.KeySpace) {
+		if actions.Take(ActionActivate) || l.container.GetWidget().Input().KeyJustPressed(ebiten.KeyEnter) || l.container.GetWidget().Input().KeyJustPressed(ebiten.KeySpace) {
 			l.setSelectedEntry(l.entries[l.focusIndex], true)
 		}
 	}

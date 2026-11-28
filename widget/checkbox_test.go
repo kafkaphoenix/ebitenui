@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -164,9 +163,10 @@ func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 		{ebiten.KeySpace, true, widget.Unchecked},
 	} {
 		d.Keys[s.key] = s.down
-		input.Update()
+		in := inputOf(c)
+		in.update()
 		c.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 		is.Equal([]any{i, c.State()}, []any{i, s.state})
 	}
@@ -280,7 +280,7 @@ func checkboxImagesFor(i *widget.CheckboxImage, state widget.CheckState) (normal
 // updates w, so that it sees the cursor enter or leave.
 func moveCursor(w widget.Updater, x int, t *testing.T) {
 	t.Helper()
-	point(uitest.Use(t), x, 10, false)
+	inputOf(w).point(uitest.Use(t), x, 10, false)
 	w.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 }
