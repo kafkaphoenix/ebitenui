@@ -304,3 +304,20 @@ func TestCarousel_Theme(t *testing.T) {
 	is.True(c.ComputedParams().ArrowImage == arrow)
 	is.Equal(c.ComputedParams().DotColor, color.Black)
 }
+
+// While the game's window is unfocused, as minimized, a carousel moving on
+// by itself waits, so no page goes by unseen; back in focus, it counts on
+// from where it was.
+func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't hold it
+	c, _ := newCarousel(t, 3, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
+	updateCarousel(c, ebiten.TPS()/2)
+	d.Unfocused = true
+	updateCarousel(c, 3*ebiten.TPS())
+	is.Equal(c.Page(), 0) // waited
+	d.Unfocused = false
+	updateCarousel(c, ebiten.TPS()/2)
+	is.Equal(c.Page(), 1) // its second, half before and half after
+}

@@ -103,6 +103,12 @@ func TestWindowFocus(t *testing.T) {
 	if !input.WindowFocused() {
 		t.Error("the next test starts unfocused")
 	}
+
+	internalinput.InputHandler.Focused = false // as after an update reading the real devices, with no game running
+	uitest.Use(t)
+	if !input.WindowFocused() {
+		t.Error("a test starts unfocused after one that read the real devices")
+	}
 }
 
 // newUI is a window of a button and a text input, one above the other.

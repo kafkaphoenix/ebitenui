@@ -86,6 +86,7 @@ func startOver() {
 	input.SetupInputLayersWithDeferred(nil)
 	internalinput.InputHandler.SetScreenTransform(ebiten.GeoM{})
 	internalinput.InputHandler.TouchGesture = false
+	internalinput.InputHandler.Focused = true // as a new window's, whatever a test reading the real devices left
 }
 
 func (d *Devices) IsMouseButtonPressed(b ebiten.MouseButton) bool { return d.Mouse[b] }
