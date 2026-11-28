@@ -161,3 +161,25 @@ func TestToast_WaitsWhileUnfocused(t *testing.T) {
 	drv.Frames(1)
 	is.True(!toast.Showing())
 }
+
+// A toast in a container hidden waits too, marking no change, as a
+// carousel or a loading indicator hidden does; it shows on once the
+// container is shown.
+func TestToast_WaitsWhileHidden(t *testing.T) {
+	is := is.New(t)
+	toast, ui, drv := showToast(t, widget.ToastOpts.Duration(100*time.Millisecond), widget.ToastOpts.Fade(50*time.Millisecond))
+	parent := toast.GetWidget().Parent()
+	toast.Show("Saved")
+	drv.Frames(2)
+	parent.SetVisibility(widget.VisibilityHide)
+	drv.Frames(1)
+	ui.Changed()
+	drv.Frames(60)
+	is.True(toast.Showing()) // waited
+	is.True(!ui.Changed())   // fading nothing
+	parent.SetVisibility(widget.VisibilityShow)
+	drv.Frames(3)
+	is.True(toast.Showing()) // 5 of its 6 updates
+	drv.Frames(1)
+	is.True(!toast.Showing())
+}

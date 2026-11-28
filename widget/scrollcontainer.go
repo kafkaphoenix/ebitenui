@@ -433,11 +433,16 @@ func (s *ScrollContainer) contains(w *Widget) bool {
 }
 
 // updateDrag follows a drag of the content, or moves it on after one.
+// Hidden, it takes no pointer, and stops where it is.
 func (s *ScrollContainer) updateDrag() {
 	if !s.dragToScroll {
 		return
 	}
 	d := &s.drag
+	if !s.widget.IsVisible() {
+		*d = scrollDrag{}
+		return
+	}
 	x, y := s.widget.Input().CursorPosition()
 	spanX, spanY := s.scrollSpan()
 	if s.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
