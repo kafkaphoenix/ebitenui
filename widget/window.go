@@ -388,7 +388,7 @@ func (w *Window) RequestRelayout() {
 }
 
 // Typically used internally.
-func (w *Window) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (w *Window) SetupInputLayer(layers *input.Layers) {
 	if w.layer.RectFunc == nil { // made once, kept from frame to frame
 		w.layer = input.Layer{
 			DebugLabel: "window",
@@ -400,8 +400,8 @@ func (w *Window) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
 	}
 	w.layer.BlockLower = w.blockLower && !w.Ephemeral
 	w.layer.FullScreen = w.Modal
-	w.container.GetWidget().ElevateToNewInputLayer(&w.layer)
-	w.container.SetupInputLayer(def)
+	w.container.GetWidget().ElevateToNewInputLayer(layers, &w.layer)
+	w.container.SetupInputLayer(layers)
 }
 
 // Typically used internally.

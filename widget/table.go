@@ -352,9 +352,9 @@ func (t *Table) RequestRelayout() {
 	t.container.RequestRelayout()
 }
 
-func (t *Table) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (t *Table) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
-	t.container.SetupInputLayer(def)
+	t.container.SetupInputLayer(layers)
 }
 
 // GetFocusers returns the body, which takes the keys as a list does.

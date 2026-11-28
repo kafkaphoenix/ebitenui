@@ -25,10 +25,10 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	combo := newComboButton(t)
 	combo.ContentVisible = true
 	layerers := []input.Layerer{list, newSlider(t), raised, window, combo}
-	t.Cleanup(func() { input.SetupInputLayersWithDeferred(nil) })
+	var layers input.Layers
 
-	input.SetupInputLayersWithDeferred(layerers)
-	is.Equal(testing.AllocsPerRun(100, func() { input.SetupInputLayersWithDeferred(layerers) }), 0.0)
+	layers.Setup(layerers)
+	is.Equal(testing.AllocsPerRun(100, func() { layers.Setup(layerers) }), 0.0)
 }
 
 // A window's layer follows the window from frame to frame: it covers the
@@ -36,11 +36,11 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 // the window is ephemeral.
 func TestWindow_LayerFollowsTheWindow(t *testing.T) {
 	is := is.New(t)
-	t.Cleanup(func() { input.SetupInputLayersWithDeferred(nil) })
 
 	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
 	w.SetLocation(img.Rect(0, 0, 100, 100))
-	setUp := func() { input.SetupInputLayersWithDeferred([]input.Layerer{w}) }
+	var layers input.Layers
+	setUp := func() { layers.Setup([]input.Layerer{w}) }
 	setUp()
 	is.True(!w.Layer().FullScreen && w.Layer().BlockLower)
 	w.Modal = true

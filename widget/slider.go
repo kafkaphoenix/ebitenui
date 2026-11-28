@@ -360,7 +360,7 @@ func (s *Slider) SetLocation(rect img.Rectangle) {
 	s.widget.Rect = rect
 }
 
-func (s *Slider) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (s *Slider) SetupInputLayer(layers *input.Layers) {
 	if s.handleLayer.RectFunc == nil { // made once, kept from frame to frame
 		s.handleLayer = input.Layer{
 			DebugLabel: "slider handle",
@@ -372,9 +372,9 @@ func (s *Slider) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
 			},
 		}
 	}
-	s.handle.GetWidget().ElevateToNewInputLayer(&s.handleLayer)
+	s.handle.GetWidget().ElevateToNewInputLayer(layers, &s.handleLayer)
 
-	s.handle.SetupInputLayer(def)
+	s.handle.SetupInputLayer(layers)
 }
 
 func (s *Slider) Render(screen *ebiten.Image) {

@@ -163,8 +163,8 @@ func TestButton_ContentUnderTheButton(t *testing.T) {
 	holder.AddChild(b)
 	holder.Validate()
 	layer := &input.Layer{DebugLabel: "button", EventTypes: input.LayerEventTypeAll, RectFunc: func() img.Rectangle { return b.GetWidget().Rect }}
-	t.Cleanup(func() { input.SetupInputLayersWithDeferred(nil) }) // the layers are the input package's
-	b.GetWidget().ElevateToNewInputLayer(layer)
+	var layers input.Layers
+	b.GetWidget().ElevateToNewInputLayer(&layers, layer)
 
 	is.Equal(inner.GetWidget().EffectiveInputLayer(), layer) // the button's layer
 	is.Equal(inner.GetWidget().GetTheme(), theme)            // its holder's theme

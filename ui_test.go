@@ -8,6 +8,8 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 
+	eimage "github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
@@ -156,4 +158,29 @@ func TestUI_WindowTransition(t *testing.T) {
 	w.Close()
 	update(4)
 	is.True(!ui.IsWindowOpen(w)) // out
+}
+
+// A modal window takes the pointer from the widgets under it: a click on
+// a button behind it clicks nothing.
+func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
+	is := is.New(t)
+	clicks := 0
+	look := eimage.NewNineSliceColor(color.White)
+	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: look, Pressed: look}),
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 50)),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(b)
+	ui := &ebitenui.UI{Container: root}
+	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.Click(image.Pt(50, 25))
+	is.Equal(clicks, 1) // clickable
+
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Modal(),
+		widget.WindowOpts.Location(image.Rect(150, 0, 200, 50)))
+	ui.AddWindow(w)
+	drv.Frames(1)
+	drv.Click(image.Pt(50, 25))
+	is.Equal(clicks, 1) // behind the modal window: no click
 }

@@ -252,8 +252,9 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
 	render(scroll, t)
-	d := uitest.Use(t) // before the layers, which it starts over
-	input.SetupInputLayersWithDeferred([]input.Layerer{scroll})
+	d := uitest.Use(t)
+	var layers input.Layers
+	layers.Setup([]input.Layerer{scroll})
 	press := func() { // and let go
 		r := tw.GetWidget().Rect
 		for _, down := range []bool{true, false} {

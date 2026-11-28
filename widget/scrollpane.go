@@ -153,9 +153,9 @@ func (p *ScrollPane) RequestRelayout() {
 }
 
 // SetupInputLayer implements InputLayerer.
-func (p *ScrollPane) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (p *ScrollPane) SetupInputLayer(layers *input.Layers) {
 	p.init.Do()
-	p.container.SetupInputLayer(def)
+	p.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.

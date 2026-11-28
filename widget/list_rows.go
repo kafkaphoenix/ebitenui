@@ -433,13 +433,13 @@ func (r *listRows) Update(updObj *UpdateObject) {
 	}
 }
 
-func (r *listRows) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (r *listRows) SetupInputLayer(layers *input.Layers) {
 	if r.list.labeled() {
 		return
 	}
 	for i := r.first; i < min(r.last, len(r.list.entries)); i++ {
 		if l, ok := r.shownWidget(i).(input.Layerer); ok {
-			l.SetupInputLayer(def)
+			l.SetupInputLayer(layers)
 		}
 	}
 }

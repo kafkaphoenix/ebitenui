@@ -229,9 +229,9 @@ func (p *ColorPicker) RequestRelayout() {
 	p.container.RequestRelayout()
 }
 
-func (p *ColorPicker) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (p *ColorPicker) SetupInputLayer(layers *input.Layers) {
 	p.init.Do()
-	p.container.SetupInputLayer(def)
+	p.container.SetupInputLayer(layers)
 }
 
 func (p *ColorPicker) Validate() {

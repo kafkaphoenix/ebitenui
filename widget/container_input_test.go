@@ -19,7 +19,7 @@ func TestContainer_SetupInputLayerAllocatesNothing(t *testing.T) {
 		c.AddChild(newSimpleWidget(10, 10, nil))
 	}
 	c.Validate()
-	def := func(input.SetupInputLayerFunc) {}
+	var layers input.Layers
 
-	is.Equal(testing.AllocsPerRun(100, func() { c.SetupInputLayer(def) }), 0.0)
+	is.Equal(testing.AllocsPerRun(100, func() { layers.Setup([]input.Layerer{c}) }), 0.0)
 }

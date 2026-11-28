@@ -5,18 +5,15 @@ import (
 	"slices"
 )
 
-// Layerer may be implemented by widgets that need to set up input layers by calling AddLayer.
+// Layerer may be implemented by widgets that need to set up input layers on their UI's stack.
 type Layerer interface {
-	// SetupInputLayer sets up input layers. def may be called to defer additional input layer setup.
-	SetupInputLayer(def DeferredSetupInputLayerFunc)
+	// SetupInputLayer adds the widget's input layers to layers, its UI's, and may defer more with
+	// layers.Defer, to add them above those added now.
+	SetupInputLayer(layers *Layers)
 }
 
-// SetupInputLayerFunc is a function that sets up input layers by calling AddLayer.
-// def may be called to defer additional input layer setup.
-type SetupInputLayerFunc func(def DeferredSetupInputLayerFunc)
-
-// DeferredSetupInputLayerFunc is a function that stores s for deferred execution.
-type DeferredSetupInputLayerFunc func(s SetupInputLayerFunc)
+// SetupInputLayerFunc is a function that adds input layers to a UI's stack, as a Layerer does.
+type SetupInputLayerFunc func(layers *Layers)
 
 // A Layer is an input layer that can be used to block user input from lower layers of the user interface.
 // For example, if two clickable areas overlap each other, clicking on the overlapping part should only result
@@ -46,6 +43,7 @@ type Layer struct {
 	RectFunc LayerRectFunc
 
 	invalid bool
+	layers  *Layers // the stack it was last added to
 }
 
 // LayerRectFunc is a function that returns a Layer's screen area of interest.
@@ -70,30 +68,48 @@ const (
 	LayerEventTypeAll = LayerEventType(^uint16(0))
 )
 
-// DefaultLayer is the bottom-most input layer. It is a full screen layer that is eligible for all event types.
-var DefaultLayer = Layer{
-	DebugLabel: "default",
-	EventTypes: LayerEventTypeAll,
-	BlockLower: true,
-	FullScreen: true,
+// Layers is a UI's stack of input layers, rebuilt from its widgets as it draws, over its default layer: the
+// bottom-most, full screen, eligible for every event type. Each UI owns its own, so the layers of one never
+// decide what reaches another's widgets. The zero value is ready to use.
+type Layers struct {
+	stack    []*Layer
+	deferred []SetupInputLayerFunc
+	def      Layer
 }
 
-var layers []*Layer
+// looseLayer is the default layer of a widget in no UI: nothing above it, it takes every event. It is never added
+// to a stack.
+var looseLayer = Layer{DebugLabel: "no UI", EventTypes: LayerEventTypeAll, BlockLower: true, FullScreen: true}
 
-var deferredSetupInputLayers []SetupInputLayerFunc
+// Loose returns the layer of a widget in no UI, which takes every event: nothing is above it.
+func Loose() *Layer { return &looseLayer }
 
-// AddLayer adds l at the top of the layer stack.
+// Default returns the stack's default layer, the bottom-most.
+func (ls *Layers) Default() *Layer {
+	if ls.def.layers == nil {
+		ls.def = Layer{DebugLabel: "default", EventTypes: LayerEventTypeAll, BlockLower: true, FullScreen: true, layers: ls}
+	}
+	return &ls.def
+}
+
+// Add adds l at the top of the stack.
 //
 // Layers are only valid for the duration of a frame. Layers are removed automatically for the next frame. A
 // layer added again in a later frame is valid again, so a widget can keep its layer instead of making one each
 // frame.
-func AddLayer(l *Layer) {
+func (ls *Layers) Add(l *Layer) {
 	if l.EventTypes == LayerEventTypeAny {
 		panic("LayerEventTypeAny is invalid for an input layer, perhaps you meant to use LayerEventTypeAll instead")
 	}
 
 	l.invalid = false
-	layers = append(layers, l)
+	l.layers = ls
+	ls.stack = append(ls.stack, l)
+}
+
+// Defer has s add its layers after those being added now, above them all.
+func (ls *Layers) Defer(s SetupInputLayerFunc) {
+	ls.deferred = append(ls.deferred, s)
 }
 
 // Valid returns whether l is on this frame's layer stack, or was never added to one: a layer added in an earlier
@@ -108,8 +124,12 @@ func (l *Layer) ActiveFor(x int, y int, eventType LayerEventType) bool {
 	if !l.Valid() {
 		return false
 	}
+	ls := l.layers
+	if ls == nil { // never added: only a widget's in no UI takes events
+		return l == &looseLayer
+	}
 
-	for _, layer := range slices.Backward(layers) {
+	for _, layer := range slices.Backward(ls.stack) {
 		if !layer.contains(x, y) {
 			continue
 		}
@@ -128,7 +148,7 @@ func (l *Layer) ActiveFor(x int, y int, eventType LayerEventType) bool {
 		return true
 	}
 
-	return l == &DefaultLayer
+	return l == &ls.def
 }
 
 func (l *Layer) contains(x int, y int) bool {
@@ -138,35 +158,20 @@ func (l *Layer) contains(x int, y int) bool {
 	return image.Point{x, y}.In(l.RectFunc())
 }
 
-// SetupInputLayersWithDeferred calls ls to set up input layers. This function is called by the UI.
-func SetupInputLayersWithDeferred(ls []Layerer) {
-	for _, layer := range layers {
+// Setup rebuilds the stack from roots, the UI's container and windows, bottom to top, and what they defer after
+// them all, in order. The UI calls it as it draws.
+func (ls *Layers) Setup(roots []Layerer) {
+	for _, layer := range ls.stack {
 		layer.invalid = true
 	}
-	layers = layers[:0]
+	ls.stack = ls.stack[:0]
 
-	// Called directly rather than queued, which would make a function value
-	// each frame; the layers they defer still run after them all, in order.
-	for _, l := range ls {
-		l.SetupInputLayer(appendToDeferredSetupInputLayerQueue)
+	for _, l := range roots {
+		l.SetupInputLayer(ls)
 	}
-
-	setupDeferredInputLayers()
-}
-
-func setupDeferredInputLayers() {
-	defer func(d []SetupInputLayerFunc) {
-		deferredSetupInputLayers = d[:0]
-	}(deferredSetupInputLayers)
-
-	for len(deferredSetupInputLayers) > 0 {
-		s := deferredSetupInputLayers[0]
-		deferredSetupInputLayers = deferredSetupInputLayers[1:]
-
-		s(appendToDeferredSetupInputLayerQueue)
+	for i := 0; i < len(ls.deferred); i++ { // a deferred setup may defer more
+		ls.deferred[i](ls)
 	}
-}
-
-func appendToDeferredSetupInputLayerQueue(s SetupInputLayerFunc) {
-	deferredSetupInputLayers = append(deferredSetupInputLayers, s)
+	clear(ls.deferred)
+	ls.deferred = ls.deferred[:0]
 }

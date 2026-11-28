@@ -83,7 +83,6 @@ func Use(t testing.TB) *Devices {
 // fingers just lifted. Each update starts the cursor's shape over itself.
 func startOver() {
 	input.UIHovered = false
-	input.SetupInputLayersWithDeferred(nil)
 	internalinput.InputHandler.SetScreenTransform(ebiten.GeoM{})
 	internalinput.InputHandler.TouchGesture = false
 	internalinput.InputHandler.Focused = true // as a new window's, whatever a test reading the real devices left

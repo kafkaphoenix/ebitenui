@@ -428,9 +428,9 @@ func (t *TextArea) RequestRelayout() {
 	t.container.RequestRelayout()
 }
 
-func (t *TextArea) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
-	t.container.SetupInputLayer(def)
+	t.container.SetupInputLayer(layers)
 }
 
 func (t *TextArea) GetFocusers() []Focuser {

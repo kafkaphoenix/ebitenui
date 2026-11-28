@@ -98,9 +98,9 @@ func (s *SelectComboButton) SetLocation(rect image.Rectangle) {
 	s.button.SetLocation(rect)
 }
 
-func (s *SelectComboButton) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (s *SelectComboButton) SetupInputLayer(layers *input.Layers) {
 	s.init.Do()
-	s.button.SetupInputLayer(def)
+	s.button.SetupInputLayer(layers)
 }
 
 func (s *SelectComboButton) PreferredSize() (int, int) {

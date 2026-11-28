@@ -387,9 +387,9 @@ func (l *ListComboButton) SetLocation(rect image.Rectangle) {
 	l.button.SetLocation(rect)
 }
 
-func (l *ListComboButton) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (l *ListComboButton) SetupInputLayer(layers *input.Layers) {
 	l.init.Do()
-	l.button.SetupInputLayer(def)
+	l.button.SetupInputLayer(layers)
 }
 
 func (l *ListComboButton) Render(screen *ebiten.Image) {

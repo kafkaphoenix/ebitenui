@@ -35,7 +35,7 @@ func (c *control) Render(_ *ebiten.Image) {
 	}
 }
 
-func (c *control) SetupInputLayer(_ input.DeferredSetupInputLayerFunc) { c.setups++ }
+func (c *control) SetupInputLayer(_ *input.Layers) { c.setups++ }
 
 func TestContainer_Render(t *testing.T) {
 	m := newControl()
@@ -66,16 +66,13 @@ func TestContainer_Render_AutoDisableChildren(t *testing.T) {
 }
 
 func TestContainer_SetupInputLayer(t *testing.T) {
-	def := func(_ input.SetupInputLayerFunc) {
-		// nothing to do
-	}
-
+	var layers input.Layers
 	m := newControl()
 	c := newContainer(t,
 		widget.ContainerOpts.Layout(newRowLayout(t)))
 	c.AddChild(m)
 
-	c.SetupInputLayer(def)
+	c.SetupInputLayer(&layers)
 
 	if m.setups != 1 {
 		t.Errorf("the child set its input layers up %d times, want once", m.setups)

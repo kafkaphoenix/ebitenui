@@ -144,9 +144,9 @@ func (n *Notifications) RequestRelayout() {
 }
 
 // SetupInputLayer implements InputLayerer.
-func (n *Notifications) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (n *Notifications) SetupInputLayer(layers *input.Layers) {
 	n.init.Do()
-	n.container.SetupInputLayer(def)
+	n.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.
