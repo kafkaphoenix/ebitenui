@@ -51,6 +51,8 @@ type Slider struct {
 	handlePressedOffsetY         int
 	handlePressedInternalCurrent float64
 	dragAt                       float64 // where along the track the handle is dragged, 0 to 1
+	trackHeld                    int     // the updates a press on the track has been held, 0 for none
+	trackWay                     int     // which way along the track the held press pages: -1 or 1
 
 	tabOrder    int
 	focusMap    map[FocusDirection]Focuser
@@ -402,6 +404,7 @@ func (s *Slider) Update(updObj *UpdateObject) {
 	s.widget.Update(updObj)
 	s.handle.Update(updObj)
 	s.handleActions(updObj.Actions)
+	s.pageWhileHeld(repeatOf(updObj))
 	if s.dragging {
 		s.drag()
 	}
@@ -410,6 +413,41 @@ func (s *Slider) Update(updObj *UpdateObject) {
 		s.fireEvents()
 	}
 	s.lastCurrent = s.Current
+}
+
+// pointerWay returns which way along the track the pointer is from the
+// handle: -1 before it, 1 after it, 0 on it.
+func (s *Slider) pointerWay() int {
+	x, y := s.widget.Input().CursorPosition()
+	at, from, to := x, s.handle.GetWidget().Rect.Min.X, s.handle.GetWidget().Rect.Max.X
+	if *s.computedParams.Orientation == DirectionVertical {
+		at, from, to = y, s.handle.GetWidget().Rect.Min.Y, s.handle.GetWidget().Rect.Max.Y
+	}
+	switch {
+	case at < from:
+		return -1
+	case at >= to:
+		return 1
+	}
+	return 0
+}
+
+// pageWhileHeld pages on, as repeat goes, while a press on the track is
+// held over the slider, until the handle reaches the pointer.
+func (s *Slider) pageWhileHeld(repeat RepeatSettings) {
+	if s.trackHeld == 0 {
+		return
+	}
+	x, y := s.widget.Input().CursorPosition()
+	if s.widget.Disabled || !s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
+		!s.widget.In(x, y) || s.pointerWay() != s.trackWay {
+		s.trackHeld = 0
+		return
+	}
+	s.trackHeld++
+	if repeat.Acts(s.trackHeld) {
+		s.moveAlong(s.trackWay * s.computedParams.PageSizeFunc())
+	}
 }
 
 // drag moves the handle with the pointer, from where it was pressed, by
@@ -612,27 +650,15 @@ func (s *Slider) createWidget() {
 			}
 		}),
 
-		// TODO: keeping the mouse button pressed should move the handle repeatedly (in PageSize steps) until it stops under the cursor
+		// A press on the track pages toward the pointer, and held, pages on
+		// (pageWhileHeld).
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !s.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
-				x, y := s.widget.Input().CursorPosition()
-				ps := s.computedParams.PageSizeFunc()
-				rect := s.handle.GetWidget().Rect
-				if *s.computedParams.Orientation == DirectionHorizontal {
-					if x < rect.Min.X {
-						s.moveAlong(-ps)
-					} else if x >= rect.Max.X {
-						s.moveAlong(ps)
-					}
-				} else {
-					if y < rect.Min.Y {
-						s.moveAlong(-ps)
-					} else if y >= rect.Max.Y {
-						s.moveAlong(ps)
-					}
+				if way := s.pointerWay(); way != 0 {
+					s.trackHeld, s.trackWay = 1, way
+					s.moveAlong(way * s.computedParams.PageSizeFunc())
+					s.clampCurrentMinMax()
 				}
-
-				s.clampCurrentMinMax()
 			}
 		}),
 	}, s.widgetOpts...)...)

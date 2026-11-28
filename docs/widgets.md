@@ -112,7 +112,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`Button`** is pressed with the mouse, a finger, Enter or Space, or a gamepad's A button. It can show text, an icon or both, and can stay pressed as a toggle. Demos: `button`, `button_with_graphic`, `button_with_mask`.
 - **`Checkbox`** is checked or unchecked, optionally with a third, greyed state, and a label. Demos: `checkbox`, `labeled_checkbox`.
 - **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radiogroup`.
-- **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track. It can be horizontal or vertical, and inverted. Demo: `slider`.
+- **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track, which held page on until the handle reaches the pointer. It can be horizontal or vertical, and inverted. Demo: `slider`.
 - **`ColorPicker`** picks a color on a wheel of hues with a brightness slider, or on a square with a hue slider, and can offer preset swatches. Demo: `color_picker`.
 
 ## Typing
@@ -159,7 +159,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## What every widget has
 
-- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. Demos: `gamepad_navigation`, `manual_focus`.
+- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. A direction held repeats, and so does a press held on a slider's track, as the interface's `Repeat` setting says. Demos: `gamepad_navigation`, `manual_focus`.
 - **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`. How close in time and place two clicks make a double click is the interface's `DoubleClick` setting, which a game may let the player change.
 - **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. A hidden widget, or one in a hidden container, takes no pointer or keys and does no work: its timers wait, as a toast's or a carousel's, and what moved on by itself, as a list gliding after a drag, stops. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
 - **Testing**: the `uitest` package plays a player in tests, clicking, typing and pressing gamepad buttons where a player would; see the README.

@@ -3,6 +3,7 @@ package widget_test
 import (
 	"image"
 	"testing"
+	"time"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/input"
@@ -310,4 +311,64 @@ func TestWindow_ResizesByItsEdges(t *testing.T) {
 	drv.Cursor = image.Pt(327, 160)
 	ui.Update()
 	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
+}
+
+// A press held on a slider's track pages once as it goes down, then, as
+// the UI's repeat goes, again and again until the handle reaches the
+// pointer; let go, it stops.
+func TestSlider_HeldTrackPagesToThePointer(t *testing.T) {
+	is := is.New(t)
+	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
+		widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
+		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20))) // 2 pixels a value
+	ui, drv := updatedUI(t, s)
+	ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond} // 6 updates, then 3
+	drv.Frames(2)
+	drv.Cursor = image.Pt(150, 10) // the value 71, right of the handle
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	is.Equal(s.Current, 10) // as it goes down
+	drv.Frames(6)
+	is.Equal(s.Current, 20) // once the delay is past
+	drv.Frames(3)
+	is.Equal(s.Current, 30) // and an interval more
+	drv.Frames(60)
+	is.Equal(s.Current, 70) // the handle, 140 to 156, under the pointer
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(1)
+
+	drv.Cursor = image.Pt(10, 10) // left of the handle
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(7)
+	is.Equal(s.Current, 50) // a page down as it went down, and another
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(30)
+	is.Equal(s.Current, 50) // let go: no more
+}
+
+// A press held on a slider's track stops paging as the pointer leaves the
+// slider, and as the slider is disabled.
+func TestSlider_HeldTrackStops(t *testing.T) {
+	for _, stop := range []func(*widget.Slider, *uitest.Driver){
+		func(_ *widget.Slider, drv *uitest.Driver) { drv.Cursor = image.Pt(150, 60) }, // off the slider
+		func(s *widget.Slider, _ *uitest.Driver) { s.GetWidget().Disabled = true },
+	} {
+		is := is.New(t)
+		s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
+			widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
+			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+		ui, drv := updatedUI(t, s)
+		ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond}
+		drv.Frames(2)
+		drv.Cursor = image.Pt(150, 10)
+		drv.Frames(1)
+		drv.Mouse[ebiten.MouseButtonLeft] = true
+		drv.Frames(7)
+		is.Equal(s.Current, 20)
+		stop(s, drv)
+		drv.Frames(30)
+		is.Equal(s.Current, 20) // no more
+	}
 }
