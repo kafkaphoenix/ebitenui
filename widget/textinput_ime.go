@@ -79,7 +79,7 @@ func (t *TextInput) endIME(commit bool) {
 // secure input keeps its text to itself.
 func (t *TextInput) imeSession() *textinput.SessionOptions {
 	o := &textinput.SessionOptions{CaretBounds: t.caretRect}
-	if !*t.computedParams.Secure {
+	if !t.secure() {
 		i := runeOffset(t.inputText, t.cursorPosition)
 		o.TextBeforeCaret, o.TextAfterCaret = t.inputText[:i], t.inputText[i:]
 	}
@@ -123,10 +123,20 @@ func (t *TextInput) commitIME(text string, replaced bool, before, after string) 
 	t.cursorPosition = min(utf8.RuneCountInString(before)+utf8.RuneCountInString(text), utf8.RuneCountInString(s))
 }
 
+// secure reports whether the input hides its text: as its options set
+// it, before the input is validated, as when the on-screen keyboard opens
+// on it first.
+func (t *TextInput) secure() bool {
+	if s := t.computedParams.Secure; s != nil {
+		return *s
+	}
+	return t.definedParams.Secure != nil && *t.definedParams.Secure
+}
+
 // shown returns the text as drawn: the composition at the caret, and stars
 // for a secure input. It makes a new string only when one of those changed.
 func (t *TextInput) shown() string {
-	k := shownKey{t.inputText, t.composition, t.cursorPosition, *t.computedParams.Secure}
+	k := shownKey{t.inputText, t.composition, t.cursorPosition, t.secure()}
 	if k != t.shownFor {
 		t.shownFor = k
 		s := t.inputText
