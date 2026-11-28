@@ -54,8 +54,10 @@ type Pad struct {
 }
 
 // Use makes the input read the returned devices until the test ends, and
-// then updates it once with nothing pressed. The input's state starts over
-// as Use is called and again as the test ends (see the package's doc).
+// then updates it twice with nothing pressed: nothing held, nor just let
+// go, as a release in the first update would be until the next. The
+// input's state starts over as Use is called and again as the test ends
+// (see the package's doc).
 func Use(t testing.TB) *Devices {
 	t.Helper()
 	startOver()
@@ -65,8 +67,10 @@ func Use(t testing.TB) *Devices {
 	h.Devices = d
 	t.Cleanup(func() {
 		*d = Devices{}
-		h.Update()
-		h.AfterUpdate()
+		for range 2 {
+			h.Update()
+			h.AfterUpdate()
+		}
 		h.Devices = old
 		startOver()
 	})
