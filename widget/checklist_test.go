@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -387,20 +386,21 @@ func TestChecklist_Changes(t *testing.T) {
 	c := newChecklist(t, 300, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Pack", Tickable: true}))
 	d.Cursor = img.Pt(400, 400)
 	updateChecklist(c, 2, &widget.UpdateObject{})
-	from := changes.Count()
+	count := changesOf(c)
+	from := count()
 	updateChecklist(c, 5, &widget.UpdateObject{})
-	is.Equal(changes.Count(), from) // idle
+	is.Equal(count(), from) // idle
 
 	c.SetState(0, widget.ChecklistDone)
-	is.True(changes.Count() > from)
-	from = changes.Count()
+	is.True(count() > from)
+	from = count()
 	d.Cursor = center(c.RowRect(0))
 	updateChecklist(c, 2, &widget.UpdateObject{})
-	is.True(changes.Count() > from) // hovered
+	is.True(count() > from) // hovered
 
-	from = changes.Count()
+	from = count()
 	c.SetState(0, c.Item(0).State)
-	is.Equal(changes.Count(), from) // no change
+	is.Equal(count(), from) // no change
 
 	u := &widget.UpdateObject{}
 	if n := testing.AllocsPerRun(100, func() {
@@ -414,9 +414,9 @@ func TestChecklist_Changes(t *testing.T) {
 	d.Cursor = img.Pt(400, 400)
 	updateChecklist(c, 2, &widget.UpdateObject{})
 	c.GetWidget().Disabled = true
-	from = changes.Count()
+	from = count()
 	d.Cursor = center(c.RowRect(0))
 	updateChecklist(c, 2, &widget.UpdateObject{})
-	is.Equal(changes.Count(), from) // disabled: no hover
+	is.Equal(count(), from) // disabled: no hover
 	is.True(c.Background(0) == nil)
 }

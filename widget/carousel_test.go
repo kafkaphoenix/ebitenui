@@ -9,7 +9,6 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -87,18 +86,19 @@ func TestCarousel_Slides(t *testing.T) {
 	is := is.New(t)
 
 	c, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
-	from := changes.Count()
+	count := changesOf(c)
+	from := count()
 	updateCarousel(c, 10)
-	is.Equal(changes.Count(), from) // still
+	is.Equal(count(), from) // still
 	c.Next()
 	is.True(c.Sliding())
-	from = changes.Count()
+	from = count()
 	updateCarousel(c, ebiten.TPS()/2)
 	is.True(!c.Sliding())
-	is.True(changes.Count()-from >= uint64(ebiten.TPS()/2))
-	from = changes.Count()
+	is.True(count()-from >= uint64(ebiten.TPS()/2))
+	from = count()
 	updateCarousel(c, 10)
-	is.Equal(changes.Count(), from) // still again
+	is.Equal(count(), from) // still again
 }
 
 // AutoAdvance moves on every while, round to the start with Loop, and

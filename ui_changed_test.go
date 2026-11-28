@@ -149,3 +149,31 @@ func TestUIChangedAsAListGlides(t *testing.T) {
 		t.Errorf("the list still glided 200 updates after it was let go of")
 	}
 }
+
+// Two UIs side by side each report their own widgets' changes: a canvas
+// marked changed in one changes no other, nor does a window coming in.
+func TestUIChangedOwnWidgetsOnly(t *testing.T) {
+	canvas := widget.NewCanvas()
+	a := &ebitenui.UI{Container: widget.NewContainer()}
+	a.Container.AddChild(canvas)
+	b := &ebitenui.UI{Container: widget.NewContainer()}
+	screen := ebiten.NewImage(200, 200)
+	for _, ui := range []*ebitenui.UI{a, b} {
+		ui.Update()
+		ui.Draw(screen)
+		ui.Changed()
+	}
+
+	canvas.MarkChanged()
+	if !a.Changed() || b.Changed() {
+		t.Error("a canvas marked changed changed another UI, or not its own")
+	}
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}))
+	w.SetLocation(image.Rect(0, 0, 100, 50))
+	b.AddWindow(w)
+	b.Update()
+	if a.Changed() || !b.Changed() {
+		t.Error("a window coming in changed another UI, or not its own")
+	}
+}

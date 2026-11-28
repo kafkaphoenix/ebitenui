@@ -7,7 +7,6 @@ import (
 	"time"
 
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -25,11 +24,11 @@ func newLoading(t *testing.T, rect img.Rectangle, opts ...widget.LoadingOpt) *wi
 // marks returns how many changes n updates of l mark, those UI.Changed
 // tells of, which keep a game that skips unchanged frames drawing them.
 func marks(l *widget.Loading, n int) int {
-	c := changes.Count()
+	count := changesOf(l)
 	for range n {
 		l.Update(&widget.UpdateObject{})
 	}
-	return int(changes.Count() - c)
+	return int(count())
 }
 
 // A spinner turns a dot a step, Period over its dots, and marks a change

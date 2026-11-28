@@ -5,7 +5,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -201,13 +200,13 @@ func (t *Toast) Update(updObj *UpdateObject) {
 	t.shown++
 	if t.left == 0 {
 		t.Hide()
-		changes.Mark() // gone by itself
+		t.container.GetWidget().markChanged() // gone by itself
 		return
 	}
 	if t.fadeUpdates() > 0 {
 		if o := t.opacity(); o != t.container.Opacity() {
 			t.container.SetOpacity(o)
-			changes.Mark()
+			t.container.GetWidget().markChanged()
 		}
 	}
 }

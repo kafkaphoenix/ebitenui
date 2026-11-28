@@ -5,8 +5,6 @@ import (
 	"image/color"
 	"time"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
-
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -111,7 +109,7 @@ func (c *Caret) Update(updObj *UpdateObject) {
 	c.updates++
 	if visible := c.updates/updatesIn(c.blinkInterval)%2 == 0; visible != c.visible {
 		c.visible = visible
-		changes.Mark()
+		c.widget.markChanged()
 	}
 
 	c.widget.Update(updObj)
