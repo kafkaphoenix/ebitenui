@@ -238,6 +238,14 @@ func TouchCenter() (x, y float64, ok bool) {
 	return internalinput.InputHandler.TouchCenter()
 }
 
+// WindowFocused reports whether the game's window had the focus at the
+// last update: not while it is minimized or another window is in front.
+// What the interface times by itself, as a notice's time on screen, waits
+// while it hasn't.
+func WindowFocused() bool {
+	return internalinput.InputHandler.Focused
+}
+
 // TouchPan returns how far the midpoint of the first two fingers on the
 // screen moved since the last update, in pixels; nothing unless the same
 // two fingers were down then too.

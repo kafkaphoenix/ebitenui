@@ -69,7 +69,10 @@ type DefaultInternalHandler struct {
 	KeepTouchHover bool
 	lifted         bool // a touch lifted in the last update
 
-	isTouched    bool
+	isTouched bool
+	// Focused is whether the game's window had the focus at the last
+	// update; true before the first.
+	Focused      bool
 	cursorImages map[string]*ebiten.Image
 	cursorOffset map[string]image.Point
 
@@ -86,12 +89,14 @@ var InternalUIHovered = false
 var InputHandler = &DefaultInternalHandler{
 	Devices:      Ebitengine{},
 	TouchPinch:   1,
+	Focused:      true,
 	cursorImages: make(map[string]*ebiten.Image),
 	cursorOffset: make(map[string]image.Point),
 }
 
 // Update updates the input system. This is called by the UI.
 func (handler *DefaultInternalHandler) Update() {
+	handler.Focused = handler.Devices.IsFocused()
 	if !handler.updateTouches() && !handler.Devices.IsTouchscreen() {
 		// Only on platforms with a mouse pointer: on touch screens
 		// ebiten.CursorPosition() reports (0, 0), and the pointer stays

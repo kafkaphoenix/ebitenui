@@ -32,6 +32,9 @@ type Devices interface {
 	// IsTouchscreen reports whether the platform has a touch screen and no
 	// mouse pointer: Android, iOS, or a browser on one of them.
 	IsTouchscreen() bool
+	// IsFocused reports whether the game's window has the focus: not while
+	// it is minimized or another window is in front.
+	IsFocused() bool
 }
 
 // touchscreen is whether the platform has a touch screen and no mouse
@@ -48,6 +51,8 @@ func (Ebitengine) AppendTouchIDs(ids []ebiten.TouchID) []ebiten.TouchID {
 func (Ebitengine) TouchPosition(id ebiten.TouchID) (int, int) { return ebiten.TouchPosition(id) }
 
 func (Ebitengine) IsTouchscreen() bool { return touchscreen }
+
+func (Ebitengine) IsFocused() bool { return ebiten.IsFocused() }
 
 func (Ebitengine) IsMouseButtonPressed(b ebiten.MouseButton) bool {
 	return ebiten.IsMouseButtonPressed(b)

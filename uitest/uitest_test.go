@@ -79,6 +79,29 @@ func TestUseEnds(t *testing.T) {
 	}
 }
 
+// The window reads as focused unless the test says it isn't, as when it
+// is minimized; the next test starts focused again.
+func TestWindowFocus(t *testing.T) {
+	t.Run("unfocused", func(t *testing.T) {
+		d := uitest.Use(t)
+		input.Update()
+		input.AfterUpdate()
+		if !input.WindowFocused() {
+			t.Error("unfocused before the test says so")
+		}
+		d.Unfocused = true
+		input.Update()
+		input.AfterUpdate()
+		if input.WindowFocused() {
+			t.Error("focused though the test unfocused it")
+		}
+	})
+	uitest.Use(t)
+	if !input.WindowFocused() {
+		t.Error("the next test starts unfocused")
+	}
+}
+
 // newUI is a window of a button and a text input, one above the other.
 func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *int) {
 	t.Helper()
