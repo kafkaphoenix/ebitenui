@@ -983,9 +983,10 @@ func (w *Widget) IsVisible() bool {
 }
 
 // DeferRender has r draw after the rest of the widget's UI, on top of it,
-// as a combo button's list over what is below it. It reports false for a
-// widget in no UI, which has nothing to draw it after: the caller draws it
-// then.
+// as a combo button's list over what is below it: for a widget as it draws,
+// and in the same draw; what is deferred outside a draw is dropped. It
+// reports false for a widget in no UI, which has nothing to draw it after:
+// the caller draws it then.
 func (w *Widget) DeferRender(r RenderFunc) bool {
 	s := w.uiStateOf()
 	if s == nil {

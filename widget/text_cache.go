@@ -86,6 +86,12 @@ func (t *Text) drawCached(screen *ebiten.Image, origin image.Point, pool *textPa
 	if t.cache == nil {
 		t.cache = &textCache{}
 	}
+	if s := t.cache.slot; s != nil && s.page.pool != pool {
+		// Moved to another UI: its slot goes back to the old UI's pages,
+		// and the text is drawn again on its new UI's.
+		t.dropSlot()
+		t.cache.valid = false
+	}
 	t.cache.pool = pool
 	pool.sweep()
 	c := t.cache
