@@ -4,8 +4,6 @@ import (
 	img "image"
 	"math"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
-
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
@@ -452,7 +450,7 @@ func (s *ScrollContainer) updateDrag() {
 		dx, dy := x-d.startX, y-d.startY
 		if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
 			d.dragging = true
-			cancelPresses()
+			s.widget.cancelPresses()
 		}
 		if d.dragging {
 			d.vx, d.vy = float64(d.lastX-x), float64(d.lastY-y)
@@ -475,7 +473,7 @@ func (s *ScrollContainer) updateDrag() {
 		d.vx, d.vy = 0, 0 // at an end
 		return
 	}
-	changes.Mark()
+	s.widget.markChanged()
 	d.vx, d.vy = d.vx*dragFriction, d.vy*dragFriction
 	if math.Abs(d.vx) < dragStop {
 		d.vx = 0

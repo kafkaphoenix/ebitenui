@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 )
@@ -52,19 +51,20 @@ func TestCaret_BlinksInUpdates(t *testing.T) {
 func TestTextInput_CaretBlinksOnlyFocused(t *testing.T) {
 	uitest.Use(t) // the input as a new window's: nothing just released, as a click
 	ti := newTextInput(t)
-	from := changes.Count()
+	count := changesOf(ti)
+	from := count()
 	for range 120 {
 		ti.Update(&widget.UpdateObject{})
 	}
-	if n := changes.Count() - from; n != 0 {
+	if n := count() - from; n != 0 {
 		t.Errorf("unfocused for two seconds, the input marked %d changes, want none", n)
 	}
 	ti.Focus(true)
-	from = changes.Count()
+	from = count()
 	for range 60 {
 		ti.Update(&widget.UpdateObject{})
 	}
-	if changes.Count() == from {
+	if count() == from {
 		t.Error("focused for a second, the caret never blinked")
 	}
 }

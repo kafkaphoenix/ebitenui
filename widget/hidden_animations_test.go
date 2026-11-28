@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -26,12 +25,13 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	}
 	g := newGraphic(t, widget.GraphicOpts.GIF(&gif.GIF{Image: []*img.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
 	g.GetWidget().SetVisibility(widget.VisibilityHide)
-	from := changes.Count()
+	gifChanges := changesOf(g)
+	from := gifChanges()
 	for range ebiten.TPS() {
 		g.Update(&widget.UpdateObject{})
 	}
 	is.Equal(g.GifCurrentImage(), 0)
-	is.Equal(changes.Count(), from) // hidden: still
+	is.Equal(gifChanges(), from) // hidden: still
 	g.GetWidget().SetVisibility(widget.VisibilityShow)
 	for range 3 {
 		g.Update(&widget.UpdateObject{})
@@ -48,10 +48,11 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't pause it
 	c, _ := newCarousel(t, 2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
 	c.GetWidget().SetVisibility(widget.VisibilityHide)
-	from = changes.Count()
+	carouselChanges := changesOf(c)
+	from = carouselChanges()
 	updateCarousel(c, 2*ebiten.TPS())
 	is.Equal(c.Page(), 0)
-	is.Equal(changes.Count(), from)
+	is.Equal(carouselChanges(), from)
 	c.GetWidget().SetVisibility(widget.VisibilityShow)
 	updateCarousel(c, ebiten.TPS()+1)
 	is.Equal(c.Page(), 1)

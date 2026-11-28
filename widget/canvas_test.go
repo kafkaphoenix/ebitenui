@@ -6,7 +6,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -75,13 +74,14 @@ func TestCanvas_InputAndChanges(t *testing.T) {
 	}
 	is.Equal(clicked, img.Pt(30, 10))
 
-	n := changes.Count()
+	count := changesOf(c)
+	n := count()
 	c.MarkChanged()
-	is.Equal(changes.Count(), n+1)
+	is.Equal(count(), n+1)
 
 	drawn := false
 	c.SetDrawFunc(func(*ebiten.Image, img.Rectangle) { drawn = true })
-	is.Equal(changes.Count(), n+2) // a new picture
+	is.Equal(count(), n+2) // a new picture
 	c.Render(ebiten.NewImage(200, 200))
 	is.True(drawn)
 }

@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -330,12 +329,12 @@ func (l *Loading) Update(updObj *UpdateObject) {
 	l.updates++
 	switch {
 	case l.spinner && l.step() != step, !l.spinner && l.bandX() != band:
-		changes.Mark()
+		l.widget.markChanged()
 	}
 	if l.tip != nil {
 		if t := l.tipIndex(); t != tip {
 			l.tip.Label = l.tips[t]
-			changes.Mark()
+			l.widget.markChanged()
 		}
 	}
 }

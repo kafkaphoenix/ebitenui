@@ -9,7 +9,6 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -435,7 +434,7 @@ func (c *Checklist) refresh() {
 		c.focused = c.nextFocusable(-1, 1)
 	}
 	c.dirty = true
-	changes.Mark()
+	c.widget.markChanged()
 	if c.computedParams.Face != nil {
 		c.syncRows()
 	}
@@ -766,7 +765,7 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 	}
 	if hover != c.hover {
 		c.hover = hover
-		changes.Mark()
+		c.widget.markChanged()
 	}
 	if c.hasFocus && !c.widget.Disabled {
 		c.handleKeys(updObj.Actions)
@@ -779,11 +778,11 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 func (c *Checklist) handleKeys(actions *Actions) {
 	if n := c.nextFocusable(c.focused, 1); n >= 0 && actions.Take(ActionDown) {
 		c.focused = n
-		changes.Mark()
+		c.widget.markChanged()
 	}
 	if n := c.nextFocusable(c.focused, -1); n >= 0 && actions.Take(ActionUp) {
 		c.focused = n
-		changes.Mark()
+		c.widget.markChanged()
 	}
 	if c.focused >= 0 && (actions.Take(ActionActivate) || input.KeyJustPressed(ebiten.KeyEnter) || input.KeyJustPressed(ebiten.KeySpace)) {
 		c.Toggle(c.focused)
@@ -903,7 +902,7 @@ func (c *Checklist) Focus(focused bool) {
 	if focused && !c.focusable(c.focused) {
 		c.focused = c.nextFocusable(-1, 1)
 	}
-	changes.Mark()
+	c.widget.markChanged()
 }
 
 func (c *Checklist) IsFocused() bool { return c.hasFocus }

@@ -72,6 +72,9 @@ func TestUseEnds(t *testing.T) {
 		input.Update()
 		input.AfterUpdate()
 	})
+	if input.MouseButtonJustReleased(ebiten.MouseButtonLeft) {
+		t.Error("the button the test held reads as just let go") // as to a test that doesn't update the input
+	}
 	input.Update()
 	defer input.AfterUpdate()
 	if input.MouseButtonPressed(ebiten.MouseButtonLeft) || input.KeyPressed(ebiten.KeyA) {

@@ -6,7 +6,6 @@ import (
 	"sort"
 	"time"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
 	internalinput "github.com/ebitenui/ebitenui/internal/input"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -127,7 +126,8 @@ type UI struct {
 
 	debugMode bool
 
-	changes uint64 // the changes widgets made by themselves, as Changed last saw them
+	state   widget.UIState // what its widgets share: their changes, the presses taken over
+	changes uint64         // the changes its widgets made by themselves, as Changed last saw them
 }
 
 // Changed reports whether widgets changed the interface's picture by
@@ -139,7 +139,7 @@ type UI struct {
 // frames that show something new draws then; what its own code changes
 // and the player's input it knows itself.
 func (u *UI) Changed() bool {
-	c := changes.Count()
+	c := u.state.Changes()
 	changed := c != u.changes
 	u.changes = c
 	return changed
@@ -147,6 +147,9 @@ func (u *UI) Changed() bool {
 
 // Update updates u. This method should be called in the Ebiten Update function.
 func (u *UI) Update() {
+	if u.Container != nil {
+		u.Container.GetWidget().SetUIState(&u.state)
+	}
 	internalinput.InputHandler.SetScreenTransform(u.ScreenTransform)
 	input.Update()
 	defer input.AfterUpdate()
@@ -528,14 +531,16 @@ func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widg
 }
 
 // ThemeWindow gives a window the UI's theme, which it takes when it has
-// none of its own, and validates its contents with it, without opening it:
-// a window can be measured so, to place it before it is added. AddWindow
-// does it too.
+// none of its own, and the state the UI's widgets share (widget.UIState),
+// and validates its contents with the theme, without opening it: a window
+// can be measured so, to place it before it is added. AddWindow does it
+// too.
 func (u *UI) ThemeWindow(w *widget.Window) {
 	if u.PrimaryTheme == nil {
 		u.followColorMode() // before the first update: the system's mode's
 	}
 	w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
+	w.GetContainer().GetWidget().SetUIState(&u.state)
 	w.GetContainer().Validate()
 }
 

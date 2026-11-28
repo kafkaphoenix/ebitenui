@@ -3,7 +3,6 @@ package widget
 import (
 	img "image"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -58,12 +57,12 @@ func (o CanvasOptions) DrawFunc(f CanvasDrawFunc) CanvasOpt {
 // SetDrawFunc changes what draws the canvas's content.
 func (c *Canvas) SetDrawFunc(f CanvasDrawFunc) {
 	c.draw = f
-	changes.Mark()
+	c.widget.markChanged()
 }
 
 // MarkChanged tells UI.Changed the canvas's picture changed, for a game
 // drawing only frames that show something new.
-func (c *Canvas) MarkChanged() { changes.Mark() }
+func (c *Canvas) MarkChanged() { c.widget.markChanged() }
 
 func (c *Canvas) GetWidget() *Widget {
 	c.init.Do()

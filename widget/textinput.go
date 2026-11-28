@@ -1207,6 +1207,7 @@ func (t *TextInput) createWidget() {
 	t.widget = NewWidget(append(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, t.pointerOpts()...), t.widgetOpts...)...)
 	t.widget.focusable = t
 	t.caret = NewCaret()
+	t.caret.GetWidget().parent = t.widget // it marks its blinks in the input's UI
 	t.mask = image.NewNineSliceColor(color.NRGBA{255, 0, 255, 255})
 }
 

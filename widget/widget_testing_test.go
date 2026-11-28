@@ -148,3 +148,16 @@ func point(d *uitest.Devices, x, y int, down bool) {
 	d.Mouse[ebiten.MouseButtonLeft] = down
 	input.Update()
 }
+
+// changesOf gives w the state of a UI of its own, as a UI gives the top of
+// its trees, and returns a reader of the changes w and the widgets under
+// it mark there by themselves, those UI.Changed tells of.
+func changesOf(w widget.HasWidget) func() uint64 {
+	s := &widget.UIState{}
+	w.GetWidget().SetUIState(s)
+	return s.Changes
+}
+
+// inUI gives w the state of a UI of its own, as a UI gives the top of its
+// trees, for what its widgets share, as a press one of them takes over.
+func inUI(w widget.HasWidget) { changesOf(w) }

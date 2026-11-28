@@ -4,8 +4,6 @@ import (
 	"image"
 	"image/color"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
-
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	internalinput "github.com/ebitenui/ebitenui/internal/input"
@@ -113,13 +111,14 @@ type Widget struct {
 	lastUpdateMouseRightPressed bool
 	mouseLeftPressedInside      bool
 	mouseRightPressedInside     bool
-	pressedAt                   uint64 // pressCancels when the left button went down on it
+	pressedAt                   uint64 // the UI's press cancels when the left button went down on it
 	inputLayer                  *input.Layer
 	raisedLayer                 input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                   Focuser
 	theme                       *Theme
 	uiTheme                     *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
 	doubleClick                 *DoubleClickSettings // the UI's, as of the last update
+	uiState                     *UIState             // at the top of a UI's tree, the UI's (SetUIState)
 	longPressButton             ebiten.MouseButton
 	longPressDuration           int
 	longPressCurrent            int
@@ -706,14 +705,24 @@ func (w *Widget) GetVisibility() Visibility {
 	return w.visibility
 }
 
-// pressCancels counts the presses taken over, as by a scroll container
-// dragging its content: a widget clicks on release only when none was since
-// the button went down on it.
-var pressCancels uint64
-
-// cancelPresses takes over the left button's press in progress: released,
+// cancelPresses takes over the left button's press in progress in the
+// widget's UI, as a scroll container dragging its content does: released,
 // it clicks nothing.
-func cancelPresses() { pressCancels++ }
+func (w *Widget) cancelPresses() {
+	if s := w.uiStateOf(); s != nil {
+		s.pressCancels++
+	}
+}
+
+// pressCancelCount returns how many presses the widget's UI took over so
+// far: a widget clicks on release only when none was since the button
+// went down on it.
+func (w *Widget) pressCancelCount() uint64 {
+	if s := w.uiStateOf(); s != nil {
+		return s.pressCancels
+	}
+	return 0
+}
 
 // touchLongPress makes a touch's long press on w what a right click and a
 // hover are to a mouse: it opens w's context menu, the touch clicks nothing
@@ -723,7 +732,7 @@ func (w *Widget) touchLongPress(p image.Point) {
 	if w.ContextMenu != nil {
 		w.FireContextMenuEvent(nil, p)
 	}
-	cancelPresses()
+	w.cancelPresses()
 	internalinput.InputHandler.KeepTouchHover = true
 }
 
@@ -828,7 +837,7 @@ func (w *Widget) fireEvents() {
 	if input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
 		if inside {
 			w.mouseLeftPressedInside = inside
-			w.pressedAt = pressCancels
+			w.pressedAt = w.pressCancelCount()
 			w.pressedByTouch = input.TouchCount() > 0
 
 			if w.focusable != nil && !w.Disabled {
@@ -858,7 +867,7 @@ func (w *Widget) fireEvents() {
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if w.mouseLeftPressedInside && inside && w.pressedAt == pressCancels && !input.TouchGesture() {
+		if w.mouseLeftPressedInside && inside && w.pressedAt == w.pressCancelCount() && !input.TouchGesture() {
 			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 				Widget:  w,
 				Button:  ebiten.MouseButtonLeft,
@@ -947,7 +956,7 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 }
 
 func (w *Widget) FireToolTipEvent(window *Window, show bool) {
-	changes.Mark()
+	w.markChanged()
 	w.ToolTipEvent.Fire(&ToolTipEventArgs{
 		Window: window,
 		Show:   show,

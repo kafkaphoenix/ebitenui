@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/changes"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
@@ -262,7 +261,7 @@ func (c *Carousel) SetStepDone(i int, done bool) {
 		return
 	}
 	c.done[i] = done
-	changes.Mark()
+	c.widget.markChanged()
 	c.updateArrows()
 	if done && c.advanceWhenDone && i == c.current {
 		c.Next()
@@ -301,7 +300,7 @@ func (c *Carousel) move(to, dir int) {
 	if c.slideTime > 0 {
 		c.from = prev
 	}
-	changes.Mark()
+	c.widget.markChanged()
 	c.updateArrows()
 	c.PageChangedEvent.Fire(&CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
 }
@@ -498,7 +497,7 @@ func (c *Carousel) Update(updObj *UpdateObject) {
 	}
 	if c.from >= 0 {
 		c.slid++
-		changes.Mark()
+		c.widget.markChanged()
 		if c.slid >= updatesIn(c.slideTime) {
 			c.from = -1
 		}
@@ -552,11 +551,11 @@ func (c *Carousel) followSwipe(off int) {
 	s := &c.swipe
 	if off != s.offset {
 		s.offset = off
-		changes.Mark()
+		c.widget.markChanged()
 	}
 	if !s.moving && abs(off) > carouselSwipeStart {
 		s.moving = true
-		cancelPresses()
+		c.widget.cancelPresses()
 	}
 }
 
@@ -567,7 +566,7 @@ func (c *Carousel) endSwipe(width int) {
 	s := &c.swipe
 	off := s.offset
 	s.down, s.moving, s.offset = false, false, 0
-	changes.Mark()
+	c.widget.markChanged()
 	if abs(off) <= width/5 {
 		return
 	}

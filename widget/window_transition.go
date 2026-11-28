@@ -4,8 +4,6 @@ import (
 	"image"
 	"math"
 
-	"github.com/ebitenui/ebitenui/internal/changes"
-
 	"github.com/ebitenui/ebitenui/event"
 )
 
@@ -87,7 +85,7 @@ func (w *Window) updateTransition() {
 	default:
 		return
 	}
-	changes.Mark()
+	w.container.GetWidget().markChanged()
 	w.applyTransition()
 	if w.closing && w.progress == 0 {
 		w.transitionEnded.Fire(nil)

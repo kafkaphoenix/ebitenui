@@ -25,6 +25,7 @@ func touchButton(t *testing.T, touchscreen bool) (b *widget.Button, clicks, menu
 	b = newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
 		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(widget.NewContainer())))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
+	inUI(b) // a long press takes the press over in its UI
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
 	step = func(fingers ...img.Point) {
 		d.Touches = fingers
