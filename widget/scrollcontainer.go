@@ -248,7 +248,6 @@ func (s *ScrollContainer) Render(screen *ebiten.Image) {
 	s.init.Do()
 
 	s.clampScroll()
-	s.content.GetWidget().Disabled = s.widget.Disabled
 
 	s.widget.Render(screen)
 
@@ -267,6 +266,7 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 	}
 	s.updateDrag()
 
+	s.content.GetWidget().Disabled = s.widget.Disabled
 	r, ok := s.content.(Updater)
 	if !ok {
 		return

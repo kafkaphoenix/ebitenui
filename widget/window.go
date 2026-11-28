@@ -406,8 +406,25 @@ func (w *Window) SetupInputLayer(layers *input.Layers) {
 
 // Typically used internally.
 func (w *Window) Render(screen *ebiten.Image) {
-	x, y := w.container.GetWidget().Input().CursorPosition()
+	w.fitContents()
+	w.anchor(screen.Bounds())
+	w.container.Render(screen)
+}
 
+// followPointer moves the window dragged by its title bar and resizes it
+// dragged by an edge, and asks for the resize cursor over an edge of a
+// resizeable window.
+func (w *Window) followPointer() {
+	x, y := w.container.GetWidget().Input().CursorPosition()
+	w.moveWithPointer(x, y)
+	if w.Resizeable {
+		w.findEdge(x, y)
+	}
+}
+
+// moveWithPointer moves the window dragged to x, y, or resizes it dragged
+// by an edge.
+func (w *Window) moveWithPointer(x, y int) {
 	if w.dragging {
 		if w.startingPoint.X != x || w.startingPoint.Y != y {
 			newRect := w.placeRect().Add(image.Point{x - w.startingPoint.X, y - w.startingPoint.Y})
@@ -429,34 +446,32 @@ func (w *Window) Render(screen *ebiten.Image) {
 			}
 		}
 	}
+}
 
-	if w.Resizeable {
-		if w.container.GetWidget().inputLayer.ActiveFor(x, y, input.LayerEventTypeAll) {
-			xRect := image.Rect(w.container.GetWidget().Rect.Max.X-6, w.container.GetWidget().Rect.Min.Y, w.container.GetWidget().Rect.Max.X, w.container.GetWidget().Rect.Max.Y)
-			yRect := image.Rect(w.container.GetWidget().Rect.Min.X, w.container.GetWidget().Rect.Max.Y-6, w.container.GetWidget().Rect.Max.X, w.container.GetWidget().Rect.Max.Y)
-			cursorRect := image.Rect(x, y, x+1, y+1)
-			switch {
-			case cursorRect.Overlaps(xRect):
-				w.container.GetWidget().Input().SetCursorShape(input.CursorEWResize)
-				w.resizingWidth = true
-				w.resizingHeight = false
-			case cursorRect.Overlaps(yRect):
-				w.container.GetWidget().Input().SetCursorShape(input.CursorNSResize)
-				w.resizingWidth = false
-				w.resizingHeight = true
-			case !w.container.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft):
-				w.resizingWidth = false
-				w.resizingHeight = false
-			}
-		} else if !w.container.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
-			w.resizingWidth = false
-			w.resizingHeight = false
+// windowEdge is how far in from a resizeable window's right and bottom
+// edges, in pixels, a press resizes it.
+const windowEdge = 6
+
+// findEdge asks for the resize cursor with the pointer at x, y over the
+// window's right or bottom edge, the edge a press there resizes by.
+func (w *Window) findEdge(x, y int) {
+	in, r := w.container.GetWidget().Input(), w.container.GetWidget().Rect
+	held := in.MouseButtonPressed(ebiten.MouseButtonLeft)
+	p := image.Rect(x, y, x+1, y+1)
+	switch {
+	case !w.container.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAll):
+		if !held {
+			w.resizingWidth, w.resizingHeight = false, false
 		}
+	case p.Overlaps(image.Rect(r.Max.X-windowEdge, r.Min.Y, r.Max.X, r.Max.Y)):
+		in.SetCursorShape(input.CursorEWResize)
+		w.resizingWidth, w.resizingHeight = true, false
+	case p.Overlaps(image.Rect(r.Min.X, r.Max.Y-windowEdge, r.Max.X, r.Max.Y)):
+		in.SetCursorShape(input.CursorNSResize)
+		w.resizingWidth, w.resizingHeight = false, true
+	case !held:
+		w.resizingWidth, w.resizingHeight = false, false
 	}
-
-	w.fitContents()
-	w.anchor(screen.Bounds())
-	w.container.Render(screen)
 }
 
 // anchor places an anchored window at its anchor on screen when it isn't
@@ -517,6 +532,7 @@ func (w *Window) fitContents() {
 func (w *Window) Update(updObj *UpdateObject) {
 	w.init.Do()
 	w.container.Update(updObj)
+	w.followPointer()
 	if w.transition != nil {
 		w.updateTransition()
 	}

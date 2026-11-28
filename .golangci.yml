@@ -136,7 +136,7 @@ linters:
         text: '`\(\*Widget\)\.fireEvents`'
       - linters: [gocognit]
         path: widget.window\.go$
-        text: '`\(\*Window\)\.(Render|createWidget)`'
+        text: '`\(\*Window\)\.createWidget`'
       # Code duplicated when dupl was set: the basic themes' check box
       # and slider images, and List's and TextArea's slider set-up.
       - linters: [dupl]

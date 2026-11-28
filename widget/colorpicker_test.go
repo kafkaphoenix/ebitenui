@@ -50,7 +50,8 @@ func TestColorPicker_Brightness(t *testing.T) {
 
 	p, changes := newColorPicker(t, widget.ColorPickerOpts.InitialColor(color.NRGBA{255, 128, 0, 255}))
 	p.Slider().Current = 128
-	render(p, t)
+	p.Update(&widget.UpdateObject{}) // the slider tells of it
+	event.ExecuteDeferred()
 
 	is.Equal(p.Color(), color.NRGBA{128, 64, 0, 255}) // half as bright, the same hue
 	is.Equal(len(*changes), 1)
@@ -251,7 +252,8 @@ func TestColorPicker_SquareHue(t *testing.T) {
 	p, changes := newColorPicker(t, widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.InitialColor(color.NRGBA{255, 0, 0, 255}))
 	is.Equal(p.Slider().Current, 0) // red
 	p.Slider().Current = 120
-	render(p, t)
+	p.Update(&widget.UpdateObject{})
+	event.ExecuteDeferred()
 	is.Equal(p.Color(), color.NRGBA{0, 255, 0, 255}) // green, as saturated and bright
 	is.Equal(len(*changes), 1)
 

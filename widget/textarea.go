@@ -448,22 +448,21 @@ func (t *TextArea) GetFocusers() []Focuser {
 func (t *TextArea) Render(screen *ebiten.Image) {
 	t.init.Do()
 
-	d := t.container.GetWidget().Disabled
-
-	if t.vSlider != nil {
-		t.vSlider.DrawTrackDisabled = d
-	}
-	if t.hSlider != nil {
-		t.hSlider.DrawTrackDisabled = d
-	}
 	t.text.MaxWidth = float64(t.container.GetWidget().Rect.Dx())
-	t.scrollContainer.GetWidget().Disabled = d
 	t.container.Render(screen)
 }
 
 func (t *TextArea) Update(updObj *UpdateObject) {
 	t.init.Do()
 	if t.container != nil {
+		d := t.container.GetWidget().Disabled
+		if t.vSlider != nil {
+			t.vSlider.DrawTrackDisabled = d
+		}
+		if t.hSlider != nil {
+			t.hSlider.DrawTrackDisabled = d
+		}
+		t.scrollContainer.GetWidget().Disabled = d
 		t.container.Update(updObj)
 	}
 }

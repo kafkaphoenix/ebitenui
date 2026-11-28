@@ -26,9 +26,9 @@ root.AddChild(button)
 ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, ManageCursor: true}
 ```
 
-The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. `KeyFocus` gives the interface the keyboard, typed text and the gamepads, which it navigates by; `ManageCursor` lets it set the system's cursor. Both are off until the game turns them on, as a game with two interfaces gives them to one. The package documentation lists every option.
+The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. Widgets act on the player's input and fire their events in the update, at the game's ticks, and only draw in the draw: a game that draws only frames showing something new, or that runs late and updates twice before a draw, misses nothing. `KeyFocus` gives the interface the keyboard, typed text and the gamepads, which it navigates by; `ManageCursor` lets it set the system's cursor. Both are off until the game turns them on, as a game with two interfaces gives them to one. The package documentation lists every option.
 
-A widget of your own reads its interface's input through its widget, `GetWidget().Input()`: the pointer, the keys, the fingers, as its interface saw them this frame. To take input above other widgets, it adds its own input layer as its interface sets them up, in `SetupInputLayer(layers *input.Layers)`, with `layers.Add`.
+A widget of your own reads its interface's input through its widget, `GetWidget().Input()`: the pointer, the keys, the fingers, as its interface saw them this frame, in its `Update`. The widgets it is made of go into a container of its own, which puts them in its tree, so they read the same interface. To take input above other widgets, it adds its own input layer as its interface sets them up, in `SetupInputLayer(layers *input.Layers)`, with `layers.Add`.
 
 ## Giving widgets your own look
 

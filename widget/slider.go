@@ -50,6 +50,7 @@ type Slider struct {
 	handlePressedOffsetX         int
 	handlePressedOffsetY         int
 	handlePressedInternalCurrent float64
+	dragAt                       float64 // where along the track the handle is dragged, 0 to 1
 
 	tabOrder    int
 	focusMap    map[FocusDirection]Focuser
@@ -380,10 +381,6 @@ func (s *Slider) SetupInputLayer(layers *input.Layers) {
 func (s *Slider) Render(screen *ebiten.Image) {
 	s.init.Do()
 
-	s.clampCurrentMinMax()
-
-	s.handle.GetWidget().Disabled = s.widget.Disabled
-
 	s.widget.Render(screen)
 
 	s.drawTrack(screen)
@@ -393,20 +390,44 @@ func (s *Slider) Render(screen *ebiten.Image) {
 	s.updateHandleSize(hl)
 
 	s.handle.Render(screen)
-
-	if s.Current != s.lastCurrent {
-		s.fireEvents()
-	}
-
-	s.lastCurrent = s.Current
 }
 
+// Update follows the player's input: the keys, the wheel, a press on the
+// track, the handle dragged. It clamps Current to the range and tells of
+// a change, made by the player or by the game, as it is seen.
 func (s *Slider) Update(updObj *UpdateObject) {
 	s.init.Do()
 
+	s.handle.GetWidget().Disabled = s.widget.Disabled
 	s.widget.Update(updObj)
 	s.handle.Update(updObj)
 	s.handleActions(updObj.Actions)
+	if s.dragging {
+		s.drag()
+	}
+	s.clampCurrentMinMax()
+	if s.Current != s.lastCurrent {
+		s.fireEvents()
+	}
+	s.lastCurrent = s.Current
+}
+
+// drag moves the handle with the pointer, from where it was pressed, by
+// the pointer's move along the track the handle runs on.
+func (s *Slider) drag() {
+	handleLength, trackLength := s.handleLengthAndTrackLength()
+	along := math.Ceil(trackLength - handleLength)
+	x, y := s.widget.Input().CursorPosition()
+	moved := y - s.handlePressedCursorY
+	if *s.computedParams.Orientation == DirectionHorizontal {
+		moved = x - s.handlePressedCursorX
+	}
+	i := s.handlePressedInternalCurrent
+	if along > 0 {
+		i += float64(moved) / along
+	}
+	s.dragAt = min(max(i, 0), 1)
+	s.Current = s.internalToCurrent(s.dragAt)
 }
 
 func (s *Slider) drawTrack(screen *ebiten.Image) {
@@ -463,7 +484,7 @@ func (s *Slider) fireEvents() {
 }
 
 func (s *Slider) updateHandleSize(handleLength float64) {
-	l := max(int(math.Round(handleLength)), *s.computedParams.MinHandleSize)
+	l := int(math.Round(handleLength))
 
 	rect := s.widget.Rect
 
@@ -482,32 +503,9 @@ func (s *Slider) updateHandleLocation(handleLength float64, trackLength float64)
 	internalTrackStart := int(math.Floor(handleLength / 2))
 	internalTrackEnd := internalTrackStart + internalTrackLength
 
-	var i float64
-	if s.dragging {
-		x, y := s.widget.Input().CursorPosition()
-
-		var dragOffset int
-		if *s.computedParams.Orientation == DirectionHorizontal {
-			dragOffset = x - s.handlePressedCursorX
-		} else {
-			dragOffset = y - s.handlePressedCursorY
-		}
-		var internalDragOffset float64
-		if internalTrackLength > 0 {
-			internalDragOffset = float64(dragOffset) / float64(internalTrackLength)
-		} else {
-			internalDragOffset = 0
-		}
-
-		i = s.handlePressedInternalCurrent + internalDragOffset
-		if i < 0 {
-			i = 0
-		} else if i > 1 {
-			i = 1
-		}
-		s.Current = s.internalToCurrent(i)
-	} else {
-		i = s.currentToInternal(s.Current)
+	i := s.dragAt // as dragged, between values
+	if !s.dragging {
+		i = s.currentToInternal(min(max(s.Current, s.Min), s.Max))
 	}
 
 	off := int(math.Round(float64(internalTrackStart)*(1-i)+float64(internalTrackEnd)*i) - handleLength/2)
@@ -529,21 +527,17 @@ func (s *Slider) handleLengthAndTrackLength() (float64, float64) {
 		trackLength = float64(s.widget.Rect.Dy()) - float64(s.computedParams.TrackPadding.Top) - float64(s.computedParams.TrackPadding.Bottom)
 	}
 
-	handleLength := 0.0
+	var handleLength float64
 	if *s.computedParams.FixedHandleSize != 0 {
 		handleLength = float64(*s.computedParams.FixedHandleSize)
 	} else {
 		ps := float64(s.computedParams.PageSizeFunc())
 		length := float64(s.Max - s.Min + 1)
 		handleLength = ps / length * trackLength
-		if handleLength < float64(*s.computedParams.MinHandleSize) {
-			handleLength = float64(*s.computedParams.MinHandleSize)
-		}
 	}
-
-	if handleLength > trackLength {
-		handleLength = trackLength
-	}
+	// No smaller than MinHandleSize, a fixed size too, and no longer than
+	// the track: the size the handle is drawn at, placed and dragged by.
+	handleLength = min(max(handleLength, float64(*s.computedParams.MinHandleSize)), trackLength)
 
 	return handleLength, trackLength
 }
@@ -654,6 +648,7 @@ func (s *Slider) createWidget() {
 			s.handlePressedOffsetX = args.OffsetX
 			s.handlePressedOffsetY = args.OffsetY
 			s.handlePressedInternalCurrent = s.currentToInternal(s.Current)
+			s.dragAt = s.handlePressedInternalCurrent
 		}),
 
 		ButtonOpts.ReleasedHandler(func(_ *ButtonReleasedEventArgs) {

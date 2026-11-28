@@ -364,17 +364,16 @@ func (t *TabBook) GetDropTargets() []HasWidget {
 func (t *TabBook) Render(screen *ebiten.Image) {
 	t.init.Do()
 
-	d := t.container.GetWidget().Disabled
-	for tab, b := range t.tabToButton {
-		b.GetWidget().Disabled = d || tab.Disabled
-	}
-
 	t.container.Render(screen)
 }
 
 func (t *TabBook) Update(updObj *UpdateObject) {
 	t.init.Do()
 
+	d := t.container.GetWidget().Disabled
+	for tab, b := range t.tabToButton {
+		b.GetWidget().Disabled = d || tab.Disabled
+	}
 	t.container.Update(updObj)
 }
 
