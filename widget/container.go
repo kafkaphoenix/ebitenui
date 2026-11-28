@@ -348,7 +348,7 @@ func (c *Container) doLayout() {
 	}
 }
 
-func (c *Container) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (c *Container) SetupInputLayer(layers *input.Layers) {
 	c.init.Do()
 
 	for idx, ch := range c.children {
@@ -365,11 +365,11 @@ func (c *Container) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
 						},
 					}
 				}
-				w.ElevateToNewInputLayer(&w.raisedLayer)
+				w.ElevateToNewInputLayer(layers, &w.raisedLayer)
 			}
 		}
 		if il, ok := ch.(input.Layerer); ok {
-			il.SetupInputLayer(def)
+			il.SetupInputLayer(layers)
 		}
 	}
 }

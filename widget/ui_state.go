@@ -1,6 +1,9 @@
 package widget
 
-import "github.com/hajimehoshi/ebiten/v2"
+import (
+	"github.com/ebitenui/ebitenui/input"
+	"github.com/hajimehoshi/ebiten/v2"
+)
 
 // UIState is what a UI's widgets share and the UI reads: the changes they
 // make to its picture by themselves (UI.Changed), the presses they take
@@ -16,7 +19,11 @@ type UIState struct {
 	textPages    textPagePool
 	// deferredRenders draw after the rest of the UI, on top (DeferRender).
 	deferredRenders []RenderFunc
+	layers          input.Layers
 }
+
+// InputLayers returns the UI's input layers, which it rebuilds as it draws.
+func (s *UIState) InputLayers() *input.Layers { return &s.layers }
 
 // Changes returns how many changes the UI's widgets have marked.
 func (s *UIState) Changes() uint64 { return s.changes }

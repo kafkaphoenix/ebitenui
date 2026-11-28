@@ -352,9 +352,9 @@ func (t *TabBook) RequestRelayout() {
 	t.container.RequestRelayout()
 }
 
-func (t *TabBook) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (t *TabBook) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
-	t.container.SetupInputLayer(def)
+	t.container.SetupInputLayer(layers)
 }
 
 func (t *TabBook) GetDropTargets() []HasWidget {

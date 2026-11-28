@@ -187,9 +187,9 @@ func (s *SearchBar) RequestRelayout() {
 	s.container.RequestRelayout()
 }
 
-func (s *SearchBar) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (s *SearchBar) SetupInputLayer(layers *input.Layers) {
 	s.init.Do()
-	s.container.SetupInputLayer(def)
+	s.container.SetupInputLayer(layers)
 }
 
 // GetFocusers returns the text input, and the clear button while shown.

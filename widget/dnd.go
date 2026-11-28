@@ -137,7 +137,7 @@ func (d *DragAndDrop) StopDrag() {
 	d.dndStopped = true
 }
 
-func (d *DragAndDrop) SetupInputLayer(_ input.DeferredSetupInputLayerFunc) {
+func (d *DragAndDrop) SetupInputLayer(layers *input.Layers) {
 	if d.dragWidget != nil {
 		d.dragLayer = input.Layer{ // kept, not made each frame
 			DebugLabel: "drag widget",
@@ -145,7 +145,7 @@ func (d *DragAndDrop) SetupInputLayer(_ input.DeferredSetupInputLayerFunc) {
 			BlockLower: true,
 			FullScreen: true,
 		}
-		d.dragWidget.GetWidget().ElevateToNewInputLayer(&d.dragLayer)
+		d.dragWidget.GetWidget().ElevateToNewInputLayer(layers, &d.dragLayer)
 	}
 }
 

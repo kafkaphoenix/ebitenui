@@ -642,7 +642,7 @@ func (w *Widget) drawImageOptions(opts *ebiten.DrawImageOptions) {
 
 // EffectiveInputLayer returns w's effective input layer. If w does not have an input layer,
 // or if the input layer is no longer valid, it returns w's parent widget's effective input layer.
-// If w does not have a parent widget, it returns input.DefaultLayer.
+// If w does not have a parent widget, it returns its UI's default layer, or in no UI input.Loose().
 func (w *Widget) EffectiveInputLayer() *input.Layer {
 	l := w.inputLayer
 	if l != nil && !l.Valid() {
@@ -651,7 +651,10 @@ func (w *Widget) EffectiveInputLayer() *input.Layer {
 
 	if l == nil {
 		if w.parent == nil {
-			return &input.DefaultLayer
+			if w.uiState != nil {
+				return w.uiState.layers.Default()
+			}
+			return input.Loose()
 		}
 
 		return w.parent.EffectiveInputLayer()
@@ -924,8 +927,9 @@ func (w *Widget) SetLocation(rect image.Rectangle) {
 }
 
 // ElevateToNewInputLayer adds l to the top of the input layer stack, then sets w's input layer to l.
-func (w *Widget) ElevateToNewInputLayer(l *input.Layer) {
-	input.AddLayer(l)
+// ElevateToNewInputLayer adds l to layers, the widget's UI's, and makes it the widget's.
+func (w *Widget) ElevateToNewInputLayer(layers *input.Layers, l *input.Layer) {
+	layers.Add(l)
 	w.inputLayer = l
 }
 

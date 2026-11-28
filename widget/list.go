@@ -611,9 +611,9 @@ func (l *List) RequestRelayout() {
 	l.container.RequestRelayout()
 }
 
-func (l *List) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (l *List) SetupInputLayer(layers *input.Layers) {
 	l.init.Do()
-	l.container.SetupInputLayer(def)
+	l.container.SetupInputLayer(layers)
 }
 
 func (l *List) Render(screen *ebiten.Image) {

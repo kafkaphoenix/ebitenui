@@ -85,9 +85,9 @@ func (f *FlipBook) RequestRelayout() {
 }
 
 // SetupInputLayer implements InputLayerer.
-func (f *FlipBook) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (f *FlipBook) SetupInputLayer(layers *input.Layers) {
 	f.init.Do()
-	f.container.SetupInputLayer(def)
+	f.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.

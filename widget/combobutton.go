@@ -99,10 +99,10 @@ func (c *ComboButton) Label() string {
 	return c.button.Text().Label
 }
 
-func (c *ComboButton) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (c *ComboButton) SetupInputLayer(layers *input.Layers) {
 	c.init.Do()
 
-	c.button.SetupInputLayer(def)
+	c.button.SetupInputLayer(layers)
 
 	if c.content != nil && c.ContentVisible {
 		if c.setupContentLayer == nil { // made once, kept from frame to frame
@@ -117,16 +117,16 @@ func (c *ComboButton) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
 			}
 			c.setupContentLayer = c.setupContentInputLayer
 		}
-		def(c.setupContentLayer)
+		layers.Defer(c.setupContentLayer)
 	}
 }
 
 // setupContentInputLayer raises the open content to its own input layer,
 // above the widgets it covers.
-func (c *ComboButton) setupContentInputLayer(def input.DeferredSetupInputLayerFunc) {
-	c.content.GetWidget().ElevateToNewInputLayer(&c.contentLayer)
+func (c *ComboButton) setupContentInputLayer(layers *input.Layers) {
+	c.content.GetWidget().ElevateToNewInputLayer(layers, &c.contentLayer)
 	if il, ok := c.content.(input.Layerer); ok {
-		il.SetupInputLayer(def)
+		il.SetupInputLayer(layers)
 	}
 }
 

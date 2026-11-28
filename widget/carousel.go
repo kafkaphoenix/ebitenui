@@ -704,15 +704,15 @@ func (c *Carousel) dotAt(x, y int) int {
 }
 
 // SetupInputLayer sets up the arrows' and the page shown's input layers.
-func (c *Carousel) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (c *Carousel) SetupInputLayer(layers *input.Layers) {
 	c.init.Do()
 	if c.prev != nil {
-		c.prev.SetupInputLayer(def)
-		c.next.SetupInputLayer(def)
+		c.prev.SetupInputLayer(layers)
+		c.next.SetupInputLayer(layers)
 	}
 	if len(c.pages) > 0 {
 		if l, ok := c.pages[c.current].(input.Layerer); ok {
-			l.SetupInputLayer(def)
+			l.SetupInputLayer(layers)
 		}
 	}
 }

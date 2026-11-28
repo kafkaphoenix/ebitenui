@@ -393,7 +393,7 @@ func (c *Checkbox) SetLocation(rect img.Rectangle) {
 	c.widget.Rect = rect
 }
 
-func (c *Checkbox) SetupInputLayer(_ input.DeferredSetupInputLayerFunc) {
+func (c *Checkbox) SetupInputLayer(_ *input.Layers) {
 	c.init.Do()
 }
 

@@ -223,7 +223,7 @@ func (s *ScrollContainer) PreferredSize() (int, int) {
 	return w + s.padding.Dx(), h + s.padding.Dy()
 }
 
-func (s *ScrollContainer) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
 	s.init.Do()
 
 	if s.widget.IsVisible() {
@@ -236,10 +236,10 @@ func (s *ScrollContainer) SetupInputLayer(def input.DeferredSetupInputLayerFunc)
 				RectFunc:   s.ViewRect,
 			}
 		}
-		s.content.GetWidget().ElevateToNewInputLayer(&s.contentLayer)
+		s.content.GetWidget().ElevateToNewInputLayer(layers, &s.contentLayer)
 
 		if il, ok := s.content.(input.Layerer); ok {
-			il.SetupInputLayer(def)
+			il.SetupInputLayer(layers)
 		}
 	}
 }

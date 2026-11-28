@@ -653,11 +653,11 @@ func (b *Button) RequestRelayout() {
 	}
 }
 
-func (b *Button) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (b *Button) SetupInputLayer(layers *input.Layers) {
 	b.init.Do()
 
 	if b.container != nil {
-		b.container.SetupInputLayer(def)
+		b.container.SetupInputLayer(layers)
 	}
 }
 

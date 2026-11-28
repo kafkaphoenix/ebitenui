@@ -176,9 +176,9 @@ func (t *Toast) RequestRelayout() {
 }
 
 // SetupInputLayer implements InputLayerer.
-func (t *Toast) SetupInputLayer(def input.DeferredSetupInputLayerFunc) {
+func (t *Toast) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
-	t.container.SetupInputLayer(def)
+	t.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.

@@ -304,7 +304,7 @@ func (u *UI) setupInputLayers() {
 		u.inputLayerers = append(u.inputLayerers, w)
 	}
 
-	input.SetupInputLayersWithDeferred(u.inputLayerers)
+	u.state.InputLayers().Setup(u.inputLayerers)
 }
 
 func (u *UI) render(screen *ebiten.Image) {
