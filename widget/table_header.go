@@ -110,7 +110,7 @@ func (h *tableHeader) columnAt(x int) (int, bool) {
 func (h *tableHeader) Update(updObj *UpdateObject) {
 	h.widget.Update(updObj)
 	t := h.table
-	x, y := input.CursorPosition()
+	x, y := h.widget.Input().CursorPosition()
 	in := img.Pt(x, y).In(h.clip())
 	col, edge := -1, false
 	if in {
@@ -121,23 +121,23 @@ func (h *tableHeader) Update(updObj *UpdateObject) {
 		h.hover = col
 	}
 	if edge || h.resizing >= 0 {
-		input.SetCursorShape(input.CursorEWResize)
+		h.widget.Input().SetCursorShape(input.CursorEWResize)
 	}
 	switch {
-	case input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, h.widget.EffectiveInputLayer()):
+	case h.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, h.widget.EffectiveInputLayer()):
 		switch {
 		case col >= 0 && edge:
 			h.resizing, h.dragFrom, h.dragWidth = col, x, t.widths[col]
 		case col >= 0:
 			h.pressed = col
 		}
-	case h.resizing >= 0 && input.MouseButtonPressed(ebiten.MouseButtonLeft):
+	case h.resizing >= 0 && h.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft):
 		t.SetColumnWidth(h.resizing, h.dragWidth+x-h.dragFrom)
 	case h.resizing >= 0:
 		h.resizing = -1
-	case h.pressed >= 0 && !input.MouseButtonPressed(ebiten.MouseButtonLeft):
+	case h.pressed >= 0 && !h.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft):
 		if col == h.pressed && !edge {
-			t.sortClick(col, input.KeyPressed(ebiten.KeyShift))
+			t.sortClick(col, h.widget.Input().KeyPressed(ebiten.KeyShift))
 		}
 		h.pressed = -1
 	}

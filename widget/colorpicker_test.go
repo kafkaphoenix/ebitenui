@@ -79,13 +79,13 @@ func TestColorPicker_Drag(t *testing.T) {
 	pressWheel(p, 50, 50)
 
 	d := uitest.Use(t)
-	point(d, 99, 50, true)
+	inputOf(p).point(d, 99, 50, true)
 	p.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 	is.True(near(p.Color(), color.NRGBA{255, 0, 0, 255})) // followed to the rim
 	is.True((*changes)[len(*changes)-1].Dragging)         // still held
 
-	point(d, 99, 50, false)
+	inputOf(p).point(d, 99, 50, false)
 	p.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 	last := (*changes)[len(*changes)-1]
@@ -231,10 +231,10 @@ func TestColorPicker_SquarePick(t *testing.T) {
 	}
 
 	d := uitest.Use(t)
-	point(d, 99, 0, true) // dragged to the top right
+	inputOf(p).point(d, 99, 0, true) // dragged to the top right
 	p.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
-	point(d, 99, 0, false)
+	inputOf(p).point(d, 99, 0, false)
 	p.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 	is.True(near(p.Color(), color.NRGBA{0, 0, 255, 255}))

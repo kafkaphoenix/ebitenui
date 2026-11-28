@@ -16,6 +16,7 @@ func TestKeyJustPressed(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	for i, s := range []struct{ down, pressed, just bool }{
 		{false, false, false},
 		{true, true, true},  // goes down
@@ -24,12 +25,12 @@ func TestKeyJustPressed(t *testing.T) {
 		{true, true, true}, // down again
 	} {
 		d.Keys[ebiten.KeyEnter] = s.down
-		input.Update()
-		is.Equal([]any{i, input.KeyPressed(ebiten.KeyEnter), input.KeyJustPressed(ebiten.KeyEnter), input.AnyKeyPressed()}, []any{i, s.pressed, s.just, s.down})
-		input.AfterUpdate()
+		u.update()
+		is.Equal([]any{i, u.KeyPressed(ebiten.KeyEnter), u.KeyJustPressed(ebiten.KeyEnter), u.AnyKeyPressed()}, []any{i, s.pressed, s.just, s.down})
+		u.AfterUpdate()
 	}
 	for _, k := range []ebiten.Key{-1, ebiten.KeyMax + 1} {
-		is.True(!input.KeyPressed(k) && !input.KeyJustPressed(k))
+		is.True(!u.KeyPressed(k) && !u.KeyJustPressed(k))
 	}
 }
 
@@ -40,6 +41,7 @@ func TestGamepadButtons(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	d.Pads = make([]uitest.Pad, 2)
 	b := ebiten.StandardGamepadButtonRightBottom
 	for i, s := range []struct{ first, second, pressed, just bool }{
@@ -50,16 +52,16 @@ func TestGamepadButtons(t *testing.T) {
 		{false, true, true, true}, // the second alone
 	} {
 		d.Pads[0].Buttons[b], d.Pads[1].Buttons[b] = s.first, s.second
-		input.Update()
-		is.Equal([]any{i, input.GamepadButtonPressed(b), input.GamepadButtonJustPressed(b)}, []any{i, s.pressed, s.just})
-		input.AfterUpdate()
+		u.update()
+		is.Equal([]any{i, u.GamepadButtonPressed(b), u.GamepadButtonJustPressed(b)}, []any{i, s.pressed, s.just})
+		u.AfterUpdate()
 	}
 
 	d.Pads = d.Pads[:1] // the second, holding b, unplugged
-	input.Update()
-	is.True(!input.GamepadButtonPressed(b))
+	u.update()
+	is.True(!u.GamepadButtonPressed(b))
 	for _, b := range []ebiten.StandardGamepadButton{-1, ebiten.StandardGamepadButtonMax + 1} {
-		is.True(!input.GamepadButtonPressed(b) && !input.GamepadButtonJustPressed(b))
+		is.True(!u.GamepadButtonPressed(b) && !u.GamepadButtonJustPressed(b))
 	}
 }
 
@@ -70,20 +72,21 @@ func TestGamepadAxes(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	d.Pads = make([]uitest.Pad, 2)
 	a := ebiten.StandardGamepadAxisLeftStickHorizontal
 	for _, v := range [][2]float64{{0.2, -0.9}, {-0.9, 0.2}} {
 		d.Pads[0].Axes[a], d.Pads[1].Axes[a] = v[0], v[1]
-		input.Update()
-		is.Equal(input.GamepadAxis(a), -0.9)
+		u.update()
+		is.Equal(u.GamepadAxis(a), -0.9)
 	}
-	is.Equal(input.GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), 0.0)
+	is.Equal(u.GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), 0.0)
 
 	d.Pads = d.Pads[1:] // the first, at -0.9, unplugged
-	input.Update()
-	is.Equal(input.GamepadAxis(a), 0.2)
+	u.update()
+	is.Equal(u.GamepadAxis(a), 0.2)
 	for _, a := range []ebiten.StandardGamepadAxis{-1, ebiten.StandardGamepadAxisMax + 1} {
-		is.Equal(input.GamepadAxis(a), 0.0)
+		is.Equal(u.GamepadAxis(a), 0.0)
 	}
 }
 
@@ -94,12 +97,13 @@ func TestUpdate_DoesNotAllocate(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	d.Pads = make([]uitest.Pad, 2)
 	d.Keys[ebiten.KeyA] = true
 	is.Equal(testing.AllocsPerRun(1, func() {
 		for range 10_000 {
-			input.Update()
-			input.AfterUpdate()
+			u.update()
+			u.AfterUpdate()
 		}
 	}), 0.0)
 }
@@ -112,6 +116,7 @@ func TestTouchPinchAndPan(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	for i, s := range []struct {
 		first   ebiten.TouchID
 		fingers []image.Point
@@ -130,10 +135,10 @@ func TestTouchPinchAndPan(t *testing.T) {
 		{5, []image.Point{{0, 0}, {0, 100}}, 1, 0, 0}, // other fingers
 	} {
 		d.FirstTouchID, d.Touches = s.first, s.fingers
-		input.Update()
-		x, y := input.TouchPan()
-		is.Equal([]any{i, input.TouchPinch(), x, y}, []any{i, s.pinch, s.panX, s.panY})
-		input.AfterUpdate()
+		u.update()
+		x, y := u.TouchPan()
+		is.Equal([]any{i, u.TouchPinch(), x, y}, []any{i, s.pinch, s.panX, s.panY})
+		u.AfterUpdate()
 	}
 }
 
@@ -144,6 +149,7 @@ func TestTouchCenter(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
+	u := newUI()
 	for i, s := range []struct {
 		fingers []image.Point
 		x, y    float64
@@ -156,9 +162,41 @@ func TestTouchCenter(t *testing.T) {
 		{[]image.Point{{31, 0}}, 0, 0, false}, // one lifts
 	} {
 		d.Touches = s.fingers
-		input.Update()
-		x, y, ok := input.TouchCenter()
+		u.update()
+		x, y, ok := u.TouchCenter()
 		is.Equal([]any{i, x, y, ok}, []any{i, s.x, s.y, s.ok})
-		input.AfterUpdate()
+		u.AfterUpdate()
 	}
+}
+
+// ui is a UI's input over the stand-in devices, with the key focus.
+type ui struct {
+	input.State
+	snap input.Snapshot
+}
+
+func newUI() *ui {
+	u := &ui{}
+	u.KeyFocus = true
+	return u
+}
+
+// update starts a frame of the UI's input, reading the devices.
+func (u *ui) update() {
+	u.snap.Read()
+	u.Update(&u.snap)
+}
+
+// The input of a widget in no UI, a nil State, reads nothing: no button
+// down, the pointer off the screen, the window focused, no pinch.
+func TestState_Nil(t *testing.T) {
+	is := is.New(t)
+	var st *input.State
+	x, y := st.CursorPosition()
+	is.True(!st.MouseButtonPressed(ebiten.MouseButtonLeft) && !st.KeyPressed(ebiten.KeyA))
+	is.Equal([]int{x, y}, []int{-1, -1})
+	is.True(st.WindowFocused())
+	is.Equal(st.TouchPinch(), 1.0)
+	st.SetCursorShape(input.CursorPointer) // nothing to set: no panic
+	is.Equal(st.CursorShape(), input.CursorDefault)
 }

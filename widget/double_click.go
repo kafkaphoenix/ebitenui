@@ -4,7 +4,6 @@ import (
 	"image"
 	"time"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -81,7 +80,7 @@ func (w *Widget) ageFirstClick(inside bool) {
 		return
 	}
 	f.updates++
-	if f.updates > updatesIn(w.clickSettings().Interval) || !inside && input.MouseButtonJustPressed(f.button) {
+	if f.updates > updatesIn(w.clickSettings().Interval) || !inside && w.Input().MouseButtonJustPressed(f.button) {
 		f.pending = false
 	}
 }

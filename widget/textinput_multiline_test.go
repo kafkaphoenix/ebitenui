@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -142,9 +141,10 @@ func TestTextInput_MultilineClick(t *testing.T) {
 func pointAtXY(ti *widget.TextInput, d *uitest.Devices, x, y int, down bool) {
 	d.Cursor = image.Pt(x, y)
 	d.Mouse[ebiten.MouseButtonLeft] = down
-	input.Update()
+	in := inputOf(ti)
+	in.update()
 	ti.Update(&widget.UpdateObject{})
-	input.AfterUpdate()
+	in.after()
 	event.ExecuteDeferred()
 }
 

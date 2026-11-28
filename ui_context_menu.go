@@ -3,7 +3,6 @@ package ebitenui
 import (
 	"image"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -87,7 +86,7 @@ func (u *UI) closeContextMenuOnChoice(activated bool) {
 	if !c.closeOnChoice {
 		return
 	}
-	held := input.KeyPressed(ebiten.KeyEnter) || input.KeyPressed(ebiten.KeySpace)
+	held := u.state.Input().KeyPressed(ebiten.KeyEnter) || u.state.Input().KeyPressed(ebiten.KeySpace)
 	chose := activated || c.choosing && !held
 	c.choosing = held
 	if chose {

@@ -38,7 +38,7 @@ func main() {
 	}
 	root.AddChild(grid)
 
-	g.ui = &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	g.ui = &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	ebiten.SetWindowSize(1000, 800)
 	ebiten.SetWindowTitle("Ebiten UI - Text cache")
 	if err := ebiten.RunGame(g); err != nil {

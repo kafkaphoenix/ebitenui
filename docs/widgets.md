@@ -23,10 +23,12 @@ button := widget.NewButton(
 )
 root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 root.AddChild(button)
-ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, ManageCursor: true}
 ```
 
-The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. The package documentation lists every option.
+The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. `KeyFocus` gives the interface the keyboard, typed text and the gamepads, which it navigates by; `ManageCursor` lets it set the system's cursor. Both are off until the game turns them on, as a game with two interfaces gives them to one. The package documentation lists every option.
+
+A widget of your own reads its interface's input through its widget, `GetWidget().Input()`: the pointer, the keys, the fingers, as its interface saw them this frame. To take input above other widgets, it adds its own input layer as its interface sets them up, in `SetupInputLayer(layers *input.Layers)`, with `layers.Add`.
 
 ## Giving widgets your own look
 
@@ -80,8 +82,10 @@ A few of its methods help with special cases:
 - `Changed` tells a game that draws only frames showing something new when widgets changed the picture by themselves.
 - `Layout(width, height)` lays the interface out without drawing it, so the game can place things by its widgets before the first frame.
 - `ScreenTransform` makes the pointer work on an interface drawn scaled or moved, such as a pixel-art interface drawn small and enlarged.
+- `Input()` is what the interface made of the devices this frame, for the game too: `Hovered()` tells whether the pointer is on one of its widgets, so the game passes clicks to its world only when not, and `Input().CursorShape()` the cursor its widgets wish.
+- `UpdateFrom(snapshot)` updates an interface from devices read once, `input.Snapshot.Read()`, for a game with several interfaces: each sees every press once.
 
-Each interface owns what its widgets share: its theme, its settings (`DoubleClick`, `TextCache`), the changes `Changed` reports, the text cache's pages and the popups drawn on top. A widget finds them through the container or window at the top of its tree, so two interfaces side by side keep apart, a widget moved into another interface takes that one's, and a widget in none, not added yet or removed, shares nothing until it is added. The devices, the mouse, keyboard, gamepads and touch screen, and the queue events go through, are the process's: interfaces update one after another on the game's goroutine, as Ebitengine runs them, and each handles the events its own update fired; updating interfaces at once on several goroutines isn't supported.
+Each interface owns what its widgets share: its theme, its settings (`DoubleClick`, `TextCache`, `KeyFocus`), its input (what was just pressed, hover, the cursor's shape it wishes, its input layers), the changes `Changed` reports, the text cache's pages and the popups drawn on top. A widget finds them through the container or window at the top of its tree, so two interfaces side by side keep apart, a widget moved into another interface takes that one's, and a widget in none, not added yet or removed, shares nothing until it is added. The devices, the mouse, keyboard, gamepads and touch screen, and the queue events go through, are the process's: interfaces update one after another on the game's goroutine, as Ebitengine runs them, and each handles the events its own update fired; updating interfaces at once on several goroutines isn't supported.
 
 Demos: `demo`, `gamepad_navigation`, `touch`.
 

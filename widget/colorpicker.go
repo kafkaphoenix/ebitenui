@@ -419,9 +419,9 @@ func (f *colorField) Update(updObj *UpdateObject) {
 	if !f.dragging {
 		return
 	}
-	x, y := input.CursorPosition()
+	x, y := f.widget.Input().CursorPosition()
 	at := image.Pt(x, y).Sub(f.widget.Rect.Min)
-	if !input.MouseButtonPressed(ebiten.MouseButtonLeft) {
+	if !f.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 		f.dragging = false
 		f.pickAt(at.X, at.Y, false)
 		return

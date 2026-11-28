@@ -406,7 +406,7 @@ func (w *Window) SetupInputLayer(layers *input.Layers) {
 
 // Typically used internally.
 func (w *Window) Render(screen *ebiten.Image) {
-	x, y := input.CursorPosition()
+	x, y := w.container.GetWidget().Input().CursorPosition()
 
 	if w.dragging {
 		if w.startingPoint.X != x || w.startingPoint.Y != y {
@@ -437,18 +437,18 @@ func (w *Window) Render(screen *ebiten.Image) {
 			cursorRect := image.Rect(x, y, x+1, y+1)
 			switch {
 			case cursorRect.Overlaps(xRect):
-				input.SetCursorShape(input.CursorEWResize)
+				w.container.GetWidget().Input().SetCursorShape(input.CursorEWResize)
 				w.resizingWidth = true
 				w.resizingHeight = false
 			case cursorRect.Overlaps(yRect):
-				input.SetCursorShape(input.CursorNSResize)
+				w.container.GetWidget().Input().SetCursorShape(input.CursorNSResize)
 				w.resizingWidth = false
 				w.resizingHeight = true
-			case !input.MouseButtonPressed(ebiten.MouseButtonLeft):
+			case !w.container.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft):
 				w.resizingWidth = false
 				w.resizingHeight = false
 			}
-		} else if !input.MouseButtonPressed(ebiten.MouseButtonLeft) {
+		} else if !w.container.GetWidget().Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 			w.resizingWidth = false
 			w.resizingHeight = false
 		}
@@ -537,7 +537,7 @@ func (w *Window) createWidget() {
 			w.TitleBar.GetWidget().MouseButtonPressedEvent.AddHandler(func(a any) {
 				if args, ok := a.(*MouseButtonPressedEventArgs); ok {
 					if args.Button == ebiten.MouseButtonLeft {
-						x, y := input.CursorPosition()
+						x, y := w.container.GetWidget().Input().CursorPosition()
 						w.startingPoint = image.Point{x, y}
 						w.dragging = true
 					}
@@ -573,7 +573,7 @@ func (w *Window) createWidget() {
 		w.Contents.GetWidget().MouseButtonPressedEvent.AddHandler(func(a any) {
 			if args, ok := a.(*MouseButtonPressedEventArgs); ok {
 				if args.Button == ebiten.MouseButtonLeft {
-					x, y := input.CursorPosition()
+					x, y := w.container.GetWidget().Input().CursorPosition()
 					w.startingPoint = image.Point{x, y}
 					w.originalSize.X = w.container.GetWidget().Rect.Max.X
 					w.originalSize.Y = w.container.GetWidget().Rect.Max.Y

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -104,7 +103,7 @@ func TestNotifications_WaitForThePlayer(t *testing.T) {
 	n.PushText("Second")
 	drv.Unfocused = true
 	drv.Frames(60)
-	is.True(!input.WindowFocused())
+	is.True(!n.GetWidget().Input().WindowFocused())
 	is.Equal(shown(n), []string{"First"}) // still the first
 	drv.Unfocused = false
 

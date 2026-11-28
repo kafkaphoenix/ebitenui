@@ -94,7 +94,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)), widget.RowLayoutOpts.Spacing(20))))
 	root.AddChild(left, board)
 
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(850, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Table")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {

@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -79,10 +78,11 @@ func TestSlider_Inverted(t *testing.T) {
 	s.Current = 50
 	h := handleAt()
 	d.Cursor = img.Pt(10, h.Min.Y-5) // on the track, above the handle
-	input.Update()
+	in := inputOf(s)
+	in.update()
 	s.GetWidget().MouseButtonPressedEvent.Fire(&widget.MouseButtonPressedEventArgs{Widget: s.GetWidget(), Button: ebiten.MouseButtonLeft})
 	event.ExecuteDeferred()
-	input.AfterUpdate()
+	in.after()
 	if s.Current != 60 {
 		t.Errorf("a click above the handle took it to %d, want 60", s.Current)
 	}

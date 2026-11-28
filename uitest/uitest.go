@@ -3,18 +3,16 @@
 // Driver runs the interface frame by frame while it clicks, taps and types,
 // so a test presses where a player would instead of firing widget events.
 //
-// The stand-in replaces what the input package reads from Ebitengine; a
-// cursor updater set with input.SetCursorUpdater still takes the pointer's
-// place, as it does in a game. The input's state, kept from one interface
-// to the next in package variables, starts over with each test as with a
-// new window: nothing hovered, no input layers.
+// The stand-in replaces the process's devices, which each UI reads; a UI's
+// cursor updater still takes the pointer's place, as it does in a game.
+// Each UI's input is its own and goes with it, so each test's UIs start as
+// new windows do: nothing held, hovered, or just let go.
 package uitest
 
 import (
 	"image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/input"
 	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -53,39 +51,16 @@ type Pad struct {
 	Axes    [ebiten.StandardGamepadAxisMax + 1]float64
 }
 
-// Use makes the input read the returned devices until the test ends, and
-// then updates it twice with nothing pressed: nothing held, nor just let
-// go, as a release in the first update would be until the next. The
-// input's state starts over as Use is called and again as the test ends
-// (see the package's doc).
+// Use puts the returned devices in place of the process's until the test
+// ends, for every UI to read: a UI's input is its own and goes with it, so
+// a new UI starts as a new window's, nothing held nor just let go.
 func Use(t testing.TB) *Devices {
 	t.Helper()
-	startOver()
 	d := &Devices{}
-	h := internalinput.InputHandler
-	old := h.Devices
-	h.Devices = d
-	t.Cleanup(func() {
-		*d = Devices{}
-		for range 2 {
-			h.Update()
-			h.AfterUpdate()
-		}
-		h.Devices = old
-		startOver()
-	})
+	old := internalinput.Process
+	internalinput.Process = d
+	t.Cleanup(func() { internalinput.Process = old })
 	return d
-}
-
-// startOver clears what an interface leaves in the input's package state
-// between frames: whether it was hovered, its input layers and those
-// deferred, the transform it is drawn to the screen with, and a gesture of
-// fingers just lifted. Each update starts the cursor's shape over itself.
-func startOver() {
-	input.UIHovered = false
-	internalinput.InputHandler.SetScreenTransform(ebiten.GeoM{})
-	internalinput.InputHandler.TouchGesture = false
-	internalinput.InputHandler.Focused = true // as a new window's, whatever a test reading the real devices left
 }
 
 func (d *Devices) IsMouseButtonPressed(b ebiten.MouseButton) bool { return d.Mouse[b] }

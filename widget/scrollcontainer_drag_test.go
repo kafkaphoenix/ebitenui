@@ -19,7 +19,7 @@ import (
 // doesn't validate again: a List rebuilds itself when validated.
 func pointerAt(t *testing.T, r ValidatedRenderer, u interface{ Update(*widget.UpdateObject) }, d *uitest.Devices, y int, pressed bool) {
 	t.Helper()
-	point(d, 25, y, pressed)
+	inputOf(u).point(d, 25, y, pressed)
 	u.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 	r.Render(ebiten.NewImage(1, 1))

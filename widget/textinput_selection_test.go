@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -119,9 +118,9 @@ func monoInput(t *testing.T, s string) *widget.TextInput {
 // pointAt moves the pointer to x with the left button down or not and
 // runs an update of ti.
 func pointAt(ti *widget.TextInput, d *uitest.Devices, x int, down bool) {
-	point(d, x, 10, down)
+	inputOf(ti).point(d, x, 10, down)
 	ti.Update(&widget.UpdateObject{})
-	input.AfterUpdate()
+	inputOf(ti).after()
 	event.ExecuteDeferred()
 }
 

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -39,9 +38,10 @@ func newChecklist(t *testing.T, w int, opts ...widget.ChecklistOpt) *widget.Chec
 // updateChecklist runs n updates of c, the input's too, and draws it.
 func updateChecklist(c *widget.Checklist, n int, u *widget.UpdateObject) {
 	for range n {
-		input.Update()
+		in := inputOf(c)
+		in.update()
 		c.Update(u)
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 	}
 	r := c.GetWidget().Rect
@@ -403,10 +403,11 @@ func TestChecklist_Changes(t *testing.T) {
 	is.Equal(count(), from) // no change
 
 	u := &widget.UpdateObject{}
+	in := inputOf(c)
 	if n := testing.AllocsPerRun(100, func() {
-		input.Update()
+		in.update()
 		c.Update(u)
-		input.AfterUpdate()
+		in.after()
 	}); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}

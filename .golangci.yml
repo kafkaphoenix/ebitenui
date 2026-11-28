@@ -91,7 +91,7 @@ linters:
       # reworked; a function's name goes from its rule as it is.
       - linters: [gocognit]
         path: ^ui\.go$
-        text: '`\(\*UI\)\.(ChangeFocus|Update)`'
+        text: '`\(\*UI\)\.ChangeFocus`'
       - linters: [gocognit]
         path: widget.button\.go$
         text: '`\(\*Button\)\.(Render|createWidget|draw|populateComputedParams)`'

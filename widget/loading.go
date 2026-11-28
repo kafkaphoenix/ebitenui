@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -329,7 +328,7 @@ func (l *Loading) Update(updObj *UpdateObject) {
 		tip = l.tipIndex()
 	}
 	l.updates++
-	if input.WindowFocused() { // no tip goes by unread
+	if l.widget.Input().WindowFocused() { // no tip goes by unread
 		l.tipUpdates++
 	}
 	switch {

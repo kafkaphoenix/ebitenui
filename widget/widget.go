@@ -6,7 +6,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
@@ -734,16 +733,16 @@ func (w *Widget) touchLongPress(p image.Point) {
 		w.FireContextMenuEvent(nil, p)
 	}
 	w.cancelPresses()
-	internalinput.InputHandler.KeepTouchHover = true
+	w.Input().KeepTouchHover()
 }
 
 func (w *Widget) fireEvents() {
-	x, y := input.CursorPosition()
+	x, y := w.Input().CursorPosition()
 	p := image.Point{x, y}
 	layer := w.EffectiveInputLayer()
 	inside := w.In(x, y)
 	w.ageFirstClick(inside)
-	if !input.MouseButtonPressed(ebiten.MouseButtonLeft) {
+	if !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 		entered := inside && layer.ActiveFor(x, y, input.LayerEventTypeAny)
 		if entered != w.lastUpdateCursorEntered {
 			if entered {
@@ -779,19 +778,19 @@ func (w *Widget) fireEvents() {
 		}
 
 		if entered && len(w.CursorHovered) > 0 {
-			input.SetCursorShape(w.CursorHovered)
+			w.Input().SetCursorShape(w.CursorHovered)
 		}
 
-		if entered && len(w.CursorPressed) > 0 && input.MouseButtonPressedLayer(ebiten.MouseButtonLeft, layer) {
-			input.SetCursorShape(w.CursorPressed)
+		if entered && len(w.CursorPressed) > 0 && w.Input().MouseButtonPressedLayer(ebiten.MouseButtonLeft, layer) {
+			w.Input().SetCursorShape(w.CursorPressed)
 		}
 	}
 
-	if input.MouseButtonJustPressed(ebiten.MouseButtonRight) {
+	if w.Input().MouseButtonJustPressed(ebiten.MouseButtonRight) {
 		w.lastUpdateMouseRightPressed = true
 	}
 
-	if input.MouseButtonJustPressedLayer(ebiten.MouseButtonRight, layer) {
+	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonRight, layer) {
 		if inside {
 			w.mouseRightPressedInside = true
 			off := p.Sub(w.Rect.Min)
@@ -809,7 +808,7 @@ func (w *Widget) fireEvents() {
 		}
 	}
 
-	if w.lastUpdateMouseRightPressed && !input.MouseButtonPressed(ebiten.MouseButtonRight) {
+	if w.lastUpdateMouseRightPressed && !w.Input().MouseButtonPressed(ebiten.MouseButtonRight) {
 		off := p.Sub(w.Rect.Min)
 		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
 			Widget:  w,
@@ -831,15 +830,15 @@ func (w *Widget) fireEvents() {
 		w.mouseRightPressedInside = false
 	}
 
-	if input.MouseButtonJustPressed(ebiten.MouseButtonLeft) {
+	if w.Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		w.lastUpdateMouseLeftPressed = true
 	}
 
-	if input.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
+	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
 		if inside {
 			w.mouseLeftPressedInside = inside
 			w.pressedAt = w.pressCancelCount()
-			w.pressedByTouch = input.TouchCount() > 0
+			w.pressedByTouch = w.Input().TouchCount() > 0
 
 			if w.focusable != nil && !w.Disabled {
 				w.focusable.Focus(true)
@@ -859,7 +858,7 @@ func (w *Widget) fireEvents() {
 		}
 	}
 
-	if w.lastUpdateMouseLeftPressed && !input.MouseButtonPressed(ebiten.MouseButtonLeft) {
+	if w.lastUpdateMouseLeftPressed && !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 		off := p.Sub(w.Rect.Min)
 		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
 			Widget:  w,
@@ -868,7 +867,7 @@ func (w *Widget) fireEvents() {
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if w.mouseLeftPressedInside && inside && w.pressedAt == w.pressCancelCount() && !input.TouchGesture() {
+		if w.mouseLeftPressedInside && inside && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
 			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 				Widget:  w,
 				Button:  ebiten.MouseButtonLeft,
@@ -882,7 +881,7 @@ func (w *Widget) fireEvents() {
 	}
 
 	if w.longPressButton != -1 {
-		if input.MouseButtonPressed(w.longPressButton) && inside && !input.TouchGesture() {
+		if w.Input().MouseButtonPressed(w.longPressButton) && inside && !w.Input().TouchGesture() {
 			w.longPressCurrent++
 		} else {
 			w.longPressCurrent = 0
@@ -896,7 +895,7 @@ func (w *Widget) fireEvents() {
 				OffsetX: off.X,
 				OffsetY: off.Y,
 			})
-			if input.TouchCount() > 0 {
+			if w.Input().TouchCount() > 0 {
 				w.touchLongPress(p)
 			}
 			w.longPressButton = -1
@@ -904,9 +903,9 @@ func (w *Widget) fireEvents() {
 		}
 	}
 
-	scrollX, scrollY := input.WheelLayer(layer)
+	scrollX, scrollY := w.Input().WheelLayer(layer)
 	if inside && (scrollX != 0 || scrollY != 0) {
-		dx, dy := input.ScrollDelta()
+		dx, dy := w.Input().ScrollDelta()
 		w.ScrolledEvent.Fire(&ScrolledEventArgs{
 			Widget: w,
 			X:      scrollX,
@@ -917,7 +916,7 @@ func (w *Widget) fireEvents() {
 	}
 
 	if inside && w.TrackHover {
-		internalinput.InternalUIHovered = true
+		w.Input().SetHovered()
 	}
 }
 

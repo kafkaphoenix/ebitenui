@@ -193,7 +193,7 @@ func (t *Toast) Render(screen *ebiten.Image) {
 func (t *Toast) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
-	if t.left == 0 || !input.WindowFocused() {
+	if t.left == 0 || !t.container.GetWidget().Input().WindowFocused() {
 		return
 	}
 	t.left--

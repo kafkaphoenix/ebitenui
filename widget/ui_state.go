@@ -20,7 +20,22 @@ type UIState struct {
 	// deferredRenders draw after the rest of the UI, on top (DeferRender).
 	deferredRenders []RenderFunc
 	layers          input.Layers
+	input           input.State
 }
+
+// Input returns the UI's input; nil for a nil state, a widget's in no UI,
+// on which nothing reads as pressed.
+func (s *UIState) Input() *input.State {
+	if s == nil {
+		return nil
+	}
+	return &s.input
+}
+
+// Input returns the input of the UI the widget is in, found at the top of
+// its tree: what it reads the pointer, the keys and the fingers from. In
+// no UI it is nil, and nothing reads as pressed.
+func (w *Widget) Input() *input.State { return w.uiStateOf().Input() }
 
 // InputLayers returns the UI's input layers, which it rebuilds as it draws.
 func (s *UIState) InputLayers() *input.Layers { return &s.layers }

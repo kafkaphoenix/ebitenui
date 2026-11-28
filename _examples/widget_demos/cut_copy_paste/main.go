@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -102,7 +101,9 @@ func main() {
 
 	// construct the UI.
 	ui := ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 	game.ui = &ui
 
@@ -127,7 +128,7 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 // Update implements Game.
 func (g *game) Update() error {
 	// Select all
-	if input.KeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
+	if g.ui.Input().KeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
 		g.standardTextInput.SelectAll()
 	}
 

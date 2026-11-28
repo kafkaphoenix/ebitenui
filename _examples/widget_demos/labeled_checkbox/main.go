@@ -128,7 +128,9 @@ func main() {
 	rootContainer.AddChild(labeledCheckBox2)
 	// construct the UI
 	ui := ebitenui.UI{
-		Container: rootContainer,
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
 	}
 
 	// Ebiten setup

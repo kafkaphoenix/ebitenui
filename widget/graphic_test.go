@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -62,9 +61,9 @@ func TestGraphic_HoverAndPressed(t *testing.T) {
 	idle, hover, pressed, disabled := newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t)
 	d := uitest.Use(t)
 	shown := func(g *widget.Graphic, x int, down bool) *ebiten.Image {
-		point(d, x, 10, down)
+		inputOf(g).point(d, x, 10, down)
 		g.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		inputOf(g).after()
 		event.ExecuteDeferred()
 		return g.ImageForTest()
 	}
@@ -119,9 +118,10 @@ func TestGraphic_PressedByATouch(t *testing.T) {
 		if on {
 			d.Touches = append(d.Touches, img.Pt(10, 10))
 		}
-		input.Update()
+		in := inputOf(g)
+		in.update()
 		g.Update(&widget.UpdateObject{})
-		input.AfterUpdate()
+		in.after()
 		event.ExecuteDeferred()
 		return g.ImageForTest()
 	}

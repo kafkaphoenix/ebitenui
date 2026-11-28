@@ -33,7 +33,7 @@ func main() {
 	// load button text font
 	face, _ := loadFont(20)
 
-	ui := ebitenui.UI{}
+	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
@@ -106,18 +106,17 @@ func main() {
 	}
 
 	// Set the main cursor used within the application
-	input.SetCursorImage(input.CursorDefault, loadNormalCursorImage())
+	ui.Input().SetCursorImage(input.CursorDefault, loadNormalCursorImage(), image.Point{})
 
 	// Set the custom hover image
-	input.SetCursorImage("buttonHover", loadHoverCursorImage())
+	ui.Input().SetCursorImage("buttonHover", loadHoverCursorImage(), image.Point{})
 
-	input.SetCursorImage("buttonPressed", loadPressedCursorImage())
+	ui.Input().SetCursorImage("buttonPressed", loadPressedCursorImage(), image.Point{})
 
 	// Set the NS resize cursor with an offset so that it shows up a little above the cursor point
-	input.SetCursorImageWithOffset(input.CursorNSResize, loadNSCursorImage(), image.Point{0, -6})
+	ui.Input().SetCursorImage(input.CursorNSResize, loadNSCursorImage(), image.Point{0, -6})
 
-	// Disable cursor management by ebitenui
-	// input.CursorManagementEnabled = false
+	// The UI sets the cursor (ManageCursor); without it, the game would.
 
 	// run Ebiten main loop
 	err := ebiten.RunGame(&game)

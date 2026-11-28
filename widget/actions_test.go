@@ -6,7 +6,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/event"
-	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -160,10 +159,11 @@ func TestListComboButton_TakesActions(t *testing.T) {
 
 	d := uitest.Use(t)
 	d.Keys[ebiten.KeyArrowDown] = true
+	in := inputOf(l)
 	for _, open := range []bool{true, false} {
-		input.Update()
+		in.update()
 		update()
-		input.AfterUpdate()
+		in.after()
 		is.Equal(l.ContentVisible(), open) // the Down key opens it, once
 		l.SetContentVisible(false)
 	}

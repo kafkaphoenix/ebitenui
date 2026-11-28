@@ -85,6 +85,8 @@ func main() {
 
 	backs := 0
 	ui := &ebitenui.UI{
+		KeyFocus:         true,
+		ManageCursor:     true,
 		Container:        root,
 		PrimaryTheme:     themes.GetBasicDarkTheme(),
 		GamepadFocus:     true,

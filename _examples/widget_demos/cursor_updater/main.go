@@ -129,7 +129,7 @@ func main() {
 	// load button text font
 	face, _ := loadFont(20)
 
-	ui := ebitenui.UI{}
+	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
@@ -240,7 +240,7 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - Cursor Updater")
 
 	//Set the new updater
-	input.SetCursorUpdater(CreateUpdater())
+	ui.CursorUpdater = CreateUpdater()
 
 	game := game{
 		ui: &ui,

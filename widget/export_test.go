@@ -255,3 +255,7 @@ func (x *GlyphCache) Glyphs(s string, face text.Face, layout text.LayoutOptions)
 
 // Len returns how many texts the cache holds laid out.
 func (x *GlyphCache) Len() int { return len(x.texts) }
+
+// UIStateOf returns the state of the UI x is in, at the top of its tree;
+// nil in no UI.
+func (x *Widget) UIStateOf() *UIState { return x.uiStateOf() }
