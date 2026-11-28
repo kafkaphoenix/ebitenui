@@ -134,8 +134,8 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## Windows and popups
 
-- **`Window`** shows content over the interface. It can block what is under it, have a title bar, be dragged and resized, close on a click outside, fade in and out, and keep itself at a place on the screen, such as its middle or a corner with a margin, as its size or the screen's changes. Demo: `window`.
-- **`Dialog`** is a window asking the player to choose, such as an alert or a yes/no question. Demo: `dialog`.
+- **`Window`** shows content over the interface. It can block what is under it, have a title bar, be dragged and resized, close on a click outside, fade in and out, and keep itself at a place on the screen, such as its middle or a corner with a margin, or stretched across it, as the on-screen keyboard along the bottom, as its size or the screen's changes. Demo: `window`.
+- **`Dialog`** is a window asking the player to choose, such as an alert or a yes/no question. It stays in the middle of the screen unless placed with `CenterIn`. Demo: `dialog`.
 - **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `contextmenu`.
 - **`ToolTip`** shows content while the pointer rests on a widget, or on a long press with a finger. Demo: `tooltips`.
 - **`Toast`** shows a short message, or any widget such as an icon beside a title, for a few seconds: a game saved, a gamepad plugged in. It can fade in and out, and a new message takes the place of the one showing. Its time waits while the game's window is unfocused, so the player doesn't miss it.
