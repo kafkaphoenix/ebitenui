@@ -6,6 +6,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -107,4 +108,23 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 	if got := update(31); got != 1 {
 		t.Errorf("shown %d times in the 31 updates since the pointer came back, want no new show yet", got)
 	}
+}
+
+// A tooltip whose text takes its face and color from the theme is measured
+// with its widget's UI's theme, before the UI shows its window.
+func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
+	is := is.New(t)
+
+	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	tip := widget.NewTextToolTip("tip", nil, nil, nil)
+	tip.Delay = 0
+	area := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40), widget.WidgetOpts.ToolTip(tip)))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(area)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.Cursor = img.Pt(50, 20)
+	drv.Frames(3)
+	is.True(tip.Content().GetWidget().Rect.Dx() > 0) // measured and shown
 }

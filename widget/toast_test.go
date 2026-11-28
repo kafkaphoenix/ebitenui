@@ -17,7 +17,6 @@ import (
 // screen, at Ebitengine's 60 updates a second, and draws a frame.
 func showToast(t *testing.T, opts ...widget.ToastOpt) (*widget.Toast, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 	toast := widget.NewToast(opts...)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	root.AddChild(toast)

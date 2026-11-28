@@ -19,7 +19,6 @@ import (
 // a frame.
 func showNotifications(t *testing.T, opts ...widget.NotificationsOpt) (*widget.Notifications, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 	n := widget.NewNotifications(append([]widget.NotificationsOpt{
 		widget.NotificationsOpts.ToastOpts(widget.ToastOpts.Duration(100 * time.Millisecond)),
 	}, opts...)...)

@@ -24,15 +24,17 @@ func (u *UI) handleContextMenu(args any) {
 	}
 }
 
-// openContextMenu opens owner's context menu in a modal window at location.
+// openContextMenu opens owner's context menu in a modal window at location,
+// measured with the UI's theme.
 func (u *UI) openContextMenu(owner *widget.Widget, location image.Point) *widget.Window {
-	x, y := owner.ContextMenu.PreferredSize()
 	owner.ContextMenuWindow = widget.NewWindow(
 		widget.WindowOpts.Contents(owner.ContextMenu),
 		widget.WindowOpts.CloseMode(owner.ContextMenuCloseMode),
 		widget.WindowOpts.Modal(),
-		widget.WindowOpts.Location(image.Rect(0, 0, x, y).Add(location)),
 	)
+	u.ThemeWindow(owner.ContextMenuWindow)
+	x, y := owner.ContextMenu.PreferredSize()
+	owner.ContextMenuWindow.SetLocation(image.Rect(0, 0, x, y).Add(location))
 	u.contextMenu = contextMenu{window: owner.ContextMenuWindow}
 	u.AddWindow(owner.ContextMenuWindow)
 	return owner.ContextMenuWindow

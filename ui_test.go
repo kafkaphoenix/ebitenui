@@ -26,7 +26,6 @@ func textTheme(t *testing.T, c color.Color) *widget.Theme {
 
 func newThemedUI(t *testing.T, theme *widget.Theme) *ebitenui.UI {
 	t.Helper()
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: theme}
 	ui.Update()
 	return ui
@@ -39,23 +38,67 @@ func newTextWindow() (*widget.Window, *widget.Text) {
 	return widget.NewWindow(widget.WindowOpts.Contents(contents)), label
 }
 
-// A window's contents take the UI's theme even before the window is added,
-// so they can be measured to place it (#307).
+// A window given the UI's theme before it is added can be measured to place
+// it (#307); a window in no UI has no theme.
 func TestUI_WindowContentsTakeTheThemeBeforeBeingAdded(t *testing.T) {
 	is := is.New(t)
 
-	newThemedUI(t, textTheme(t, color.White))
-	w, _ := newTextWindow()
+	theme := textTheme(t, color.White)
+	ui := newThemedUI(t, theme)
+	w, label := newTextWindow()
+	is.Equal(label.GetWidget().GetTheme(), nil) // in no UI
 
+	ui.ThemeWindow(w)
+	is.Equal(label.GetWidget().GetTheme(), theme)
+	is.True(!ui.IsWindowOpen(w)) // not opened
 	x, y := w.Contents.PreferredSize()
 	is.True(x > 0 && y > 0) // measured with the theme's face
+}
+
+// Two UIs each give their own theme to their widgets and windows, and a
+// change of one's theme reaches only its own.
+func TestUI_EachUIItsTheme(t *testing.T) {
+	is := is.New(t)
+
+	first, second := textTheme(t, color.White), textTheme(t, color.Black)
+	a, b := newThemedUI(t, first), newThemedUI(t, second)
+	wa, la := newTextWindow()
+	wb, lb := newTextWindow()
+	a.AddWindow(wa)
+	b.AddWindow(wb)
+	is.Equal(la.GetWidget().GetTheme(), first)
+	is.Equal(lb.GetWidget().GetTheme(), second)
+	is.Equal(a.Container.GetWidget().GetTheme(), first)
+	is.Equal(b.Container.GetWidget().GetTheme(), second)
+
+	third := textTheme(t, color.Gray{Y: 128})
+	a.PrimaryTheme = third
+	a.Update()
+	is.Equal(la.GetWidget().GetTheme(), third)  // the first UI's window follows
+	is.Equal(lb.GetWidget().GetTheme(), second) // the second's keeps its UI's
+}
+
+// A window or a UI's container with a theme of its own keeps it, whatever
+// the UI's.
+func TestUI_OwnThemesKept(t *testing.T) {
+	is := is.New(t)
+
+	own, uis := textTheme(t, color.Black), textTheme(t, color.White)
+	root := widget.NewContainer()
+	root.GetWidget().SetTheme(own)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: uis}
+	w, label := newTextWindow()
+	w.GetContainer().GetWidget().SetTheme(own)
+	ui.AddWindow(w)
+	ui.Update()
+	is.Equal(root.GetWidget().GetTheme(), own)
+	is.Equal(label.GetWidget().GetTheme(), own)
 }
 
 // A window added before the UI's first update takes the UI's theme: its
 // contents are validated as it is added.
 func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 	is := is.New(t)
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 
 	theme := textTheme(t, color.White)
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: theme}

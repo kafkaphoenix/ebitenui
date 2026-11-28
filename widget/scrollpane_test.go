@@ -30,7 +30,6 @@ func paneRows(n int) (*widget.Container, []*widget.Button) {
 // frames of it.
 func showPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollPaneOpt) (*widget.ScrollPane, *uitest.Driver) {
 	t.Helper()
-	t.Cleanup(func() { widget.SetUITheme(nil) })
 	pane := widget.NewScrollPane(append([]widget.ScrollPaneOpt{
 		widget.ScrollPaneOpts.Content(content),
 		widget.ScrollPaneOpts.MaxHeight(200),

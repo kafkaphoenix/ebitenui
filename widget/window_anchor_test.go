@@ -2,6 +2,7 @@ package widget_test
 
 import (
 	"image"
+	"image/color"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -98,4 +99,28 @@ func TestWindow_Anchored(t *testing.T) {
 		ui.Draw(ebiten.NewImage(800, 600))
 		is.Equal(shownRect(w), tc.big) // there on a larger screen
 	}
+}
+
+// A window added again after its UI's theme changed while it was closed
+// shows in the new theme, its widgets validated with it.
+func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
+	is := is.New(t)
+	first := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	second := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.Black}}
+	label := widget.NewText(widget.TextOpts.TextLabel("Hello"))
+	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	contents.AddChild(label)
+	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(image.Rect(0, 0, 100, 40)))
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: first}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	closeWindow := ui.AddWindow(w)
+	drv.Frames(1)
+	is.Equal(label.ComputedParams().Color, color.White)
+
+	closeWindow()
+	drv.Frames(1)
+	ui.PrimaryTheme = second
+	drv.Frames(1)
+	ui.AddWindow(w)
+	is.Equal(label.ComputedParams().Color, color.Black) // validated with the new theme as it comes back
 }

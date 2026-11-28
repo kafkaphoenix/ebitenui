@@ -228,6 +228,9 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 				WindowOpts.Contents(dragWidget),
 				WindowOpts.BlockLower(false),
 			)
+			// Measured below, before the UI adds the window: with the
+			// theme of the widget dragged from, as the UI's would be.
+			d.window.GetContainer().GetWidget().SetUITheme(parent.GetWidget().GetTheme())
 			parent.GetWidget().FireDragAndDropEvent(d.window, true, d)
 		}
 

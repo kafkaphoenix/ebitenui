@@ -118,6 +118,7 @@ type Widget struct {
 	raisedLayer                 input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                   Focuser
 	theme                       *Theme
+	uiTheme                     *Theme // at the top of a UI's tree, the UI's (SetUITheme)
 	longPressButton             ebiten.MouseButton
 	longPressDuration           int
 	longPressCurrent            int
@@ -1012,23 +1013,21 @@ func (w *Widget) SetTheme(theme *Theme) {
 }
 
 // GetTheme returns the widget's theme: its own, or else its parent's, or
-// else, for a widget with no theme above it, such as a window's contents
-// before the window is added, the UI's PrimaryTheme.
+// else, at the top of a UI's tree, its container's or a window's, the
+// UI's; nil for a widget in no UI.
 func (w *Widget) GetTheme() *Theme {
 	if w.theme != nil {
 		return w.theme
 	} else if w.parent != nil {
 		return w.parent.GetTheme()
 	}
-	return uiTheme
+	return w.uiTheme
 }
 
-// uiTheme is the UI's PrimaryTheme, for widgets with no theme above them.
-// An application has one UI, which sets it with SetUITheme.
-var uiTheme *Theme
-
-// SetUITheme sets the theme widgets with no theme above them take. The UI
-// calls it with its PrimaryTheme; applications don't need to.
-func SetUITheme(theme *Theme) {
-	uiTheme = theme
+// SetUITheme gives a widget at the top of a UI's tree, the UI's container
+// or a window's, the UI's theme, which it and the widgets under it take
+// when they have none of their own. The UI calls it; applications don't
+// need to.
+func (w *Widget) SetUITheme(theme *Theme) {
+	w.uiTheme = theme
 }
