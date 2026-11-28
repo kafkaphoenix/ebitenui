@@ -49,9 +49,9 @@ type Window struct {
 	MinSize    *image.Point
 	MaxSize    *image.Point
 	Dynamic    bool
-	// Centered keeps the window in the middle of the screen (see
-	// WindowOpts.Centered).
-	Centered  bool
+	// Anchor, when set, keeps the window at a place on the screen (see
+	// WindowOpts.Anchor).
+	Anchor    *WindowAnchor
 	DrawLayer int
 	// Used to indicate this window should close if other windows close.
 	Ephemeral bool
@@ -194,14 +194,31 @@ func (o WindowOptions) Dynamic() WindowOpt {
 	}
 }
 
-// Centered keeps the window in the middle of the screen it is drawn on: at
-// its size, or its contents' preferred size when it has none, placed again
-// whenever its size or the screen's changes, and left in place otherwise.
-// Dragging it does not move it.
-func (o WindowOptions) Centered() WindowOpt {
+// WindowAnchor is where on the screen a window is kept: at Horizontal and
+// Vertical, each the start, center or end of the screen less Margin, the
+// room it keeps from each of the screen's edges.
+type WindowAnchor struct {
+	Horizontal, Vertical AnchorLayoutPosition
+	Margin               Insets
+}
+
+// Anchor keeps the window at a place on the screen it is drawn on: at
+// horizontal and vertical, each the start, center or end of the screen less
+// margin, the room kept from each of its edges; top right, for one, is
+// AnchorLayoutPositionEnd and AnchorLayoutPositionStart. The window is
+// placed at its size, or its contents' preferred size when it has none,
+// again whenever its size or the screen's changes, and is left in place
+// otherwise. Dragging it does not move it.
+func (o WindowOptions) Anchor(horizontal, vertical AnchorLayoutPosition, margin Insets) WindowOpt {
 	return func(w *Window) {
-		w.Centered = true
+		w.Anchor = &WindowAnchor{Horizontal: horizontal, Vertical: vertical, Margin: margin}
 	}
+}
+
+// Centered keeps the window in the middle of the screen: Anchor at the
+// center on both axes, with no margin.
+func (o WindowOptions) Centered() WindowOpt {
+	return o.Anchor(AnchorLayoutPositionCenter, AnchorLayoutPositionCenter, Insets{})
 }
 
 // Set the way this window should close.
@@ -426,14 +443,15 @@ func (w *Window) Render(screen *ebiten.Image) {
 	}
 
 	w.fitContents()
-	w.center(screen.Bounds())
+	w.anchor(screen.Bounds())
 	w.container.Render(screen)
 }
 
-// center places a centered window in the middle of screen when it isn't
+// anchor places an anchored window at its anchor on screen when it isn't
 // there: at its size, or its contents' preferred size when it has none.
-func (w *Window) center(screen image.Rectangle) {
-	if !w.Centered {
+func (w *Window) anchor(screen image.Rectangle) {
+	a := w.Anchor
+	if a == nil {
 		return
 	}
 	r := w.placeRect()
@@ -441,8 +459,25 @@ func (w *Window) center(screen image.Rectangle) {
 		x, y := w.container.PreferredSize()
 		r = image.Rect(0, 0, x, y)
 	}
-	if at := screen.Min.Add(screen.Size().Sub(r.Size()).Div(2)); r.Min != at {
+	area := a.Margin.Apply(screen)
+	at := image.Pt(anchoredAt(area.Min.X, area.Dx(), r.Dx(), a.Horizontal), anchoredAt(area.Min.Y, area.Dy(), r.Dy(), a.Vertical))
+	if r.Min != at {
 		w.SetLocation(r.Add(at.Sub(r.Min)))
+	}
+}
+
+// anchoredAt returns where along an axis something size long starts when
+// placed at pos in the span from start, span long.
+func anchoredAt(start, span, size int, pos AnchorLayoutPosition) int {
+	switch pos {
+	case AnchorLayoutPositionCenter:
+		return start + (span-size)/2
+	case AnchorLayoutPositionEnd:
+		return start + span - size
+	case AnchorLayoutPositionStart:
+		return start
+	default:
+		return start
 	}
 }
 
