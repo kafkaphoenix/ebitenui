@@ -6,6 +6,7 @@ import (
 	img "image"
 	"image/color"
 	"log"
+	"time"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -67,7 +68,8 @@ func main() {
 			}),
 			widget.WidgetOpts.ToolTip(widget.NewToolTip(
 				widget.ToolTipOpts.Content(tooltipContainer),
-				//widget.WidgetToolTipOpts.Delay(1*time.Second),
+				// Shown once the pointer rests on the button half a second.
+				widget.ToolTipOpts.Delay(500*time.Millisecond),
 				widget.ToolTipOpts.Offset(img.Point{-5, 5}),
 				widget.ToolTipOpts.Position(widget.ToolTipPositionWidget),
 				// When the Position is set to ToolTipPositionWidget, you can configure where it opens with the optional parameters below
@@ -83,7 +85,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #1", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #1 (after 0.5 s)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -127,7 +129,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #2", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #2 (after 0.8 s)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -176,7 +178,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #3", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #3 (at once)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -227,7 +229,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #4", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #4 (at once)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -289,7 +291,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #5", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #5 (at once)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
