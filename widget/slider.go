@@ -2,13 +2,14 @@ package widget
 
 import (
 	img "image"
+	"image/color"
 	"math"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 type SliderParams struct {
@@ -20,6 +21,12 @@ type SliderParams struct {
 	TrackOffset     *int
 	HandleImage     *ButtonImage
 	PageSizeFunc    SliderPageSizeFunc
+	// The marks' (Marks) image across the track, its width along it, and
+	// their labels' face and color, the theme's text's by default.
+	MarkImage      *image.NineSlice
+	MarkWidth      *int
+	MarkLabelFace  *text.Face
+	MarkLabelColor color.Color
 }
 
 type Slider struct {
@@ -57,6 +64,12 @@ type Slider struct {
 	tabOrder    int
 	focusMap    map[FocusDirection]Focuser
 	handleLayer input.Layer // the handle's input layer, kept from frame to frame
+
+	marks      []SliderMark    // by value
+	snap       bool            // kept to its marks (SnapToMarks)
+	ticks      []img.Rectangle // where each mark was last drawn
+	markLabels []*Text         // each mark's label, nil for none
+	labelRoom  int             // the labels' room beside the track, with the gap
 }
 
 type SliderTrackImage struct {
@@ -116,78 +129,21 @@ func (s *Slider) Validate() {
 	s.populateComputedParams()
 
 	s.setChildComputedParams()
+	s.validateMarkLabels()
 }
 
 func (s *Slider) populateComputedParams() {
-	params := SliderParams{}
-
-	// Set Theme
-	theme := s.widget.GetTheme()
-	if theme != nil {
-		if theme.SliderTheme != nil {
-			params.FixedHandleSize = theme.SliderTheme.FixedHandleSize
-			params.HandleImage = theme.SliderTheme.HandleImage
-			params.MinHandleSize = theme.SliderTheme.MinHandleSize
-			params.Orientation = theme.SliderTheme.Orientation
-			params.PageSizeFunc = theme.SliderTheme.PageSizeFunc
-			params.TrackImage = theme.SliderTheme.TrackImage
-			params.TrackOffset = theme.SliderTheme.TrackOffset
-			params.TrackPadding = theme.SliderTheme.TrackPadding
-		}
+	var themed *SliderParams
+	defaults := &SliderParams{
+		Orientation: new(DirectionHorizontal), TrackImage: &SliderTrackImage{}, TrackPadding: &Insets{},
+		MinHandleSize: new(16), FixedHandleSize: new(0), TrackOffset: new(0), MarkWidth: new(2),
+		PageSizeFunc: func() int { return 10 },
 	}
-
-	// Set defined params
-	if s.definedParams.FixedHandleSize != nil {
-		params.FixedHandleSize = s.definedParams.FixedHandleSize
+	if theme := s.widget.GetTheme(); theme != nil {
+		defaults.MarkLabelFace, defaults.MarkLabelColor = theme.DefaultFace, theme.DefaultTextColor
+		themed = theme.SliderTheme
 	}
-	if s.definedParams.MinHandleSize != nil {
-		params.MinHandleSize = s.definedParams.MinHandleSize
-	}
-	if s.definedParams.HandleImage != nil {
-		params.HandleImage = s.definedParams.HandleImage
-	}
-	if s.definedParams.Orientation != nil {
-		params.Orientation = s.definedParams.Orientation
-	}
-	if s.definedParams.PageSizeFunc != nil {
-		params.PageSizeFunc = s.definedParams.PageSizeFunc
-	}
-	if s.definedParams.TrackImage != nil {
-		params.TrackImage = s.definedParams.TrackImage
-	}
-	if s.definedParams.TrackOffset != nil {
-		params.TrackOffset = s.definedParams.TrackOffset
-	}
-	if s.definedParams.TrackPadding != nil {
-		params.TrackPadding = s.definedParams.TrackPadding
-	}
-
-	// Set defaults
-	if params.MinHandleSize == nil {
-		params.MinHandleSize = new(16)
-	}
-	if params.PageSizeFunc == nil {
-		params.PageSizeFunc = func() int {
-			return 10
-		}
-	}
-	if params.Orientation == nil {
-		params.Orientation = new(DirectionHorizontal)
-	}
-	if params.TrackPadding == nil {
-		params.TrackPadding = &Insets{}
-	}
-	if params.TrackOffset == nil {
-		params.TrackOffset = new(0)
-	}
-	if params.TrackImage == nil {
-		params.TrackImage = &SliderTrackImage{}
-	}
-	if params.FixedHandleSize == nil {
-		params.FixedHandleSize = new(0)
-	}
-
-	s.computedParams = params
+	s.computedParams = *s.definedParams.over(themed.over(defaults))
 }
 
 func (o SliderOptions) WidgetOpts(opts ...WidgetOpt) SliderOpt {
@@ -239,6 +195,16 @@ func (o SliderOptions) HandleImage(handle *ButtonImage) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.HandleImage = handle
 	}
+}
+
+// MarkImage sets the marks' image (Marks) over the theme's.
+func (o SliderOptions) MarkImage(i *image.NineSlice) SliderOpt {
+	return func(s *Slider) { s.definedParams.MarkImage = i }
+}
+
+// MarkLabel sets the mark labels' face and color over the theme's.
+func (o SliderOptions) MarkLabel(face *text.Face, c color.Color) SliderOpt {
+	return func(s *Slider) { s.definedParams.MarkLabelFace, s.definedParams.MarkLabelColor = face, c }
 }
 
 func (o SliderOptions) TrackPadding(i *Insets) SliderOpt {
@@ -357,7 +323,10 @@ func (s *Slider) PreferredSize() (int, int) {
 			h = s.widget.MinHeight
 		}
 	}
-	return w, h
+	if *s.computedParams.Orientation == DirectionHorizontal { // the mark labels' room beside the track
+		return w, h + s.labelRoom
+	}
+	return w + s.labelRoom, h
 }
 
 func (s *Slider) SetLocation(rect img.Rectangle) {
@@ -392,6 +361,7 @@ func (s *Slider) Render(screen *ebiten.Image) {
 	hl, tl := s.handleLengthAndTrackLength()
 	s.updateHandleLocation(hl, tl)
 	s.updateHandleSize(hl)
+	s.drawMarks(screen, hl, tl)
 
 	s.handle.Render(screen)
 }
@@ -468,6 +438,9 @@ func (s *Slider) drag() {
 	}
 	s.dragAt = min(max(i, 0), 1)
 	s.Current = s.internalToCurrent(s.dragAt)
+	if s.snapping() {
+		s.Current = s.nearestMark(s.Current)
+	}
 }
 
 func (s *Slider) drawTrack(screen *ebiten.Image) {
@@ -484,11 +457,12 @@ func (s *Slider) drawTrack(screen *ebiten.Image) {
 		}
 
 		if i != nil {
-			i.Draw(screen, s.widget.Rect.Dx(), s.widget.Rect.Dy(), func(opts *ebiten.DrawImageOptions) {
+			r := s.trackRect()
+			i.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
 				if *s.computedParams.Orientation == DirectionHorizontal {
-					opts.GeoM.Translate(float64(s.widget.Rect.Min.X), float64(s.widget.Rect.Min.Y+*s.computedParams.TrackOffset))
+					opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y+*s.computedParams.TrackOffset))
 				} else {
-					opts.GeoM.Translate(float64(s.widget.Rect.Min.X+*s.computedParams.TrackOffset), float64(s.widget.Rect.Min.Y))
+					opts.GeoM.Translate(float64(r.Min.X+*s.computedParams.TrackOffset), float64(r.Min.Y))
 				}
 			})
 		}
@@ -526,7 +500,7 @@ func (s *Slider) fireEvents() {
 func (s *Slider) updateHandleSize(handleLength float64) {
 	l := int(math.Round(handleLength))
 
-	rect := s.widget.Rect
+	rect := s.trackRect()
 
 	var p img.Point
 	if *s.computedParams.Orientation == DirectionHorizontal {
@@ -543,14 +517,14 @@ func (s *Slider) updateHandleLocation(handleLength float64, trackLength float64)
 	internalTrackStart := int(math.Floor(handleLength / 2))
 	internalTrackEnd := internalTrackStart + internalTrackLength
 
-	i := s.dragAt // as dragged, between values
-	if !s.dragging {
+	i := s.dragAt // as dragged, between values, unless kept to the marks
+	if !s.dragging || s.snapping() {
 		i = s.currentToInternal(min(max(s.Current, s.Min), s.Max))
 	}
 
 	off := int(math.Round(float64(internalTrackStart)*(1-i)+float64(internalTrackEnd)*i) - handleLength/2)
 
-	rect := s.widget.Rect
+	rect := s.trackRect()
 	if *s.computedParams.Orientation == DirectionHorizontal {
 		rect.Min = rect.Min.Add(img.Point{off + s.computedParams.TrackPadding.Left, s.computedParams.TrackPadding.Top})
 	} else {
@@ -561,10 +535,11 @@ func (s *Slider) updateHandleLocation(handleLength float64, trackLength float64)
 
 func (s *Slider) handleLengthAndTrackLength() (float64, float64) {
 	var trackLength float64
+	r := s.trackRect()
 	if *s.computedParams.Orientation == DirectionHorizontal {
-		trackLength = float64(s.widget.Rect.Dx()) - float64(s.computedParams.TrackPadding.Left) - float64(s.computedParams.TrackPadding.Right)
+		trackLength = float64(r.Dx()) - float64(s.computedParams.TrackPadding.Left) - float64(s.computedParams.TrackPadding.Right)
 	} else {
-		trackLength = float64(s.widget.Rect.Dy()) - float64(s.computedParams.TrackPadding.Top) - float64(s.computedParams.TrackPadding.Bottom)
+		trackLength = float64(r.Dy()) - float64(s.computedParams.TrackPadding.Top) - float64(s.computedParams.TrackPadding.Bottom)
 	}
 
 	var handleLength float64
@@ -618,10 +593,17 @@ func (s *Slider) scroll(notches float64) {
 }
 
 // moveAlong moves the handle steps toward the track's end, or back with a
-// negative count, whichever way the values run.
+// negative count, whichever way the values run; kept to its marks, to the
+// next mark that way.
 func (s *Slider) moveAlong(steps int) {
 	if s.inverted {
 		steps = -steps
+	}
+	if s.snapping() {
+		if steps != 0 {
+			s.Current = s.nextMark(s.Current, steps)
+		}
+		return
 	}
 	s.Current += steps
 }
@@ -691,6 +673,7 @@ func (s *Slider) createWidget() {
 		})),
 	}...)
 	s.handle.GetWidget().parent = s.widget // it reads the slider's UI's input
+	s.createMarkLabels()
 }
 
 func (s *Slider) setChildComputedParams() {

@@ -43,7 +43,8 @@ type palette struct {
 	title       color.Color // a window's title bar
 	loadingFill color.Color
 	// A progress bar's fill, under its label in the text's color, and its
-	// marks: before the value on the track, past it on the fill.
+	// marks, a slider's too: before the value on the track, past it on the
+	// fill.
 	progressFill             color.Color
 	markPending, markReached color.Color
 
@@ -184,6 +185,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			PageSizeFunc:    func() int { return 1 },
 			TrackImage:      &widget.SliderTrackImage{Idle: track, Disabled: trackDisabled},
 			HandleImage:     sliderHandle,
+			MarkImage:       image.NewNineSliceColor(p.markPending),
 		},
 		ListTheme: list(150),
 		ListComboButtonTheme: &widget.ListComboButtonParams{

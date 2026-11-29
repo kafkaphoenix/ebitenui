@@ -309,6 +309,12 @@ func (x *Text) MarqueeOffset() float64 { return x.marquee.offset }
 // Window is the window a tooltip shows in.
 func (x *ToolTip) Window() *Window { return x.window }
 
+// MarkRects are where a slider's marks were last drawn, MarkLabels their
+// labels, nil for none; Orientation the slider's.
+func (x *Slider) MarkRects() []image2.Rectangle { return x.ticks }
+func (x *Slider) MarkLabels() []*Text           { return x.markLabels }
+func (x *Slider) Orientation() Direction        { return *x.computedParams.Orientation }
+
 // LabelText is a progress bar's label, as Label shows it.
 func (x *ProgressBar) LabelText() *Text { return x.label }
 

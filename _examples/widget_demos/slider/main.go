@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"fmt"
 	"image/color"
 	"log"
@@ -9,6 +10,8 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten
@@ -22,8 +25,11 @@ func main() {
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 
-		// the container will use an anchor layout to layout its single child widget
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
+		// the container will lay out its sliders in a row, in its middle
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Spacing(40),
+			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(60)),
+		)),
 	)
 
 	// construct a slider
@@ -35,11 +41,6 @@ func main() {
 		// Set the current value of the slider, without triggering a change event
 		widget.SliderOpts.InitialCurrent(5),
 		widget.SliderOpts.WidgetOpts(
-			// Set the Widget to layout in the center on the screen
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorCenter,
-			}),
 			// Set the widget's dimensions
 			widget.WidgetOpts.MinSize(6, 200),
 		),
@@ -72,6 +73,39 @@ func main() {
 	// add the slider as a child of the container
 	rootContainer.AddChild(slider)
 
+	// A slider with marks at some of its values, labeled or not, that
+	// keeps to them: dragged, it takes the nearest, and its keys, a click
+	// on its track and the wheel move it to the next.
+	face := loadFont(14)
+	marked := widget.NewSlider(
+		widget.SliderOpts.MinMax(0, 100),
+		widget.SliderOpts.InitialCurrent(50),
+		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 16),
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+		widget.SliderOpts.Images(
+			&widget.SliderTrackImage{Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})},
+			&widget.ButtonImage{
+				Idle:    image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
+				Pressed: image.NewNineSliceColor(color.NRGBA{255, 140, 140, 255}),
+			},
+		),
+		widget.SliderOpts.FixedHandleSize(8),
+		widget.SliderOpts.Marks(
+			widget.SliderMark{Value: 0, Label: "Off"},
+			widget.SliderMark{Value: 25},
+			widget.SliderMark{Value: 50, Label: "Half"},
+			widget.SliderMark{Value: 75},
+			widget.SliderMark{Value: 100, Label: "Full"},
+		),
+		widget.SliderOpts.MarkImage(image.NewNineSliceColor(color.NRGBA{180, 180, 180, 255})),
+		widget.SliderOpts.MarkLabel(&face, color.White),
+		widget.SliderOpts.SnapToMarks(),
+		widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
+			fmt.Println("marked", args.Current)
+		}),
+	)
+	rootContainer.AddChild(marked)
+
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
@@ -92,6 +126,15 @@ func main() {
 	if err != nil {
 		log.Println(err)
 	}
+}
+
+// loadFont loads the Go font at size.
+func loadFont(size float64) text.Face {
+	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		log.Fatal(err)
+	}
+	return &text.GoTextFace{Source: s, Size: size}
 }
 
 // Layout implements Game.
