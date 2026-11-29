@@ -48,3 +48,42 @@ func TestDragAndDrop_ContentsTakeTheTheme(t *testing.T) {
 	drv.Mouse[0] = false // dropped
 	drv.Frames(2)
 }
+
+// A hidden drop target takes no drop, one keeping its room too; shown
+// again, it does.
+func TestDragAndDrop_HiddenTargetTakesNoDrop(t *testing.T) {
+	is := is.New(t)
+
+	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
+		widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))),
+	))
+	drops := 0
+	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
+		widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
+		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { drops++ }),
+	))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	root.AddChild(source, target)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drop := func() {
+		drv.Cursor, drv.Mouse[0] = img.Pt(20, 20), true
+		drv.Frames(1)
+		drv.Cursor = img.Pt(50, 60) // over the target
+		drv.Frames(2)
+		drv.Mouse[0] = false
+		drv.Frames(2)
+	}
+	target.GetWidget().SetVisibility(widget.VisibilityHide)
+	drv.Frames(1)
+	drop()
+	is.Equal(drops, 0) // hidden
+	target.GetWidget().SetVisibility(widget.VisibilityShow)
+	drv.Frames(1)
+	drop()
+	is.Equal(drops, 1) // shown
+}

@@ -54,7 +54,8 @@ func TestGridLayout_StretchedCellsFill(t *testing.T) {
 	}
 }
 
-// A row ends where its cells do, though its last widget is hidden.
+// A row ends where its cells do, though its last widget is hidden,
+// keeping its cell.
 func TestGridLayout_RowAfterHiddenWidget(t *testing.T) {
 	is := is.New(t)
 

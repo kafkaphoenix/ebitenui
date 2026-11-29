@@ -55,13 +55,13 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	frame()
 	is.True(sc.RenderBuffer().Allocated())
 
-	sc.GetWidget().SetVisibility(widget.VisibilityHideBlocking)
+	sc.GetWidget().SetVisibility(widget.VisibilityHide)
 	is.True(!sc.RenderBuffer().Allocated()) // at once, not a frame later
 	sc.GetWidget().SetVisibility(widget.VisibilityShow)
 	frame()
 	is.True(sc.RenderBuffer().Allocated())
 
-	pane.GetWidget().SetVisibility(widget.VisibilityHide) // as a window's section shown another
+	pane.GetWidget().SetVisibility(widget.VisibilityNone) // as a window's section shown another
 	is.True(!sc.RenderBuffer().Allocated())
 	pane.GetWidget().SetVisibility(widget.VisibilityShow)
 	frame()
@@ -76,7 +76,7 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	root.AddChild(outer)
 	frame()
 	is.True(input.RenderBuffer().Allocated())
-	outer.GetWidget().SetVisibility(widget.VisibilityHide) // what it scrolls too
+	outer.GetWidget().SetVisibility(widget.VisibilityNone) // what it scrolls too
 	is.True(!input.RenderBuffer().Allocated())
 
 	inWindow := newMaskedScroll()
@@ -132,7 +132,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 		if !h.buffer.Allocated() {
 			t.Fatalf("%s: drawn, it holds no images", h.name)
 		}
-		h.holder.GetWidget().SetVisibility(widget.VisibilityHide)
+		h.holder.GetWidget().SetVisibility(widget.VisibilityNone)
 		is.Equal([]any{h.name, h.buffer.Allocated()}, []any{h.name, false})
 	}
 }

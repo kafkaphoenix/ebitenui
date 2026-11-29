@@ -107,7 +107,7 @@ func TestNotifications_WaitForThePlayer(t *testing.T) {
 	is.Equal(shown(n), []string{"First"}) // still the first
 	drv.Unfocused = false
 
-	n.GetWidget().SetVisibility(widget.VisibilityHide)
+	n.GetWidget().SetVisibility(widget.VisibilityNone)
 	drv.Frames(60)
 	n.GetWidget().SetVisibility(widget.VisibilityShow)
 	drv.Frames(1)

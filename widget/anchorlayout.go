@@ -82,11 +82,13 @@ func (o AnchorLayoutOptions) Padding(i *Insets) AnchorLayoutOpt {
 func (a *AnchorLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
 	px, py := a.padding.Dx(), a.padding.Dy()
 
-	if len(widgets) == 0 {
-		return px, py
+	var w, h int // the largest of the widgets with room, each placed alone
+	for _, widget := range widgets {
+		if takesRoom(widget) {
+			ww, wh := widget.PreferredSize()
+			w, h = max(w, ww), max(h, wh)
+		}
 	}
-
-	w, h := widgets[0].PreferredSize()
 	return w + px, h + py
 }
 
@@ -97,7 +99,7 @@ func (a *AnchorLayout) Layout(widgets []PreferredSizeLocateableWidget, rect imag
 	}
 	for idx := range widgets {
 		widget := widgets[idx]
-		if widget.GetWidget().GetVisibility() == VisibilityHide {
+		if !takesRoom(widget) {
 			continue
 		}
 

@@ -491,7 +491,7 @@ func TestList_ScrollbarWhileNeeded(t *testing.T) {
 	l.Render(screen) // laid out
 	l.Render(screen)
 	l.Update(&widget.UpdateObject{})
-	is.Equal(l.VSlider().GetWidget().GetVisibility(), widget.VisibilityHideBlocking) // one entry fits
+	is.Equal(l.VSlider().GetWidget().GetVisibility(), widget.VisibilityHide) // one entry fits
 
 	for i := range 20 {
 		l.AddEntry("entry " + strconv.Itoa(i))

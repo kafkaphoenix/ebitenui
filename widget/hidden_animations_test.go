@@ -24,7 +24,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 		return img.NewPaletted(img.Rect(0, 0, 2, 2), color.Palette{color.Black, color.White})
 	}
 	g := newGraphic(t, widget.GraphicOpts.GIF(&gif.GIF{Image: []*img.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
-	g.GetWidget().SetVisibility(widget.VisibilityHide)
+	g.GetWidget().SetVisibility(widget.VisibilityNone)
 	gifChanges := changesOf(g)
 	from := gifChanges()
 	for range ebiten.TPS() {
@@ -39,7 +39,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	is.Equal(g.GifCurrentImage(), 1) // shown: on from its first frame
 
 	l := newLoading(t, img.Rect(0, 0, 32, 32), widget.LoadingOpts.Spinner())
-	l.GetWidget().SetVisibility(widget.VisibilityHideBlocking)
+	l.GetWidget().SetVisibility(widget.VisibilityHide)
 	is.Equal(marks(l, ebiten.TPS()), 0)
 	l.GetWidget().SetVisibility(widget.VisibilityShow)
 	is.Equal(marks(l, ebiten.TPS()), 8) // a turn, as if never paused
@@ -47,7 +47,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't pause it
 	c, _ := newCarousel(t, 2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
-	c.GetWidget().SetVisibility(widget.VisibilityHide)
+	c.GetWidget().SetVisibility(widget.VisibilityNone)
 	carouselChanges := changesOf(c)
 	from = carouselChanges()
 	updateCarousel(c, 2*ebiten.TPS())

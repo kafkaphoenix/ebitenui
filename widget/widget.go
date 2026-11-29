@@ -201,13 +201,44 @@ type Dropper interface {
 	GetDropTargets() []HasWidget
 }
 
+// Visibility is whether a widget is drawn and whether it has room in its
+// container's layout. Every layout reads it the same way (takesRoom).
 type Visibility int
 
 const (
-	VisibilityShow         Visibility = iota
-	VisibilityHideBlocking            // Hide widget, but take up space
-	VisibilityHide                    // Hide widget, but don't take up space
+	// VisibilityShow draws the widget and gives it its room.
+	VisibilityShow Visibility = iota
+	// VisibilityHide draws nothing but keeps the widget's room: its layout
+	// places it as if it showed, so the widgets around it stay where they
+	// are and it keeps its place and size.
+	VisibilityHide
+	// VisibilityNone draws nothing and gives the widget no room: its layout
+	// leaves it out, as if it weren't there.
+	VisibilityNone
 )
+
+// takesRoom reports whether a layout gives w room: shown, or hidden with
+// VisibilityHide.
+func takesRoom(w HasWidget) bool { return w.GetWidget().GetVisibility() != VisibilityNone }
+
+// withRoom returns the widgets a layout gives room, those takesRoom keeps,
+// in order: widgets itself when all are, else in buf, reused.
+func withRoom(widgets []PreferredSizeLocateableWidget, buf *[]PreferredSizeLocateableWidget) []PreferredSizeLocateableWidget {
+	i := 0
+	for i < len(widgets) && takesRoom(widgets[i]) {
+		i++
+	}
+	if i == len(widgets) {
+		return widgets
+	}
+	*buf = append((*buf)[:0], widgets[:i]...)
+	for _, w := range widgets[i+1:] {
+		if takesRoom(w) {
+			*buf = append(*buf, w)
+		}
+	}
+	return *buf
+}
 
 type RenderFunc func(screen *ebiten.Image)
 

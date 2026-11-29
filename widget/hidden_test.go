@@ -30,7 +30,7 @@ func inBox(t *testing.T, w widget.PreferredSizeLocateableWidget) (*ebitenui.UI, 
 	return ui, drv, func(hidden bool) {
 		v := widget.VisibilityShow
 		if hidden {
-			v = widget.VisibilityHideBlocking
+			v = widget.VisibilityHide
 		}
 		box.GetWidget().SetVisibility(v)
 		drv.Frames(1)

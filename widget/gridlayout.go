@@ -24,6 +24,7 @@ type GridLayout struct {
 	// The column widths and row heights of the last measure, for the next
 	// to reuse; nil while a measure holds them.
 	spareWidths, spareHeights []int
+	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none
 }
 
 // GridLayoutOpt is a function that configures g.
@@ -153,6 +154,8 @@ func (o GridLayoutOptions) DefaultStretch(c bool, r bool) GridLayoutOpt {
 
 // PreferredSize implements Layouter.
 func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
+	widgets = withRoom(widgets, &g.room)
+	defer clear(g.room)
 	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
 	defer g.keep(colWidths, rowHeights)
 	return g.padding.Dx() + g.columnSpacing*(len(colWidths)-1) + sumInts(colWidths),
@@ -162,6 +165,8 @@ func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int
 // Layout implements Layouter.
 func (g *GridLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.Rectangle) {
 	rect = g.padding.Apply(rect)
+	widgets = withRoom(widgets, &g.room) // with VisibilityNone, out of the grid: the next take its cell
+	defer clear(g.room)
 
 	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
 	defer g.keep(colWidths, rowHeights)
@@ -173,19 +178,17 @@ func (g *GridLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.
 	for _, w := range widgets {
 		cw := colWidths[c]
 		ch := rowHeights[r]
-		if w.GetWidget().GetVisibility() != VisibilityHide {
-			ww, wh := cw, ch
-			wx, wy := x, y
+		ww, wh := cw, ch
+		wx, wy := x, y
 
-			ld := w.GetWidget().LayoutData
-			if gld, ok := ld.(GridLayoutData); ok {
-				wx, wy, ww, wh = g.applyLayoutData(gld, wx, wy, ww, wh, x, y, cw, ch)
-			}
-
-			w.SetLocation(image.Rect(rect.Min.X+wx, rect.Min.Y+wy, rect.Min.X+wx+ww, rect.Min.Y+wy+wh))
-
-			x += cw + g.columnSpacing
+		ld := w.GetWidget().LayoutData
+		if gld, ok := ld.(GridLayoutData); ok {
+			wx, wy, ww, wh = g.applyLayoutData(gld, wx, wy, ww, wh, x, y, cw, ch)
 		}
+
+		w.SetLocation(image.Rect(rect.Min.X+wx, rect.Min.Y+wy, rect.Min.X+wx+ww, rect.Min.Y+wy+wh))
+
+		x += cw + g.columnSpacing
 
 		c++
 		if c >= g.columns {
