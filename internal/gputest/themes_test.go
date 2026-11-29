@@ -28,28 +28,32 @@ func fillOf(n *image.NineSlice) color.RGBA {
 func grey(v uint8) color.RGBA { return color.RGBA{v, v, v, 255} }
 
 // Each basic theme draws each look in its palette's color: its buttons,
-// tabs, inputs, tracks, a slider's handle and a scrollbar's, panels and
-// check boxes, idle and hovered where they differ.
+// tabs, inputs, tracks, a slider's handle and a scrollbar's, panels, check
+// boxes and a window's title bar and its buttons, idle and hovered where
+// they differ; its window icons in its text's color.
 func TestThemes_LooksInTheirPalettes(t *testing.T) {
 	for _, c := range []struct {
 		name  string
 		theme *widget.Theme
+		ink   color.RGBA // the text's color
 		want  map[string]color.RGBA
 	}{
-		{"dark", themes.GetBasicDarkTheme(), map[string]color.RGBA{
+		{"dark", themes.GetBasicDarkTheme(), grey(255), map[string]color.RGBA{
 			"button": grey(51), "button hover": grey(77), "button pressed": grey(119), "tab": grey(51), "tab pressed": grey(119),
 			"input": grey(77), "input disabled": grey(47), "list view": grey(77), "slider track": grey(77),
 			"slider handle": grey(255), "scrollbar handle": grey(77), "scrollbar handle hover": grey(99),
 			"panel": grey(0), "tab page": grey(32), "loading fill": grey(177), "check box": grey(119), "check box hover": grey(140),
 			"slider handle pressed hover": grey(210), "table highlight": {40, 40, 40, 40},
+			"window title": grey(40), "window button": {}, "window button hover": grey(77),
 		}},
-		{"light", themes.GetBasicLightTheme(), map[string]color.RGBA{
+		{"light", themes.GetBasicLightTheme(), color.RGBA{0, 0, 0, 255}, map[string]color.RGBA{
 			"button": {233, 231, 231, 255}, "button hover": {223, 220, 220, 255}, "button pressed": {197, 192, 196, 255},
 			"tab": {233, 231, 231, 255}, "tab pressed": {197, 192, 196, 255},
 			"input": grey(255), "input disabled": {223, 220, 220, 255}, "list view": grey(255), "slider track": {233, 231, 231, 255},
 			"slider handle": grey(77), "scrollbar handle": grey(255), "scrollbar handle hover": grey(235),
 			"panel": {245, 246, 247, 255}, "tab page": grey(197), "loading fill": grey(77), "check box": grey(255), "check box hover": {214, 242, 255, 255},
 			"slider handle pressed hover": grey(99), "table highlight": {0, 0, 0, 30},
+			"window title": grey(220), "window button": {}, "window button hover": {223, 220, 220, 255},
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -70,6 +74,10 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 			if th.TableTheme != nil {
 				looks["table highlight"] = th.TableTheme.HighlightImage
 			}
+			if wt := th.WindowTheme; wt != nil && wt.ButtonImage != nil {
+				looks["window title"], looks["window button"] = wt.TitleBackground, wt.ButtonImage.Idle
+				looks["window button hover"] = wt.ButtonImage.Hover
+			}
 			for name, want := range c.want {
 				if looks[name] == nil {
 					t.Errorf("%s: none", name)
@@ -77,6 +85,15 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 				}
 				if got := fillOf(looks[name]); got != want {
 					t.Errorf("%s: %v, want %v", name, got, want)
+				}
+			}
+			if wt := th.WindowTheme; wt != nil && wt.CloseIcon != nil {
+				var got color.RGBA
+				gputest.Frame(func(*ebiten.Image) {
+					got = wt.CloseIcon.Idle.At(7, 7).(color.RGBA) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+				})
+				if got != c.ink {
+					t.Errorf("close icon: %v, want %v", got, c.ink)
 				}
 			}
 		})

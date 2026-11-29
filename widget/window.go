@@ -40,6 +40,9 @@ type Window struct {
 	ResizeEvent *event.Event
 	MoveEvent   *event.Event
 	ClosedEvent *event.Event
+	// MinimizedEvent tells of the window minimized or shown again
+	// (SetMinimized), with WindowMinimizedEventArgs.
+	MinimizedEvent *event.Event
 
 	Modal      bool
 	Contents   Containerer
@@ -67,6 +70,11 @@ type Window struct {
 	container Containerer
 
 	titleBarHeight int
+	title          *windowTitle // the title bar Title builds
+	titleButtons   struct{ close, minimize bool }
+	definedParams  *WindowParams
+	minimized      bool
+	restoreHeight  int // the height to show again at, once minimized
 
 	startingPoint  image.Point
 	dragging       bool
@@ -95,11 +103,12 @@ var WindowOpts WindowOptions
 
 func NewWindow(opts ...WindowOpt) *Window {
 	w := &Window{
-		MoveEvent:   &event.Event{},
-		ResizeEvent: &event.Event{},
-		ClosedEvent: &event.Event{},
-		init:        &MultiOnce{},
-		blockLower:  true,
+		MoveEvent:      &event.Event{},
+		ResizeEvent:    &event.Event{},
+		ClosedEvent:    &event.Event{},
+		MinimizedEvent: &event.Event{},
+		init:           &MultiOnce{},
+		blockLower:     true,
 	}
 	w.init.Append(w.createWidget)
 	for _, o := range opts {
@@ -314,7 +323,7 @@ func (w *Window) SetLocation(rect image.Rectangle) {
 			if rect.Dx() < w.MinSize.X {
 				rect.Max.X = rect.Min.X + w.MinSize.X
 			}
-			if rect.Dy() < w.MinSize.Y {
+			if rect.Dy() < w.MinSize.Y && !w.minimized { // collapsed to its title: no height kept
 				rect.Max.Y = rect.Min.Y + w.MinSize.Y
 			}
 		}
@@ -417,7 +426,7 @@ func (w *Window) Render(screen *ebiten.Image) {
 func (w *Window) followPointer() {
 	x, y := w.container.GetWidget().Input().CursorPosition()
 	w.moveWithPointer(x, y)
-	if w.Resizeable {
+	if w.Resizeable && !w.minimized {
 		w.findEdge(x, y)
 	}
 }
@@ -539,6 +548,10 @@ func (w *Window) Update(updObj *UpdateObject) {
 }
 
 func (w *Window) createWidget() {
+	if w.title != nil {
+		w.title.build(w.titleButtons.close, w.titleButtons.minimize)
+		w.TitleBar, w.titleBarHeight = w.title, 0 // as tall as it prefers
+	}
 	if w.TitleBar != nil {
 		w.container = NewContainer(
 			ContainerOpts.Layout(NewGridLayout(
@@ -552,8 +565,8 @@ func (w *Window) createWidget() {
 		if w.Draggable {
 			w.TitleBar.GetWidget().MouseButtonPressedEvent.AddHandler(func(a any) {
 				if args, ok := a.(*MouseButtonPressedEventArgs); ok {
-					if args.Button == ebiten.MouseButtonLeft {
-						x, y := w.container.GetWidget().Input().CursorPosition()
+					x, y := w.container.GetWidget().Input().CursorPosition()
+					if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
 						w.startingPoint = image.Point{x, y}
 						w.dragging = true
 					}

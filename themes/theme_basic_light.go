@@ -52,6 +52,7 @@ func lightPalette() palette {
 		},
 		panel:            color.NRGBA{245, 246, 247, 255},
 		tab:              grey(197),
+		title:            grey(220),
 		loadingFill:      grey(77),
 		arrows:           [4]color.Color{color.NRGBA{255, 255, 255, 128}, color.NRGBA{255, 255, 255, 176}, color.NRGBA{255, 255, 255, 224}, color.NRGBA{}},
 		arrowColor:       grey(51),

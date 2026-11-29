@@ -1,0 +1,193 @@
+package widget_test
+
+import (
+	"image"
+	"image/color"
+	"testing"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/matryer/is"
+)
+
+// titledWindow opens a window titled "Settings", with a close and a
+// minimize button, over contents 240 by 160, at 50,50, in the dark theme's
+// UI on a 640 by 480 screen, and draws two frames.
+func titledWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 160)))
+	w := widget.NewWindow(append([]widget.WindowOpt{
+		widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Settings"),
+		widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Draggable(),
+	}, opts...)...)
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(w)
+	_, h := w.GetContainer().PreferredSize()
+	w.SetLocation(image.Rect(50, 50, 290, 50+h))
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(2)
+	return w, ui, drv
+}
+
+func rectOf(w *widget.Window) image.Rectangle { return w.GetContainer().GetWidget().Rect }
+
+// iconOf is the image b's icon shows.
+func iconOf(b *widget.Button) *ebiten.Image { return b.GraphicImage().Idle }
+
+// A window's Title shows its title over its contents in the theme's look,
+// in from the bar's start by its padding, its icons the theme's, drawn once
+// for every window.
+func TestWindow_Title(t *testing.T) {
+	is := is.New(t)
+	w, ui, _ := titledWindow(t)
+	is.Equal(w.TitleText().Label, "Settings")
+	theme := ui.PrimaryTheme
+	is.Equal(w.TitleText().ComputedParams().Color, theme.WindowTheme.TitleColor)
+	closeButton, _ := w.TitleButtons()
+	is.True(iconOf(closeButton) == theme.WindowTheme.CloseIcon.Idle) // the theme's image itself
+	title := w.TitleText().GetWidget().Rect
+	is.True(title.Max.Y <= w.Contents.GetWidget().Rect.Min.Y) // above the contents
+	is.Equal(title.Min.X-w.TitleBar.GetWidget().Rect.Min.X, theme.WindowTheme.TitlePadding.Left)
+}
+
+// The minimize button collapses the window to its title bar, its contents
+// hidden without room, whatever its MinSize's height, not resized from its
+// edge, telling of it once; pressed again, its restore icon then, also once
+// validated again, it shows the window at its height again. The close
+// button closes it.
+func TestWindow_MinimizeAndClose(t *testing.T) {
+	is := is.New(t)
+	var told []bool
+	closed := 0
+	w, ui, drv := titledWindow(t, widget.WindowOpts.MinSize(200, 150), widget.WindowOpts.Resizeable(),
+		widget.WindowOpts.MinimizedHandler(func(a *widget.WindowMinimizedEventArgs) { told = append(told, a.Minimized) }),
+		widget.WindowOpts.ClosedHandler(func(*widget.WindowClosedEventArgs) { closed++ }))
+	full := rectOf(w)
+	closeButton, minimizeButton := w.TitleButtons()
+	theme := ui.PrimaryTheme
+	_, titleH := w.TitleBar.PreferredSize()
+	edge := image.Pt(full.Max.X-2, full.Min.Y+titleH/2) // the right edge, beside the buttons
+	drv.Cursor = edge
+	drv.Frames(1)
+	is.Equal(ui.Input().CursorShape(), input.CursorEWResize)
+
+	drv.ClickIn(minimizeButton.GetWidget().Rect)
+	drv.Frames(2)
+	is.True(w.Minimized())
+	is.Equal(rectOf(w).Dy(), titleH) // the title bar alone, under MinSize's 150
+	_, preferred := w.GetContainer().PreferredSize()
+	is.Equal(preferred, titleH) // the contents without room
+	is.True(!w.Contents.GetWidget().IsVisible())
+	is.True(iconOf(minimizeButton) == theme.WindowTheme.RestoreIcon.Idle)
+	w.GetContainer().Validate() // as on a change of theme
+	is.True(iconOf(minimizeButton) == theme.WindowTheme.RestoreIcon.Idle)
+	drv.Cursor = edge
+	drv.Frames(1)
+	is.Equal(ui.Input().CursorShape(), input.CursorDefault) // no resize
+
+	drv.ClickIn(minimizeButton.GetWidget().Rect)
+	drv.Frames(2)
+	is.True(!w.Minimized())
+	is.Equal(rectOf(w), full) // as it was
+	is.True(w.Contents.GetWidget().IsVisible())
+	is.True(iconOf(minimizeButton) == theme.WindowTheme.MinimizeIcon.Idle)
+	w.SetMinimized(false) // as it is: nothing to tell
+	drv.Frames(1)
+	is.Equal(told, []bool{true, false})
+
+	drv.ClickIn(closeButton.GetWidget().Rect)
+	drv.Frames(2)
+	is.Equal(closed, 1)
+	is.True(!ui.IsWindowOpen(w))
+}
+
+// The title bar drags the window, but a press on one of its buttons drags
+// nothing.
+func TestWindow_TitleButtonsDragNothing(t *testing.T) {
+	is := is.New(t)
+	w, _, drv := titledWindow(t)
+	at := rectOf(w)
+	closeButton, minimizeButton := w.TitleButtons()
+	for _, b := range []*widget.Button{closeButton, minimizeButton} {
+		from := b.GetWidget().Rect.Min.Add(image.Pt(3, 3))
+		drv.Cursor = from
+		drv.Frames(1)
+		drv.Mouse[ebiten.MouseButtonLeft] = true
+		drv.Frames(1)
+		drv.Cursor = from.Add(image.Pt(60, 40)) // released away: no click
+		drv.Frames(2)
+		drv.Mouse[ebiten.MouseButtonLeft] = false
+		drv.Frames(1)
+		is.Equal(rectOf(w), at) // not moved
+	}
+
+	title := w.TitleText().GetWidget().Rect
+	drv.Cursor = title.Min.Add(image.Pt(5, 5))
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	drv.Cursor = drv.Cursor.Add(image.Pt(60, 40))
+	drv.Frames(2)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(1)
+	is.Equal(rectOf(w), at.Add(image.Pt(60, 40))) // dragged by the title
+}
+
+// In a theme without a window look a title takes the theme's face and text
+// color, its buttons clear, their icons drawn.
+func TestWindow_TitleInAPlainTheme(t *testing.T) {
+	is := is.New(t)
+	face := themes.GetBasicDarkTheme().DefaultFace
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Log"),
+		widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton())
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{DefaultFace: face, DefaultTextColor: color.White}}
+	ui.AddWindow(w)
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(2)
+	is.Equal(w.TitleText().ComputedParams().Color, color.Color(color.White))
+	closeButton, minimizeButton := w.TitleButtons()
+	is.True(iconOf(closeButton) != nil && iconOf(minimizeButton) != nil)
+}
+
+// A window without a title bar isn't minimized.
+func TestWindow_MinimizeWithoutTitleBar(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.WindowOpts.MinimizedHandler(func(*widget.WindowMinimizedEventArgs) { told++ }))
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(w)
+	w.SetLocation(image.Rect(10, 10, 110, 70))
+	w.SetMinimized(true)
+	is.True(!w.Minimized())
+	is.Equal(rectOf(w), image.Rect(10, 10, 110, 70))
+	is.Equal(told, 0)
+}
+
+// A window's Params lay its own look over its theme's: here its title's
+// color; without icons in its look a window draws its own once, kept,
+// within three quarters of its title's line.
+func TestWindow_TitleParams(t *testing.T) {
+	is := is.New(t)
+	red := color.NRGBA{255, 0, 0, 255}
+	w, ui, drv := titledWindow(t, widget.WindowOpts.Params(&widget.WindowParams{TitleColor: red}))
+	is.Equal(w.TitleText().ComputedParams().Color, color.Color(red))
+	closeButton, _ := w.TitleButtons()
+	is.True(iconOf(closeButton) == ui.PrimaryTheme.WindowTheme.CloseIcon.Idle) // the rest the theme's
+
+	ui.PrimaryTheme.WindowTheme.CloseIcon = nil
+	plain := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Log"), widget.WindowOpts.CloseButton())
+	ui.AddWindow(plain)
+	drv.Frames(2)
+	drawn, _ := plain.TitleButtons()
+	icon := iconOf(drawn)
+	is.True(icon != nil) // drawn
+	m := (*ui.PrimaryTheme.WindowTheme.TitleFace).Metrics()
+	is.True(float64(icon.Bounds().Dy()) <= (m.HAscent+m.HDescent)*3/4)
+	plain.GetContainer().Validate() // validated again, as on a change of theme
+	is.True(iconOf(drawn) == icon)  // the same, not drawn again
+}
