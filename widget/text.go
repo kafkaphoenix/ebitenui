@@ -54,6 +54,8 @@ type Text struct {
 	widget       *Widget
 	measurements textMeasurements
 	measured     int        // measurements made, so an image of the text knows when it is stale
+	told         [2]float64 // the size measured as it last told a layout its size (PreferredSize)
+	toldOnce     bool       // whether a layout asked it
 	cache        *textCache // the text as an image, with its UI's TextCache
 	colorList    *datastructures.Stack[color.Color]
 	linkStack    *datastructures.Stack[linkData]
@@ -87,6 +89,7 @@ type textMeasurements struct {
 	maxWidth      float64
 	ProcessBBCode bool
 	room          float64 // the room an ellipsis cut the lines to, -1 for none
+	wrapRoom      float64 // the width a wrapping text's lines wrapped at, -1 for none
 	cut           bool    // whether it cut a line
 
 	processedLines      [][]*bbCodeText
@@ -431,6 +434,7 @@ func (t *Text) SetLocation(rect image.Rectangle) {
 func (t *Text) PreferredSize() (int, int) {
 	t.init.Do()
 	t.measure()
+	t.told, t.toldOnce = [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}, true
 	w := int(math.Ceil(t.measurements.boundingBoxWidth)) + t.computedParams.Padding.Left + t.computedParams.Padding.Right
 	h := int(math.Ceil(t.measurements.boundingBoxHeight)) + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
 
@@ -458,7 +462,7 @@ func (t *Text) Update(updObj *UpdateObject) {
 		t.showCutTip()
 	case TextOverflowMarquee:
 		t.scrollMarquee()
-	case TextOverflowNone:
+	case TextOverflowNone, TextOverflowWrap: // wrapped as it is measured
 	}
 	t.widget.Update(updObj)
 	if t.ProcessBBCode && t.widget.IsVisible() { // links take the pointer only shown
@@ -466,17 +470,23 @@ func (t *Text) Update(updObj *UpdateObject) {
 	}
 }
 
-// relayoutIfResized asks the text's parents to lay out again when its
-// size is no longer the one it was measured at, such as after a change of
-// label, face or wrapping width. A text not yet validated has no face to
-// measure with, and waits.
+// relayoutIfResized asks the text's parents to lay out again, once, when
+// its size is no longer the one it last told a layout, such as after a
+// change of label, face or wrapping width, or a wrapping text's room, even
+// measured as it drew; before a layout asked it, when its size changes. A
+// text not yet validated has no face to measure with, and waits.
 func (t *Text) relayoutIfResized() {
 	if t.computedParams.Face == nil {
 		return
 	}
-	w, h := t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight
+	before := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
 	t.measure()
-	if t.measurements.boundingBoxWidth != w || t.measurements.boundingBoxHeight != h {
+	size := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
+	switch {
+	case t.toldOnce && size != t.told:
+		t.told = size
+		t.widget.relayoutParent = true
+	case !t.toldOnce && size != before:
 		t.widget.relayoutParent = true
 	}
 }
@@ -820,9 +830,10 @@ func (t *Text) processTree(node *bbcode.BBCodeNode, newColor color.Color, linkVa
 
 func (t *Text) measure() {
 	m := (*t.computedParams.Face).Metrics()
-	room := t.cutRoom()
+	room, wrapRoom := t.cutRoom(), t.wrapRoom()
 	if t.Label == t.measurements.label && t.computedParams.Face == t.measurements.face && m == t.measurements.metrics &&
-		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && room == t.measurements.room {
+		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && room == t.measurements.room &&
+		wrapRoom == t.measurements.wrapRoom {
 		return
 	}
 	t.measured++
@@ -834,6 +845,7 @@ func (t *Text) measure() {
 		ascent:        m.HAscent,
 		maxWidth:      t.MaxWidth,
 		room:          room,
+		wrapRoom:      wrapRoom,
 	}
 
 	_, sHeight := text.Measure(" ", *t.measurements.face, 0)
@@ -847,7 +859,7 @@ func (t *Text) measure() {
 		line, rest, _ = strings.Cut(rest, "\n")
 		line = strings.TrimSuffix(line, "\r")
 
-		if t.MaxWidth > 0 || t.ProcessBBCode {
+		if t.MaxWidth > 0 || t.ProcessBBCode || wrapRoom >= 0 {
 			blocks, _, _ := t.handleBBCodeColor(line)
 			t.wrapBlocks(blocks)
 		} else {
@@ -880,10 +892,11 @@ func (t *Text) measure() {
 }
 
 // wrapBlocks lays out one line of the label, given as its BBCode blocks, on
-// as many lines as MaxWidth needs. It breaks the line only where the Unicode
-// line breaking rules allow (after spaces, between ideographs, after
-// hyphens...), looking across the blocks, so a block's edge is no break by
-// itself. Each piece of a wrapped line lies within one block.
+// as many lines as MaxWidth, or a wrapping text's room, needs (fits). It
+// breaks the line only where the Unicode line breaking rules allow (after
+// spaces, between ideographs, after hyphens...), looking across the blocks,
+// so a block's edge is no break by itself. Each piece of a wrapped line
+// lies within one block. A wrapping text is as wide as the line whole.
 func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 	face := *t.computedParams.Face
 	padding := float64(t.computedParams.Padding.Left + t.computedParams.Padding.Right)
@@ -900,7 +913,7 @@ func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 	t.segmenter.Init(runes)
 
 	var line []*bbCodeText
-	width := padding
+	width, whole := padding, padding
 	block := 0
 	for it := t.segmenter.LineIterator(); it.Next(); {
 		seg := it.Line()
@@ -922,10 +935,11 @@ func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 		}
 		t.wrapPieces = pieces
 
-		if t.MaxWidth > 0 && len(line) > 0 && width+segWidth >= t.MaxWidth {
+		if len(line) > 0 && !t.fits(width+segWidth) {
 			t.addLine(line, width)
 			line, width = nil, padding
 		}
+		whole += segWidth
 		for _, piece := range pieces {
 			if piece.linkValue != nil {
 				piece.linkValue.textBlocks = append(piece.linkValue.textBlocks, piece)
@@ -936,6 +950,9 @@ func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 	}
 	if len(line) > 0 {
 		t.addLine(line, width)
+	}
+	if t.measurements.wrapRoom >= 0 {
+		t.measurements.boundingBoxWidth = max(t.measurements.boundingBoxWidth, whole)
 	}
 }
 

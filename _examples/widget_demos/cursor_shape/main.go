@@ -47,10 +47,25 @@ func main() {
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{155, 155, 0, 255})),
 
-		// the container will use an anchor layout to layout its single child widget
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()), // the container will use a plain color as its background
+		// the container lays its texts out one under the other, as wide as the window
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Spacing(10),
+			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(6)),
+		)),
 	)
-	winContainer.AddChild(widget.NewText(widget.TextOpts.Text("Click outside to close.\nResizable.\nUses System cursor for E/W.\nUses Custom cursor for N/S", &face, color.White)))
+	// The same text twice, as wide as the window: resized narrower, the
+	// first wraps its lines (TextOverflowWrap), the second cuts them short
+	// with "…" (TextOverflowEllipsis), showing a line whole as it is
+	// hovered.
+	const help = "Click outside to close.\nResizable.\nUses the system cursor for E/W.\nUses a custom cursor for N/S."
+	for _, o := range []widget.TextOverflow{widget.TextOverflowWrap, widget.TextOverflowEllipsis} {
+		winContainer.AddChild(widget.NewText(
+			widget.TextOpts.Text(help, &face, color.White),
+			widget.TextOpts.Overflow(o),
+			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true})),
+		))
+	}
 
 	win := widget.NewWindow(widget.WindowOpts.CloseMode(widget.WindowCloseClickOut), widget.WindowOpts.Contents(winContainer), widget.WindowOpts.Resizeable())
 
@@ -86,7 +101,7 @@ func main() {
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			println("button clicked")
-			win.SetLocation(image.Rect(50, 50, 350, 150))
+			win.SetLocation(image.Rect(50, 50, 350, 290))
 			ui.AddWindow(win)
 		}),
 	)
