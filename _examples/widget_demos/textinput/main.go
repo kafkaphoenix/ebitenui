@@ -28,7 +28,7 @@ type game struct {
 
 func main() {
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(440, 560)
 	ebiten.SetWindowTitle("Ebiten UI - TextInput")
 
 	game := game{}

@@ -75,7 +75,7 @@ func main() {
 	)
 
 	redBtn := widget.NewText(
-		widget.TextOpts.Text("Red Tab Button", &face, color.White),
+		widget.TextOpts.Text("The red page", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
@@ -97,7 +97,7 @@ func main() {
 			})),
 	)
 	greenBtn := widget.NewText(
-		widget.TextOpts.Text("Green Tab Button\nThis is configured as the initial tab.", &face, color.Black),
+		widget.TextOpts.Text("The green page\nShown first.", &face, color.Black),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
@@ -123,14 +123,14 @@ func main() {
 			})),
 	)
 	blueBtn1 := widget.NewText(
-		widget.TextOpts.Text("Blue Tab Button 1", &face, color.White),
+		widget.TextOpts.Text("The blue page, a text", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
 	)
 	tabBlue.AddChild(blueBtn1)
 	blueBtn2 := widget.NewText(
-		widget.TextOpts.Text("Blue Tab Button 2", &face, color.White),
+		widget.TextOpts.Text("and another under it", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
@@ -144,9 +144,9 @@ func main() {
 	//Set up the list of entries for the combobox mapping
 	//the tab name to the tab container objects
 	entries := []any{}
-	entries = append(entries, ListEntry{"Red Tab", tabRed})
-	entries = append(entries, ListEntry{"Green Tab", tabGreen})
-	entries = append(entries, ListEntry{"Blue Tab", tabBlue})
+	entries = append(entries, ListEntry{"Red page", tabRed})
+	entries = append(entries, ListEntry{"Green page", tabGreen})
+	entries = append(entries, ListEntry{"Blue page", tabBlue})
 
 	// construct a combobox
 	comboBox := widget.NewListComboButton(

@@ -153,6 +153,12 @@ func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 		)),
+		// Stretched over the window's contents, its background follows the
+		// window as it is resized.
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true,
+			StretchVertical:   true,
+		})),
 	)
 	btn1 := widget.NewButton(
 		// specify the images to use

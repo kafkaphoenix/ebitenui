@@ -55,7 +55,8 @@ func main() {
 		),
 		widget.TableOpts.Rows(bodies),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 2, Descending: true}),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 300)),
+		// No taller than 300 pixels, its rows scrolling, so the window shows it.
+		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 300), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
 	)
 	search := widget.NewSearchBar(
 		widget.SearchBarOpts.TextInputOpts(widget.TextInputOpts.Placeholder("Search bodies")),
