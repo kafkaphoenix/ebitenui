@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"log"
 	"strconv"
-	"strings"
 
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
@@ -57,11 +56,14 @@ func main() {
 		widget.TableOpts.SortBy(widget.TableSort{Column: 2, Descending: true}),
 		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 300)),
 	)
+	// Its toggles, "Aa" and ".*", have the search match the case or read it
+	// as a regular expression, such as "^[A-M]" or "us$".
 	search := widget.NewSearchBar(
 		widget.SearchBarOpts.TextInputOpts(widget.TextInputOpts.Placeholder("Search bodies")),
+		widget.SearchBarOpts.MatchCaseToggle(),
+		widget.SearchBarOpts.RegexToggle(),
 		widget.SearchBarOpts.ChangedHandler(func(a *widget.SearchBarChangedEventArgs) {
-			q := strings.ToLower(a.Query)
-			bodyTable.SetFilter(func(r any) bool { return strings.Contains(strings.ToLower(b(r).name), q) })
+			bodyTable.SetFilter(func(r any) bool { return a.Matches(b(r).name) })
 		}),
 		widget.SearchBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 32)),
 	)
