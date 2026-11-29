@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"image/color"
 	"log"
+	"time"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -100,6 +101,29 @@ func main() {
 	// Set this label as disabled and tells it to use the
 	// Disabled color.
 	label3.GetWidget().Disabled = true
+
+	// A text too long for its room, here at most 200 pixels wide, can end
+	// where it fits with "…", showing whole in a tooltip while hovered...
+	long := "A title far too long for the room it has"
+	rootContainer.AddChild(widget.NewText(
+		widget.TextOpts.Text(long, &face, color.White),
+		widget.TextOpts.Overflow(widget.TextOverflowEllipsis),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			Position: widget.RowLayoutPositionCenter,
+			MaxWidth: 200,
+		})),
+	))
+	// ...or scroll to its end and back, waiting at each, while it shows
+	// and the game's window has the focus.
+	rootContainer.AddChild(widget.NewText(
+		widget.TextOpts.Text(long, &face, color.White),
+		widget.TextOpts.Overflow(widget.TextOverflowMarquee),
+		widget.TextOpts.Marquee(40, time.Second),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			Position: widget.RowLayoutPositionCenter,
+			MaxWidth: 200,
+		})),
+	))
 
 	// construct the UI
 	ui := ebitenui.UI{

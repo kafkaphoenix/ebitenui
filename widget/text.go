@@ -6,6 +6,7 @@ import (
 	"math"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -68,6 +69,14 @@ type Text struct {
 	wrapEnds   []int
 	wrapPieces []*bbCodeText
 
+	// What it does with a line longer than its room (Overflow): a
+	// marquee's scroll, an ellipsis's tooltip with the whole text.
+	overflow TextOverflow
+	marquee  textMarquee
+	tip      *ToolTip
+	tipText  *Text
+	tipShown bool
+
 	LinkClickedEvent       *event.Event
 	LinkCursorEnteredEvent *event.Event
 	LinkCursorExitedEvent  *event.Event
@@ -79,6 +88,8 @@ type textMeasurements struct {
 	metrics       text.Metrics // the face's metrics when measured
 	maxWidth      float64
 	ProcessBBCode bool
+	room          float64 // the room an ellipsis cut the lines to, -1 for none
+	cut           bool    // whether it cut a line
 
 	processedLines      [][]*bbCodeText
 	processedLineWidths []float64
@@ -151,6 +162,7 @@ func NewText(opts ...TextOpt) *Text {
 		LinkCursorExitedEvent:  &event.Event{},
 		colorList:              &datastructures.Stack[color.Color]{},
 		linkStack:              &datastructures.Stack[linkData]{},
+		marquee:                textMarquee{speed: 30, wait: time.Second},
 	}
 
 	t.init.Append(t.createWidget)
@@ -443,6 +455,13 @@ func (t *Text) Update(updObj *UpdateObject) {
 	t.init.Do()
 
 	t.relayoutIfResized()
+	switch t.overflow {
+	case TextOverflowEllipsis:
+		t.showCutTip()
+	case TextOverflowMarquee:
+		t.scrollMarquee()
+	case TextOverflowNone:
+	}
 	t.widget.Update(updObj)
 	if t.ProcessBBCode && t.widget.IsVisible() { // links take the pointer only shown
 		t.handleLinkEvents()
@@ -580,6 +599,7 @@ func (t *Text) draw(screen *ebiten.Image) {
 		p = p.Add(image.Point{0, int(float64(r.Dy())-t.measurements.boundingBoxHeight) - t.computedParams.Padding.Bottom})
 	}
 
+	screen, p = t.marqueeView(screen, p)
 	if s := t.widget.uiStateOf(); s != nil && s.textCache && t.drawCached(screen, p, &s.textPages) {
 		return
 	}
@@ -611,7 +631,7 @@ func (t *Text) draw(screen *ebiten.Image) {
 
 // lineX returns where line i starts, from the left of a text w pixels wide.
 func (t *Text) lineX(i, w int) float64 {
-	switch t.computedParams.Position.HTextPosition {
+	switch t.hPosition() {
 	case TextPositionCenter:
 		return (float64(w)-t.measurements.processedLineWidths[i])/2 + float64(t.computedParams.Padding.Left)
 	case TextPositionEnd:
@@ -802,8 +822,9 @@ func (t *Text) processTree(node *bbcode.BBCodeNode, newColor color.Color, linkVa
 
 func (t *Text) measure() {
 	m := (*t.computedParams.Face).Metrics()
+	room := t.cutRoom()
 	if t.Label == t.measurements.label && t.computedParams.Face == t.measurements.face && m == t.measurements.metrics &&
-		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode {
+		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && room == t.measurements.room {
 		return
 	}
 	t.measured++
@@ -814,6 +835,7 @@ func (t *Text) measure() {
 		ProcessBBCode: t.ProcessBBCode,
 		ascent:        m.HAscent,
 		maxWidth:      t.MaxWidth,
+		room:          room,
 	}
 
 	_, sHeight := text.Measure(" ", *t.measurements.face, 0)
@@ -852,6 +874,7 @@ func (t *Text) measure() {
 		}
 	}
 	if !t.ProcessBBCode {
+		t.cutLines()
 		t.measurements.processedLineGlyphs = make([][]text.Glyph, len(t.measurements.processedLines))
 	}
 

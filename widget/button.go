@@ -54,6 +54,7 @@ type Button struct {
 	textLabel         string
 	content           PreferredSizeLocateableWidget
 	textProcessBBCode bool
+	textOverflow      TextOverflow
 	hovering          bool
 	pressing          bool
 	state             CheckState
@@ -266,6 +267,12 @@ func (o ButtonOptions) TextColor(color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.TextColor = color
 	}
+}
+
+// TextOverflow sets what the button's text does with a line longer than
+// the button's room for it (TextOpts.Overflow).
+func (o ButtonOptions) TextOverflow(overflow TextOverflow) ButtonOpt {
+	return func(b *Button) { b.textOverflow = overflow }
 }
 
 func (o ButtonOptions) TextProcessBBCode(enabled bool) ButtonOpt {
@@ -846,6 +853,7 @@ func (b *Button) initWidget() {
 				TextOpts.Text(b.textLabel, b.computedParams.TextFace, b.computedParams.TextColor.Idle),
 				TextOpts.ProcessBBCode(b.textProcessBBCode),
 				TextOpts.Position(b.computedParams.TextPosition.HTextPosition, b.computedParams.TextPosition.VTextPosition),
+				TextOpts.Overflow(b.textOverflow),
 			)
 		}
 		b.autoUpdateTextAndGraphic = true

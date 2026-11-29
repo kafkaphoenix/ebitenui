@@ -61,7 +61,7 @@ func (t *Text) cacheKey(w int) textCacheKey {
 	p := t.computedParams
 	k := textCacheKey{
 		measured: t.measured,
-		position: p.Position.HTextPosition,
+		position: t.hPosition(),
 		padding:  *p.Padding,
 		color:    rgba(p.Color),
 		hovered:  t.previousLink,
