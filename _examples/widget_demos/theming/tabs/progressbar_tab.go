@@ -80,8 +80,17 @@ func NewProgressBarTab() *widget.TabBookTab {
 		widget.ProgressBarOpts.Values(0, 10, 4),
 	)
 
+	// A bar in the theme's own fill, its label and marks the theme's too.
+	themed := widget.NewProgressBar(
+		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 26)),
+		widget.ProgressBarOpts.Values(0, 5, 3),
+		widget.ProgressBarOpts.Label(widget.ProgressBarFraction),
+		widget.ProgressBarOpts.Marks(1, 2, 3, 4),
+	)
+
 	progressBarsContainer.AddChild(hProgressbar)
 	progressBarsContainer.AddChild(vProgressbar)
+	progressBarsContainer.AddChild(themed)
 	result.AddChild(progressBarsContainer)
 
 	return result

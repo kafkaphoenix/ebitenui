@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 )
 
@@ -470,6 +471,25 @@ func sliderPage(res *uiResources) *page {
 		sc.AddChild(text)
 	}
 
+	// A slider with marks at some of its values, labeled or not, that keeps
+	// to them: dragged, it takes the nearest; its keys, clicks and the
+	// wheel move it to the next.
+	marked := widget.NewSlider(
+		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 6)),
+		widget.SliderOpts.MinMax(0, 100),
+		widget.SliderOpts.InitialCurrent(50),
+		widget.SliderOpts.Images(res.slider.trackImage, res.slider.handle),
+		widget.SliderOpts.FixedHandleSize(*res.slider.handleSize),
+		widget.SliderOpts.TrackOffset(5),
+		widget.SliderOpts.Marks(widget.SliderMark{Value: 0, Label: "Off"}, widget.SliderMark{Value: 25},
+			widget.SliderMark{Value: 50, Label: "Half"}, widget.SliderMark{Value: 75}, widget.SliderMark{Value: 100, Label: "Full"}),
+		widget.SliderOpts.MarkImage(eimage.NewNineSliceColor(res.separatorColor)),
+		widget.SliderOpts.MarkLabel(res.text.smallFace, res.text.idleColor),
+		widget.SliderOpts.SnapToMarks(),
+	)
+	c.AddChild(marked)
+	sliders = append(sliders, marked)
+
 	c.AddChild(newSeparator(res, widget.RowLayoutData{
 		Stretch: true,
 	}))
@@ -524,6 +544,26 @@ func progressBarPage(res *uiResources) *page {
 	stackedLayout.AddChild(progressBar)
 	stackedLayout.AddChild(text)
 	sc.AddChild(stackedLayout)
+
+	// An XP bar: it shows the progress through its level, its label on
+	// it, marks at its milestones, the + and - buttons moving it 25.
+	xp := widget.NewProgressBar(
+		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(260, 30)),
+		widget.ProgressBarOpts.TrackPadding(&widget.Insets{Top: 3, Bottom: 3, Left: 2, Right: 2}),
+		widget.ProgressBarOpts.Images(res.progressBar.trackImage, res.progressBar.fillImage),
+		widget.ProgressBarOpts.Levels(0, 100, 250, 500),
+		widget.ProgressBarOpts.Label(func(p *widget.ProgressBar) string {
+			return fmt.Sprintf("Level %d  %s", p.Level()+1, widget.ProgressBarFraction(p))
+		}),
+		widget.ProgressBarOpts.LabelFace(res.label.face),
+		widget.ProgressBarOpts.LabelColor(res.label.text.Idle),
+		widget.ProgressBarOpts.Marks(50, 175, 375),
+		widget.ProgressBarOpts.MarkImage(&widget.ProgressBarMarkImage{
+			Pending: eimage.NewNineSliceColor(res.separatorColor),
+			Reached: eimage.NewNineSliceColor(res.label.text.Idle),
+		}),
+	)
+	c.AddChild(xp)
 	c.AddChild(newSeparator(res, widget.RowLayoutData{
 		Stretch: true,
 	}))
@@ -538,6 +578,7 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("+ 1", res.button.face, res.button.text),
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+			xp.SetCurrent(xp.GetCurrent() + 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() + 1)
 			text.Label = fmt.Sprintf("%d", progressBar.GetCurrent())
 		}),
@@ -548,6 +589,7 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("- 1", res.button.face, res.button.text),
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+			xp.SetCurrent(xp.GetCurrent() - 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() - 1)
 			text.Label = fmt.Sprintf("%d", progressBar.GetCurrent())
 		}),
@@ -808,6 +850,14 @@ func windowPage(res *uiResources, ui func() *ebitenui.UI) *page {
 		}),
 	)
 	c.AddChild(b)
+	c.AddChild(widget.NewButton(
+		widget.ButtonOpts.Image(res.button.image),
+		widget.ButtonOpts.TextPadding(res.button.padding),
+		widget.ButtonOpts.Text("Open Titled Window", res.button.face, res.button.text),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+			openTitledWindow(res, ui)
+		}),
+	))
 
 	return &page{
 		title:   "Window",
