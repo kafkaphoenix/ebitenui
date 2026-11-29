@@ -67,7 +67,7 @@ theme.CarouselTheme.NextGraphic = &widget.GraphicImage{Idle: rightIcon}
 ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
 ```
 
-- `themes.GetBasicDarkTheme()` and `GetBasicLightTheme()` give the two basic themes.
+- `themes.GetBasicDarkTheme()` and `GetBasicLightTheme()` give the two basic themes: one theme in two palettes, so every widget the one styles the other styles too.
 - `GetBasicDarkThemeWith(themes.Rounded(6), themes.Borders(2))` gives them with rounded corners and borders.
 - To follow the system's light or dark mode, give the UI both themes: `ui.DarkTheme` and `ui.LightTheme`. It switches its `PrimaryTheme` between them as the mode changes, checking twice a second.
 - A theme can also be written from nothing, as a `&widget.Theme{...}` with the parts your interface uses.

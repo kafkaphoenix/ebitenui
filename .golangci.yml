@@ -7,8 +7,8 @@ version: "2"
 # predeclared, reassign, revive, testpackage, unconvert, unparam, usestdlibvars,
 # whitespace and wrapcheck.
 # The exclusions say why each is there; the last ones list what was over
-# gocognit's limit or duplicated when they were set, so new code meets
-# both, and each goes as its code is reworked.
+# gocognit's limit when it was set, so new code meets it, and each goes as
+# its code is reworked.
 
 linters:
   default: standard
@@ -116,10 +116,6 @@ linters:
       - linters: [gocognit]
         path: widget.window\.go$
         text: '`\(\*Window\)\.createWidget`'
-      # Code duplicated when dupl was set: the basic themes' check box
-      # and slider images.
-      - linters: [dupl]
-        path: themes.theme_basic_(dark|light)\.go$
 
 formatters:
   enable:
