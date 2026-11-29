@@ -50,10 +50,10 @@ func main() {
 			)),
 	)
 
-	window1 := createWindow(&ui, "Window 1")
+	window1 := createWindow(&ui, "Window 1", false)
 	centerContainer.AddChild(createButton(&ui, window1, "Window 1", image.Pt(100, 50)))
 
-	window2 := createWindow(&ui, "Window 2")
+	window2 := createWindow(&ui, "Window 2", true)
 	centerContainer.AddChild(createButton(&ui, window2, "Window 2", image.Pt(100, 260)))
 
 	rootContainer.AddChild(centerContainer)
@@ -128,10 +128,16 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 			}
 		}),
 	)
+	// The window's own close button closes it too.
+	win.ClosedEvent.AddHandler(func(any) { btn.Text().Label = "Open " + label })
 
 	return btn
 }
-func createWindow(ui *ebitenui.UI, label string) *widget.Window {
+
+// createWindow makes a window: with titled, a title bar built from its
+// title, with buttons collapsing the window to it and closing it; else one
+// of its own.
+func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
 	// load the font for the window title
 	titleFace, _ := loadFont(12)
 	face, _ := loadFont(20)
@@ -218,27 +224,12 @@ func createWindow(ui *ebitenui.UI, label string) *widget.Window {
 	)
 	windowContainer.AddChild(wRL)
 
-	// Create the titlebar for the window
-	titleContainer := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{150, 150, 150, 255})),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	titleContainer.AddChild(widget.NewText(
-		widget.TextOpts.Text(label+" Title", &titleFace, color.NRGBA{254, 255, 255, 255}),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorCenter,
-			VerticalPosition:   widget.AnchorCenter,
-		})),
-	))
-
 	// Create the new window object. The window object is not tied to a container. Its location and
 	// size are set manually using the SetLocation method on the window and added to the UI with ui.AddWindow()
 	// Set the Button callback below to see how the window is added to the UI.
-	return widget.NewWindow(
+	opts := []widget.WindowOpt{
 		// Set the main contents of the window
 		widget.WindowOpts.Contents(windowContainer),
-		// Set the titlebar for the window (Optional)
-		widget.WindowOpts.TitleBar(titleContainer, 25),
 		// Set the window above everything else and block input elsewhere
 		// widget.WindowOpts.Modal(),
 		// Set how to close the window. WindowCloseClickOut will close the window when clicking anywhere
@@ -261,7 +252,42 @@ func createWindow(ui *ebitenui.UI, label string) *widget.Window {
 		widget.WindowOpts.ResizeHandler(func(args *widget.WindowChangedEventArgs) {
 			fmt.Println("Window Resized")
 		}),
+	}
+	if titled {
+		// A title bar built from the title, with a minimize and a close button. Its look is given
+		// here; a theme gives it with its WindowTheme. Without icons given, the window draws its own
+		// once, in the title's color.
+		return widget.NewWindow(append(opts,
+			widget.WindowOpts.Title(label+" Title"),
+			widget.WindowOpts.MinimizeButton(),
+			widget.WindowOpts.CloseButton(),
+			widget.WindowOpts.Params(&widget.WindowParams{
+				TitleFace:       &titleFace,
+				TitleColor:      color.NRGBA{254, 255, 255, 255},
+				TitleBackground: e_image.NewNineSliceColor(color.NRGBA{150, 150, 150, 255}),
+				ButtonImage: &widget.ButtonImage{
+					Idle:    e_image.NewNineSliceColor(color.Transparent),
+					Hover:   e_image.NewNineSliceColor(color.NRGBA{170, 170, 170, 255}),
+					Pressed: e_image.NewNineSliceColor(color.NRGBA{120, 120, 120, 255}),
+				},
+			}),
+		)...)
+	}
+
+	// Create the titlebar for the window
+	titleContainer := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{150, 150, 150, 255})),
+		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
+	titleContainer.AddChild(widget.NewText(
+		widget.TextOpts.Text(label+" Title", &titleFace, color.NRGBA{254, 255, 255, 255}),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorCenter,
+		})),
+	))
+	// Set the titlebar for the window (Optional)
+	return widget.NewWindow(append(opts, widget.WindowOpts.TitleBar(titleContainer, 25))...)
 }
 
 // Layout implements Game.

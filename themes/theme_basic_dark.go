@@ -51,6 +51,7 @@ func darkPalette() palette {
 		},
 		panel:            color.Black,
 		tab:              grey(32),
+		title:            grey(40),
 		loadingFill:      grey(177),
 		arrows:           [4]color.Color{color.NRGBA{0, 0, 0, 96}, color.NRGBA{0, 0, 0, 128}, color.NRGBA{0, 0, 0, 160}, color.NRGBA{}},
 		arrowColor:       color.White,

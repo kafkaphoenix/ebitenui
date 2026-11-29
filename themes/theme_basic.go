@@ -7,6 +7,7 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
@@ -39,6 +40,7 @@ type palette struct {
 	scrollHandle  stateLooks // a scrollbar's handle
 
 	panel, tab  color.Color // a panel's and a tab's backgrounds
+	title       color.Color // a window's title bar
 	loadingFill color.Color
 
 	arrows     [4]color.Color // a carousel's arrows' boxes: idle, hovered, pressed, disabled
@@ -184,6 +186,31 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			MaxContentHeight: new(200),
 		},
 		CheckboxTheme: &widget.CheckboxParams{Label: label(), Image: checkboxImage(p, s)},
+		WindowTheme:   windowLook(p, s, &face),
+	}
+}
+
+// windowLook is a window's title bar: the title in the text's color on the
+// title's, its buttons clear until hovered, their icons drawn once for every
+// window of the theme.
+func windowLook(p palette, s shape, face *text.Face) *widget.WindowParams {
+	small := s.upTo(smallRadius)
+	icon := func(kind widget.WindowIcon) *widget.GraphicImage {
+		return &widget.GraphicImage{Idle: widget.NewWindowIcon(kind, 14, p.text)}
+	}
+	return &widget.WindowParams{
+		TitleFace:       face,
+		TitleColor:      p.text,
+		TitleBackground: s.fill(p.title),
+		TitlePadding:    &widget.Insets{Left: 10, Right: 6, Top: 6, Bottom: 6},
+		ButtonImage: &widget.ButtonImage{
+			Idle:    image.NewNineSliceColor(color.Transparent),
+			Hover:   small.fill(p.button.hover.fill),
+			Pressed: small.fill(p.button.pressed.fill),
+		},
+		CloseIcon:    icon(widget.WindowIconClose),
+		MinimizeIcon: icon(widget.WindowIconMinimize),
+		RestoreIcon:  icon(widget.WindowIconRestore),
 	}
 }
 

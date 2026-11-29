@@ -28,4 +28,5 @@ type Theme struct {
 	SearchBarTheme       *SearchBarParams
 	TableTheme           *TableParams
 	ChecklistTheme       *ChecklistParams
+	WindowTheme          *WindowParams
 }

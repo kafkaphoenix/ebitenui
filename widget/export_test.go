@@ -283,4 +283,11 @@ var Overs = map[reflect.Type]func(given, base any) any{
 	reflect.TypeFor[LabelParams]():          func(g, b any) any { return g.(*LabelParams).over(b.(*LabelParams)) },
 	reflect.TypeFor[ButtonParams]():         func(g, b any) any { return g.(*ButtonParams).over(b.(*ButtonParams)) },
 	reflect.TypeFor[ListParams]():           func(g, b any) any { return g.(*ListParams).over(b.(*ListParams)) },
+	reflect.TypeFor[WindowParams]():         func(g, b any) any { return g.(*WindowParams).over(b.(*WindowParams)) },
+}
+
+// TitleText and TitleButtons are a window's title bar's text and buttons, as Title builds them.
+func (x *Window) TitleText() *Text { return x.title.text }
+func (x *Window) TitleButtons() (closeButton, minimizeButton *Button) {
+	return x.title.close, x.title.minimize
 }
