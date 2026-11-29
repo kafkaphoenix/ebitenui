@@ -18,8 +18,8 @@ func TestTextAreaStartsAtTheTop(t *testing.T) {
 		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
 		widget.TextAreaOpts.FontFace(loadFont(t)),
 		widget.TextAreaOpts.FontColor(color.White),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.ShowHorizontalScrollbar(),
+		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
+		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a long line, longer than the area is wide\n", 40)),
 	)
 	a.GetWidget().Rect = image.Rect(0, 0, 100, 60)
@@ -53,17 +53,23 @@ func TestTextAreaScrollsAsItsTextChanges(t *testing.T) {
 				widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
 				widget.TextAreaOpts.FontFace(loadFont(t)),
 				widget.TextAreaOpts.FontColor(color.White),
-				widget.TextAreaOpts.ShowVerticalScrollbar(),
+				widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 				widget.TextAreaOpts.VerticalScrollMode(tc.mode),
 				widget.TextAreaOpts.Text(text),
 			)
 			a.GetWidget().Rect = image.Rect(0, 0, 200, 60)
-			render(a, t)
+			frame := func() { // a draw, then an update, which fits the scrollbar
+				render(a, t)
+				a.Update(&widget.UpdateObject{})
+			}
+			frame()
 			if m := a.VSlider().Max; m == 0 || m == left {
 				t.Fatalf("the slider ends at %d, which doesn't tell the modes apart", m)
 			}
 			a.VSlider().Current = left
+			a.Update(&widget.UpdateObject{}) // the view follows
 			a.SetText(text + "one more\n")
+			frame()
 			if got, want := a.VSlider().Current, tc.want(a.VSlider()); got != want {
 				t.Errorf("the slider is at %d after the text changed, want %d", got, want)
 			}
@@ -79,7 +85,7 @@ func TestTextAreaPlacesItsParts(t *testing.T) {
 		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
 		widget.TextAreaOpts.FontFace(loadFont(t)),
 		widget.TextAreaOpts.FontColor(color.White),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
+		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
 	a.Validate()

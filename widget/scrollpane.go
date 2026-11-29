@@ -8,26 +8,53 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// ScrollPane shows content in a view with a vertical scrollbar beside it
-// while the content is taller than the view: the wheel over the view, the
-// scrollbar and dragging (with DragToScroll among its ScrollContainerOpts)
-// scroll it, and a widget inside given the focus is scrolled into view.
-// MaxHeight caps the view's height; without it, the view is as tall as the
-// pane's layout lets it be. The scrollbar keeps its room while hidden, so
-// the pane is as wide either way, and content that comes to fit is
-// scrolled back to its top.
+// ScrollbarPolicy tells when a scroll pane shows its scrollbar along an
+// axis. It decides only what shows: the content scrolls that way whatever
+// the policy, by the wheel, a drag, the keys or the game.
+type ScrollbarPolicy int
+
+const (
+	// ScrollbarAuto shows the scrollbar while the content overflows the
+	// view that way, and hides it while it fits, keeping its room, so the
+	// view stays the same size and the other way's overflow doesn't change
+	// as it shows or hides.
+	ScrollbarAuto ScrollbarPolicy = iota
+	// ScrollbarAlways always shows the scrollbar.
+	ScrollbarAlways
+	// ScrollbarNever shows no scrollbar and keeps no room for one.
+	ScrollbarNever
+)
+
+// The axes a scroll pane scrolls along, indexing its scrollbars.
+const (
+	axisY = iota
+	axisX
+)
+
+// ScrollPane shows content in a view that scrolls up and down and
+// sideways, with a scrollbar for each way as its ScrollbarPolicy says, by
+// default while the content overflows the view that way. The wheel over the
+// view scrolls it, sideways too, as do the scrollbars, dragging (with
+// DragToScroll among its ScrollContainerOpts), the game setting the view's
+// ScrollTop and ScrollLeft, and a widget inside given the focus, scrolled
+// into view. MaxHeight caps the view's height; without it, the view is as
+// tall as the pane's layout lets it be. Content narrower than the view is
+// stretched to its width; content that comes to fit is scrolled back to
+// its start. List and TextArea scroll in one.
 //
-// The view's scroll and the scrollbar are kept together once an update,
-// after the pane's widgets have updated: the scrollbar moved since, by a
-// drag or by the game, scrolls the view; otherwise it follows the view,
-// which the wheel and the focus scroll. The pane works from its last
-// layout, so a change of the content's size shows on the scrollbar a frame
-// after the content is laid out anew.
+// The view's scroll and the scrollbars are kept together once an update,
+// after the pane's widgets have updated: a scrollbar moved since, by a
+// drag or by the game, scrolls the view; otherwise it follows the view.
+// The pane works from its last layout, so a change of the content's size
+// shows on the scrollbars a frame after the content is laid out anew; the
+// view keeps the pixels scrolled as it is (ScrollContainer).
 type ScrollPane struct {
 	content       PreferredSizeLocateableWidget
 	maxHeight     int
 	spacing       int
 	focusAt       float64
+	policies      [2]ScrollbarPolicy // vertical, horizontal
+	wheelStep     func() int
 	viewOpts      []ScrollContainerOpt
 	sliderOpts    []SliderOpt
 	containerOpts []ContainerOpt
@@ -35,10 +62,10 @@ type ScrollPane struct {
 	init      *MultiOnce
 	container *Container
 	view      *ScrollContainer
-	bar       *Slider
-	rest      scrollRest
-	span      int // the pixels of content below the view, as last fitted
-	barAt     int // where the pane last put the scrollbar
+	bars      [2]*Slider // vertical, horizontal; nil for ScrollbarNever
+	rest      [2]scrollRest
+	span      [2]int // the pixels of content past the view each way, as last fitted
+	barAt     [2]int // where the pane last put each scrollbar
 }
 
 type ScrollPaneOpt func(p *ScrollPane)
@@ -68,7 +95,7 @@ func (o ScrollPaneOptions) MaxHeight(h int) ScrollPaneOpt {
 	return func(p *ScrollPane) { p.maxHeight = h }
 }
 
-// Spacing sets the gap between the view and the scrollbar, in pixels.
+// Spacing sets the gap between the view and the scrollbars, in pixels.
 func (o ScrollPaneOptions) Spacing(s int) ScrollPaneOpt {
 	return func(p *ScrollPane) { p.spacing = s }
 }
@@ -80,14 +107,34 @@ func (o ScrollPaneOptions) FocusAt(f float64) ScrollPaneOpt {
 	return func(p *ScrollPane) { p.focusAt = f }
 }
 
+// VerticalScrollbar sets when the vertical scrollbar shows; by default
+// ScrollbarAuto, while the content is taller than the view.
+func (o ScrollPaneOptions) VerticalScrollbar(policy ScrollbarPolicy) ScrollPaneOpt {
+	return func(p *ScrollPane) { p.policies[axisY] = policy }
+}
+
+// HorizontalScrollbar sets when the horizontal scrollbar shows; by default
+// ScrollbarAuto, while the content is wider than the view.
+func (o ScrollPaneOptions) HorizontalScrollbar(policy ScrollbarPolicy) ScrollPaneOpt {
+	return func(p *ScrollPane) { p.policies[axisX] = policy }
+}
+
+// WheelStep sets how many pixels a notch of the wheel scrolls, from a
+// device that gives only the wheel's units, as a list's three rows; by
+// default a third of the view, each way. A device that gives pixels, as a
+// touchpad, scrolls those.
+func (o ScrollPaneOptions) WheelStep(pixels func() int) ScrollPaneOpt {
+	return func(p *ScrollPane) { p.wheelStep = pixels }
+}
+
 // ScrollContainerOpts configures the view: its images, padding, dragging.
 // The pane sets its content.
 func (o ScrollPaneOptions) ScrollContainerOpts(opts ...ScrollContainerOpt) ScrollPaneOpt {
 	return func(p *ScrollPane) { p.viewOpts = append(p.viewOpts, opts...) }
 }
 
-// SliderOpts configures the scrollbar: its images and sizes. The pane sets
-// its direction, range and handler.
+// SliderOpts configures the scrollbars: their images and sizes. The pane
+// sets their direction, range and page.
 func (o ScrollPaneOptions) SliderOpts(opts ...SliderOpt) ScrollPaneOpt {
 	return func(p *ScrollPane) { p.sliderOpts = append(p.sliderOpts, opts...) }
 }
@@ -104,11 +151,18 @@ func (p *ScrollPane) View() *ScrollContainer {
 	return p.view
 }
 
-// Scrollbar returns the scrollbar: its range is the pixels of content below
-// the view.
-func (p *ScrollPane) Scrollbar() *Slider {
+// VerticalScrollbar returns the vertical scrollbar, nil with
+// ScrollbarNever: its range is the pixels of content below the view.
+func (p *ScrollPane) VerticalScrollbar() *Slider {
 	p.init.Do()
-	return p.bar
+	return p.bars[axisY]
+}
+
+// HorizontalScrollbar returns the horizontal scrollbar, nil with
+// ScrollbarNever: its range is the pixels of content beside the view.
+func (p *ScrollPane) HorizontalScrollbar() *Slider {
+	p.init.Do()
+	return p.bars[axisX]
 }
 
 // SetMaxHeight caps the view's height, in pixels, from the next layout on;
@@ -164,11 +218,18 @@ func (p *ScrollPane) Render(screen *ebiten.Image) {
 	p.container.Render(screen)
 }
 
-// Update updates the view and the scrollbar, then fits the scrollbar to
-// the last layout and keeps it and the view's scroll together, so what is
-// drawn next shows both as they are.
+// Update hands the pane's Disabled to the view and the scrollbars, updates
+// them, then fits the scrollbars to the last layout and keeps them and the
+// view's scroll together, so what is drawn next shows both as they are.
 func (p *ScrollPane) Update(updObj *UpdateObject) {
 	p.init.Do()
+	d := p.container.GetWidget().Disabled
+	p.view.GetWidget().Disabled = d
+	for _, bar := range p.bars {
+		if bar != nil {
+			bar.GetWidget().Disabled, bar.DrawTrackDisabled = d, d
+		}
+	}
 	p.container.Update(updObj)
 	p.fit()
 }
@@ -183,36 +244,83 @@ func (p *ScrollPane) GetDropTargets() []HasWidget {
 	return p.container.GetDropTargets()
 }
 
-// fit shows the scrollbar while the content, as last laid out, overflows
-// the view, its range the pixels below the view, and keeps it and the
-// view's scroll together: a scrollbar moved since the last fit, dragged or
-// set by the game, scrolls the view; otherwise it follows the view. Content
-// that comes to fit is scrolled back to its top.
+// fit fits each scrollbar to the content as last laid out; before the
+// view is first laid out it leaves the scroll as it is, as given before.
 func (p *ScrollPane) fit() {
-	view, content := p.view.ViewRect(), p.content.GetWidget().Rect
-	if span := max(0, content.Dy()-view.Dy()); span != p.span {
-		p.span = span
-		p.bar.Max = max(span, 1)
-		v := VisibilityShow
-		if span == 0 {
-			v = VisibilityHideBlocking
-			p.view.ScrollTop = 0
-		}
-		p.bar.GetWidget().SetVisibility(v)
+	if p.view.GetWidget().Rect.Empty() {
+		return
 	}
-	if p.bar.Current != p.barAt && p.span > 0 { // moved by hand or by the game
-		p.view.ScrollTop = min(1, max(0, float64(p.bar.Current)/float64(p.span)))
-	}
-	p.barAt = int(math.Round(p.view.ScrollTop * float64(p.span)))
-	p.bar.Current = p.barAt
+	p.fitAxis(axisY, p.spanOf(axisY), &p.view.ScrollTop)
+	p.fitAxis(axisX, p.spanOf(axisX), &p.view.ScrollLeft)
 }
 
-// scroll scrolls the view by dy pixels, down for a positive dy, within the
-// content.
-func (p *ScrollPane) scroll(dy int) {
-	if p.span > 0 {
-		p.view.ScrollTop = min(1, max(0, p.view.ScrollTop+float64(dy)/float64(p.span)))
+// spanOf returns the pixels of content past the view along axis a, as
+// last laid out.
+func (p *ScrollPane) spanOf(a int) int {
+	view, content := p.view.ViewRect(), p.content.GetWidget().Rect
+	if view.Empty() {
+		return 0 // not laid out yet, or no room inside its padding: nothing overflows
 	}
+	if a == axisX {
+		return max(0, content.Dx()-view.Dx())
+	}
+	return max(0, content.Dy()-view.Dy())
+}
+
+// fitAxis fits the scrollbar along axis a to span, the pixels of content
+// past the view that way, showing it, with ScrollbarAuto, while the content
+// overflows, and keeps it and scroll, the view's that way, together: a
+// scrollbar moved since the last fit, dragged or set by the game, scrolls
+// the view; otherwise it follows the view. Content that comes to fit is
+// scrolled back to its start.
+func (p *ScrollPane) fitAxis(a, span int, scroll *float64) {
+	bar := p.bars[a]
+	if span == 0 {
+		*scroll = 0 // fitting, at its start
+	}
+	if span != p.span[a] {
+		p.span[a] = span
+		if bar != nil {
+			bar.Max = max(span, 1)
+			if p.policies[a] == ScrollbarAuto {
+				bar.GetWidget().SetVisibility(visibleIf(span > 0))
+			}
+		}
+	}
+	if bar == nil {
+		return
+	}
+	if bar.Current != p.barAt[a] && span > 0 { // moved by hand or by the game
+		*scroll = min(1, max(0, float64(bar.Current)/float64(span)))
+	}
+	p.barAt[a] = int(math.Round(*scroll * float64(span)))
+	bar.Current = p.barAt[a]
+}
+
+// scrollBy scrolls the view d pixels along axis a, toward the content's
+// end for a positive d, within the content.
+func (p *ScrollPane) scrollBy(a, d int) {
+	span := p.spanOf(a)
+	if d == 0 || span == 0 {
+		return
+	}
+	scroll := &p.view.ScrollTop
+	if a == axisX {
+		scroll = &p.view.ScrollLeft
+	}
+	*scroll = min(1, max(0, *scroll+float64(d)/float64(span)))
+}
+
+// notch returns the pixels a notch of the wheel scrolls along axis a.
+func (p *ScrollPane) notch(a int) float64 {
+	if p.wheelStep != nil {
+		return float64(p.wheelStep())
+	}
+	view := p.view.ViewRect()
+	if a == axisX {
+		return float64(view.Dx()) / 3
+	}
+	return float64(view.Dy()) / 3
 }
 
 func (p *ScrollPane) createWidget() {
@@ -221,26 +329,41 @@ func (p *ScrollPane) createWidget() {
 		ScrollContainerOpts.StretchContentWidth(),
 		ScrollContainerOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)
-	p.bar = NewSlider(append(p.sliderOpts,
-		SliderOpts.Direction(DirectionVertical),
-		SliderOpts.MinMax(0, 1),
-		// A page is the view's height: a click on the track scrolls a view,
-		// and a handle sized by the page is to the track what the view is
-		// to the content.
-		SliderOpts.PageSizeFunc(func() int { return max(1, p.view.ViewRect().Dy()) }),
-	)...)
-	p.bar.GetWidget().SetVisibility(VisibilityHideBlocking)
+	for a, dir := range [2]Direction{DirectionVertical, DirectionHorizontal} {
+		if p.policies[a] == ScrollbarNever {
+			continue
+		}
+		bar := NewSlider(append(p.sliderOpts,
+			SliderOpts.Direction(dir),
+			SliderOpts.MinMax(0, 1),
+			// A page is the view's size that way: a press on the track
+			// scrolls a view, and a handle sized by the page is to the
+			// track what the view is to the content.
+			SliderOpts.PageSizeFunc(func() int {
+				if a == axisX {
+					return max(1, p.view.ViewRect().Dx())
+				}
+				return max(1, p.view.ViewRect().Dy())
+			}),
+		)...)
+		bar.GetWidget().SetVisibility(visibleIf(p.policies[a] == ScrollbarAlways))
+		p.bars[a] = bar
+	}
 
 	// The wheel scrolls the pixels the platform's settings give, or, from a
-	// device that gives only the wheel's units, a third of the view a
-	// notch. Less than a pixel waits for more.
+	// device that gives only the wheel's units, a notch's step. Less than a
+	// pixel waits for more.
 	p.view.GetWidget().ScrolledEvent.AddHandler(func(args any) {
 		if a, ok := args.(*ScrolledEventArgs); ok {
-			dy := a.DY
+			dy, dx := a.DY, a.DX
 			if dy == 0 {
-				dy = a.Y * float64(p.view.ViewRect().Dy()) / 3
+				dy = a.Y * p.notch(axisY)
 			}
-			p.scroll(-p.rest.take(dy))
+			if dx == 0 {
+				dx = a.X * p.notch(axisX)
+			}
+			p.scrollBy(axisY, -p.rest[axisY].take(dy))
+			p.scrollBy(axisX, -p.rest[axisX].take(dx))
 		}
 	})
 	p.view.GetWidget().FocusEvent.AddHandler(func(args any) {
@@ -249,11 +372,59 @@ func (p *ScrollPane) createWidget() {
 		}
 	})
 
+	columns := 1
+	if p.bars[axisY] != nil {
+		columns = 2
+	}
 	p.container = NewContainer(append(p.containerOpts, ContainerOpts.Layout(NewGridLayout(
-		GridLayoutOpts.Columns(2),
-		GridLayoutOpts.Spacing(p.spacing, 0),
-		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true}),
+		GridLayoutOpts.Columns(columns),
+		GridLayoutOpts.Spacing(p.spacing, p.spacing),
+		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}),
 	)))...)
-	p.container.AddChild(p.view, p.bar)
+	p.container.AddChild(p.view)
+	for _, bar := range p.bars {
+		if bar != nil {
+			p.container.AddChild(bar)
+		}
+	}
 	p.viewOpts, p.sliderOpts, p.containerOpts = nil, nil, nil
+}
+
+// keepScroll scrolls p's view as old's was, for a widget building its pane
+// anew as it validates, as on a change of theme: what showed stays.
+func (p *ScrollPane) keepScroll(old *ScrollPane) {
+	if old == nil {
+		return
+	}
+	p.View().ScrollTop, p.View().ScrollLeft = old.View().ScrollTop, old.View().ScrollLeft
+}
+
+// scrollbarOpts returns a list's or a text area's scrollbar options from
+// its slider params: a handle sized by the page unless they fix its size,
+// and their images and track; none for no params, which leaves the theme's.
+func scrollbarOpts(params *SliderParams) []SliderOpt {
+	if params == nil {
+		return nil
+	}
+	handle := 0
+	if params.FixedHandleSize != nil {
+		handle = *params.FixedHandleSize
+	}
+	opts := []SliderOpt{SliderOpts.FixedHandleSize(handle)}
+	if params.HandleImage != nil {
+		opts = append(opts, SliderOpts.HandleImage(params.HandleImage))
+	}
+	if params.TrackImage != nil {
+		opts = append(opts, SliderOpts.TrackImage(params.TrackImage))
+	}
+	if params.MinHandleSize != nil {
+		opts = append(opts, SliderOpts.MinHandleSize(*params.MinHandleSize))
+	}
+	if params.TrackOffset != nil {
+		opts = append(opts, SliderOpts.TrackOffset(*params.TrackOffset))
+	}
+	if params.TrackPadding != nil {
+		opts = append(opts, SliderOpts.TrackPadding(params.TrackPadding))
+	}
+	return opts
 }

@@ -37,6 +37,8 @@ func (l *List) releaseBuffers() { releaseBuffers(l.container) }
 
 func (t *TextArea) releaseBuffers() { releaseBuffers(t.container) }
 
+func (p *ScrollPane) releaseBuffers() { releaseBuffers(p.container) }
+
 func (t *TabBook) releaseBuffers() { releaseBuffers(t.container) }
 
 func (f *FlipBook) releaseBuffers() { releaseBuffers(f.container) }

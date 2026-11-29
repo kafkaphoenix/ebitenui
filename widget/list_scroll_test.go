@@ -55,7 +55,8 @@ func TestList_ScrollToIndex(t *testing.T) {
 	draw()
 	is.Equal(l.ScrollContainer().ScrollTop, at) // in view, or none: no scroll
 	h0, h1 := l.Rows().RowSpan(0)
-	is.Equal(l.VSlider().Current, 400*(h1-h0)) // the slider at row 400's top
+	l.Update(&widget.UpdateObject{})
+	is.Equal(l.VSlider().Current, 400*(h1-h0)) // the scrollbar at row 400's top
 
 	l.ScrollToIndex(0)
 	draw()

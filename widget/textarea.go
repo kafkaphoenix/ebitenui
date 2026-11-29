@@ -3,7 +3,6 @@ package widget
 import (
 	img "image"
 	"image/color"
-	"math"
 	"strings"
 
 	"github.com/ebitenui/ebitenui/input"
@@ -36,21 +35,17 @@ type TextArea struct {
 	maxLines             int // the most lines kept, 0 for all
 	verticalScrollMode   ScrollMode
 	horizontalScrollMode ScrollMode
-	showHorizontalSlider bool
-	showVerticalSlider   bool
+	scrollbars           [2]ScrollbarPolicy // vertical, horizontal
 	dragToScroll         bool
 
 	linkClickedFunc       LinkHandlerFunc
 	linkCursorEnteredFunc LinkHandlerFunc
 	linkCursorExitedFunc  LinkHandlerFunc
 
-	init            *MultiOnce
-	container       *Container
-	layout          *GridLayout
-	scrollContainer *ScrollContainer
-	vSlider         *Slider
-	hSlider         *Slider
-	text            *Text
+	init      *MultiOnce
+	container *Container
+	pane      *ScrollPane // the text's view and scrollbars
+	text      *Text
 }
 
 type ScrollMode int
@@ -260,25 +255,29 @@ func (o TextAreaOptions) ControlWidgetSpacing(s int) TextAreaOpt {
 	}
 }
 
-// Show the horizontal scrollbar.
-func (o TextAreaOptions) ShowHorizontalScrollbar() TextAreaOpt {
+// VerticalScrollbar sets when the vertical scrollbar shows; by default
+// ScrollbarAuto, while the text is taller than the area. The text scrolls
+// whether it shows or not.
+func (o TextAreaOptions) VerticalScrollbar(policy ScrollbarPolicy) TextAreaOpt {
 	return func(l *TextArea) {
-		l.showHorizontalSlider = true
+		l.scrollbars[axisY] = policy
 	}
 }
 
-// Show the vertical scrollbar.
+// HorizontalScrollbar sets when the horizontal scrollbar shows; by default
+// ScrollbarAuto. The text wraps at the area's width, so it is as wide only
+// with a word too long for a line.
+func (o TextAreaOptions) HorizontalScrollbar(policy ScrollbarPolicy) TextAreaOpt {
+	return func(l *TextArea) {
+		l.scrollbars[axisX] = policy
+	}
+}
+
 // DragToScroll lets the pointer scroll the text by dragging it, as
 // ScrollContainerOpts.DragToScroll does; the scrollbars follow.
 func (o TextAreaOptions) DragToScroll() TextAreaOpt {
 	return func(l *TextArea) {
 		l.dragToScroll = true
-	}
-}
-
-func (o TextAreaOptions) ShowVerticalScrollbar() TextAreaOpt {
-	return func(l *TextArea) {
-		l.showVerticalSlider = true
 	}
 }
 
@@ -420,7 +419,7 @@ func (t *TextArea) PreferredSize() (int, int) {
 
 func (t *TextArea) SetLocation(rect img.Rectangle) {
 	t.init.Do()
-	t.container.GetWidget().Rect = rect
+	t.container.SetLocation(rect)
 }
 
 func (t *TextArea) RequestRelayout() {
@@ -433,55 +432,33 @@ func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 	t.container.SetupInputLayer(layers)
 }
 
+// GetFocusers returns the scrollbars that take the focus.
 func (t *TextArea) GetFocusers() []Focuser {
 	t.init.Do()
-	var result []Focuser
-	if t.hSlider != nil && t.hSlider.tabOrder != -1 {
-		result = append(result, t.hSlider)
+	if t.pane == nil {
+		return nil
 	}
-	if t.vSlider != nil && t.vSlider.tabOrder != -1 {
-		result = append(result, t.vSlider)
-	}
-	return result
+	return t.pane.GetFocusers()
 }
 
 func (t *TextArea) Render(screen *ebiten.Image) {
 	t.init.Do()
-
-	t.text.MaxWidth = float64(t.container.GetWidget().Rect.Dx())
 	t.container.Render(screen)
 }
 
 func (t *TextArea) Update(updObj *UpdateObject) {
 	t.init.Do()
-	if t.container != nil {
-		d := t.container.GetWidget().Disabled
-		if t.vSlider != nil {
-			t.vSlider.DrawTrackDisabled = d
-		}
-		if t.hSlider != nil {
-			t.hSlider.DrawTrackDisabled = d
-		}
-		t.scrollContainer.GetWidget().Disabled = d
-		t.container.Update(updObj)
+	if t.pane != nil {
+		t.pane.GetWidget().Disabled = t.container.GetWidget().Disabled
 	}
+	t.container.Update(updObj)
 }
 
 func (t *TextArea) createWidget() {
-	var cols int
-	if t.showVerticalSlider {
-		cols = 2
-	} else {
-		cols = 1
-	}
-	t.layout = NewGridLayout(
-		GridLayoutOpts.Columns(cols),
-		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}))
-
 	t.container = NewContainer(
 		append([]ContainerOpt{
 			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
-			ContainerOpts.Layout(t.layout),
+			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))),
 		}, t.containerOpts...,
 		)...)
 
@@ -491,13 +468,6 @@ func (t *TextArea) createWidget() {
 func (t *TextArea) initWidget() {
 	currentText := t.GetText()
 	t.container.RemoveChildren()
-	t.layout.columnSpacing = *t.computedParams.ControlWidgetSpacing
-	t.layout.rowSpacing = *t.computedParams.ControlWidgetSpacing
-
-	content := NewContainer(
-		ContainerOpts.Layout(NewRowLayout(
-			RowLayoutOpts.Direction(DirectionVertical))),
-		ContainerOpts.AutoDisableChildren())
 
 	t.text = NewText(
 		TextOpts.Text(currentText, t.computedParams.Face, t.computedParams.ForegroundColor),
@@ -510,126 +480,52 @@ func (t *TextArea) initWidget() {
 		TextOpts.LinkCursorEnteredHandler(t.linkCursorEnteredFunc),
 		TextOpts.LinkCursorExitedHandler(t.linkCursorExitedFunc),
 	)
-	content.AddChild(t.text)
-	t.text.widget.parent = t.container.GetWidget()
 
-	scrollOpts := []ScrollContainerOpt{
-		ScrollContainerOpts.Content(content),
-		ScrollContainerOpts.StretchContentWidth(),
+	viewOpts := []ScrollContainerOpt{
 		ScrollContainerOpts.Image(t.computedParams.ScrollContainerImage),
 		ScrollContainerOpts.Padding(t.computedParams.ScrollContainerPadding),
 	}
 	if t.dragToScroll {
-		scrollOpts = append(scrollOpts, ScrollContainerOpts.DragToScroll())
+		viewOpts = append(viewOpts, ScrollContainerOpts.DragToScroll())
 	}
-	t.scrollContainer = NewScrollContainer(scrollOpts...)
-
-	if t.dragToScroll {
-		t.scrollContainer.ScrollMovedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*ScrollContainerScrollMovedEventArgs); ok {
-				if t.vSlider != nil {
-					t.vSlider.Current = int(math.Round(a.Top * 1000))
-				}
-				if t.hSlider != nil {
-					t.hSlider.Current = int(math.Round(a.Left * 1000))
-				}
-			}
-		})
+	old := t.pane
+	t.pane = NewScrollPane(
+		ScrollPaneOpts.Content(&wrappedText{Text: t.text, area: t}),
+		ScrollPaneOpts.ScrollContainerOpts(viewOpts...),
+		ScrollPaneOpts.SliderOpts(scrollbarOpts(t.computedParams.Slider)...),
+		ScrollPaneOpts.Spacing(*t.computedParams.ControlWidgetSpacing),
+		ScrollPaneOpts.VerticalScrollbar(t.scrollbars[axisY]),
+		ScrollPaneOpts.HorizontalScrollbar(t.scrollbars[axisX]),
+	)
+	t.container.AddChild(t.pane)
+	if old != nil { // validated again, as on a change of theme
+		t.pane.keepScroll(old)
+		return
 	}
-	t.container.AddChild(t.scrollContainer)
-
-	var sliderOpts []SliderOpt
-	if t.computedParams.Slider != nil {
-		if t.computedParams.Slider.FixedHandleSize != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.FixedHandleSize(*t.computedParams.Slider.FixedHandleSize))
-		} else {
-			sliderOpts = append(sliderOpts, SliderOpts.FixedHandleSize(0))
-		}
-		if t.computedParams.Slider.HandleImage != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.HandleImage(t.computedParams.Slider.HandleImage))
-		}
-		if t.computedParams.Slider.TrackImage != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackImage(t.computedParams.Slider.TrackImage))
-		}
-		if t.computedParams.Slider.MinHandleSize != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.MinHandleSize(*t.computedParams.Slider.MinHandleSize))
-		}
-		if t.computedParams.Slider.TrackOffset != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackOffset(*t.computedParams.Slider.TrackOffset))
-		}
-		if t.computedParams.Slider.TrackPadding != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackPadding(t.computedParams.Slider.TrackPadding))
-		}
+	view := t.pane.View()
+	if t.verticalScrollMode == ScrollEnd || t.verticalScrollMode == PositionAtEnd {
+		view.ScrollTop = 1
 	}
-
-	if t.showVerticalSlider {
-		pageSizeFunc := func() int {
-			return int(math.Round(float64(t.scrollContainer.ViewRect().Dy()) / float64(content.GetWidget().Rect.Dy()) * 1000))
-		}
-
-		t.vSlider = NewSlider(append(sliderOpts,
-			SliderOpts.Orientation(DirectionVertical),
-			SliderOpts.MinMax(0, 1000),
-			SliderOpts.PageSizeFunc(pageSizeFunc),
-			SliderOpts.ChangedHandler(func(args *SliderChangedEventArgs) {
-				current := args.Slider.Current
-				if pageSizeFunc() >= 1000 {
-					current = 0
-					if t.verticalScrollMode == ScrollEnd || t.verticalScrollMode == PositionAtEnd {
-						current = 1000
-					}
-				}
-				t.scrollContainer.ScrollTop = float64(current) / 1000
-			}),
-		)...)
-
-		if t.verticalScrollMode == ScrollEnd || t.verticalScrollMode == PositionAtEnd {
-			t.vSlider.Current = t.vSlider.Max
-		}
-		t.container.AddChild(t.vSlider)
-
-		// The wheel scrolls the pixels the platform's settings give, or,
-		// from a device that gives only the wheel's units, a third of a
-		// page a notch. The slider counts thousandths of the span; less
-		// than one waits for more.
-		var rest scrollRest
-		t.scrollContainer.widget.ScrolledEvent.AddHandler(func(args any) {
-			if a, ok := args.(*ScrolledEventArgs); ok {
-				step := a.Y * float64(max(pageSizeFunc()/3, 1))
-				if span := content.GetWidget().Rect.Dy() - t.scrollContainer.ViewRect().Dy(); a.DY != 0 && span > 0 {
-					step = a.DY * 1000 / float64(span)
-				}
-				t.vSlider.Current -= rest.take(step)
-			}
-		})
+	if t.horizontalScrollMode == ScrollEnd || t.horizontalScrollMode == PositionAtEnd {
+		view.ScrollLeft = 1
 	}
+}
 
-	if t.showHorizontalSlider {
-		pageSizeFunc := func() int {
-			return int(math.Round(float64(t.scrollContainer.ViewRect().Dx()) / float64(content.GetWidget().Rect.Dx()) * 1000))
-		}
+// wrappedText is a text area's text, wrapping at the width of the view it
+// shows in as it is measured, so it is laid out at the view's width the
+// frame the view changes size.
+type wrappedText struct {
+	*Text
+	area *TextArea
+}
 
-		t.hSlider = NewSlider(append(sliderOpts,
-			SliderOpts.Orientation(DirectionHorizontal),
-			SliderOpts.MinMax(0, 1000),
-			SliderOpts.PageSizeFunc(pageSizeFunc),
-			SliderOpts.ChangedHandler(func(args *SliderChangedEventArgs) {
-				current := args.Slider.Current
-				if pageSizeFunc() >= 1000 {
-					current = 0
-					if t.horizontalScrollMode == ScrollEnd || t.horizontalScrollMode == PositionAtEnd {
-						current = 1000
-					}
-				}
-				t.scrollContainer.ScrollLeft = float64(current) / 1000
-			}),
-		)...)
-
-		if t.horizontalScrollMode == ScrollEnd || t.horizontalScrollMode == PositionAtEnd {
-			t.hSlider.Current = t.hSlider.Max
-		}
-		t.container.AddChild(t.hSlider)
+// PreferredSize implements PreferredSizer.
+func (w *wrappedText) PreferredSize() (int, int) {
+	if v := w.area.pane.View().ViewRect().Dx(); v > 0 {
+		v -= w.computedParams.Padding.Dx()
+		w.MaxWidth = float64(max(1, v))
 	}
+	return w.Text.PreferredSize()
 }
 
 func (t *TextArea) PrependText(value string) {
@@ -645,12 +541,9 @@ func (t *TextArea) AppendText(value string) {
 func (t *TextArea) SetText(value string) {
 	t.init.Do()
 	t.text.Label = lastLines(value, t.maxLines)
-
-	if t.showHorizontalSlider && t.hSlider != nil {
-		scrollTo(t.hSlider, t.horizontalScrollMode)
-	}
-	if t.showVerticalSlider && t.vSlider != nil {
-		scrollTo(t.vSlider, t.verticalScrollMode)
+	if t.pane != nil {
+		scrollTo(&t.pane.View().ScrollLeft, t.horizontalScrollMode)
+		scrollTo(&t.pane.View().ScrollTop, t.verticalScrollMode)
 	}
 }
 
@@ -685,15 +578,15 @@ func firstLines(s string, n int) string {
 	return s[:i]
 }
 
-// scrollTo moves a slider to its start or end as the mode asks on a change
-// of text, or leaves it where it is: PositionAtEnd places the text only as
-// the area is made.
-func scrollTo(s *Slider, mode ScrollMode) {
+// scrollTo scrolls one way to the text's start or end as the mode asks on
+// a change of text, or leaves the scroll where it is: PositionAtEnd places
+// the text only as the area is made. The scrollbar follows.
+func scrollTo(scroll *float64, mode ScrollMode) {
 	switch mode {
 	case ScrollBeginning:
-		s.Current = 0
+		*scroll = 0
 	case ScrollEnd:
-		s.Current = s.Max
+		*scroll = 1
 	case None, PositionAtEnd:
 	}
 }

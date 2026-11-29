@@ -209,7 +209,7 @@ func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSiz
 		widget.ListOpts.EntryColor(res.list.entry),
 		widget.ListOpts.EntryFontFace(res.list.face),
 		widget.ListOpts.EntryTextPadding(res.list.entryPadding),
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
 			pageContainer.setPage(args.Entry.(*page))
@@ -319,7 +319,7 @@ func newList(entries []any, res *uiResources, widgetOpts ...widget.WidgetOpt) *w
 			MinHandleSize: res.list.handleSize,
 			TrackPadding:  res.list.trackPadding,
 		}),
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.Entries(entries),
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
 			return e.(string)
@@ -339,7 +339,6 @@ func newTextArea(text string, res *uiResources, widgetOpts ...widget.WidgetOpt) 
 			MinHandleSize: res.list.handleSize,
 			TrackPadding:  res.list.trackPadding,
 		}),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
 		widget.TextAreaOpts.VerticalScrollMode(widget.PositionAtEnd),
 		widget.TextAreaOpts.ProcessBBCode(true),
 		widget.TextAreaOpts.FontFace(res.textArea.face),

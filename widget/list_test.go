@@ -53,8 +53,8 @@ func TestList_NoSliderOpts(t *testing.T) {
 			Mask:     newNineSliceEmpty(t),
 		}),
 
-		widget.ListOpts.HideHorizontalSlider(),
-		widget.ListOpts.HideVerticalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
+		widget.ListOpts.VerticalScrollbar(widget.ScrollbarNever),
 
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 
@@ -478,24 +478,26 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	is.Equal(c.List().ComputedParams().EntrySelectedColor().Idle.FillColor(), color.Color(selected))
 }
 
-// With SlidersWhenNeeded, the vertical slider shows only while the entries
-// overflow the list, and keeps its room while hidden.
-func TestList_SlidersWhenNeeded(t *testing.T) {
+// By default the vertical scrollbar shows only while the entries overflow
+// the list, and keeps its room while hidden.
+func TestList_ScrollbarWhileNeeded(t *testing.T) {
 	is := is.New(t)
 
-	l := newList(t, widget.ListOpts.SlidersWhenNeeded(), widget.ListOpts.HideHorizontalSlider(),
+	l := newList(t, widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.Entries([]any{"first"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
 	l.SetLocation(img.Rect(0, 0, 200, 120))
 	l.RequestRelayout() // as a parent laying it out does
 	screen := ebiten.NewImage(200, 120)
 	l.Render(screen) // laid out
 	l.Render(screen)
+	l.Update(&widget.UpdateObject{})
 	is.Equal(l.VSlider().GetWidget().GetVisibility(), widget.VisibilityHideBlocking) // one entry fits
 
 	for i := range 20 {
 		l.AddEntry("entry " + strconv.Itoa(i))
 	}
 	l.Render(screen)
+	l.Update(&widget.UpdateObject{})
 	is.Equal(l.VSlider().GetWidget().GetVisibility(), widget.VisibilityShow) // twenty-one do not
 }
 
@@ -538,11 +540,11 @@ func TestList_WideEntriesScroll(t *testing.T) {
 	is.Equal([]float64{sc.ScrollTop, sc.ScrollLeft}, []float64{top, left}) // settled
 
 	sc.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
-	l.HSlider().Current = 500                                                                   // the slider, sideways
+	l.HSlider().Current = l.HSlider().Max / 2                                                   // the scrollbar, sideways
 	event.ExecuteDeferred()
 	frames(5)
-	is.True(sc.ScrollTop > top)  // still down
-	is.Equal(sc.ScrollLeft, 0.5) // still sideways
+	is.True(sc.ScrollTop > top)                 // still down
+	is.True(math.Abs(sc.ScrollLeft-0.5) < 0.01) // still sideways, halfway
 
 	for range 6 {
 		l.Update(&widget.UpdateObject{Actions: given(widget.ActionUp)}) // to the first entry, above the view
@@ -663,7 +665,7 @@ func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 }
 
 // On a long list a wheel notch scrolls three rows, not a share of the
-// whole list, and the vertical slider counts the pixels.
+// whole list, and the vertical scrollbar counts the pixels.
 func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 	entries := make([]any, 10_000)
 	for i := range entries {
@@ -671,6 +673,9 @@ func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 	}
 	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label))
 	screen := ebiten.NewImage(200, 300)
+	for range 2 {
+		l.Render(screen) // laid out, as a list the wheel turns over is
+	}
 	sc := l.ScrollContainer()
 	sc.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -1})
 	event.ExecuteDeferred()
@@ -678,10 +683,11 @@ func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 		l.Render(screen)
 	}
 	row, _ := l.Rows().RowSpan(1)
-	if got := l.VSlider().Current; got != 3*row {
-		t.Errorf("a notch scrolled %d pixels, want three rows, %d", got, 3*row)
-	}
-	if got := int(math.Round(sc.ScrollTop * float64(l.VSlider().Max))); got != 3*row {
+	if got := scrolled(sc); got != 3*row {
 		t.Errorf("the view is %d pixels down, want three rows, %d", got, 3*row)
+	}
+	l.Update(&widget.UpdateObject{}) // the scrollbar follows
+	if got := l.VSlider().Current; got != 3*row {
+		t.Errorf("the scrollbar is %d pixels down, want three rows, %d", got, 3*row)
 	}
 }

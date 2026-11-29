@@ -523,7 +523,6 @@ func (t *Table) createWidget() {
 	t.widgetOpts = nil
 	t.header = &tableHeader{table: t, widget: NewWidget(), pressed: -1, resizing: -1, hover: -1}
 	t.list = NewList(append([]ListOpt{
-		ListOpts.SlidersWhenNeeded(),
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {
 			t.RowSelectedEvent.Fire(&TableRowEventArgs{Table: t, Row: a.Entry})

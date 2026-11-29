@@ -292,7 +292,7 @@ func (r *listRows) entryAt(y int) int {
 // made when the view needs more and bound to the entries they come to
 // show, entry widgets where their rows are.
 func (r *listRows) layOut() {
-	l, rect, view := r.list, r.widget.Rect, r.list.scrollContainer.ViewRect()
+	l, rect, view := r.list, r.widget.Rect, r.list.view().ViewRect()
 	r.first = max(0, r.entryAt(max(view.Min.Y, rect.Min.Y)))
 	r.last = r.entryAt(view.Max.Y - 1)
 	if r.last < 0 {

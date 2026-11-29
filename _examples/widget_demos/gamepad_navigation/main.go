@@ -37,7 +37,7 @@ func main() {
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 160}))),
 		widget.ListOpts.Entries(entries),
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
 			status.Label = "Loaded " + label(args.Entry)

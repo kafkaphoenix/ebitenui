@@ -66,7 +66,7 @@ func main() {
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 220}))),
 		widget.ListOpts.Entries(entries),
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }), //nolint:forcetypeassert // strings
 		widget.ListOpts.DragToScroll(),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {

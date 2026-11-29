@@ -64,7 +64,7 @@ func TestUI_Layout(t *testing.T) {
 	list := widget.NewList(widget.ListOpts.Entries([]any{"a"}),
 		widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return entryWidget }),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 60))))
-	area := widget.NewTextArea(widget.TextAreaOpts.Text("some text"), widget.TextAreaOpts.ShowVerticalScrollbar(),
+	area := widget.NewTextArea(widget.TextAreaOpts.Text("some text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 40))))
 	own := &placed{Container: box(20, 20), child: box(10, 10)}
 

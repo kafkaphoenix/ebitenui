@@ -84,7 +84,7 @@ func main() {
 			TrackPadding: widget.NewInsetsSimple(2),
 		}),
 		// Hide the horizontal slider
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		// Scroll by dragging the entries too, as on a touch screen
 		widget.ListOpts.DragToScroll(),
 		// Set the font for the list options
