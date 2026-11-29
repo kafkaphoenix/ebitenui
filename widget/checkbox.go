@@ -121,75 +121,20 @@ func (c *Checkbox) Validate() {
 }
 
 func (c *Checkbox) populateComputedParams() {
-	params := CheckboxParams{
-		Image: &CheckboxImage{},
-		Label: &LabelParams{},
+	defaults := &CheckboxParams{Image: &CheckboxImage{}, Label: &LabelParams{}}
+	var themed *CheckboxParams
+	if theme := c.GetWidget().GetTheme(); theme != nil {
+		defaults.Label = theme.LabelTheme.over(defaults.Label) // a checkbox's label as other labels, unless its theme says
+		themed = theme.CheckboxTheme
 	}
-
-	theme := c.GetWidget().GetTheme()
-
-	if theme != nil {
-		if theme.CheckboxTheme != nil {
-			params.Image = theme.CheckboxTheme.Image
-			params.Label = theme.CheckboxTheme.Label
-			if theme.CheckboxTheme.Label != nil {
-				params.Label.Face = theme.LabelTheme.Face
-				params.Label.Color = theme.LabelTheme.Color
-				params.Label.Padding = theme.LabelTheme.Padding
-			}
-		}
+	d, t := c.definedParams, &CheckboxParams{}
+	if themed != nil {
+		t = themed
 	}
-
-	if c.definedParams.Image != nil {
-		if c.definedParams.Image.Checked != nil {
-			params.Image.Checked = c.definedParams.Image.Checked
-		}
-		if c.definedParams.Image.CheckedDisabled != nil {
-			params.Image.CheckedDisabled = c.definedParams.Image.CheckedDisabled
-		}
-		if c.definedParams.Image.CheckedHovered != nil {
-			params.Image.CheckedHovered = c.definedParams.Image.CheckedHovered
-		}
-		if c.definedParams.Image.Greyed != nil {
-			params.Image.Greyed = c.definedParams.Image.Greyed
-		}
-		if c.definedParams.Image.GreyedDisabled != nil {
-			params.Image.GreyedDisabled = c.definedParams.Image.GreyedDisabled
-		}
-		if c.definedParams.Image.GreyedHovered != nil {
-			params.Image.GreyedHovered = c.definedParams.Image.GreyedHovered
-		}
-		if c.definedParams.Image.Unchecked != nil {
-			params.Image.Unchecked = c.definedParams.Image.Unchecked
-		}
-		if c.definedParams.Image.UncheckedDisabled != nil {
-			params.Image.UncheckedDisabled = c.definedParams.Image.UncheckedDisabled
-		}
-		if c.definedParams.Image.UncheckedHovered != nil {
-			params.Image.UncheckedHovered = c.definedParams.Image.UncheckedHovered
-		}
+	c.computedParams = CheckboxParams{
+		Image: d.Image.over(t.Image.over(defaults.Image)),
+		Label: d.Label.over(t.Label.over(defaults.Label)),
 	}
-
-	if c.definedParams.Label != nil {
-		if params.Label.Color == nil {
-			params.Label.Color = c.definedParams.Label.Color
-		} else if c.definedParams.Label.Color != nil {
-			if c.definedParams.Label.Color.Idle != nil {
-				params.Label.Color.Idle = c.definedParams.Label.Color.Idle
-			}
-			if c.definedParams.Label.Color.Disabled != nil {
-				params.Label.Color.Disabled = c.definedParams.Label.Color.Disabled
-			}
-		}
-		if c.definedParams.Label.Face != nil {
-			params.Label.Face = c.definedParams.Label.Face
-		}
-		if c.definedParams.Label.Padding != nil {
-			params.Label.Padding = c.definedParams.Label.Padding
-		}
-	}
-
-	c.computedParams = params
 }
 
 func (o CheckboxOptions) WidgetOpts(opts ...WidgetOpt) CheckboxOpt {

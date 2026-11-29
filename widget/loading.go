@@ -220,17 +220,6 @@ func (l *Loading) Validate() {
 	}
 }
 
-// first returns the first of vs that is not nil, or nil.
-func first[T comparable](vs ...T) T {
-	var zero T
-	for _, v := range vs {
-		if v != zero {
-			return v
-		}
-	}
-	return zero
-}
-
 // makeDot draws a spinner's dot once, and finds where each dot goes around
 // its center, the first at the top and the rest clockwise.
 func (l *Loading) makeDot() {

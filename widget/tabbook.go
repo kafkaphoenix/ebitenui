@@ -115,117 +115,21 @@ func (t *TabBook) Validate() {
 }
 
 func (t *TabBook) populateComputedParams() {
-	ZERO := 0
-	params := TabBookParams{ContentSpacing: &ZERO, TabSpacing: &ZERO, ContentPadding: &Insets{}}
-
-	theme := t.GetWidget().GetTheme()
-
-	if theme != nil {
+	button := &ButtonParams{TextColor: &ButtonTextColor{}}
+	var themed TabBookParams
+	if theme := t.GetWidget().GetTheme(); theme != nil {
+		button.TextFace, button.TextColor.Idle = theme.DefaultFace, theme.DefaultTextColor
 		if theme.TabbookTheme != nil {
-			params.ContentPadding = theme.TabbookTheme.ContentPadding
-			params.ContentSpacing = theme.TabbookTheme.ContentSpacing
-			params.TabSpacing = theme.TabbookTheme.TabSpacing
-			params.TabButton = theme.TabbookTheme.TabButton
-		}
-		if params.TabButton == nil {
-			params.TabButton = &ButtonParams{TextColor: &ButtonTextColor{}}
-		}
-		if params.TabButton.TextFace == nil {
-			params.TabButton.TextFace = theme.DefaultFace
-		}
-		if params.TabButton.TextColor.Idle == nil {
-			params.TabButton.TextColor.Idle = theme.DefaultTextColor
+			themed = *theme.TabbookTheme
 		}
 	}
-
-	if t.definedParams.ContentPadding != nil {
-		params.ContentPadding = t.definedParams.ContentPadding
+	d := t.definedParams
+	t.computedParams = TabBookParams{
+		TabButton:      d.TabButton.over(themed.TabButton.over(button)),
+		TabSpacing:     first(d.TabSpacing, themed.TabSpacing, new(0)),
+		ContentSpacing: first(d.ContentSpacing, themed.ContentSpacing, new(0)),
+		ContentPadding: first(d.ContentPadding, themed.ContentPadding, &Insets{}),
 	}
-	if t.definedParams.ContentSpacing != nil {
-		params.ContentSpacing = t.definedParams.ContentSpacing
-	}
-	if t.definedParams.TabSpacing != nil {
-		params.TabSpacing = t.definedParams.TabSpacing
-	}
-	if params.TabButton == nil {
-		params.TabButton = &ButtonParams{TextColor: &ButtonTextColor{}}
-	}
-	if t.definedParams.TabButton != nil {
-		if t.definedParams.TabButton.Image != nil {
-			if params.TabButton.Image == nil {
-				params.TabButton.Image = t.definedParams.TabButton.Image
-			} else {
-				if t.definedParams.TabButton.Image.Idle != nil {
-					params.TabButton.Image.Idle = t.definedParams.TabButton.Image.Idle
-				}
-				if t.definedParams.TabButton.Image.Hover != nil {
-					params.TabButton.Image.Hover = t.definedParams.TabButton.Image.Hover
-				}
-				if t.definedParams.TabButton.Image.Pressed != nil {
-					params.TabButton.Image.Pressed = t.definedParams.TabButton.Image.Pressed
-				}
-				if t.definedParams.TabButton.Image.PressedHover != nil {
-					params.TabButton.Image.PressedHover = t.definedParams.TabButton.Image.PressedHover
-				}
-				if t.definedParams.TabButton.Image.Disabled != nil {
-					params.TabButton.Image.Disabled = t.definedParams.TabButton.Image.Disabled
-				}
-			}
-		}
-
-		if t.definedParams.TabButton.GraphicImage != nil {
-			if params.TabButton.GraphicImage == nil {
-				params.TabButton.GraphicImage = t.definedParams.TabButton.GraphicImage
-			} else {
-				if t.definedParams.TabButton.GraphicImage.Idle != nil {
-					params.TabButton.GraphicImage.Idle = t.definedParams.TabButton.GraphicImage.Idle
-				}
-				if t.definedParams.TabButton.GraphicImage.Disabled != nil {
-					params.TabButton.GraphicImage.Disabled = t.definedParams.TabButton.GraphicImage.Disabled
-				}
-			}
-		}
-		if t.definedParams.TabButton.GraphicPadding != nil {
-			params.TabButton.GraphicPadding = t.definedParams.TabButton.GraphicPadding
-		}
-		if t.definedParams.TabButton.TextPosition != nil {
-			params.TabButton.TextPosition.HTextPosition = t.definedParams.TabButton.TextPosition.HTextPosition
-			params.TabButton.TextPosition.VTextPosition = t.definedParams.TabButton.TextPosition.VTextPosition
-		}
-		if t.definedParams.TabButton.TextFace != nil {
-			params.TabButton.TextFace = t.definedParams.TabButton.TextFace
-		}
-		if t.definedParams.TabButton.TextPadding != nil {
-			params.TabButton.TextPadding = t.definedParams.TabButton.TextPadding
-		}
-		if t.definedParams.TabButton.MinSize != nil {
-			params.TabButton.MinSize = t.definedParams.TabButton.MinSize
-		}
-
-		if t.definedParams.TabButton.TextColor != nil {
-			if params.TabButton.TextColor == nil {
-				params.TabButton.TextColor = t.definedParams.TabButton.TextColor
-			} else {
-				if t.definedParams.TabButton.TextColor.Disabled != nil {
-					params.TabButton.TextColor.Disabled = t.definedParams.TabButton.TextColor.Disabled
-				}
-				if t.definedParams.TabButton.TextColor.Hover != nil {
-					params.TabButton.TextColor.Hover = t.definedParams.TabButton.TextColor.Hover
-				}
-				if t.definedParams.TabButton.TextColor.Idle != nil {
-					params.TabButton.TextColor.Idle = t.definedParams.TabButton.TextColor.Idle
-				}
-				if t.definedParams.TabButton.TextColor.Pressed != nil {
-					params.TabButton.TextColor.Pressed = t.definedParams.TabButton.TextColor.Pressed
-				}
-			}
-		}
-	}
-	if params.ContentSpacing == nil {
-		params.ContentSpacing = &ZERO
-	}
-
-	t.computedParams = params
 }
 
 func (o TabBookOptions) ContainerOpts(opts ...ContainerOpt) TabBookOpt {

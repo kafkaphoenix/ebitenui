@@ -74,55 +74,16 @@ func (p *ProgressBar) Validate() {
 }
 
 func (p *ProgressBar) populateComputedParams() {
-	params := ProgressBarParams{}
-	theme := p.widget.GetTheme()
-	if theme != nil {
-		if theme.ProgressBarTheme != nil {
-			params.FillImage = theme.ProgressBarTheme.FillImage
-			params.TrackImage = theme.ProgressBarTheme.TrackImage
-			params.TrackPadding = theme.ProgressBarTheme.TrackPadding
-		}
+	var themed ProgressBarParams
+	if theme := p.widget.GetTheme(); theme != nil && theme.ProgressBarTheme != nil {
+		themed = *theme.ProgressBarTheme
 	}
-	if p.definedParams.FillImage != nil {
-		if params.FillImage == nil {
-			params.FillImage = p.definedParams.FillImage
-		} else {
-			if p.definedParams.FillImage.Idle != nil {
-				params.FillImage.Idle = p.definedParams.FillImage.Idle
-			}
-			if p.definedParams.FillImage.Hover != nil {
-				params.FillImage.Hover = p.definedParams.FillImage.Hover
-			}
-			if p.definedParams.FillImage.Disabled != nil {
-				params.FillImage.Disabled = p.definedParams.FillImage.Disabled
-			}
-		}
+	d := p.definedParams
+	p.computedParams = ProgressBarParams{
+		TrackImage:   d.TrackImage.over(themed.TrackImage),
+		FillImage:    d.FillImage.over(themed.FillImage),
+		TrackPadding: first(d.TrackPadding, themed.TrackPadding, &Insets{}),
 	}
-	if p.definedParams.TrackImage != nil {
-		if params.TrackImage == nil {
-			params.TrackImage = p.definedParams.TrackImage
-		} else {
-			if p.definedParams.TrackImage.Idle != nil {
-				params.TrackImage.Idle = p.definedParams.TrackImage.Idle
-			}
-			if p.definedParams.TrackImage.Hover != nil {
-				params.TrackImage.Hover = p.definedParams.TrackImage.Hover
-			}
-			if p.definedParams.TrackImage.Disabled != nil {
-				params.TrackImage.Disabled = p.definedParams.TrackImage.Disabled
-			}
-		}
-	}
-
-	if p.definedParams.TrackPadding != nil {
-		params.TrackPadding = p.definedParams.TrackPadding
-	}
-
-	if params.TrackPadding == nil {
-		params.TrackPadding = &Insets{}
-	}
-
-	p.computedParams = params
 }
 
 func (o ProgressBarOptions) WidgetOpts(opts ...WidgetOpt) ProgressBarOpt {

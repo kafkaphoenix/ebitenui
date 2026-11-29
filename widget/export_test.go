@@ -2,6 +2,7 @@ package widget
 
 import (
 	image2 "image"
+	"reflect"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
@@ -33,10 +34,12 @@ const TextPageSize = textPageSize
 type TextSlot = textSlot
 type ThemedPanel = themedPanel
 
+func (x *Button) ComputedParams() *ButtonParams                       { return &x.computedParams }
 func (x *Button) Graphic() *Graphic                                   { return x.graphic }
 func (x *Button) Hovering() bool                                      { return x.hovering }
 func (x *Button) TextLabel() string                                   { return x.textLabel }
 func (x *Caret) Visible() bool                                        { return x.visible }
+func (x *Checkbox) ComputedParams() *CheckboxParams                   { return &x.computedParams }
 func (x *Checkbox) CurrentImage() *image.NineSlice                    { return x.currentImage() }
 func (x *ColorPicker) Container() *Container                          { return x.container }
 func (x *ColorPicker) Ring() *ebiten.Image                            { return x.ring }
@@ -260,3 +263,24 @@ func (x *GlyphCache) Len() int { return len(x.texts) }
 // UIStateOf returns the state of the UI x is in, at the top of its tree;
 // nil in no UI.
 func (x *Widget) UIStateOf() *UIState { return x.uiStateOf() }
+
+// Overs are the looks' merges, by type, to test them alike: given over base.
+var Overs = map[reflect.Type]func(given, base any) any{
+	reflect.TypeFor[ButtonImage]():          func(g, b any) any { return g.(*ButtonImage).over(b.(*ButtonImage)) },
+	reflect.TypeFor[ButtonTextColor]():      func(g, b any) any { return g.(*ButtonTextColor).over(b.(*ButtonTextColor)) },
+	reflect.TypeFor[GraphicImage]():         func(g, b any) any { return g.(*GraphicImage).over(b.(*GraphicImage)) },
+	reflect.TypeFor[LabelColor]():           func(g, b any) any { return g.(*LabelColor).over(b.(*LabelColor)) },
+	reflect.TypeFor[CheckboxImage]():        func(g, b any) any { return g.(*CheckboxImage).over(b.(*CheckboxImage)) },
+	reflect.TypeFor[ListEntryColor]():       func(g, b any) any { return g.(*ListEntryColor).over(b.(*ListEntryColor)) },
+	reflect.TypeFor[ListEntryImage]():       func(g, b any) any { return g.(*ListEntryImage).over(b.(*ListEntryImage)) },
+	reflect.TypeFor[ProgressBarImage]():     func(g, b any) any { return g.(*ProgressBarImage).over(b.(*ProgressBarImage)) },
+	reflect.TypeFor[SliderTrackImage]():     func(g, b any) any { return g.(*SliderTrackImage).over(b.(*SliderTrackImage)) },
+	reflect.TypeFor[ScrollContainerImage](): func(g, b any) any { return g.(*ScrollContainerImage).over(b.(*ScrollContainerImage)) },
+	reflect.TypeFor[TextInputImage]():       func(g, b any) any { return g.(*TextInputImage).over(b.(*TextInputImage)) },
+	reflect.TypeFor[TextInputColor]():       func(g, b any) any { return g.(*TextInputColor).over(b.(*TextInputColor)) },
+	reflect.TypeFor[TextLinkColor]():        func(g, b any) any { return g.(*TextLinkColor).over(b.(*TextLinkColor)) },
+	reflect.TypeFor[SliderParams]():         func(g, b any) any { return g.(*SliderParams).over(b.(*SliderParams)) },
+	reflect.TypeFor[LabelParams]():          func(g, b any) any { return g.(*LabelParams).over(b.(*LabelParams)) },
+	reflect.TypeFor[ButtonParams]():         func(g, b any) any { return g.(*ButtonParams).over(b.(*ButtonParams)) },
+	reflect.TypeFor[ListParams]():           func(g, b any) any { return g.(*ListParams).over(b.(*ListParams)) },
+}

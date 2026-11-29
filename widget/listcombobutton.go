@@ -83,146 +83,22 @@ func (l *ListComboButton) Validate() {
 }
 
 func (l *ListComboButton) populateComputedParams() {
-	params := ListComboButtonParams{Button: &ButtonParams{}, List: &ListParams{}}
-
-	theme := l.GetWidget().GetTheme()
-
-	// Set theme values
-	if theme != nil {
+	defaults := &ListComboButtonParams{MaxContentHeight: new(200), DisableDefaultKeys: new(false)}
+	button, list := &ButtonParams{}, &ListParams{}
+	var themed ListComboButtonParams
+	if theme := l.GetWidget().GetTheme(); theme != nil {
+		button.TextFace, list.EntryFace = theme.DefaultFace, theme.DefaultFace
 		if theme.ListComboButtonTheme != nil {
-			params.DisableDefaultKeys = theme.ListComboButtonTheme.DisableDefaultKeys
-			params.MaxContentHeight = theme.ListComboButtonTheme.MaxContentHeight
-			if theme.ListComboButtonTheme.Button != nil {
-				params.Button.GraphicImage = theme.ListComboButtonTheme.Button.GraphicImage
-				params.Button.GraphicPadding = theme.ListComboButtonTheme.Button.GraphicPadding
-				params.Button.Image = theme.ListComboButtonTheme.Button.Image
-				params.Button.MinSize = theme.ListComboButtonTheme.Button.MinSize
-				params.Button.TextColor = theme.ListComboButtonTheme.Button.TextColor
-				if theme.ListComboButtonTheme.Button.TextFace != nil {
-					params.Button.TextFace = theme.ListComboButtonTheme.Button.TextFace
-				} else {
-					params.Button.TextFace = theme.DefaultFace
-				}
-				params.Button.TextPadding = theme.ListComboButtonTheme.Button.TextPadding
-				params.Button.TextPosition = theme.ListComboButtonTheme.Button.TextPosition
-			}
-			if theme.ListComboButtonTheme.List != nil {
-				params.List.AllowReselect = theme.ListComboButtonTheme.List.AllowReselect
-				params.List.ControlWidgetSpacing = theme.ListComboButtonTheme.List.ControlWidgetSpacing
-				params.List.DisableDefaultKeys = theme.ListComboButtonTheme.List.DisableDefaultKeys
-				if theme.ListComboButtonTheme.List.EntryFace != nil {
-					params.List.EntryFace = theme.ListComboButtonTheme.List.EntryFace
-				} else {
-					params.List.EntryFace = theme.DefaultFace
-				}
-				params.List.EntryColor = theme.ListComboButtonTheme.List.EntryColor
-				params.List.EntryImage = theme.ListComboButtonTheme.List.EntryImage
-				params.List.EntryTextHorizontalPosition = theme.ListComboButtonTheme.List.EntryTextHorizontalPosition
-				params.List.EntryTextPadding = theme.ListComboButtonTheme.List.EntryTextPadding
-				params.List.EntryTextVerticalPosition = theme.ListComboButtonTheme.List.EntryTextVerticalPosition
-				params.List.ScrollContainerImage = theme.ListComboButtonTheme.List.ScrollContainerImage
-				params.List.ScrollContainerPadding = theme.ListComboButtonTheme.List.ScrollContainerPadding
-				params.List.SelectFocus = theme.ListComboButtonTheme.List.SelectFocus
-				params.List.SelectPressed = theme.ListComboButtonTheme.List.SelectPressed
-				params.List.Slider = theme.ListComboButtonTheme.List.Slider
-				params.List.MinSize = theme.ListComboButtonTheme.List.MinSize
-			}
+			themed = *theme.ListComboButtonTheme
 		}
 	}
-
-	// Set definedParam values
-	if l.definedParams.DisableDefaultKeys != nil {
-		params.DisableDefaultKeys = l.definedParams.DisableDefaultKeys
+	d := l.definedParams
+	l.computedParams = ListComboButtonParams{
+		Button:             d.Button.over(themed.Button.over(button)),
+		List:               d.List.over(themed.List.over(list)),
+		DisableDefaultKeys: first(d.DisableDefaultKeys, themed.DisableDefaultKeys, defaults.DisableDefaultKeys),
+		MaxContentHeight:   first(d.MaxContentHeight, themed.MaxContentHeight, defaults.MaxContentHeight),
 	}
-	if l.definedParams.MaxContentHeight != nil {
-		params.MaxContentHeight = l.definedParams.MaxContentHeight
-	}
-	if l.definedParams.Button != nil {
-		if l.definedParams.Button.GraphicImage != nil {
-			params.Button.GraphicImage = l.definedParams.Button.GraphicImage
-		}
-		if l.definedParams.Button.GraphicPadding != nil {
-			params.Button.GraphicPadding = l.definedParams.Button.GraphicPadding
-		}
-		if l.definedParams.Button.Image != nil {
-			params.Button.Image = l.definedParams.Button.Image
-		}
-		if l.definedParams.Button.MinSize != nil {
-			params.Button.MinSize = l.definedParams.Button.MinSize
-		}
-		if l.definedParams.Button.TextColor != nil {
-			params.Button.TextColor = l.definedParams.Button.TextColor
-		}
-		if l.definedParams.Button.TextFace != nil {
-			params.Button.TextFace = l.definedParams.Button.TextFace
-		}
-		if l.definedParams.Button.TextPadding != nil {
-			params.Button.TextPadding = l.definedParams.Button.TextPadding
-		}
-		if l.definedParams.Button.TextPosition != nil {
-			params.Button.TextPosition = l.definedParams.Button.TextPosition
-		}
-	}
-	if l.definedParams.List != nil {
-		if l.definedParams.List.AllowReselect != nil {
-			params.List.AllowReselect = l.definedParams.List.AllowReselect
-		}
-		if l.definedParams.List.ControlWidgetSpacing != nil {
-			params.List.ControlWidgetSpacing = l.definedParams.List.ControlWidgetSpacing
-		}
-		if l.definedParams.List.DisableDefaultKeys != nil {
-			params.List.DisableDefaultKeys = l.definedParams.List.DisableDefaultKeys
-		}
-		if l.definedParams.List.EntryFace != nil {
-			params.List.EntryFace = l.definedParams.List.EntryFace
-		}
-		if l.definedParams.List.EntryColor != nil {
-			params.List.EntryColor = l.definedParams.List.EntryColor
-		}
-		if l.definedParams.List.EntryImage != nil || l.definedParams.List.EntryColor != nil {
-			params.List.EntryImage = l.definedParams.List.EntryImage // colors given show, not the theme's images
-		}
-
-		if l.definedParams.List.EntryTextHorizontalPosition != nil {
-			params.List.EntryTextHorizontalPosition = l.definedParams.List.EntryTextHorizontalPosition
-		}
-		if l.definedParams.List.EntryTextPadding != nil {
-			params.List.EntryTextPadding = l.definedParams.List.EntryTextPadding
-		}
-		if l.definedParams.List.EntryTextVerticalPosition != nil {
-			params.List.EntryTextVerticalPosition = l.definedParams.List.EntryTextVerticalPosition
-		}
-		if l.definedParams.List.EntryColor != nil {
-			params.List.EntryColor = l.definedParams.List.EntryColor
-		}
-		if l.definedParams.List.ScrollContainerImage != nil {
-			params.List.ScrollContainerImage = l.definedParams.List.ScrollContainerImage
-		}
-		if l.definedParams.List.ScrollContainerPadding != nil {
-			params.List.ScrollContainerPadding = l.definedParams.List.ScrollContainerPadding
-		}
-		if l.definedParams.List.SelectFocus != nil {
-			params.List.SelectFocus = l.definedParams.List.SelectFocus
-		}
-		if l.definedParams.List.SelectPressed != nil {
-			params.List.SelectPressed = l.definedParams.List.SelectPressed
-		}
-		if l.definedParams.List.Slider != nil {
-			params.List.Slider = l.definedParams.List.Slider
-		}
-		if l.definedParams.List.MinSize != nil {
-			params.List.MinSize = l.definedParams.List.MinSize
-		}
-	}
-	// Set defaults
-	if params.MaxContentHeight == nil {
-		params.MaxContentHeight = new(200)
-	}
-	if params.DisableDefaultKeys == nil {
-		params.DisableDefaultKeys = new(false)
-	}
-
-	l.computedParams = params
 }
 
 func (o ListComboButtonOptions) WidgetOpts(opts ...WidgetOpt) ListComboButtonOpt {
