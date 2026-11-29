@@ -30,4 +30,5 @@ type Theme struct {
 	ChecklistTheme       *ChecklistParams
 	WindowTheme          *WindowParams
 	PromptTheme          *PromptParams
+	KnobTheme            *KnobParams
 }

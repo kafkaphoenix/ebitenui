@@ -286,6 +286,8 @@ var Overs = map[reflect.Type]func(given, base any) any{
 	reflect.TypeFor[WindowParams]():         func(g, b any) any { return g.(*WindowParams).over(b.(*WindowParams)) },
 	reflect.TypeFor[ProgressBarParams]():    func(g, b any) any { return g.(*ProgressBarParams).over(b.(*ProgressBarParams)) },
 	reflect.TypeFor[PromptParams]():         func(g, b any) any { return g.(*PromptParams).over(b.(*PromptParams)) },
+	reflect.TypeFor[KnobParams]():           func(g, b any) any { return g.(*KnobParams).over(b.(*KnobParams)) },
+	reflect.TypeFor[KnobImage]():            func(g, b any) any { return g.(*KnobImage).over(b.(*KnobImage)) },
 	reflect.TypeFor[ProgressBarMarkImage](): func(g, b any) any { return g.(*ProgressBarMarkImage).over(b.(*ProgressBarMarkImage)) },
 }
 
@@ -322,6 +324,11 @@ func (x *Prompt) CapText() *Text            { return x.capText }
 func (x *Prompt) ActionText() *Text         { return x.text }
 func (x *Prompt) CapRect() image2.Rectangle { return x.capRect }
 func (x *Prompt) Caps() [2]*ebiten.Image    { return x.caps }
+
+// Drawn are the face and the indicator a knob shows.
+func (x *Knob) Drawn() (face, indicator *ebiten.Image) {
+	return x.face(), first(x.computedParams.Indicator, x.pointer)
+}
 
 // LabelText is a progress bar's label, as Label shows it.
 func (x *ProgressBar) LabelText() *Text { return x.label }

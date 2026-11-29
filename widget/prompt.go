@@ -84,7 +84,7 @@ type Prompt struct {
 	capSize       [2]img.Point
 	slot          img.Point // the room the wider cap takes, with the ring's
 	capRect       img.Rectangle
-	ring          promptRing
+	ring          arcDraw // a hold's ring
 }
 
 // promptCapsKey is what a prompt's caps are drawn from.
@@ -339,6 +339,21 @@ func (p *Prompt) letGo() {
 		p.widget.markChanged()
 	}
 	p.held, p.activated = 0, false
+}
+
+// drawRing draws the hold's ring around the cap as far as it has been
+// held, from the middle of the cap's top clockwise.
+func (p *Prompt) drawRing(screen *ebiten.Image) {
+	if p.held == 0 || p.hold <= 0 {
+		return
+	}
+	width := float32(*p.computedParams.RingWidth)
+	radius := float32(p.capRect.Dy()) / 5
+	if p.device == input.DeviceGamepad {
+		radius = float32(p.capRect.Dy()) / 2
+	}
+	r := p.capRect.Inset(-(*p.computedParams.RingWidth + 2)) // the ring's room around the cap
+	p.ring.draw(screen, p.widget.uiStateOf(), r, radius+width/2+2, width, 0, float32(p.HoldProgress()), p.computedParams.RingColor)
 }
 
 func (p *Prompt) Render(screen *ebiten.Image) {
