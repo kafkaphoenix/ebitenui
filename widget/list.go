@@ -678,7 +678,9 @@ func (l *List) Update(updObj *UpdateObject) {
 
 func (l *List) Focus(focused bool) {
 	l.init.Do()
-	l.GetWidget().FireFocusEvent(l, focused, img.Point{-1, -1})
+	if focused != l.focused { // a change of the focus only
+		l.GetWidget().FireFocusEvent(l, focused, img.Point{-1, -1})
+	}
 	l.focused = focused
 }
 

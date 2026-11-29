@@ -1171,7 +1171,9 @@ func (t *TextInput) setText(text string, isJS bool) {
 
 func (t *TextInput) Focus(focused bool) {
 	t.init.Do()
-	t.GetWidget().FireFocusEvent(t, focused, img.Point{-1, -1})
+	if focused != t.focused { // a change of the focus only
+		t.GetWidget().FireFocusEvent(t, focused, img.Point{-1, -1})
+	}
 	t.caret.resetBlinking()
 	t.focused = focused
 

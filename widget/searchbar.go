@@ -155,9 +155,12 @@ func (s *SearchBar) Clear() { s.SetQuery("") }
 
 // fire tells of search q.
 func (s *SearchBar) fire(q string) {
+	changed := q != s.fired
 	s.typed, s.fired, s.waited, s.pending = q, q, 0, false
 	s.clear.GetWidget().SetVisibility(visibleIf(q != ""))
-	s.ChangedEvent.Fire(&SearchBarChangedEventArgs{SearchBar: s, Query: q})
+	if changed {
+		s.ChangedEvent.Fire(&SearchBarChangedEventArgs{SearchBar: s, Query: q})
+	}
 }
 
 func visibleIf(shown bool) Visibility {

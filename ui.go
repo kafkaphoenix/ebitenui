@@ -402,7 +402,11 @@ func (u *UI) setTheme() {
 func (u *UI) handleFocusEvent(args any) {
 	if a, ok := args.(*widget.FocusEventArgs); ok {
 		switch {
-		case a.Focused: // New widget focused
+		case a.Focused && !a.Widget.IsFocused(): // unfocused since it was fired: the event is stale
+		case a.Focused: // New widget focused, taking the focus from the one before
+			if u.focusedWidget != nil && u.focusedWidget != a.Widget {
+				u.focusedWidget.Focus(false)
+			}
 			u.focusedWidget = a.Widget
 		case a.Widget == u.focusedWidget: // Current widget focus removed
 			u.focusedWidget = nil

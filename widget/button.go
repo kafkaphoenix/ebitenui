@@ -574,7 +574,9 @@ func (b *Button) getStateChangedEvent() *event.Event {
 
 func (b *Button) Focus(focused bool) {
 	b.init.Do()
-	b.GetWidget().FireFocusEvent(b, focused, img.Point{-1, -1})
+	if focused != b.focused { // a change of the focus only
+		b.GetWidget().FireFocusEvent(b, focused, img.Point{-1, -1})
+	}
 	b.focused = focused
 }
 
