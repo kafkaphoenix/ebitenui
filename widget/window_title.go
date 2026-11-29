@@ -2,68 +2,7 @@ package widget
 
 import (
 	"image"
-	"image/color"
-	"math"
-
-	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 )
-
-// WindowParams are the look of a window's title bar as WindowOpts.Title
-// builds it: the title's face and color, the bar's background and padding,
-// and its buttons' images and icons. The theme's WindowTheme gives them;
-// WindowOpts.Params lays a window's own over it.
-type WindowParams struct {
-	TitleFace       *text.Face
-	TitleColor      color.Color
-	TitleBackground *eimage.NineSlice
-	TitlePadding    *Insets
-	// ButtonImage is the close and minimize buttons' boxes.
-	ButtonImage *ButtonImage
-	// The buttons' icons, drawn once and shared (NewWindowIcon); without
-	// them a window draws its own once, in its title's color.
-	CloseIcon, MinimizeIcon, RestoreIcon *GraphicImage
-}
-
-func (p *WindowParams) over(base *WindowParams) *WindowParams {
-	return overlay(p, base, func(m, p *WindowParams) {
-		m.TitleFace, m.TitleColor = first(p.TitleFace, m.TitleFace), first(p.TitleColor, m.TitleColor)
-		m.TitleBackground, m.TitlePadding = first(p.TitleBackground, m.TitleBackground), first(p.TitlePadding, m.TitlePadding)
-		m.ButtonImage = p.ButtonImage.over(m.ButtonImage)
-		m.CloseIcon, m.MinimizeIcon = p.CloseIcon.over(m.CloseIcon), p.MinimizeIcon.over(m.MinimizeIcon)
-		m.RestoreIcon = p.RestoreIcon.over(m.RestoreIcon)
-	})
-}
-
-// WindowIcon is one of the icons a window's title bar shows.
-type WindowIcon int
-
-const (
-	WindowIconClose    WindowIcon = iota // a cross
-	WindowIconMinimize                   // a line at the bottom: collapse to the title
-	WindowIconRestore                    // a square: show the contents again
-)
-
-// NewWindowIcon draws icon once into a new image size pixels square, in c:
-// the icons a window's title bar shows, as the basic themes draw theirs.
-// Drawn once and shared, each costs a draw of one image a frame.
-func NewWindowIcon(icon WindowIcon, size int, c color.Color) *ebiten.Image {
-	img := ebiten.NewImage(size, size)
-	s, w := float32(size), max(1.5, float32(size)/7)
-	in := w + 1 // the strokes clear of the edges
-	switch icon {
-	case WindowIconClose:
-		vector.StrokeLine(img, in, in, s-in, s-in, w, c, true)
-		vector.StrokeLine(img, s-in, in, in, s-in, w, c, true)
-	case WindowIconMinimize:
-		vector.StrokeLine(img, in, s-in, s-in, s-in, w, c, true)
-	case WindowIconRestore:
-		vector.StrokeRect(img, in, in, s-2*in, s-2*in, w, c, true)
-	}
-	return img
-}
 
 // WindowMinimizedEventArgs tell of a window minimized, collapsed to its
 // title bar, or shown again.
@@ -129,6 +68,13 @@ func (w *Window) SetMinimized(minimized bool) {
 	}
 	w.minimized = minimized
 	r := w.placeRect()
+	shown := VisibilityShow
+	if minimized {
+		shown = VisibilityNone
+	}
+	if w.grip != nil {
+		w.grip.widget.SetVisibility(shown)
+	}
 	if minimized {
 		w.restoreHeight = r.Dy()
 		w.Contents.GetWidget().SetVisibility(VisibilityNone)
@@ -200,18 +146,10 @@ func (t *windowTitle) over(x, y int) bool {
 	return false
 }
 
-// Validate takes the bar's look: the window's Params over its theme's
-// WindowTheme over defaults, clear buttons in the theme's face and text
-// color, the icons drawn once when none is given.
+// Validate takes the bar's look, the window's (look), the icons drawn once
+// when none is given.
 func (t *windowTitle) Validate() {
-	var themed *WindowParams
-	none := eimage.NewNineSliceColor(color.Transparent) // an image's none: nothing to draw
-	defaults := &WindowParams{TitlePadding: NewInsetsSimple(6), ButtonImage: &ButtonImage{Idle: none, Pressed: none}}
-	if theme := t.GetWidget().GetTheme(); theme != nil {
-		defaults.TitleFace, defaults.TitleColor = theme.DefaultFace, theme.DefaultTextColor
-		themed = theme.WindowTheme
-	}
-	p := *t.window.definedParams.over(themed.over(defaults))
+	p := t.window.look(t.GetWidget().GetTheme())
 	t.text.SetFace(p.TitleFace)
 	t.text.SetColor(p.TitleColor)
 	t.layout.padding = p.TitlePadding
@@ -237,9 +175,7 @@ func (t *windowTitle) icon(given *GraphicImage, kind WindowIcon, p WindowParams)
 	}
 	drawn := map[WindowIcon]**GraphicImage{WindowIconClose: &t.icons.CloseIcon, WindowIconMinimize: &t.icons.MinimizeIcon, WindowIconRestore: &t.icons.RestoreIcon}[kind]
 	if *drawn == nil && p.TitleFace != nil && p.TitleColor != nil {
-		m := (*p.TitleFace).Metrics()
-		size := max(8, int(math.Round((m.HAscent+m.HDescent)*2/3)))
-		*drawn = &GraphicImage{Idle: NewWindowIcon(kind, size, p.TitleColor)}
+		*drawn = &GraphicImage{Idle: NewWindowIcon(kind, iconSize(*p.TitleFace), p.TitleColor)}
 	}
 	return *drawn
 }
