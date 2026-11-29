@@ -60,6 +60,46 @@ func TestPrompt_ShowsTheDeviceLastUsed(t *testing.T) {
 	is.Equal(named.CapText().Label, "↑")
 }
 
+// A hidden prompt does nothing as the device changes, telling nothing;
+// shown again, it follows at once. Disabled, it follows but takes nothing.
+func TestPrompt_HiddenFollowsOnceShown(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	p, ui, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Button(xButton, "X"),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { told++ }))
+	p.GetWidget().SetVisibility(widget.VisibilityHide)
+	drv.Frames(1)
+	ui.Changed()
+	drv.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true
+	drv.Frames(2)
+	is.Equal(p.CapText().Label, "F")
+	is.True(!ui.Changed())
+	p.GetWidget().SetVisibility(widget.VisibilityShow)
+	drv.Frames(1)
+	is.Equal(p.CapText().Label, "X")
+
+	p.GetWidget().Disabled = true
+	drv.Keys[ebiten.KeyA] = true
+	drv.Frames(1)
+	is.Equal(p.CapText().Label, "F") // follows
+	drv.Keys[ebiten.KeyF] = true
+	drv.Frames(2)
+	is.Equal(told, 0) // takes nothing
+}
+
+// A prompt hidden while held lets go, its ring empty, telling nothing.
+func TestPrompt_HiddenWhileHeld(t *testing.T) {
+	is := is.New(t)
+	p, ui, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Hold(time.Second))
+	drv.Keys[ebiten.KeyF] = true
+	drv.Frames(3)
+	ui.Changed()
+	p.GetWidget().SetVisibility(widget.VisibilityHide)
+	drv.Frames(2)
+	is.Equal(p.HoldProgress(), 0.0)
+	is.True(!ui.Changed())
+}
+
 // A prompt's cap comes first, its name centered in it, then its text
 // after the spacing, both level with the prompt's middle; a key's cap is
 // at least as wide as it is tall, wider for a longer name.

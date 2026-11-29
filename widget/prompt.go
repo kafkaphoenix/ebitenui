@@ -290,6 +290,10 @@ func (p *Prompt) place() {
 func (p *Prompt) Update(updObj *UpdateObject) {
 	p.init.Do()
 	p.widget.Update(updObj)
+	if !p.widget.IsVisible() {
+		p.letGo()
+		return // no work hidden: shown, it follows the device at once
+	}
 	in := p.widget.Input()
 	if d := p.shows(in.LastDevice()); d != p.device {
 		p.device = d
@@ -297,7 +301,7 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 		p.place()
 		p.widget.markChanged()
 	}
-	if !p.widget.IsVisible() || p.widget.Disabled {
+	if p.widget.Disabled {
 		p.letGo()
 		return
 	}
@@ -328,9 +332,10 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 	}
 }
 
-// letGo empties the ring as the input is let go.
+// letGo empties the ring as the input is let go, telling of it while
+// shown.
 func (p *Prompt) letGo() {
-	if p.held != 0 && p.hold > 0 {
+	if p.held != 0 && p.hold > 0 && p.widget.IsVisible() {
 		p.widget.markChanged()
 	}
 	p.held, p.activated = 0, false
