@@ -325,7 +325,9 @@ func (o ListComboButtonOptions) DisableDefaultKeys(val bool) ListComboButtonOpt 
 
 func (l *ListComboButton) Focus(focused bool) {
 	l.init.Do()
-	l.GetWidget().FireFocusEvent(l, focused, image.Point{-1, -1})
+	if focused != l.button.button.button.focused { // a change of the focus only
+		l.GetWidget().FireFocusEvent(l, focused, image.Point{-1, -1})
+	}
 	l.button.button.button.focused = focused
 	if !focused {
 		l.SetContentVisible(false)

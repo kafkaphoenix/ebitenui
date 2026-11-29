@@ -58,7 +58,7 @@ func TestColorPicker_Brightness(t *testing.T) {
 	is.Equal((*changes)[0].Color, p.Color()) // reported
 }
 
-// SetColor changes the color and the slider without reporting a change.
+// SetColor changes the color and the slider, reporting the change once.
 func TestColorPicker_SetColor(t *testing.T) {
 	is := is.New(t)
 
@@ -68,7 +68,8 @@ func TestColorPicker_SetColor(t *testing.T) {
 
 	is.Equal(p.Color(), color.NRGBA{0, 0, 200, 255})
 	is.Equal(p.Slider().Current, 200)
-	is.Equal(len(*changes), 0)
+	is.Equal(len(*changes), 1)
+	is.True(!(*changes)[0].Dragging)
 }
 
 // Dragging across the wheel follows the pointer, and releasing the button

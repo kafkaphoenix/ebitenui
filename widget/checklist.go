@@ -896,7 +896,9 @@ func (c *Checklist) background(i int) *image.NineSlice {
 // the focus was on one.
 func (c *Checklist) Focus(focused bool) {
 	c.init.Do()
-	c.widget.FireFocusEvent(c, focused, img.Point{-1, -1})
+	if focused != c.hasFocus { // a change of the focus only
+		c.widget.FireFocusEvent(c, focused, img.Point{-1, -1})
+	}
 	c.hasFocus = focused
 	if focused && !c.focusable(c.focused) {
 		c.focused = c.nextFocusable(-1, 1)

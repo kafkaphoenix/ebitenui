@@ -190,13 +190,17 @@ func (p *ColorPicker) Color() color.NRGBA {
 	return hsvToRGB(p.h, p.s, p.v)
 }
 
-// SetColor sets the color picked, without firing ChangedEvent. Its alpha is
-// ignored.
+// SetColor sets the color picked, telling of it (ChangedEvent) when it
+// differs from the color picked before. Its alpha is ignored.
 func (p *ColorPicker) SetColor(c color.Color) {
 	p.init.Do()
+	before := p.Color()
 	p.take(color.NRGBAModel.Convert(c).(color.NRGBA)) //nolint:forcetypeassert // NRGBAModel returns color.NRGBA
 	p.updateTrack()
 	p.slider.Current = p.sliderValue()
+	if p.Color() != before {
+		p.fireChanged(false)
+	}
 }
 
 // take makes c the color picked. A gray, which has no hue, keeps the hue

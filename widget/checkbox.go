@@ -456,7 +456,9 @@ func (c *Checkbox) handleDefaultInput() {
 
 func (c *Checkbox) Focus(focused bool) {
 	c.init.Do()
-	c.GetWidget().FireFocusEvent(c, focused, img.Point{-1, -1})
+	if focused != c.focused { // a change of the focus only
+		c.GetWidget().FireFocusEvent(c, focused, img.Point{-1, -1})
+	}
 	c.focused = focused
 }
 

@@ -310,7 +310,9 @@ func (o SliderOptions) DisableDefaultKeys(val bool) SliderOpt {
 
 func (s *Slider) Focus(focused bool) {
 	s.init.Do()
-	s.GetWidget().FireFocusEvent(s, focused, img.Point{-1, -1})
+	if focused != s.handle.focused { // a change of the focus only
+		s.GetWidget().FireFocusEvent(s, focused, img.Point{-1, -1})
+	}
 	s.handle.focused = focused
 }
 
