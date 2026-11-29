@@ -53,4 +53,10 @@ const (
 	CursorText      = "Cursor_Text"
 	CursorCrosshair = "Cursor_Crosshair"
 	CursorNone      = "Cursor_None"
+	// The diagonal resizes: from the top left and bottom right corners
+	// (NWSE), and from the top right and bottom left ones (NESW).
+	CursorNWSEResize = "Cursor_NWSEResize"
+	CursorNESWResize = "Cursor_NESWResize"
+	CursorMove       = "Cursor_Move"
+	CursorNotAllowed = "Cursor_NotAllowed"
 )

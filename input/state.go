@@ -583,23 +583,39 @@ func (st *State) AfterDraw(screen *ebiten.Image, manage bool) {
 		return
 	}
 	mode := ebiten.CursorModeVisible
-	switch shape {
-	case CursorEWResize:
-		ebiten.SetCursorShape(ebiten.CursorShapeEWResize)
-	case CursorNSResize:
-		ebiten.SetCursorShape(ebiten.CursorShapeNSResize)
-	case CursorText:
-		ebiten.SetCursorShape(ebiten.CursorShapeText)
-	case CursorCrosshair:
-		ebiten.SetCursorShape(ebiten.CursorShapeCrosshair)
-	case CursorPointer:
-		ebiten.SetCursorShape(ebiten.CursorShapePointer)
-	case CursorNone:
+	if shape == CursorNone {
 		mode = ebiten.CursorModeHidden
-	default:
-		ebiten.SetCursorShape(ebiten.CursorShapeDefault)
+	} else {
+		ebiten.SetCursorShape(systemShape(shape))
 	}
 	if ebiten.CursorMode() != mode {
 		ebiten.SetCursorMode(mode)
+	}
+}
+
+// systemShape is the system's cursor shape for one a UI wishes: the
+// default for one the system has none for.
+func systemShape(shape string) ebiten.CursorShapeType {
+	switch shape {
+	case CursorEWResize:
+		return ebiten.CursorShapeEWResize
+	case CursorNSResize:
+		return ebiten.CursorShapeNSResize
+	case CursorNWSEResize:
+		return ebiten.CursorShapeNWSEResize
+	case CursorNESWResize:
+		return ebiten.CursorShapeNESWResize
+	case CursorMove:
+		return ebiten.CursorShapeMove
+	case CursorNotAllowed:
+		return ebiten.CursorShapeNotAllowed
+	case CursorText:
+		return ebiten.CursorShapeText
+	case CursorCrosshair:
+		return ebiten.CursorShapeCrosshair
+	case CursorPointer:
+		return ebiten.CursorShapePointer
+	default:
+		return ebiten.CursorShapeDefault
 	}
 }

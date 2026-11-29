@@ -75,6 +75,8 @@ type Window struct {
 	definedParams  *WindowParams
 	minimized      bool
 	restoreHeight  int // the height to show again at, once minimized
+	showGrip       bool
+	grip           *windowGrip // the grip ResizeGrip shows, of a resizeable window
 
 	startingPoint  image.Point
 	dragging       bool
@@ -432,7 +434,7 @@ func (w *Window) followPointer() {
 }
 
 // moveWithPointer moves the window dragged to x, y, or resizes it dragged
-// by an edge.
+// by an edge or its corner.
 func (w *Window) moveWithPointer(x, y int) {
 	if w.dragging {
 		if w.startingPoint.X != x || w.startingPoint.Y != y {
@@ -441,19 +443,15 @@ func (w *Window) moveWithPointer(x, y int) {
 			w.startingPoint = image.Point{x, y}
 		}
 	}
-	if w.resizing {
-		if w.startingPoint.X != x || w.startingPoint.Y != y {
-			if w.resizingWidth {
-				newRect := w.placeRect()
-				newRect.Max.X = w.originalSize.X - (w.startingPoint.X - x)
-				w.SetLocation(newRect)
-			}
-			if w.resizingHeight {
-				newRect := w.placeRect()
-				newRect.Max.Y = w.originalSize.Y - (w.startingPoint.Y - y)
-				w.SetLocation(newRect)
-			}
+	if w.resizing && w.startingPoint != image.Pt(x, y) {
+		newRect := w.placeRect()
+		if w.resizingWidth {
+			newRect.Max.X = w.originalSize.X - (w.startingPoint.X - x)
 		}
+		if w.resizingHeight {
+			newRect.Max.Y = w.originalSize.Y - (w.startingPoint.Y - y)
+		}
+		w.SetLocation(newRect)
 	}
 }
 
@@ -461,26 +459,59 @@ func (w *Window) moveWithPointer(x, y int) {
 // edges, in pixels, a press resizes it.
 const windowEdge = 6
 
-// findEdge asks for the resize cursor with the pointer at x, y over the
-// window's right or bottom edge, the edge a press there resizes by.
+// findEdge keeps, between presses, what a press with the pointer at x, y
+// resizes the window by, and asks for that resize's cursor while over it or
+// resizing by it.
 func (w *Window) findEdge(x, y int) {
-	in, r := w.container.GetWidget().Input(), w.container.GetWidget().Rect
-	held := in.MouseButtonPressed(ebiten.MouseButtonLeft)
-	p := image.Rect(x, y, x+1, y+1)
-	switch {
-	case !w.container.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAll):
-		if !held {
-			w.resizingWidth, w.resizingHeight = false, false
-		}
-	case p.Overlaps(image.Rect(r.Max.X-windowEdge, r.Min.Y, r.Max.X, r.Max.Y)):
-		in.SetCursorShape(input.CursorEWResize)
-		w.resizingWidth, w.resizingHeight = true, false
-	case p.Overlaps(image.Rect(r.Min.X, r.Max.Y-windowEdge, r.Max.X, r.Max.Y)):
-		in.SetCursorShape(input.CursorNSResize)
-		w.resizingWidth, w.resizingHeight = false, true
-	case !held:
-		w.resizingWidth, w.resizingHeight = false, false
+	in := w.container.GetWidget().Input()
+	if !in.MouseButtonPressed(ebiten.MouseButtonLeft) {
+		w.resizingWidth, w.resizingHeight = w.edgesAt(x, y)
 	}
+	switch {
+	case w.resizingWidth && w.resizingHeight:
+		in.SetCursorShape(input.CursorNWSEResize)
+	case w.resizingWidth:
+		in.SetCursorShape(input.CursorEWResize)
+	case w.resizingHeight:
+		in.SetCursorShape(input.CursorNSResize)
+	}
+}
+
+// edgesAt reports whether a press at x, y resizes the window's width and
+// its height: its right edge its width, its bottom edge its height, and its
+// corner, its grip, both; nothing under another window.
+func (w *Window) edgesAt(x, y int) (width, height bool) {
+	r, p := w.container.GetWidget().Rect, image.Pt(x, y)
+	if !w.container.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAll) { // nor outside it
+		return false, false
+	}
+	if p.In(w.corner(r)) {
+		return true, true
+	}
+	return x >= r.Max.X-windowEdge, y >= r.Max.Y-windowEdge
+}
+
+// corner is where in r, the window's rect, a press resizes both its width
+// and its height: its grip, or where its edges meet.
+func (w *Window) corner(r image.Rectangle) image.Rectangle {
+	n := windowEdge
+	if w.grip != nil {
+		gw, gh := w.grip.PreferredSize()
+		n = max(n, gw, gh)
+	}
+	return image.Rect(r.Max.X-n, r.Max.Y-n, r.Max.X, r.Max.Y)
+}
+
+// layout is the window's layout: a column of its title bar, if any, and its
+// contents, stretched as stretch says, and a resizeable window's grip, if
+// shown, over its contents' corner.
+func (w *Window) layout(stretch GridLayoutOpt) Layouter {
+	grid := NewGridLayout(GridLayoutOpts.Columns(1), stretch)
+	if !w.Resizeable || !w.showGrip {
+		return grid
+	}
+	w.grip = newWindowGrip(w)
+	return &gripLayout{GridLayout: grid, grip: w.grip}
 }
 
 // anchor places an anchored window at its anchor on screen when it isn't
@@ -554,10 +585,7 @@ func (w *Window) createWidget() {
 	}
 	if w.TitleBar != nil {
 		w.container = NewContainer(
-			ContainerOpts.Layout(NewGridLayout(
-				GridLayoutOpts.Columns(1),
-				GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}),
-			)),
+			ContainerOpts.Layout(w.layout(GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}))),
 			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
 		)
 		w.TitleBar.GetWidget().LayoutData = GridLayoutData{MaxHeight: w.titleBarHeight}
@@ -588,14 +616,14 @@ func (w *Window) createWidget() {
 		w.container.AddChild(w.Contents)
 	} else {
 		w.container = NewContainer(
-			ContainerOpts.Layout(NewGridLayout(
-				GridLayoutOpts.Columns(1),
-				GridLayoutOpts.Stretch([]bool{true}, []bool{true}),
-			)),
+			ContainerOpts.Layout(w.layout(GridLayoutOpts.Stretch([]bool{true}, []bool{true}))),
 			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
 		)
 
 		w.container.AddChild(w.Contents)
+	}
+	if w.grip != nil {
+		w.container.AddChild(w.grip) // last: drawn over the contents
 	}
 
 	if w.Resizeable {

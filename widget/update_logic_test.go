@@ -276,8 +276,8 @@ func resizeable(x, y int) *widget.Window {
 }
 
 // A resizeable window dragged by its right edge grows wider, by its bottom
-// edge taller, each asking for its resize cursor over the edge; an edge
-// under another window is that window's.
+// edge taller, by its corner both, each asking for its resize cursor over
+// it; an edge under another window is that window's.
 func TestWindow_ResizesByItsEdges(t *testing.T) {
 	is := is.New(t)
 	w := resizeable(100, 100)
@@ -289,8 +289,9 @@ func TestWindow_ResizesByItsEdges(t *testing.T) {
 		cursor string
 		size   image.Point
 	}{
-		{image.Pt(297, 160), input.CursorEWResize, image.Pt(230, 120)}, // the right edge
-		{image.Pt(200, 217), input.CursorNSResize, image.Pt(230, 150)}, // the bottom one
+		{image.Pt(297, 160), input.CursorEWResize, image.Pt(230, 120)},   // the right edge
+		{image.Pt(200, 217), input.CursorNSResize, image.Pt(230, 150)},   // the bottom one
+		{image.Pt(327, 247), input.CursorNWSEResize, image.Pt(260, 180)}, // their corner
 	} {
 		drv.Cursor = c.at
 		ui.Update()
@@ -305,10 +306,13 @@ func TestWindow_ResizesByItsEdges(t *testing.T) {
 		is.Equal(w.GetContainer().GetWidget().Rect.Size(), c.size)
 	}
 
-	above := resizeable(320, 100) // over the first's right edge, now at 330
+	drv.Cursor = image.Pt(362, 160) // beside the right edge, now at 360
+	ui.Update()
+	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
+	above := resizeable(350, 100) // over that edge
 	ui.AddWindow(above)
 	drv.Frames(2)
-	drv.Cursor = image.Pt(327, 160)
+	drv.Cursor = image.Pt(357, 160)
 	ui.Update()
 	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
 }

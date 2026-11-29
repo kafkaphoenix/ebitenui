@@ -261,6 +261,9 @@ func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
 			widget.WindowOpts.Title(label+" Title"),
 			widget.WindowOpts.MinimizeButton(),
 			widget.WindowOpts.CloseButton(),
+			// Resized by its edges, or both ways by the grip at its corner.
+			widget.WindowOpts.Resizeable(),
+			widget.WindowOpts.ResizeGrip(),
 			widget.WindowOpts.Params(&widget.WindowParams{
 				TitleFace:       &titleFace,
 				TitleColor:      color.NRGBA{254, 255, 255, 255},

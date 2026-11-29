@@ -291,3 +291,13 @@ func (x *Window) TitleText() *Text { return x.title.text }
 func (x *Window) TitleButtons() (closeButton, minimizeButton *Button) {
 	return x.title.close, x.title.minimize
 }
+
+// Grip is a window's grip, as ResizeGrip shows it, and nil without one;
+// GripIcon its icon.
+func (x *Window) Grip() *Widget {
+	if x.grip == nil {
+		return nil
+	}
+	return x.grip.widget
+}
+func (x *Window) GripIcon() *ebiten.Image { return x.grip.icon }

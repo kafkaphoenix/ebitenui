@@ -190,9 +190,9 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	}
 }
 
-// windowLook is a window's title bar: the title in the text's color on the
-// title's, its buttons clear until hovered, their icons drawn once for every
-// window of the theme.
+// windowLook is a window's title bar, the title in the text's color on the
+// title's, its buttons clear until hovered, and its grip, dim: their icons
+// drawn once for every window of the theme.
 func windowLook(p palette, s shape, face *text.Face) *widget.WindowParams {
 	small := s.upTo(smallRadius)
 	icon := func(kind widget.WindowIcon) *widget.GraphicImage {
@@ -211,6 +211,7 @@ func windowLook(p palette, s shape, face *text.Face) *widget.WindowParams {
 		CloseIcon:    icon(widget.WindowIconClose),
 		MinimizeIcon: icon(widget.WindowIconMinimize),
 		RestoreIcon:  icon(widget.WindowIconRestore),
+		GripIcon:     widget.NewWindowIcon(widget.WindowIconGrip, 12, p.labelDisabled),
 	}
 }
 
