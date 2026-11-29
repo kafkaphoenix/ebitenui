@@ -294,6 +294,21 @@ func (x *Window) TitleButtons() (closeButton, minimizeButton *Button) {
 	return x.title.close, x.title.minimize
 }
 
+// DrawnLines are a text's lines as it draws them, cut by an ellipsis;
+// CutTip the tooltip showing it whole while one cuts it, else nil;
+// MarqueeOffset how far a marquee has scrolled.
+func (x *Text) DrawnLines() []string { return x.measurements.processedLineTexts }
+func (x *Text) CutTip() *ToolTip {
+	if !x.tipShown {
+		return nil
+	}
+	return x.tip
+}
+func (x *Text) MarqueeOffset() float64 { return x.marquee.offset }
+
+// Window is the window a tooltip shows in.
+func (x *ToolTip) Window() *Window { return x.window }
+
 // LabelText is a progress bar's label, as Label shows it.
 func (x *ProgressBar) LabelText() *Text { return x.label }
 

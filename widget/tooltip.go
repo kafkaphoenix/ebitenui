@@ -101,6 +101,13 @@ func (t *ToolTip) Validate() {
 // face, color and background may be nil: the tooltip then takes its theme's
 // text face and color and its theme's panel background.
 func NewTextToolTip(label string, face *text.Face, color color.Color, background *e_image.NineSlice) *ToolTip {
+	tip, _ := newTextToolTip(label, face, color, background, true)
+	return tip
+}
+
+// newTextToolTip makes a text tooltip as NewTextToolTip does, its text
+// processing BBCode or not, and returns its text too.
+func newTextToolTip(label string, face *text.Face, color color.Color, background *e_image.NineSlice, bbcode bool) (*ToolTip, *Text) {
 	c := &themedPanel{NewContainer(
 		ContainerOpts.BackgroundImage(background),
 		ContainerOpts.AutoDisableChildren(),
@@ -112,14 +119,15 @@ func NewTextToolTip(label string, face *text.Face, color color.Color, background
 		}))),
 	)}
 
-	textOpts := []TextOpt{TextOpts.ProcessBBCode(true), TextOpts.TextLabel(label)}
+	textOpts := []TextOpt{TextOpts.ProcessBBCode(bbcode), TextOpts.TextLabel(label)}
 	if face != nil {
 		textOpts = append(textOpts, TextOpts.TextFace(face))
 	}
 	if color != nil {
 		textOpts = append(textOpts, TextOpts.TextColor(color))
 	}
-	c.AddChild(NewText(textOpts...))
+	txt := NewText(textOpts...)
+	c.AddChild(txt)
 
 	return NewToolTip(
 		ToolTipOpts.Content(c),
@@ -127,7 +135,7 @@ func NewTextToolTip(label string, face *text.Face, color color.Color, background
 		ToolTipOpts.Offset(image.Point{0, 20}),
 		ToolTipOpts.ContentOriginHorizontal(AnchorStart),
 		ToolTipOpts.ContentOriginVertical(AnchorStart),
-	)
+	), txt
 }
 
 // The container to be displayed.
@@ -279,6 +287,9 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 				return t.idleState()
 			}
 		}
+		if w := t.window.GetContainer().GetWidget(); w.GetTheme() == nil {
+			w.SetUITheme(parent.GetTheme()) // its widget's, until its window joins the UI and takes the UI's
+		}
 		sx, sy := t.content.PreferredSize()
 
 		position := p
@@ -309,8 +320,18 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 			parent.FireToolTipEvent(t.window, true)
 			t.visible = true
 		}
-		return t.showingState(p)
+		return nil // showing still
 	}
+}
+
+// hide hides the tooltip if it shows and sets it idle, as its widget stops
+// showing it.
+func (t *ToolTip) hide(parent *Widget) {
+	if t.visible {
+		t.visible = false
+		parent.FireToolTipEvent(t.window, false)
+	}
+	t.state = t.idleState()
 }
 
 func (t *ToolTip) processWidgetPosition(widgetRect image.Rectangle) image.Point {

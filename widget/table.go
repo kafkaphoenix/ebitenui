@@ -561,26 +561,6 @@ func (t *Table) bindRow(w PreferredSizeLocateableWidget, row any) {
 	r.highlighted = t.highlight != nil && t.highlight(row)
 }
 
-// fitText returns s, or as much of it as fits in width pixels with "…"
-// after it.
-func fitText(s string, face *text.Face, width int) string {
-	n := utf8.RuneCountInString(s)
-	if fontAdvanceAt(s, n, face) <= width {
-		return s
-	}
-	room := width - fontAdvanceAt("…", 1, face)
-	lo, hi := 0, n
-	for lo < hi {
-		mid := (lo + hi + 1) / 2
-		if fontAdvanceAt(s, mid, face) <= room {
-			lo = mid
-		} else {
-			hi = mid - 1
-		}
-	}
-	return s[:runeOffset(s, lo)] + "…"
-}
-
 // tableRow is a row of a table's body: a text a column, and a background
 // when highlighted.
 type tableRow struct {
