@@ -55,11 +55,11 @@ func (x *Label) Text() *Text                                          { return x
 func (x *List) ComputedParams() *ListParams                           { return &x.computedParams }
 func (x *List) DefinedParams() *ListParams                            { return &x.definedParams }
 func (x *List) FocusIndex() int                                       { return x.focusIndex }
-func (x *List) HSlider() *Slider                                      { return x.hSlider }
+func (x *List) HSlider() *Slider                                      { return x.pane.bars[axisX] }
 func (x *List) Rows() *listRows                                       { return x.rows }
-func (x *List) ScrollContainer() *ScrollContainer                     { return x.scrollContainer }
+func (x *List) ScrollContainer() *ScrollContainer                     { return x.pane.view }
 func (x *List) SetScrollTop(a0 float64)                               { x.setScrollTop(a0) }
-func (x *List) VSlider() *Slider                                      { return x.vSlider }
+func (x *List) VSlider() *Slider                                      { return x.pane.bars[axisY] }
 func (x *Carousel) ComputedParams() *CarouselParams                   { return &x.computedParams }
 func (x *Carousel) Dot() *ebiten.Image                                { return x.dot }
 func (x *Carousel) DotRect(a0 int) image2.Rectangle                   { return x.dotRect(a0) }
@@ -117,9 +117,9 @@ func (x *Text) Cache() *textCache                                       { return
 func (x *Text) ComputedParams() *TextParams                             { return &x.computedParams }
 func (x *Text) Glyphs() []text.Glyph                                    { return x.glyphs }
 func (x *Text) Measurements() *textMeasurements                         { return &x.measurements }
-func (x *TextArea) HSlider() *Slider                                    { return x.hSlider }
-func (x *TextArea) ScrollContainer() *ScrollContainer                   { return x.scrollContainer }
-func (x *TextArea) VSlider() *Slider                                    { return x.vSlider }
+func (x *TextArea) HSlider() *Slider                                    { return x.pane.bars[axisX] }
+func (x *TextArea) ScrollContainer() *ScrollContainer                   { return x.pane.view }
+func (x *TextArea) VSlider() *Slider                                    { return x.pane.bars[axisY] }
 func (x *TextInput) CaretRect() image2.Rectangle                        { return x.caretRect }
 func (x *TextInput) RenderBuffer() *image.MaskedRenderBuffer            { return x.renderBuf }
 func (x *TextInput) CommitIME(a0 string, a1 bool, a2 string, a3 string) { x.commitIME(a0, a1, a2, a3) }

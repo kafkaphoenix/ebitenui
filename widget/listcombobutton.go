@@ -435,7 +435,7 @@ func (l *ListComboButton) createWidget() {
 }
 
 func (l *ListComboButton) initWidget() {
-	listOpts := []ListOpt{ListOpts.HideHorizontalSlider(), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
+	listOpts := []ListOpt{ListOpts.HorizontalScrollbar(ScrollbarNever), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
 	if l.measureLabels {
 		listOpts = append(listOpts, ListOpts.MeasureLabels())
 	}

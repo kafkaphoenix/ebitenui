@@ -61,8 +61,8 @@ func (h *tableHeader) PreferredSize() (int, int) {
 // x0 returns where the first column starts: where the body's rows do,
 // scrolled sideways with them.
 func (h *tableHeader) x0() int {
-	if sc := h.table.list.scrollContainer; sc != nil && sc.content != nil {
-		return sc.ContentRect().Min.X
+	if l := h.table.list; l.pane != nil {
+		return l.view().ContentRect().Min.X
 	}
 	return h.widget.Rect.Min.X
 }
@@ -71,8 +71,8 @@ func (h *tableHeader) x0() int {
 // body's view.
 func (h *tableHeader) clip() img.Rectangle {
 	r := h.widget.Rect
-	if sc := h.table.list.scrollContainer; sc != nil {
-		v := sc.ViewRect()
+	if l := h.table.list; l.pane != nil {
+		v := l.view().ViewRect()
 		r.Min.X, r.Max.X = max(r.Min.X, v.Min.X), min(r.Max.X, v.Max.X)
 	}
 	return r

@@ -47,12 +47,10 @@ type List struct {
 
 	EntrySelectedEvent *event.Event
 
-	containerOpts        []ContainerOpt
-	hideHorizontalSlider bool
-	hideVerticalSlider   bool
-	slidersWhenNeeded    bool
-	dragToScroll         bool
-	measureLabels        bool
+	containerOpts []ContainerOpt
+	scrollbars    [2]ScrollbarPolicy // vertical, horizontal
+	dragToScroll  bool
+	measureLabels bool
 
 	entries         []any // the entries shown: all, or those the filter keeps
 	all             []any // every entry, in order
@@ -64,15 +62,12 @@ type List struct {
 	entryRowHeight  int
 	entrySortFunc   ListEntrySortFunc
 
-	init            *MultiOnce
-	container       *Container
-	rows            *listRows
-	scrollContainer *ScrollContainer
-	layout          *GridLayout
-	vSlider         *Slider
-	hSlider         *Slider
-	selectedEntry   any
-	validated       bool
+	init          *MultiOnce
+	container     *Container
+	rows          *listRows
+	pane          *ScrollPane // the rows' view and scrollbars
+	selectedEntry any
+	validated     bool
 
 	focused        bool
 	tabOrder       int
@@ -388,32 +383,28 @@ func (o ListOptions) ControlWidgetSpacing(s int) ListOpt {
 	}
 }
 
-func (o ListOptions) HideHorizontalSlider() ListOpt {
+// VerticalScrollbar sets when the vertical scrollbar shows; by default
+// ScrollbarAuto, while the entries are taller than the list. The entries
+// scroll whether it shows or not.
+func (o ListOptions) VerticalScrollbar(policy ScrollbarPolicy) ListOpt {
 	return func(l *List) {
-		l.hideHorizontalSlider = true
+		l.scrollbars[axisY] = policy
 	}
 }
 
-func (o ListOptions) HideVerticalSlider() ListOpt {
+// HorizontalScrollbar sets when the horizontal scrollbar shows; by default
+// ScrollbarAuto, while the entries are wider than the list.
+func (o ListOptions) HorizontalScrollbar(policy ScrollbarPolicy) ListOpt {
 	return func(l *List) {
-		l.hideVerticalSlider = true
+		l.scrollbars[axisX] = policy
 	}
 }
 
 // DragToScroll lets the pointer scroll the entries by dragging them, as
-// ScrollContainerOpts.DragToScroll does; the sliders follow.
+// ScrollContainerOpts.DragToScroll does; the scrollbars follow.
 func (o ListOptions) DragToScroll() ListOpt {
 	return func(l *List) {
 		l.dragToScroll = true
-	}
-}
-
-// SlidersWhenNeeded shows each slider only while the entries overflow the
-// list its way, so a list whose entries fit shows none; a hidden slider
-// keeps its room, so the entries do not move when it shows.
-func (o ListOptions) SlidersWhenNeeded() ListOpt {
-	return func(l *List) {
-		l.slidersWhenNeeded = true
 	}
 }
 
@@ -603,7 +594,7 @@ func (l *List) PreferredSize() (int, int) {
 
 func (l *List) SetLocation(rect img.Rectangle) {
 	l.init.Do()
-	l.container.GetWidget().Rect = rect
+	l.container.SetLocation(rect)
 }
 
 func (l *List) RequestRelayout() {
@@ -623,50 +614,13 @@ func (l *List) Render(screen *ebiten.Image) {
 		l.scrollVisible(l.rows.rowRect(l.focusIndex))
 	}
 
-	if l.slidersWhenNeeded {
-		l.showSlidersWhenNeeded()
-	}
-	l.syncVerticalSlider()
-
 	l.container.Render(screen)
-}
-
-// showSlidersWhenNeeded shows each slider while the entries overflow the
-// list its way, and hides it, keeping its room, while they fit. Before the
-// list is first laid out its view has no size, and the sliders stay as
-// they start, hidden.
-func (l *List) showSlidersWhenNeeded() {
-	view := l.scrollContainer.ViewRect()
-	if view.Empty() {
-		return
-	}
-	w, h := l.rows.PreferredSize()
-	show := func(s *Slider, needed bool) {
-		v := VisibilityHideBlocking
-		if needed {
-			v = VisibilityShow
-		}
-		s.GetWidget().SetVisibility(v)
-	}
-	if l.vSlider != nil {
-		show(l.vSlider, h > view.Dy())
-	}
-	if l.hSlider != nil {
-		show(l.hSlider, w > view.Dx())
-	}
 }
 
 func (l *List) Update(updObj *UpdateObject) {
 	l.init.Do()
 
-	d := l.container.GetWidget().Disabled
-	if l.vSlider != nil {
-		l.vSlider.DrawTrackDisabled = d
-	}
-	if l.hSlider != nil {
-		l.hSlider.DrawTrackDisabled = d
-	}
-	l.scrollContainer.GetWidget().Disabled = d
+	l.pane.GetWidget().Disabled = l.container.GetWidget().Disabled
 	l.handleInput(updObj.Actions)
 	if f := l.computedParams.SelectFocus; f != nil && *f {
 		l.SelectFocused()
@@ -760,28 +714,19 @@ func (l *List) resetFocusIndex() {
 }
 
 func (l *List) createWidget() {
-	var cols int
-	if l.hideVerticalSlider {
-		cols = 1
-	} else {
-		cols = 2
-	}
-	l.layout = NewGridLayout(
-		GridLayoutOpts.Columns(cols),
-		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}))
-
 	l.container = NewContainer(
 		append([]ContainerOpt{
 			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
-			ContainerOpts.Layout(l.layout)}, l.containerOpts...)...,
+			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true})))},
+			l.containerOpts...)...,
 	)
 }
 
+// view returns the scroll container the rows show in.
+func (l *List) view() *ScrollContainer { return l.pane.view }
+
 func (l *List) initWidget() {
 	l.container.RemoveChildren()
-
-	l.layout.columnSpacing = *l.computedParams.ControlWidgetSpacing
-	l.layout.rowSpacing = *l.computedParams.ControlWidgetSpacing
 
 	if l.computedParams.MinSize != nil {
 		l.container.GetWidget().MinWidth = l.computedParams.MinSize.X
@@ -791,119 +736,31 @@ func (l *List) initWidget() {
 	l.rows = newListRows(l)
 	l.rows.changed()
 
-	scrollOpts := []ScrollContainerOpt{
-		ScrollContainerOpts.Content(l.rows),
-		ScrollContainerOpts.StretchContentWidth(),
+	viewOpts := []ScrollContainerOpt{
 		ScrollContainerOpts.Image(l.computedParams.ScrollContainerImage),
 		ScrollContainerOpts.Padding(l.computedParams.ScrollContainerPadding),
 	}
 	if l.dragToScroll {
-		scrollOpts = append(scrollOpts, ScrollContainerOpts.DragToScroll())
+		viewOpts = append(viewOpts, ScrollContainerOpts.DragToScroll())
 	}
-	l.scrollContainer = NewScrollContainer(scrollOpts...)
-
-	if l.dragToScroll {
-		l.scrollContainer.ScrollMovedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*ScrollContainerScrollMovedEventArgs); ok {
-				if l.vSlider != nil {
-					l.vSlider.Current = int(math.Round(a.Top * float64(l.verticalSpan())))
-				}
-				if l.hSlider != nil {
-					l.hSlider.Current = int(math.Round(a.Left * 1000))
-				}
-			}
-		})
-	}
-
-	l.container.AddChild(l.scrollContainer)
-
-	var sliderOpts []SliderOpt
-	if l.computedParams.Slider != nil {
-		if l.computedParams.Slider.FixedHandleSize != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.FixedHandleSize(*l.computedParams.Slider.FixedHandleSize))
-		} else {
-			sliderOpts = append(sliderOpts, SliderOpts.FixedHandleSize(0))
-		}
-		if l.computedParams.Slider.HandleImage != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.HandleImage(l.computedParams.Slider.HandleImage))
-		}
-		if l.computedParams.Slider.TrackImage != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackImage(l.computedParams.Slider.TrackImage))
-		}
-		if l.computedParams.Slider.MinHandleSize != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.MinHandleSize(*l.computedParams.Slider.MinHandleSize))
-		}
-		if l.computedParams.Slider.TrackOffset != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackOffset(*l.computedParams.Slider.TrackOffset))
-		}
-		if l.computedParams.Slider.TrackPadding != nil {
-			sliderOpts = append(sliderOpts, SliderOpts.TrackPadding(l.computedParams.Slider.TrackPadding))
-		}
-	}
+	sliderOpts := scrollbarOpts(l.computedParams.Slider)
 	if l.computedParams.DisableDefaultKeys != nil {
 		sliderOpts = append(sliderOpts, SliderOpts.DisableDefaultKeys(*l.computedParams.DisableDefaultKeys))
 	}
-
-	if !l.hideVerticalSlider {
-		// The vertical slider counts pixels from the top, so it reaches every
-		// row of a long list; a page is the view's height in its steps,
-		// scaled so the handle is to the track what the view is to the list.
-		pageSizeFunc := func() int {
-			_, total := l.rows.PreferredSize()
-			if total <= 0 {
-				return 1
-			}
-			view := float64(l.scrollContainer.ViewRect().Dy())
-			return max(1, int(math.Round(view*float64(l.vSlider.Max+1)/float64(total))))
-		}
-
-		l.vSlider = NewSlider(append(sliderOpts, []SliderOpt{
-			SliderOpts.Direction(DirectionVertical),
-			SliderOpts.MinMax(0, 0), // the span, set as the list draws
-			SliderOpts.PageSizeFunc(pageSizeFunc),
-			SliderOpts.ChangedHandler(func(args *SliderChangedEventArgs) {
-				l.scrollContainer.ScrollTop = 0
-				if span := l.verticalSpan(); span > 0 {
-					l.scrollContainer.ScrollTop = float64(args.Slider.Current) / float64(span)
-				}
-			}),
-		}...)...)
-		l.container.AddChild(l.vSlider)
-		if l.slidersWhenNeeded {
-			l.vSlider.GetWidget().SetVisibility(VisibilityHideBlocking)
-		}
-
-		// The wheel scrolls the pixels the platform's settings give, or,
-		// from a device that gives only the wheel's units, three rows a
-		// notch. Less than a pixel waits for more.
-		var rest scrollRest
-		l.scrollContainer.widget.ScrolledEvent.AddHandler(func(args any) {
-			if a, ok := args.(*ScrolledEventArgs); ok {
-				dy := a.DY
-				if dy == 0 {
-					dy = a.Y * float64(3*l.rows.rowStep())
-				}
-				l.vSlider.Current -= rest.take(dy)
-			}
-		})
-	}
-
-	if !l.hideHorizontalSlider {
-		l.hSlider = NewSlider(append(sliderOpts, []SliderOpt{
-			SliderOpts.Direction(DirectionHorizontal),
-			SliderOpts.MinMax(0, 1000),
-			SliderOpts.PageSizeFunc(func() int {
-				return int(math.Round(float64(l.scrollContainer.ViewRect().Dx()) / float64(max(1, l.rows.GetWidget().Rect.Dx())) * 1000))
-			}),
-			SliderOpts.ChangedHandler(func(args *SliderChangedEventArgs) {
-				l.scrollContainer.ScrollLeft = float64(args.Slider.Current) / 1000
-			}),
-		}...)...)
-		l.container.AddChild(l.hSlider)
-		if l.slidersWhenNeeded {
-			l.hSlider.GetWidget().SetVisibility(VisibilityHideBlocking)
-		}
-	}
+	old := l.pane
+	l.pane = NewScrollPane(
+		ScrollPaneOpts.Content(l.rows),
+		ScrollPaneOpts.ScrollContainerOpts(viewOpts...),
+		ScrollPaneOpts.SliderOpts(sliderOpts...),
+		ScrollPaneOpts.Spacing(*l.computedParams.ControlWidgetSpacing),
+		ScrollPaneOpts.VerticalScrollbar(l.scrollbars[axisY]),
+		ScrollPaneOpts.HorizontalScrollbar(l.scrollbars[axisX]),
+		// The wheel, from a device that gives only its units, scrolls three
+		// rows a notch.
+		ScrollPaneOpts.WheelStep(func() int { return 3 * l.rows.rowStep() }),
+	)
+	l.container.AddChild(l.pane)
+	l.pane.keepScroll(old) // validated again, as on a change of theme
 
 	if l.selectedEntry != nil {
 		se := l.selectedEntry
@@ -1052,9 +909,9 @@ func (l *List) ScrollToIndex(i int) {
 	if i < 0 || i >= len(l.entries) {
 		return
 	}
-	vrect, crect := l.scrollContainer.ViewRect(), l.scrollContainer.ContentRect()
+	vrect, crect := l.view().ViewRect(), l.view().ContentRect()
 	row := l.rows.rowRect(i)
-	top := l.scrollContainer.ScrollTop
+	top := l.view().ScrollTop
 	span := crect.Dy() - vrect.Dy()
 	to := scrollTarget(row.Min.Y, row.Max.Y, vrect.Min.Y, vrect.Max.Y, crect.Min.Y, span, top)
 	if to != top {
@@ -1106,42 +963,11 @@ func (l *List) normalizeEntries(entries []any) []any {
 	return normalized
 }
 
+// setScrollTop scrolls the rows to t, from 0 at their top to 1 at their
+// end; the scrollbar follows.
 func (l *List) setScrollTop(t float64) {
 	l.init.Do()
-	if l.vSlider != nil {
-		l.vSlider.Current = int(math.Round(t * float64(l.verticalSpan())))
-	}
-	l.scrollContainer.ScrollTop = t
-}
-
-// verticalSpan returns how many pixels the rows scroll: their height less
-// the view's.
-func (l *List) verticalSpan() int {
-	_, h := l.rows.PreferredSize()
-	return max(0, h-l.scrollContainer.ViewRect().Dy())
-}
-
-// syncVerticalSlider gives the vertical slider the rows' span, as entries
-// come and go or the view changes size, keeping the pixel it is at, so the
-// entry at the top stays in place; the slider clamps as it draws.
-func (l *List) syncVerticalSlider() {
-	if l.vSlider == nil {
-		return
-	}
-	span := l.verticalSpan()
-	l.vSlider.Max = span
-	l.scrollContainer.ScrollTop = 0
-	if span > 0 {
-		l.scrollContainer.ScrollTop = float64(min(l.vSlider.Current, span)) / float64(span)
-	}
-}
-
-func (l *List) setScrollLeft(left float64) {
-	l.init.Do()
-	if l.hSlider != nil {
-		l.hSlider.Current = int(math.Round(left * 1000))
-	}
-	l.scrollContainer.ScrollLeft = left
+	l.view().ScrollTop = t
 }
 
 // scrollVisible scrolls toward showing w, a step a call: along each axis as
@@ -1151,8 +977,8 @@ func (l *List) setScrollLeft(left float64) {
 // scrollVisible scrolls, a step at most, toward showing wrect, a row laid
 // out in the content.
 func (l *List) scrollVisible(wrect img.Rectangle) {
-	vrect, crect := l.scrollContainer.ViewRect(), l.scrollContainer.ContentRect()
-	top, left := l.scrollContainer.ScrollTop, l.scrollContainer.ScrollLeft
+	vrect, crect := l.view().ViewRect(), l.view().ContentRect()
+	top, left := l.view().ScrollTop, l.view().ScrollLeft
 	spanY, spanX := crect.Dy()-vrect.Dy(), crect.Dx()-vrect.Dx()
 	toTop := scrollTarget(wrect.Min.Y, wrect.Max.Y, vrect.Min.Y, vrect.Max.Y, crect.Min.Y, spanY, top)
 	toLeft := scrollTarget(wrect.Min.X, wrect.Max.X, vrect.Min.X, vrect.Max.X, crect.Min.X, spanX, left)
@@ -1160,8 +986,8 @@ func (l *List) scrollVisible(wrect img.Rectangle) {
 		l.prevFocusIndex = l.focusIndex // there
 		return
 	}
-	l.setScrollTop(scrollClamp(toTop, top))
-	l.setScrollLeft(scrollClamp(toLeft, left))
+	l.view().ScrollTop = scrollClamp(toTop, top)
+	l.view().ScrollLeft = scrollClamp(toLeft, left)
 }
 
 // scrollTarget returns the scroll along one axis, from 0 to 1, that shows

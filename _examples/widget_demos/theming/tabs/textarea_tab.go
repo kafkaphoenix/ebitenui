@@ -40,7 +40,6 @@ func NewTextAreaTab() *widget.TabBookTab {
 		widget.TextAreaOpts.Text("[link=a]Hello[/link] [color=#FFF000]World[/color] Blue bottle praxis raclette, beard try-hard paleo roof party small batch. Dreamcatcher ascot next level lomo trust fund copper mug franzen farm-to-table hashtag. Four dollar toast activated charcoal messenger bag seitan. Shaman tbh tote bag paleo franzen crucifix enamel pin cornhole taiyaki kombucha cred banh mi. Whatever JOMO four dollar toast deep v literally adaptogen, everyday carry affogato cloud bread helvetica blackbird spyplane cold-pressed."),
 
 		// Tell the TextArea to show the vertical scrollbar
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
 
 		widget.TextAreaOpts.LinkClickedEvent(func(args *widget.LinkEventArgs) {
 			fmt.Println("Link Clicked Id: ", args.ID, " value: ", args.Value, " args: ", args.Args,

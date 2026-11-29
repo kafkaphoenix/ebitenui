@@ -29,6 +29,7 @@ type ScrollContainer struct {
 	stretchContentWidth bool
 	dragToScroll        bool
 	drag                scrollDrag
+	placed              placedScroll // the scroll and the spans as the content was last placed
 
 	init      *MultiOnce
 	widget    *Widget
@@ -43,6 +44,25 @@ type ScrollContainerOpt func(s *ScrollContainer)
 type ScrollContainerScrollMovedEventArgs struct {
 	ScrollContainer *ScrollContainer
 	Left, Top       float64
+}
+
+// placedScroll is a scroll container's scroll and the pixels its content
+// scrolled each way as it was last placed.
+type placedScroll struct {
+	left, top    float64
+	spanX, spanY int
+}
+
+// keepPixels returns the scroll that keeps the pixels scrolled as the span
+// goes from before to now: a content resized keeps what shows at the
+// view's start in place. A scroll set since it was placed, or at either
+// end, stays as it is: content scrolled to its end stays at its end, as a
+// log does.
+func keepPixels(scroll, placed float64, before, now int) float64 {
+	if scroll != placed || scroll <= 0 || scroll >= 1 || before == now || before <= 0 || now <= 0 {
+		return scroll
+	}
+	return min(1, scroll*float64(before)/float64(now))
 }
 
 const (
@@ -360,7 +380,8 @@ func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
 
 // placeContent places the content where it is scrolled to, as big as it
 // prefers, or as wide as the view with StretchContentWidth, asking it to
-// lay out again when that moves it.
+// lay out again when that moves it. A content resized since it was last
+// placed keeps the pixels scrolled (keepPixels).
 func (s *ScrollContainer) placeContent() {
 	l, ok := s.content.(Locateable)
 	if !ok {
@@ -375,12 +396,16 @@ func (s *ScrollContainer) placeContent() {
 	if s.stretchContentWidth && cw < vrect.Dx() {
 		cw = vrect.Dx()
 	}
+	spanX, spanY := max(0, cw-vrect.Dx()), max(0, ch-vrect.Dy())
+	s.ScrollLeft = keepPixels(s.ScrollLeft, s.placed.left, s.placed.spanX, spanX)
+	s.ScrollTop = keepPixels(s.ScrollTop, s.placed.top, s.placed.spanY, spanY)
+	s.placed = placedScroll{left: s.ScrollLeft, top: s.ScrollTop, spanX: spanX, spanY: spanY}
 
 	rect := img.Rect(0, 0, cw, ch)
 	rect = rect.Add(s.widget.Rect.Min)
 	rect = rect.Add(img.Point{s.padding.Left, s.padding.Top})
 
-	rect = rect.Sub(img.Point{int(math.Round(float64(cw-vrect.Dx()) * s.ScrollLeft)), int(math.Round(float64(ch-vrect.Dy()) * s.ScrollTop))})
+	rect = rect.Sub(img.Point{int(math.Round(float64(spanX) * s.ScrollLeft)), int(math.Round(float64(spanY) * s.ScrollTop))})
 
 	if rect != s.content.GetWidget().Rect {
 		l.SetLocation(rect)
@@ -400,18 +425,20 @@ func (s *ScrollContainer) ContentRect() img.Rectangle {
 	return s.content.GetWidget().Rect
 }
 
-// ScrollVisible scrolls vertically so w, a widget inside the content, shows
-// a fraction p of the way down the view: at its top for 0, in its middle for
-// 0.5, at its bottom for 1. Content shorter than the view doesn't scroll, and
-// near the content's ends the scroll stops at them. It uses the content's
-// layout from when it was last drawn; a w outside the content changes
-// nothing.
+// ScrollVisible scrolls so w, a widget inside the content, shows: down to
+// a fraction p of the way down the view, at its top for 0, in its middle
+// for 0.5, at its bottom for 1, and sideways as little as shows it, or to
+// its start if it is wider than the view. Content that fits the view one
+// way doesn't scroll that way, and near the content's ends the scroll
+// stops at them. It uses the content's layout from when it was last drawn;
+// a w outside the content changes nothing.
 func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 	s.init.Do()
 	if s.content == nil || !s.contains(w.GetWidget()) {
 		return
 	}
 	view, content, target := s.ViewRect(), s.content.GetWidget().Rect, w.GetWidget().Rect
+	s.ScrollLeft = scrollTarget(target.Min.X, target.Max.X, view.Min.X, view.Max.X, content.Min.X, content.Dx()-view.Dx(), s.ScrollLeft)
 	scrollable := content.Dy() - view.Dy()
 	if scrollable <= 0 {
 		s.ScrollTop = 0

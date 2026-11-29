@@ -57,12 +57,12 @@ func TestScrollPane_ShowsTheScrollbarWhileNeeded(t *testing.T) {
 	short, _ := paneRows(5)
 	fits, _ := showPane(t, short)
 
-	is.Equal(tall.View().ViewRect().Dy(), 200)                                         // the view at the cap
-	is.True(tall.Scrollbar().GetWidget().IsVisible())                                  // the scrollbar shown
-	is.Equal(fits.View().ViewRect().Dy(), 100)                                         // the content whole
-	is.True(!fits.Scrollbar().GetWidget().IsVisible())                                 // the scrollbar hidden
-	is.Equal(fits.GetWidget().Rect.Dx(), tall.GetWidget().Rect.Dx())                   // as wide
-	is.Equal(tall.GetWidget().Rect.Dx(), 100+6+tall.Scrollbar().GetWidget().Rect.Dx()) // the view, the gap and the bar
+	is.Equal(tall.View().ViewRect().Dy(), 200)                                                 // the view at the cap
+	is.True(tall.VerticalScrollbar().GetWidget().IsVisible())                                  // the scrollbar shown
+	is.Equal(fits.View().ViewRect().Dy(), 100)                                                 // the content whole
+	is.True(!fits.VerticalScrollbar().GetWidget().IsVisible())                                 // the scrollbar hidden
+	is.Equal(fits.GetWidget().Rect.Dx(), tall.GetWidget().Rect.Dx())                           // as wide
+	is.Equal(tall.GetWidget().Rect.Dx(), 100+6+tall.VerticalScrollbar().GetWidget().Rect.Dx()) // the view, the gap and the bar
 }
 
 // In a pane wider than its content, the content is as wide as the view.
@@ -90,19 +90,19 @@ func TestScrollPane_WheelAndScrollbar(t *testing.T) {
 	drv.Cursor = view.Min.Add(view.Size().Div(2))
 	drv.WheelY, drv.ScrollY = -1, -40 // a notch down, 40 pixels
 	drv.Frames(2)
-	is.Equal(pane.View().ScrollTop, 40.0/400) // 40 of the 400 pixels below the view
-	is.Equal(pane.Scrollbar().Current, 40)    // the bar with it
+	is.Equal(pane.View().ScrollTop, 40.0/400)      // 40 of the 400 pixels below the view
+	is.Equal(pane.VerticalScrollbar().Current, 40) // the bar with it
 
 	drv.WheelY = -1 // a notch from a wheel that gives no pixels
 	drv.Frames(2)
-	is.Equal(pane.Scrollbar().Current, 40+66) // a third of the view, the rest of a pixel waiting
+	is.Equal(pane.VerticalScrollbar().Current, 40+66) // a third of the view, the rest of a pixel waiting
 
-	bar, handle := pane.Scrollbar().GetWidget().Rect, pane.Scrollbar().Handle().GetWidget().Rect
+	bar, handle := pane.VerticalScrollbar().GetWidget().Rect, pane.VerticalScrollbar().Handle().GetWidget().Rect
 	drv.Click(image.Pt(bar.Min.X+bar.Dx()/2, (handle.Max.Y+bar.Max.Y)/2)) // on the track, under the handle
 	drv.Frames(1)
-	is.Equal(pane.Scrollbar().Current, 40+66+200) // a view down
+	is.Equal(pane.VerticalScrollbar().Current, 40+66+200) // a view down
 
-	pane.Scrollbar().Current = pane.Scrollbar().Max
+	pane.VerticalScrollbar().Current = pane.VerticalScrollbar().Max
 	drv.Frames(2)
 	is.Equal(pane.View().ScrollTop, 1.0)                                    // at the end
 	is.Equal(rows[29].GetWidget().Rect.Max.Y, pane.View().ViewRect().Max.Y) // the last row at the view's bottom
@@ -119,10 +119,10 @@ func TestScrollPane_FollowsTheFocus(t *testing.T) {
 	rows[20].Focus(true)
 	drv.Frames(2)
 	view, row := pane.View().ViewRect(), rows[20].GetWidget().Rect
-	is.Equal(row.Min.Y-view.Min.Y, (view.Dy()-row.Dy())/2)                 // halfway down
-	is.Equal(pane.Scrollbar().Current, int(pane.View().ScrollTop*400+0.5)) // the bar with it
+	is.Equal(row.Min.Y-view.Min.Y, (view.Dy()-row.Dy())/2)                         // halfway down
+	is.Equal(pane.VerticalScrollbar().Current, int(pane.View().ScrollTop*400+0.5)) // the bar with it
 
-	pane.Scrollbar().Current = 0
+	pane.VerticalScrollbar().Current = 0
 	drv.Frames(2)
 	rows[20].Focus(false)
 	drv.Frames(2)
@@ -144,10 +144,10 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	pane, drv := showPane(t, long)
 	pane.SetMaxHeight(300)
 	drv.Frames(2)
-	is.Equal(pane.View().ViewRect().Dy(), 300) // the new cap
-	is.Equal(pane.Scrollbar().Max, 300)        // the 600 pixels' 300 below the view
+	is.Equal(pane.View().ViewRect().Dy(), 300)  // the new cap
+	is.Equal(pane.VerticalScrollbar().Max, 300) // the 600 pixels' 300 below the view
 
-	pane.Scrollbar().Current = 200
+	pane.VerticalScrollbar().Current = 200
 	drv.Frames(2)
 	is.True(pane.View().ScrollTop > 0) // scrolled
 
@@ -156,12 +156,12 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	}
 	drv.Frames(3)
 	is.Equal(pane.View().ScrollTop, 0.0)                                   // back at the top
-	is.True(!pane.Scrollbar().GetWidget().IsVisible())                     // the bar hidden
+	is.True(!pane.VerticalScrollbar().GetWidget().IsVisible())             // the bar hidden
 	is.Equal(rows[0].GetWidget().Rect.Min.Y, pane.View().ViewRect().Min.Y) // the first row at the top
 
 	for _, r := range rows[5:] {
 		long.AddChild(r)
 	}
 	drv.Frames(3)
-	is.True(pane.Scrollbar().GetWidget().IsVisible()) // the bar back
+	is.True(pane.VerticalScrollbar().GetWidget().IsVisible()) // the bar back
 }

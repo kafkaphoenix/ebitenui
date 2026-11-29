@@ -106,7 +106,7 @@ linters:
         text: '`\(\*Label\)\.populateComputedParams`'
       - linters: [gocognit]
         path: widget.list\.go$
-        text: '`\(\*List\)\.(initWidget|populateComputedParams)`'
+        text: '`\(\*List\)\.populateComputedParams`'
       - linters: [gocognit]
         path: widget.listcombobutton\.go$
         text: '`\(\*ListComboButton\)\.populateComputedParams`'
@@ -124,10 +124,10 @@ linters:
         text: '`\(\*TabBook\)\.(initTabBook|populateComputedParams)`'
       - linters: [gocognit]
         path: widget.text\.go$
-        text: '`\(\*Text\)\.(draw|handleLinkEvents|processTree)`'
+        text: '`\(\*Text\)\.(handleLinkEvents|processTree)`'
       - linters: [gocognit]
         path: widget.textarea\.go$
-        text: '`\(\*TextArea\)\.(initWidget|populateComputedParams)`'
+        text: '`\(\*TextArea\)\.populateComputedParams`'
       - linters: [gocognit]
         path: widget.textinput\.go$
         text: '`\(\*TextInput\)\.populateComputedParams`'
@@ -138,12 +138,9 @@ linters:
         path: widget.window\.go$
         text: '`\(\*Window\)\.createWidget`'
       # Code duplicated when dupl was set: the basic themes' check box
-      # and slider images, and List's and TextArea's slider set-up.
+      # and slider images.
       - linters: [dupl]
         path: themes.theme_basic_(dark|light)\.go$
-      - linters: [dupl]
-        path: widget.(list|textarea)\.go$
-        text: 'duplicate of `widget.(list|textarea)\.go'
 
 formatters:
   enable:

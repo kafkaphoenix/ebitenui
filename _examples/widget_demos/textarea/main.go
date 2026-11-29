@@ -67,7 +67,6 @@ func main() {
 		// If ProcessBBCode is true it will parse out bbcode
 		widget.TextAreaOpts.Text("[link=a]Hello[/link] [color=#FFF000]World[/color] Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello \n[b]World[/b]\n[link=b]Hello[/link] \n[link=c]Hello[/link] "),
 		// Tell the TextArea to show the vertical scrollbar
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
 		// Set padding between edge of the widget and where the text is drawn
 		// widget.TextAreaOpts.TextPadding(widget.NewInsetsSimple(20)),
 		// This sets the background images for the scroll container

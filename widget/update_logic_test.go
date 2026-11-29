@@ -182,8 +182,8 @@ func TestList_SelectFocusInTheUpdate(t *testing.T) {
 func TestScrolling_DisabledHandedDownInTheUpdate(t *testing.T) {
 	is := is.New(t)
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
-	ta := widget.NewTextArea(widget.TextAreaOpts.Text("text"), widget.TextAreaOpts.ShowVerticalScrollbar(),
-		widget.TextAreaOpts.ShowHorizontalScrollbar())
+	ta := widget.NewTextArea(widget.TextAreaOpts.Text("text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
+		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways))
 	ui, _ := updatedUI(t, l, ta)
 	l.GetWidget().Disabled, ta.GetWidget().Disabled = true, true
 	ui.Update()

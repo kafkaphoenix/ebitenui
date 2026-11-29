@@ -105,7 +105,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`Text`** shows text in a face and a color, wrapped at a width if you give one. It can show colored words and clickable links written in BBCode, and a shadow. With the interface's `TextCache` on, its texts are drawn from images of themselves, which is faster for text that rarely changes. A label your game rebuilds each frame, such as a clock or a readout, can be built in a byte buffer you keep and set with `SetLabelBytes`, which makes a new string only when the text changes. Demos: `label`, `text_cache`.
 - **`Label`** is a text with its own color for when it is disabled, as buttons and check boxes use. Demo: `label`.
 - **`Graphic`** shows an image, a stretchable nine-slice, an animated GIF, or an image for each state (idle, hovered, pressed, disabled). Demos: `graphic_gif`, `imagebutton`.
-- **`TextArea`** shows text too long for its space, scrolled with sliders, the wheel or by dragging. With `MaxLines` it keeps only its last lines, like a log. Demo: `textarea`.
+- **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `textarea`.
 
 ## Buttons and choices
 
@@ -123,15 +123,15 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## Lists and choosers
 
-- **`List`** shows entries to choose from, scrolled. It only keeps widgets for the rows in view, so it handles thousands of entries. Entries can be text, rows of any widget all the same height, or a widget each of its own height. A filter shows only the entries it keeps, as a search does (`SetFilter`). Demos: `list`, `long_list`.
+- **`List`** shows entries to choose from in a scroll pane. It only keeps widgets for the rows in view, so it handles thousands of entries. Entries can be text, rows of any widget all the same height, or a widget each of its own height. A filter shows only the entries it keeps, as a search does (`SetFilter`). Demos: `list`, `long_list`.
 - **`Table`** shows rows of data in columns under a header, like a spreadsheet, and handles thousands of rows. Each column formats its cells your way, such as numbers in scientific notation or dates. A click on a column's header sorts by it, again the other way, and Shift and a click sorts by one more column; dragging a header's edge resizes a column. A filter, fed by a search bar, shows only the rows it keeps. With a rank column and a highlighted row it makes a leaderboard. Demo: `table`.
 - **`ListComboButton`** shows the chosen entry on a button that opens a list to choose another. Demo: `combobox`.
 - **`ComboButton`** and **`SelectComboButton`** are buttons that open any content under them. Demo: `combobox`.
 
 ## Pages and scrolling
 
-- **`ScrollContainer`** shows content bigger than its space, scrolled with sliders, the wheel or by dragging. Demo: `scrollcontainer`.
-- **`ScrollPane`** is a scroll container with its scrollbar: the bar shows only while the content is taller than the view, which can be capped in height, and a widget inside given the focus is scrolled into view. Use it for a settings page or any column of controls that may not fit.
+- **`ScrollPane`** shows content bigger than its space with scrollbars, scrolled up and down and sideways by the scrollbars, the wheel, dragging, the game, and the focus, which it scrolls into view. Each way's scrollbar follows a policy: `ScrollbarAuto`, the default, shows it only while the content overflows that way, keeping its room while hidden so nothing moves; `ScrollbarAlways` always shows it; `ScrollbarNever` shows none and keeps no room, and the content still scrolls that way. The view can be capped in height. As the content changes size, what shows stays in place, and content scrolled to its end stays at its end, as a log does. Lists and text areas scroll in one. Use it for a settings page or any column of controls that may not fit.
+- **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft` or by dragging. Demo: `scrollcontainer`.
 - **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flipbook`.
 - **`TabBook`** shows pages behind a row of tabs. Demo: `tabbook`.
 - **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.

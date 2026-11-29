@@ -95,3 +95,16 @@ func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 	event.ExecuteDeferred()
 	is.Equal(forwarded, 1)
 }
+
+// Content that fits the view sits at its start whatever the scroll says.
+func TestScrollContainer_FittingContentAtItsStart(t *testing.T) {
+	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 50)))
+	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
+		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}))
+	sc.SetLocation(img.Rect(0, 0, 200, 150))
+	sc.ScrollTop, sc.ScrollLeft = 0.5, 0.5
+	render(sc, t)
+	if got := content.GetWidget().Rect.Min; got != img.Pt(0, 0) {
+		t.Errorf("fitting content is at %v, want the view's start", got)
+	}
+}

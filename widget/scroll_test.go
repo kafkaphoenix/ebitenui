@@ -20,7 +20,17 @@ func longList(t *testing.T, n int) (*widget.List, *ebiten.Image) {
 	for i := range entries {
 		entries[i] = strconv.Itoa(i)
 	}
-	return newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
+	l, screen := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
+	for range 2 {
+		l.Render(screen)
+	}
+	return l, screen
+}
+
+// scrolled returns how many pixels sc's content is scrolled up, as last
+// laid out.
+func scrolled(sc *widget.ScrollContainer) int {
+	return sc.ViewRect().Min.Y - sc.ContentRect().Min.Y
 }
 
 // scrollList fires the list's scrolled event with a wheel's notches and
@@ -50,7 +60,7 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	for range 2 {
 		l.Render(screen)
 	}
-	if got := l.VSlider().Current; got != 7 {
+	if got := scrolled(l.ScrollContainer()); got != 7 {
 		t.Errorf("a notch the platform makes 7 pixels scrolled %d", got)
 	}
 }
@@ -60,12 +70,12 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 func TestList_FractionsOfAPixelAddUp(t *testing.T) {
 	l, screen := longList(t, 10_000)
 	scrollList(l, screen, -0.1, -0.4)
-	if got := l.VSlider().Current; got != 0 {
+	if got := scrolled(l.ScrollContainer()); got != 0 {
 		t.Errorf("0.4 pixels scrolled %d", got)
 	}
 	scrollList(l, screen, -0.1, -0.4)
 	scrollList(l, screen, -0.1, -0.4)
-	if got := l.VSlider().Current; got != 1 {
+	if got := scrolled(l.ScrollContainer()); got != 1 {
 		t.Errorf("1.2 pixels scrolled %d, want 1", got)
 	}
 }
@@ -90,15 +100,14 @@ func TestSlider_HalfNotchesAddUp(t *testing.T) {
 	}
 }
 
-// A text area's slider counts thousandths of how far its text scrolls; the
-// platform's pixels scroll it as many pixels.
+// The platform's pixels scroll a text area as many pixels.
 func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	a := widget.NewTextArea(
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
 		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
 		widget.TextAreaOpts.FontFace(loadFont(t)),
 		widget.TextAreaOpts.FontColor(color.White),
-		widget.TextAreaOpts.ShowVerticalScrollbar(),
+		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
 	a.GetWidget().Rect = img.Rect(0, 0, 200, 60)
@@ -109,10 +118,11 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 		t.Fatalf("the text scrolls %d pixels: it fits in view", span)
 	}
 	w := a.ScrollContainer().GetWidget()
-	from := a.VSlider().Current
+	from := scrolled(a.ScrollContainer())
 	w.ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: w, Y: -1, DY: -float64(span) / 4})
 	event.ExecuteDeferred()
-	if got := a.VSlider().Current - from; got != 250 {
-		t.Errorf("a quarter of the span moved the slider %d thousandths, want 250", got)
+	render(a, t)
+	if got, want := scrolled(a.ScrollContainer())-from, span/4; got != want {
+		t.Errorf("a quarter of the span scrolled %d pixels, want %d", got, want)
 	}
 }

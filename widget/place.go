@@ -55,13 +55,19 @@ func (t *TabBook) PlaceChildren() {
 	t.container.PlaceChildren()
 }
 
+// PlaceChildren places the view and the scrollbars, and the content.
+func (p *ScrollPane) PlaceChildren() {
+	p.init.Do()
+	p.container.PlaceChildren()
+}
+
 func (t *TextArea) PlaceChildren() {
 	t.init.Do()
 	t.container.PlaceChildren()
 }
 
-// PlaceChildren places the list's sliders and rows, and the rows in view's
-// entries.
+// PlaceChildren places the list's scroll pane and rows, and the rows in
+// view's entries.
 func (l *List) PlaceChildren() {
 	l.init.Do()
 	l.container.PlaceChildren()

@@ -43,7 +43,7 @@ func NewListTab() *widget.TabBookTab {
 		widget.ListOpts.Entries(entries),
 
 		// Hide the horizontal slider
-		widget.ListOpts.HideHorizontalSlider(),
+		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 
 		// This required function returns the string displayed in the list
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
