@@ -43,22 +43,70 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 
+	// The combo boxes, one under the other, each under a label telling how
+	// wide its list opens.
+	column := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Spacing(8),
+		)),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorStart,
+			Padding:            widget.NewInsetsSimple(30),
+		})),
+	)
+	rootContainer.AddChild(column)
+
 	numEntries := 20
 	entries := make([]any, 0, numEntries)
 	for i := 1; i <= numEntries; i++ {
 		entries = append(entries, ListEntry{i, fmt.Sprintf("Entry %d", i)})
 	}
-	// construct a combobox
-	comboBox := widget.NewListComboButton(
+	for _, c := range []struct {
+		label string
+		width widget.ComboWidth
+	}{
+		{"As wide as its button (the default)", widget.ComboWidthButton},
+		{"As wide as its entries (ComboWidthContent)", widget.ComboWidthContent},
+		{"A set width: 340 pixels", 340},
+	} {
+		column.AddChild(widget.NewText(widget.TextOpts.Text(c.label, &face, color.White)))
+		comboBox := newComboBox(entries, buttonImage, &face, c.width)
+		// Select the middle entry -- optional
+		comboBox.SetSelectedEntry(entries[numEntries/2-1])
+		column.AddChild(comboBox)
+	}
+
+	// construct the UI
+	ui := ebitenui.UI{
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    rootContainer,
+	}
+
+	// Ebiten setup
+	ebiten.SetWindowSize(480, 520)
+	ebiten.SetWindowTitle("Ebiten UI - Combobox")
+
+	game := game{
+		ui: &ui,
+	}
+
+	// run Ebiten main loop
+	err := ebiten.RunGame(&game)
+	if err != nil {
+		log.Println(err)
+	}
+}
+
+// newComboBox returns a combo box of the entries, its button 260 pixels
+// wide, its list opening width wide.
+func newComboBox(entries []any, buttonImage *widget.ButtonImage, face *text.Face, width widget.ComboWidth) *widget.ListComboButton {
+	return widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.MaxContentHeight(150),
-		widget.ListComboButtonOpts.WidgetOpts(
-			//Set the combobox's position
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorCenter,
-			}),
-		),
+		widget.ListComboButtonOpts.ContentWidth(width),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
 			Image:       buttonImage,
 			TextPadding: widget.NewInsetsSimple(5),
@@ -66,8 +114,8 @@ func main() {
 				Idle:     color.White,
 				Disabled: color.White,
 			},
-			TextFace: &face,
-			MinSize:  &i.Point{200, 0},
+			TextFace: face,
+			MinSize:  &i.Point{260, 0},
 		}),
 		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
 			ScrollContainerImage: &widget.ScrollContainerImage{
@@ -84,7 +132,7 @@ func main() {
 				MinHandleSize: new(5),
 				TrackPadding:  widget.NewInsetsSimple(2),
 			},
-			EntryFace: &face,
+			EntryFace: face,
 			EntryColor: &widget.ListEntryColor{
 				Selected:                   color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused selected entry
 				Unselected:                 color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused unselected entry
@@ -96,7 +144,6 @@ func main() {
 				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             //Background color for the disabled selected entry
 			},
 			EntryTextPadding: widget.NewInsetsSimple(5),
-			MinSize:          &i.Point{200, 0},
 		}),
 
 		//Define how the entry is displayed
@@ -107,40 +154,13 @@ func main() {
 			},
 			func(e any) string {
 				//List Label function
-				return "List: " + e.(ListEntry).name
+				return e.(ListEntry).name
 			}),
 		//Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry)
 		}),
 	)
-
-	//Select the middle entry -- optional
-	comboBox.SetSelectedEntry(entries[numEntries/2-1])
-
-	// add the button as a child of the container
-	rootContainer.AddChild(comboBox)
-
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Combobox")
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
 }
 
 // Layout implements Game.

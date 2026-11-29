@@ -165,3 +165,48 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	drv.Frames(3)
 	is.True(pane.VerticalScrollbar().GetWidget().IsVisible()) // the bar back
 }
+
+// With ScrollbarAutoReflow, the view takes the hidden scrollbar's room,
+// the horizontal scrollbar staying under it, gives it back as the content
+// comes to overflow, and takes it again as it comes to fit.
+func TestScrollPane_ReflowTakesTheRoom(t *testing.T) {
+	is := is.New(t)
+	column, _ := paneRows(5)
+	pane, drv := showPane(t, column,
+		widget.ScrollPaneOpts.VerticalScrollbar(widget.ScrollbarAutoReflow),
+		widget.ScrollPaneOpts.HorizontalScrollbar(widget.ScrollbarAlways),
+		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true}))),
+	)
+	view, bar, under := pane.View().GetWidget(), pane.VerticalScrollbar().GetWidget(), pane.HorizontalScrollbar().GetWidget()
+	is.True(!bar.IsVisible())
+	is.Equal(view.Rect.Dx(), 640) // the bar's room taken
+	is.Equal([3]int{under.Rect.Min.X, under.Rect.Dx(), under.Rect.Min.Y}, [3]int{0, 640, view.Rect.Max.Y + 6})
+	more := make([]*widget.Button, 25)
+	for i := range more { // overflowing
+		more[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)))
+		column.AddChild(more[i])
+	}
+	drv.Frames(2)
+	is.True(bar.IsVisible())
+	is.Equal(view.Rect.Dx(), 640-6-bar.Rect.Dx()) // given back
+	is.Equal(under.Rect.Min.Y, view.Rect.Max.Y+6)
+	for _, b := range more { // fitting again
+		column.RemoveChild(b)
+	}
+	drv.Frames(2)
+	is.True(!bar.IsVisible())
+	is.Equal(view.Rect.Dx(), 640)
+	is.Equal([3]int{under.Rect.Min.X, under.Rect.Dx(), under.Rect.Min.Y}, [3]int{0, 640, view.Rect.Max.Y + 6})
+}
+
+// A pane not stretched grows to give its view the content's width as its
+// ScrollbarAutoReflow scrollbar shows, laid out again before it draws.
+func TestScrollPane_ReflowGrowsAtOnce(t *testing.T) {
+	is := is.New(t)
+	column, _ := paneRows(30)
+	pane, _ := showPane(t, column, widget.ScrollPaneOpts.VerticalScrollbar(widget.ScrollbarAutoReflow))
+	bar := pane.VerticalScrollbar().GetWidget()
+	is.True(bar.IsVisible())
+	is.Equal(pane.View().ViewRect().Dx(), 100) // the content's width
+	is.Equal(pane.GetWidget().Rect.Dx(), 100+6+bar.Rect.Dx())
+}

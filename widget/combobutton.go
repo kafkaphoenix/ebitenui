@@ -13,6 +13,7 @@ type ComboButton struct {
 
 	buttonOpts       []ButtonOpt
 	maxContentHeight int
+	contentWidth     ComboWidth
 
 	init    *MultiOnce
 	button  *Button
@@ -25,6 +26,19 @@ type ComboButton struct {
 }
 
 type ComboButtonOpt func(c *ComboButton)
+
+// ComboWidth is how wide a combo button's open content is: a width in
+// pixels, or one of the widths below.
+type ComboWidth int
+
+const (
+	// ComboWidthButton is the content's own width, or the button's when the
+	// button is wider: the default.
+	ComboWidthButton ComboWidth = 0
+	// ComboWidthContent is the content's own width, narrower than the
+	// button if so.
+	ComboWidthContent ComboWidth = -1
+)
 
 type ComboButtonOptions struct {
 }
@@ -70,6 +84,14 @@ func (o ComboButtonOptions) Content(c HasWidget) ComboButtonOpt {
 func (o ComboButtonOptions) MaxContentHeight(h int) ComboButtonOpt {
 	return func(c *ComboButton) {
 		c.maxContentHeight = h
+	}
+}
+
+// ContentWidth sets how wide the open content is: ComboWidthButton, the
+// default, ComboWidthContent, or a width in pixels.
+func (o ComboButtonOptions) ContentWidth(w ComboWidth) ComboButtonOpt {
+	return func(c *ComboButton) {
+		c.contentWidth = w
 	}
 }
 
@@ -176,30 +198,19 @@ func (c *ComboButton) relayoutContent() {
 	if !ok {
 		return
 	}
-
-	rect := c.button.GetWidget().Rect
-	x, y := rect.Min.X, rect.Max.Y+2
-
-	var w int
-	var h int
-	if p, sized := c.content.(PreferredSizer); sized {
-		w, h = p.PreferredSize()
-	} else {
-		w, h = 50, 50
-	}
-
-	if c.maxContentHeight > 0 && h > c.maxContentHeight {
-		h = c.maxContentHeight
-	}
-
-	cr := image.Rect(0, 0, w, h)
-	cr = cr.Add(image.Point{x, y})
-
+	cr := c.contentRect()
 	if cr == c.content.GetWidget().Rect {
 		return
 	}
-
 	l.SetLocation(cr)
+	if c.contentWidth == ComboWidthContent {
+		// Laid out, a content that measures only what it shows, as a list
+		// does its labels, learns its width.
+		PlaceChildren(c.content)
+		if cr = c.contentRect(); cr != c.content.GetWidget().Rect {
+			l.SetLocation(cr)
+		}
+	}
 
 	r, ok := c.content.(Relayoutable)
 	if !ok {
@@ -207,6 +218,27 @@ func (c *ComboButton) relayoutContent() {
 	}
 
 	r.RequestRelayout()
+}
+
+// contentRect is where the open content goes: under the button, as big as
+// it prefers, no taller than MaxContentHeight, and as wide as ContentWidth
+// has it.
+func (c *ComboButton) contentRect() image.Rectangle {
+	rect := c.button.GetWidget().Rect
+	w, h := 50, 50
+	if p, sized := c.content.(PreferredSizer); sized {
+		w, h = p.PreferredSize()
+	}
+	if c.maxContentHeight > 0 && h > c.maxContentHeight {
+		h = c.maxContentHeight
+	}
+	switch {
+	case c.contentWidth > 0:
+		w = int(c.contentWidth)
+	case c.contentWidth == ComboWidthButton:
+		w = max(w, rect.Dx())
+	}
+	return image.Rect(0, 0, w, h).Add(image.Pt(rect.Min.X, rect.Max.Y+2))
 }
 
 func (c *ComboButton) createWidget() {
