@@ -37,6 +37,8 @@ func main() {
 		tabs.NewListTab(),
 		tabs.NewSelectTab(),
 		tabs.NewCheckboxTab(),
+		tabs.NewKnobTab(),
+		tabs.NewPromptTab(),
 	}
 
 	tabBook := widget.NewTabBook(
@@ -66,7 +68,7 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(950, 400)
+	ebiten.SetWindowSize(1180, 400) // wide enough for every tab
 	ebiten.SetWindowTitle("Ebiten UI - Theming")
 
 	game := game{

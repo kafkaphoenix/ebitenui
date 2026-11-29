@@ -40,5 +40,23 @@ func NewSliderTab() *widget.TabBookTab {
 	// add the slider as a child of the container
 	result.AddChild(slider)
 
+	// A slider with marks in the theme's look, labeled or not, keeping to
+	// them.
+	result.AddChild(widget.NewSlider(
+		widget.SliderOpts.WidgetOpts(
+			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+				HorizontalPosition: widget.AnchorStart,
+				VerticalPosition:   widget.AnchorCenter,
+				Padding:            widget.NewInsetsSimple(60),
+			}),
+			widget.WidgetOpts.MinSize(240, 20),
+		),
+		widget.SliderOpts.MinMax(0, 100),
+		widget.SliderOpts.InitialCurrent(50),
+		widget.SliderOpts.Marks(widget.SliderMark{Value: 0, Label: "Off"}, widget.SliderMark{Value: 25},
+			widget.SliderMark{Value: 50, Label: "Half"}, widget.SliderMark{Value: 75}, widget.SliderMark{Value: 100, Label: "Full"}),
+		widget.SliderOpts.SnapToMarks(),
+	))
+
 	return result
 }

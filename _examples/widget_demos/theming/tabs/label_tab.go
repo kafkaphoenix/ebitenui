@@ -16,6 +16,13 @@ func NewLabelTab() *widget.TabBookTab {
 		),
 	)
 
+	// Text too long for its room, at most 200 pixels here: cut short with
+	// "…", whole in a tooltip on hover, or scrolling as a marquee.
+	long := "A label far too long for the room it has"
+	narrow := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		Position: widget.RowLayoutPositionCenter, MaxWidth: 200,
+	}))
+
 	/**
 	There are two ways to create a label within ebitenui.
 	1) widget.NewText - This is a simple method to create a text label.
@@ -71,5 +78,10 @@ func NewLabelTab() *widget.TabBookTab {
 	// Set this label as disabled and tells it to use the
 	// Disabled color.
 	label3.GetWidget().Disabled = true
+	result.AddChild(
+		widget.NewText(widget.TextOpts.TextLabel(long), widget.TextOpts.Overflow(widget.TextOverflowEllipsis), narrow),
+		widget.NewText(widget.TextOpts.TextLabel(long), widget.TextOpts.Overflow(widget.TextOverflowMarquee), narrow),
+	)
+
 	return result
 }
