@@ -167,3 +167,37 @@ func TestList_DragToScroll(t *testing.T) {
 	is.Equal(l.VSlider().Current, int(math.Round(l.ScrollContainer().ScrollTop*float64(l.VSlider().Max)))) // the pixel the view is at
 	is.Equal(l.VSlider().Current, 50)                                                                      // dragged 50 pixels up: the view 50 down
 }
+
+// A finger dragged in the view scrolls it, as DragToScroll has the mouse
+// do, without it; the mouse doesn't, and a press of it stops the finger's
+// glide.
+func TestScrollContainer_FingerDragsAlways(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	s := newDragScroll(t, nil) // no DragToScroll
+	finger := func(y int, down bool) {
+		d.Touches = d.Touches[:0]
+		if down {
+			d.Touches = append(d.Touches, img.Pt(25, y))
+		}
+		inputOf(s).update()
+		s.Update(&widget.UpdateObject{})
+		event.ExecuteDeferred()
+		s.Render(ebiten.NewImage(1, 1))
+	}
+	finger(40, true)
+	finger(30, true)
+	finger(10, true)
+	is.True(nearly(s.ScrollTop*150, 30)) // with the finger
+	finger(10, false)                    // let go moving: it glides on
+	pointerAt(t, s, s, d, 25, true)      // the mouse catches it
+	at := s.ScrollTop
+	pointerAt(t, s, s, d, 5, true)
+	is.Equal(s.ScrollTop, at) // and drags nothing
+	pointerAt(t, s, s, d, 5, false)
+
+	m := newDragScroll(t, nil)
+	pointerAt(t, m, m, d, 40, true)
+	pointerAt(t, m, m, d, 10, true)
+	is.Equal(m.ScrollTop, 0.0) // the mouse: only with DragToScroll
+}
