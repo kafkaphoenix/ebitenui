@@ -10,8 +10,28 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// knobDrag is how far, in pixels, a drag turns a knob across its range.
+// knobDrag is how far, in pixels, a drag up or down turns a knob across
+// its range.
 const knobDrag = 200
+
+// KnobDrag is how a drag turns a knob.
+type KnobDrag int
+
+const (
+	// KnobDragVertical turns it up as dragged up and down as dragged down,
+	// its whole range in 200 pixels; across, nothing.
+	KnobDragVertical KnobDrag = iota
+	// KnobDragCircular has it point where the pointer is around its middle,
+	// from its press on, as a dial turned by hand. Near its middle the
+	// pointer turns it nothing; in the gap at its bottom it holds the end
+	// nearer, and it never wraps across the gap from one end to the other.
+	KnobDragCircular
+)
+
+// Drag sets how a drag turns the knob: up and down by default.
+func (o KnobOptions) Drag(d KnobDrag) KnobOpt {
+	return func(k *Knob) { k.drag = d }
+}
 
 // A knob's range turns from knobStart, in turns from the top clockwise,
 // through knobSweep of a turn: from -135 degrees to 135.
@@ -84,8 +104,8 @@ type KnobChangedEventArgs struct {
 }
 
 // Knob picks a number between its Min and Max by turning, as a dial does:
-// dragged up or right it turns up, down or left down, its whole range in
-// 200 pixels; a notch of the wheel and Left and Right while focused turn
+// dragged up it turns up and down down, its whole range in 200 pixels, or
+// with KnobDragCircular it points where the pointer is; a notch of the wheel and Left and Right while focused turn
 // it a step. Its indicator points from -135 degrees at its Min to 135 at
 // its Max, an arc around it filling up to its value. It tells of each
 // value it reaches (ChangedEvent), and draws its face and indicator once
@@ -100,6 +120,8 @@ type Knob struct {
 	ChangedEvent *event.Event
 
 	step        int
+	drag        KnobDrag
+	pressed     bool // a circular knob's press, not yet followed
 	lastCurrent int
 	dragging    bool
 	pressAt     img.Point // where the drag began
@@ -279,8 +301,11 @@ func (k *Knob) Update(updObj *UpdateObject) {
 	}
 	if k.dragging {
 		x, y := in.CursorPosition()
-		moved := float64(k.pressAt.Y-y+x-k.pressAt.X) / knobDrag
-		k.Current = k.valueAt(k.pressedAt + moved)
+		if k.drag == KnobDragCircular {
+			k.pointAt(img.Pt(x, y))
+		} else {
+			k.Current = k.valueAt(k.pressedAt + float64(k.pressAt.Y-y)/knobDrag)
+		}
 	}
 	if k.focused && !k.widget.Disabled && updObj.Actions != nil {
 		if updObj.Actions.Take(ActionLeft) {
@@ -295,6 +320,31 @@ func (k *Knob) Update(updObj *UpdateObject) {
 		k.lastCurrent = k.Current
 		k.ChangedEvent.Fire(&KnobChangedEventArgs{Knob: k, Current: k.Current, Dragging: k.dragging})
 	}
+}
+
+// pointAt turns a circular knob to point at p, the pointer: near its
+// middle nothing; in the gap at its bottom the end nearer p; never across
+// the gap from one end to the other, a turn of more than half its range at
+// once, but at its press, which turns it wherever the pointer is.
+func (k *Knob) pointAt(p img.Point) {
+	r := k.widget.Rect
+	d := p.Sub(r.Min.Add(img.Pt(r.Dx()/2, r.Dy()/2)))
+	if math.Hypot(float64(d.X), float64(d.Y)) < float64(min(r.Dx(), r.Dy()))/6 {
+		return // near its middle, where the angle jumps
+	}
+	turn := math.Mod(math.Atan2(float64(d.X), -float64(d.Y))/(2*math.Pi)+1, 1) // from the top clockwise, 0 to 1
+	t := math.Mod(turn-knobStart, 1) / knobSweep                               // its range's 0 to 1, the gap past 1
+	switch {
+	case t > (1+1/knobSweep)/2:
+		t = 0 // the gap's half by its Min
+	case t > 1:
+		t = 1 // the gap's half by its Max
+	}
+	if !k.pressed && math.Abs(t-k.across()) > 0.5 {
+		return // across the gap: no wrap
+	}
+	k.pressed = false
+	k.Current = k.valueAt(t)
 }
 
 // valueAt is the value at t across the range, 0 to 1, past its ends when
@@ -361,7 +411,7 @@ func (k *Knob) createWidget() {
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft { // disabled, the update ends it
 				x, y := k.widget.Input().CursorPosition()
-				k.dragging, k.pressAt, k.pressedAt = true, img.Pt(x, y), k.across()
+				k.dragging, k.pressAt, k.pressedAt, k.pressed = true, img.Pt(x, y), k.across(), true
 			}
 		}),
 		WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {

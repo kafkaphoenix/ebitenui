@@ -24,9 +24,9 @@ func knobUI(t *testing.T, told *[]int, opts ...widget.KnobOpt) (*widget.Knob, *e
 	return k, ui, drv
 }
 
-// A knob turns as dragged: up or right raises it, down or left lowers
-// it, its whole range in 200 pixels, within its Min and Max, telling of
-// each value it reaches.
+// A knob turns as dragged up or down, its whole range in 200 pixels,
+// within its Min and Max, a drag across turning it nothing, a diagonal one
+// as far as it goes up or down, telling of each value it reaches.
 func TestKnob_Drag(t *testing.T) {
 	is := is.New(t)
 	var told []int
@@ -43,8 +43,10 @@ func TestKnob_Drag(t *testing.T) {
 		{image.Pt(0, -40), 70},
 		{image.Pt(0, -400), 100}, // its Max
 		{image.Pt(0, 0), 50},     // back where pressed
-		{image.Pt(20, 0), 60},
-		{image.Pt(20, 40), 40},
+		{image.Pt(20, 0), 50},    // across: nothing
+		{image.Pt(20, 40), 30},   // down and right: down
+		{image.Pt(21, 41), 30},   // a pixel each way: no fight
+		{image.Pt(22, 42), 29},
 	} {
 		drv.Cursor = at.Add(step.by)
 		drv.Frames(1)
@@ -54,9 +56,9 @@ func TestKnob_Drag(t *testing.T) {
 	drv.Frames(1)
 	drv.Cursor = at.Add(image.Pt(0, -100)) // let go: no turn
 	drv.Frames(1)
-	is.Equal(k.Current, 40)
+	is.Equal(k.Current, 29)
 	event.ExecuteDeferred()
-	is.Equal(told[len(told)-1], 40)
+	is.Equal(told[len(told)-1], 29)
 	is.Equal(told[0], 70)
 }
 
@@ -166,4 +168,38 @@ func TestKnob_Look(t *testing.T) {
 	own.Validate()
 	f2, i2 := own.Drawn()
 	is.True(f2 == face && i2 == indicator)
+}
+
+// A circular knob points where the pointer is around its middle, from its
+// press on: up its middle value, right five sixths of its sweep along,
+// left a quarter; near its middle the pointer moves it nothing; in the gap
+// at its bottom it holds the end nearer, and it never wraps across the gap
+// from one end to the other, but where it is pressed.
+func TestKnob_CircularDrag(t *testing.T) {
+	is := is.New(t)
+	var told []int
+	k, _, drv := knobUI(t, &told, widget.KnobOpts.Drag(widget.KnobDragCircular), widget.KnobOpts.InitialCurrent(0))
+	c := center(k.GetWidget().Rect)
+	drv.Cursor = c.Add(image.Pt(20, 0)) // right: 225 of its 270 degrees
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(2)           // the press, then its turn
+	is.Equal(k.Current, 83) // where pressed, far from its 0
+	for _, step := range []struct {
+		at   image.Point
+		want int
+	}{
+		{image.Pt(2, 1), 83},    // near its middle: nothing
+		{image.Pt(14, 14), 100}, // its end, down and right
+		{image.Pt(1, 20), 100},  // in the gap, its Max's side
+		{image.Pt(-1, 20), 100}, // across the gap: no wrap
+		{image.Pt(-20, 0), 100}, // left, past the gap: still no wrap
+		{image.Pt(0, -20), 50},  // back up, along the sweep
+		{image.Pt(-20, 0), 17},
+		{image.Pt(-1, 20), 0}, // in the gap, its Min's side
+	} {
+		drv.Cursor = c.Add(step.at)
+		drv.Frames(1)
+		is.Equal([2]any{step.at, k.Current}, [2]any{step.at, step.want})
+	}
 }
