@@ -29,4 +29,5 @@ type Theme struct {
 	TableTheme           *TableParams
 	ChecklistTheme       *ChecklistParams
 	WindowTheme          *WindowParams
+	PromptTheme          *PromptParams
 }

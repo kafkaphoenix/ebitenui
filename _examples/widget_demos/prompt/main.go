@@ -1,0 +1,83 @@
+package main
+
+import (
+	"log"
+	"strconv"
+	"time"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// Prompts at the bottom of the screen, as a game shows over its world:
+// each shows its key while the player uses the keyboard and its gamepad
+// button once they use a gamepad. Hold F, or X on a gamepad, to pay
+// respects, the ring filling as it is held; press E, or A, to speak.
+func main() {
+	theme := themes.GetBasicDarkTheme()
+
+	said := widget.NewText(widget.TextOpts.TextLabel("Nothing yet"),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
+		})))
+	respects, words := 0, 0
+
+	prompts := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(40))),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
+			Padding: widget.NewInsetsSimple(30),
+		})),
+	)
+	prompts.AddChild(
+		widget.NewPrompt(
+			widget.PromptOpts.Text("Pay respects"),
+			widget.PromptOpts.Key(ebiten.KeyF, ""),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"),
+			widget.PromptOpts.Hold(time.Second),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+				respects++
+				said.Label = "Respects paid: " + strconv.Itoa(respects)
+			}),
+		),
+		widget.NewPrompt(
+			widget.PromptOpts.Text("Speak"),
+			widget.PromptOpts.Key(ebiten.KeyE, ""),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+				words++
+				said.Label = "Spoken: " + strconv.Itoa(words)
+			}),
+		),
+	)
+
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	root.AddChild(said, prompts)
+
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
+
+	ebiten.SetWindowSize(640, 400)
+	ebiten.SetWindowTitle("Ebiten UI - Prompt")
+	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
+		log.Println(err)
+	}
+}
+
+type game struct {
+	ui *ebitenui.UI
+}
+
+func (g *game) Update() error {
+	g.ui.Update()
+	return nil
+}
+
+func (g *game) Draw(screen *ebiten.Image) {
+	g.ui.Draw(screen)
+}
+
+func (g *game) Layout(w, h int) (int, int) {
+	return w, h
+}

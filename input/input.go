@@ -43,6 +43,16 @@ type CursorUpdater interface {
 	GetCursorOffset(name string) image.Point
 }
 
+// Device is a kind of device the player plays with (State.LastDevice).
+type Device int
+
+const (
+	// DeviceKeyboardMouse is the keyboard and the mouse, a touch screen's
+	// fingers too: what a UI starts with.
+	DeviceKeyboardMouse Device = iota
+	DeviceGamepad
+)
+
 // The cursor's shapes a UI may wish (State.SetCursorShape). Without an
 // image of the UI's for one, the system's shape shows.
 const (

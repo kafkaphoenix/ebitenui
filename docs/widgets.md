@@ -78,7 +78,7 @@ Demo: `theming`.
 
 ## The interface
 
-**`ebitenui.UI`** is the root of an interface. Besides the root container, it holds the windows, the theme, and which widget has the focus. It also turns keys and gamepads into navigation (`GamepadFocus`, `BackHandler`).
+**`ebitenui.UI`** is the root of an interface. Besides the root container, it holds the windows, the theme, and which widget has the focus. It also turns keys and gamepads into navigation (`GamepadFocus`, `BackHandler`), and knows the device the player last used, the keyboard and mouse or a gamepad (`Input().LastDevice()`), so what the game shows can follow it.
 
 A few of its methods help with special cases:
 - `Changed` tells a game that draws only frames showing something new when widgets changed the picture by themselves.
@@ -106,6 +106,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 - **`Text`** shows text in a face and a color, wrapped at a width if you give one. It can show colored words and clickable links written in BBCode, and a shadow. A line too long for its room can end where it fits with "…", showing whole in a tooltip while hovered, or scroll as a marquee to its end and back, waiting while hidden or while the game's window is unfocused (`TextOpts.Overflow`); labels and buttons take it too. With the interface's `TextCache` on, its texts are drawn from images of themselves, which is faster for text that rarely changes. A label your game rebuilds each frame, such as a clock or a readout, can be built in a byte buffer you keep and set with `SetLabelBytes`, which makes a new string only when the text changes. Demos: `label`, `text_cache`.
 - **`Label`** is a text with its own color for when it is disabled, as buttons and check boxes use. Demo: `label`.
+- **`Prompt`** shows an input and what it does, as games show over the world: "[F] Pay respects", a cap with the key's or the gamepad button's name in it before a text, on no background. Given both, it shows the one of the device the player last used. It tells when its input is pressed, or with a hold, once held long enough, a ring filling around the cap meanwhile. Demo: `prompt`.
 - **`Graphic`** shows an image, a stretchable nine-slice, an animated GIF, or an image for each state (idle, hovered, pressed, disabled). Demos: `graphic_gif`, `imagebutton`.
 - **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `textarea`.
 

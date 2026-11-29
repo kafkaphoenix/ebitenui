@@ -195,6 +195,11 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		},
 		CheckboxTheme: &widget.CheckboxParams{Label: label(), Image: checkboxImage(p, s)},
 		WindowTheme:   windowLook(p, s, &face),
+		PromptTheme: &widget.PromptParams{ // a cap in the text's color, its name in the panel's
+			CapColor: p.text, CapFace: &face, CapTextColor: p.panel,
+			TextFace: &face, TextColor: p.text, Spacing: new(8),
+			RingColor: p.text, RingWidth: new(3),
+		},
 	}
 }
 

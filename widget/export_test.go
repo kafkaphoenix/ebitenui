@@ -285,6 +285,7 @@ var Overs = map[reflect.Type]func(given, base any) any{
 	reflect.TypeFor[ListParams]():           func(g, b any) any { return g.(*ListParams).over(b.(*ListParams)) },
 	reflect.TypeFor[WindowParams]():         func(g, b any) any { return g.(*WindowParams).over(b.(*WindowParams)) },
 	reflect.TypeFor[ProgressBarParams]():    func(g, b any) any { return g.(*ProgressBarParams).over(b.(*ProgressBarParams)) },
+	reflect.TypeFor[PromptParams]():         func(g, b any) any { return g.(*PromptParams).over(b.(*PromptParams)) },
 	reflect.TypeFor[ProgressBarMarkImage](): func(g, b any) any { return g.(*ProgressBarMarkImage).over(b.(*ProgressBarMarkImage)) },
 }
 
@@ -314,6 +315,13 @@ func (x *ToolTip) Window() *Window { return x.window }
 func (x *Slider) MarkRects() []image2.Rectangle { return x.ticks }
 func (x *Slider) MarkLabels() []*Text           { return x.markLabels }
 func (x *Slider) Orientation() Direction        { return *x.computedParams.Orientation }
+
+// CapText and ActionText are a prompt's texts, in its cap and after it;
+// CapRect where its cap shows; Caps each device's cap.
+func (x *Prompt) CapText() *Text            { return x.capText }
+func (x *Prompt) ActionText() *Text         { return x.text }
+func (x *Prompt) CapRect() image2.Rectangle { return x.capRect }
+func (x *Prompt) Caps() [2]*ebiten.Image    { return x.caps }
 
 // LabelText is a progress bar's label, as Label shows it.
 func (x *ProgressBar) LabelText() *Text { return x.label }
