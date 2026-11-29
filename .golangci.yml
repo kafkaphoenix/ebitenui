@@ -124,7 +124,7 @@ linters:
         text: '`\(\*TabBook\)\.(initTabBook|populateComputedParams)`'
       - linters: [gocognit]
         path: widget.text\.go$
-        text: '`\(\*Text\)\.(draw|handleLinkEvents|processTree)`'
+        text: '`\(\*Text\)\.(handleLinkEvents|processTree)`'
       - linters: [gocognit]
         path: widget.textarea\.go$
         text: '`\(\*TextArea\)\.populateComputedParams`'

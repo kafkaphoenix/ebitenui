@@ -323,49 +323,60 @@ func (p *ScrollPane) notch(a int) float64 {
 	return float64(view.Dy()) / 3
 }
 
+// newBar returns the scrollbar along axis a, shown as its policy starts.
+func (p *ScrollPane) newBar(a int) *Slider {
+	dir := DirectionVertical
+	if a == axisX {
+		dir = DirectionHorizontal
+	}
+	bar := NewSlider(append(p.sliderOpts,
+		SliderOpts.Direction(dir),
+		SliderOpts.MinMax(0, 1),
+		// A page is the view's size that way: a press on the track scrolls
+		// a view, and a handle sized by the page is to the track what the
+		// view is to the content.
+		SliderOpts.PageSizeFunc(func() int {
+			if a == axisX {
+				return max(1, p.view.ViewRect().Dx())
+			}
+			return max(1, p.view.ViewRect().Dy())
+		}),
+	)...)
+	bar.GetWidget().SetVisibility(visibleIf(p.policies[a] == ScrollbarAlways))
+	return bar
+}
+
+// wheel scrolls, for the view's ScrolledEvent, the pixels the platform's
+// settings give, or, from a device that gives only the wheel's units, a
+// notch's step. Less than a pixel waits for more.
+func (p *ScrollPane) wheel(args any) {
+	a, ok := args.(*ScrolledEventArgs)
+	if !ok {
+		return
+	}
+	dy, dx := a.DY, a.DX
+	if dy == 0 {
+		dy = a.Y * p.notch(axisY)
+	}
+	if dx == 0 {
+		dx = a.X * p.notch(axisX)
+	}
+	p.scrollBy(axisY, -p.rest[axisY].take(dy))
+	p.scrollBy(axisX, -p.rest[axisX].take(dx))
+}
+
 func (p *ScrollPane) createWidget() {
 	p.view = NewScrollContainer(append(p.viewOpts,
 		ScrollContainerOpts.Content(p.content),
 		ScrollContainerOpts.StretchContentWidth(),
 		ScrollContainerOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)
-	for a, dir := range [2]Direction{DirectionVertical, DirectionHorizontal} {
-		if p.policies[a] == ScrollbarNever {
-			continue
+	for a := range p.bars {
+		if p.policies[a] != ScrollbarNever {
+			p.bars[a] = p.newBar(a)
 		}
-		bar := NewSlider(append(p.sliderOpts,
-			SliderOpts.Direction(dir),
-			SliderOpts.MinMax(0, 1),
-			// A page is the view's size that way: a press on the track
-			// scrolls a view, and a handle sized by the page is to the
-			// track what the view is to the content.
-			SliderOpts.PageSizeFunc(func() int {
-				if a == axisX {
-					return max(1, p.view.ViewRect().Dx())
-				}
-				return max(1, p.view.ViewRect().Dy())
-			}),
-		)...)
-		bar.GetWidget().SetVisibility(visibleIf(p.policies[a] == ScrollbarAlways))
-		p.bars[a] = bar
 	}
-
-	// The wheel scrolls the pixels the platform's settings give, or, from a
-	// device that gives only the wheel's units, a notch's step. Less than a
-	// pixel waits for more.
-	p.view.GetWidget().ScrolledEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ScrolledEventArgs); ok {
-			dy, dx := a.DY, a.DX
-			if dy == 0 {
-				dy = a.Y * p.notch(axisY)
-			}
-			if dx == 0 {
-				dx = a.X * p.notch(axisX)
-			}
-			p.scrollBy(axisY, -p.rest[axisY].take(dy))
-			p.scrollBy(axisX, -p.rest[axisX].take(dx))
-		}
-	})
+	p.view.GetWidget().ScrolledEvent.AddHandler(p.wheel)
 	p.view.GetWidget().FocusEvent.AddHandler(func(args any) {
 		if a, ok := args.(*FocusEventArgs); ok && a.Focused && a.Widget != nil {
 			p.view.ScrollVisible(a.Widget, p.focusAt)
