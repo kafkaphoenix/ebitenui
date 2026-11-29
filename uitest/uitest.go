@@ -31,8 +31,9 @@ type Devices struct {
 	Chars            []rune
 
 	Keys [ebiten.KeyMax + 1]bool
-	// Pads are the gamepads connected, all with the standard layout; pad i
-	// has the ID i.
+	// Pads are the gamepads connected, with the standard layout unless a
+	// pad says otherwise; pad i has the ID i. Changing how many connects or
+	// disconnects them.
 	Pads []Pad
 	// Touches are the fingers on the screen, where each is; their IDs count
 	// up from FirstTouchID, so changing it puts down other fingers.
@@ -45,10 +46,12 @@ type Devices struct {
 	Unfocused bool
 }
 
-// Pad is a gamepad with the standard layout.
+// Pad is a gamepad, with the standard layout unless Nonstandard: one
+// without it a UI counts out and reads nothing from.
 type Pad struct {
-	Buttons [ebiten.StandardGamepadButtonMax + 1]bool
-	Axes    [ebiten.StandardGamepadAxisMax + 1]float64
+	Buttons     [ebiten.StandardGamepadButtonMax + 1]bool
+	Axes        [ebiten.StandardGamepadAxisMax + 1]float64
+	Nonstandard bool
 }
 
 // Use puts the returned devices in place of the process's until the test
@@ -92,6 +95,10 @@ func (d *Devices) AppendGamepadIDs(ids []ebiten.GamepadID) []ebiten.GamepadID {
 		ids = append(ids, ebiten.GamepadID(i))
 	}
 	return ids
+}
+
+func (d *Devices) IsStandardGamepadLayoutAvailable(id ebiten.GamepadID) bool {
+	return int(id) < len(d.Pads) && !d.Pads[id].Nonstandard
 }
 
 func (d *Devices) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.StandardGamepadButton) bool {

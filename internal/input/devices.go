@@ -21,6 +21,9 @@ type Devices interface {
 	AppendInputChars(chars []rune) []rune
 	IsKeyPressed(k ebiten.Key) bool
 	AppendGamepadIDs(ids []ebiten.GamepadID) []ebiten.GamepadID
+	// IsStandardGamepadLayoutAvailable reports whether a gamepad has the
+	// standard layout, the only ones a UI reads.
+	IsStandardGamepadLayoutAvailable(id ebiten.GamepadID) bool
 	// IsStandardGamepadButtonPressed and StandardGamepadAxisValue report
 	// nothing for a gamepad without the standard layout, as Ebitengine does.
 	IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.StandardGamepadButton) bool
@@ -74,6 +77,10 @@ func (Ebitengine) IsKeyPressed(k ebiten.Key) bool { return ebiten.IsKeyPressed(k
 
 func (Ebitengine) AppendGamepadIDs(ids []ebiten.GamepadID) []ebiten.GamepadID {
 	return ebiten.AppendGamepadIDs(ids)
+}
+
+func (Ebitengine) IsStandardGamepadLayoutAvailable(id ebiten.GamepadID) bool {
+	return ebiten.IsStandardGamepadLayoutAvailable(id)
 }
 
 func (Ebitengine) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.StandardGamepadButton) bool {

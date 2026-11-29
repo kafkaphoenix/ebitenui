@@ -21,6 +21,7 @@ type UIState struct {
 	deferredRenders []RenderFunc
 	layers          input.Layers
 	input           input.State
+	promptRing      *ebiten.Shader // its prompts' ring shader, made as first drawn
 }
 
 // Input returns the UI's input; nil for a nil state, a widget's in no UI,
