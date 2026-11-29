@@ -1,0 +1,126 @@
+package main
+
+import (
+	"fmt"
+	img "image"
+	"image/color"
+	"time"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// knobPage shows knobs turned by dragging, the wheel, or Left and Right
+// once focused, each value under its knob.
+func knobPage(res *uiResources) *page {
+	c := newPageContentContainer()
+	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))))
+	c.AddChild(row)
+	for _, k := range []struct {
+		name                string
+		low, high, at, step int
+	}{{"Volume", 0, 100, 70, 5}, {"Balance", -50, 50, 0, 5}, {"Speed", 1, 10, 3, 1}} {
+		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
+		value := widget.NewText(widget.TextOpts.Text(fmt.Sprintf("%s %d", k.name, k.at), res.text.face, res.text.idleColor),
+			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+		name := k.name
+		column.AddChild(widget.NewKnob(
+			widget.KnobOpts.MinMax(k.low, k.high), widget.KnobOpts.InitialCurrent(k.at), widget.KnobOpts.Step(k.step),
+			widget.KnobOpts.Params(&widget.KnobParams{FillColor: res.text.idleColor, IndicatorColor: res.text.idleColor}),
+			widget.KnobOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
+				value.Label = fmt.Sprintf("%s %d", name, args.Current)
+			}),
+		), value)
+		row.AddChild(column)
+	}
+	return &page{title: "Knob", content: c}
+}
+
+// promptPage shows prompts that show their key on the keyboard and their
+// button on a gamepad: hold F or X to pay respects, press E or A to speak;
+// one on a background, as in a hint bar.
+func promptPage(res *uiResources) *page {
+	c := newPageContentContainer()
+	look := func() *widget.PromptParams {
+		return &widget.PromptParams{CapFace: res.text.face, CapColor: res.text.idleColor, CapTextColor: color.Black,
+			TextFace: res.text.face, TextColor: res.text.idleColor, RingColor: res.text.idleColor}
+	}
+	said := widget.NewText(widget.TextOpts.Text("Nothing yet", res.text.face, res.text.idleColor))
+	respects, words := 0, 0
+	bar := look()
+	bar.Background, bar.Padding = res.panel.titleBar, &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
+	c.AddChild(
+		widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"), widget.PromptOpts.Hold(time.Second),
+			widget.PromptOpts.Params(look()),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+				respects++
+				said.Label = fmt.Sprintf("Respects paid: %d", respects)
+			})),
+		widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"), widget.PromptOpts.Params(look()),
+			widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) {
+				words++
+				on := "the keyboard"
+				if a.Device == input.DeviceGamepad {
+					on = "a gamepad"
+				}
+				said.Label = fmt.Sprintf("Spoken %d times, last on %s", words, on)
+			})),
+		widget.NewPrompt(widget.PromptOpts.Text("Menu"), widget.PromptOpts.Key(ebiten.KeyM, ""),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar)),
+		said,
+	)
+	return &page{title: "Prompt", content: c}
+}
+
+// textOverflowPage shows text too long for its room cut short with "…",
+// whole in a tooltip on hover, and scrolling as a marquee.
+func textOverflowPage(res *uiResources) *page {
+	c := newPageContentContainer()
+	long := "The Galilean moons, Io, Europa, Ganymede and Callisto, seen in 1610"
+	narrow := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 260}))
+	c.AddChild(
+		widget.NewText(widget.TextOpts.Text("Cut short, whole on hover:", res.text.smallFace, res.text.disabledColor)),
+		widget.NewText(widget.TextOpts.Text(long, res.text.face, res.text.idleColor), widget.TextOpts.Overflow(widget.TextOverflowEllipsis), narrow),
+		widget.NewText(widget.TextOpts.Text("Scrolling to its end and back:", res.text.smallFace, res.text.disabledColor)),
+		widget.NewText(widget.TextOpts.Text(long, res.text.face, res.text.idleColor), widget.TextOpts.Overflow(widget.TextOverflowMarquee),
+			widget.TextOpts.Marquee(40, time.Second), narrow),
+		widget.NewButton(widget.ButtonOpts.Image(res.button.image), widget.ButtonOpts.TextPadding(res.button.padding),
+			widget.ButtonOpts.Text("Continue the long campaign", res.button.face, res.button.text),
+			widget.ButtonOpts.TextOverflow(widget.TextOverflowEllipsis),
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 180}))),
+	)
+	return &page{title: "Text Overflow", content: c}
+}
+
+// openTitledWindow opens a window whose title bar the window builds from
+// its title: drag it by the bar, minimize it to the bar, close it, and
+// resize it by its edges or both ways by the grip at its corner.
+func openTitledWindow(res *uiResources, ui func() *ebitenui.UI) {
+	contents := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(res.panel.image),
+		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(res.panel.padding))),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 140)),
+	)
+	contents.AddChild(widget.NewText(widget.TextOpts.Text("Drag me by the title, resize me by the corner.", res.text.face, res.text.idleColor),
+		widget.TextOpts.MaxWidth(260)))
+	w := widget.NewWindow(
+		widget.WindowOpts.Contents(contents),
+		widget.WindowOpts.Title("Titled Window"),
+		widget.WindowOpts.MinimizeButton(), widget.WindowOpts.CloseButton(),
+		widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+		widget.WindowOpts.MinSize(240, 120),
+		widget.WindowOpts.Params(&widget.WindowParams{
+			TitleFace: res.text.titleFace, TitleColor: res.text.idleColor,
+			TitleBackground: res.panel.titleBar, ButtonImage: res.button.image,
+		}),
+	)
+	_, h := w.GetContainer().PreferredSize()
+	w.SetLocation(img.Rect(120, 120, 440, 120+h))
+	ui().AddWindow(w)
+}
