@@ -96,6 +96,14 @@ type UI struct {
 	// For ebitenui/ebitenui#14, #285 and #66.
 	ScreenTransform ebiten.GeoM
 
+	// DeviceHandler, when set, is called as the player switches device
+	// (input.State.LastDevice): what the game shows for the device in hand,
+	// its own hints and controls, follows then; the UI's prompts follow by
+	// themselves. GamepadsHandler is called as a gamepad connects, connected
+	// true, or disconnects, with how many are connected now.
+	DeviceHandler   func(device input.Device)
+	GamepadsHandler func(pads int, connected bool)
+
 	// BackHandler, when set, is called for a Back action no widget takes:
 	// Escape, or with GamepadFocus on a gamepad's right face button, B on an
 	// Xbox pad or circle on a PlayStation one. Closing a menu or a window is
@@ -154,6 +162,7 @@ type UI struct {
 	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
 	themed  widget.Containerer // the container last given the UI's theme
 	snap    input.Snapshot     // the devices, read each update
+	device  input.Device       // the device last told of (DeviceHandler)
 }
 
 // Changed reports whether widgets changed the interface's picture by
@@ -187,6 +196,21 @@ func (u *UI) Input() *input.State { return u.state.Input() }
 // last drew: a game passes the pointer to its world only when not.
 func (u *UI) Hovered() bool { return u.state.Input().Hovered() }
 
+// tellDevices tells DeviceHandler of a switch of device and
+// GamepadsHandler of a gamepad connected or disconnected this update.
+func (u *UI) tellDevices() {
+	in := u.state.Input()
+	if d := in.LastDevice(); d != u.device {
+		u.device = d
+		if u.DeviceHandler != nil {
+			u.DeviceHandler(d)
+		}
+	}
+	if u.GamepadsHandler != nil && (in.PadConnected() || in.PadDisconnected()) {
+		u.GamepadsHandler(in.Pads(), in.PadConnected())
+	}
+}
+
 // UpdateFrom updates u as Update does, from s, the devices this frame, read
 // once for every UI of the game (input.Snapshot.Read): each works out what
 // changed for itself, so each sees every press once.
@@ -202,6 +226,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	in.Update(s)
 	defer in.AfterUpdate()
 	u.followColorMode()
+	u.tellDevices()
 
 	if u.previousContainer == nil || u.previousContainer != u.Container {
 		for _, removeHandler := range u.previousRemoveHandlerFuncs {

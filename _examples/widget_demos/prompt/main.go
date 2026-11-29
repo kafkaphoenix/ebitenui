@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -14,7 +15,10 @@ import (
 // Prompts at the bottom of the screen, as a game shows over its world:
 // each shows its key while the player uses the keyboard and its gamepad
 // button once they use a gamepad. Hold F, or X on a gamepad, to pay
-// respects, the ring filling as it is held; press E, or A, to speak.
+// respects, the ring filling as it is held; press E, or A, to speak. The
+// one at the top shows on a background, as in a hint bar. The line in the
+// middle follows the device in hand and the gamepads connected, told by
+// the UI's DeviceHandler and GamepadsHandler.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -53,10 +57,43 @@ func main() {
 		),
 	)
 
+	hint := widget.NewPrompt(
+		widget.PromptOpts.Text("Menu"),
+		widget.PromptOpts.Key(ebiten.KeyEscape, "Esc"),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"),
+		widget.PromptOpts.Params(&widget.PromptParams{
+			Background: theme.PanelTheme.BackgroundImage,
+			Padding:    &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6},
+		}),
+		widget.PromptOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorEnd, VerticalPosition: widget.AnchorStart,
+			Padding: widget.NewInsetsSimple(20),
+		})),
+	)
+
+	device := widget.NewText(widget.TextOpts.TextLabel("On the keyboard and mouse"),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorStart,
+			Padding: &widget.Insets{Top: 120},
+		})))
+	pads := 0
+	onDevice := func(d input.Device) {
+		on := "On the keyboard and mouse"
+		if d == input.DeviceGamepad {
+			on = "On a gamepad"
+		}
+		device.Label = on + ", " + strconv.Itoa(pads) + " gamepads connected"
+	}
+
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	root.AddChild(said, prompts)
+	root.AddChild(said, device, prompts, hint)
 
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
+	ui.DeviceHandler = onDevice
+	ui.GamepadsHandler = func(n int, _ bool) {
+		pads = n
+		onDevice(ui.Input().LastDevice())
+	}
 
 	ebiten.SetWindowSize(640, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Prompt")

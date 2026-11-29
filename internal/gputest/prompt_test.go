@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -110,5 +111,37 @@ func TestPrompt_DrawsItsRing(t *testing.T) {
 	}
 	if allocs != 0 {
 		t.Errorf("%v allocations a draw while held", allocs)
+	}
+}
+
+// A prompt with a background draws it behind its cap and text, across
+// its padding too; without one, nothing there.
+func TestPrompt_DrawsItsBackground(t *testing.T) {
+	blue := color.RGBA{0, 0, 255, 255}
+	for _, c := range []struct {
+		background bool
+		want       color.RGBA
+	}{{true, blue}, {false, color.RGBA{}}} {
+		params := &widget.PromptParams{Padding: &widget.Insets{Left: 10, Top: 6, Right: 10, Bottom: 6}}
+		if c.background {
+			params.Background = eimage.NewNineSliceColor(blue)
+		}
+		p := widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""), widget.PromptOpts.Params(params))
+		root := widget.NewContainer()
+		root.AddChild(p)
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+		p.SetLocation(image.Rect(20, 20, 220, 70))
+		var corner color.Color
+		for range 2 {
+			gputest.Frame(func(screen *ebiten.Image) {
+				screen.Clear()
+				ui.Update()
+				ui.Draw(screen)
+				corner = screen.At(22, 22) // in the padding
+			})
+		}
+		if corner != c.want {
+			t.Errorf("with a background %v: %v in the padding, want %v", c.background, corner, c.want)
+		}
 	}
 }

@@ -56,3 +56,35 @@ func TestState_LastDevice(t *testing.T) {
 	var none *input.State
 	is.Equal(none.LastDevice(), input.DeviceKeyboardMouse)
 }
+
+// The gamepads connected are those with the standard layout, others
+// counted out; one connecting or disconnecting is told for the update it
+// happens in. The last one gone, the device is the keyboard and mouse.
+func TestState_Pads(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	u := newUI()
+	for i, step := range []struct {
+		do                      func()
+		pads                    int
+		connected, disconnected bool
+		last                    input.Device
+	}{
+		{func() {}, 0, false, false, input.DeviceKeyboardMouse},
+		{func() { d.Pads = make([]uitest.Pad, 1) }, 1, true, false, input.DeviceKeyboardMouse},
+		{func() {}, 1, false, false, input.DeviceKeyboardMouse},
+		{func() { d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true }, 1, false, false, input.DeviceGamepad},
+		{func() { d.Pads = append(d.Pads, uitest.Pad{Nonstandard: true}) }, 1, false, false, input.DeviceGamepad}, // not counted
+		{func() { d.Pads = append(d.Pads, uitest.Pad{}) }, 2, true, false, input.DeviceGamepad},
+		{func() { d.Pads = d.Pads[:1] }, 1, false, true, input.DeviceGamepad}, // one left
+		{func() { d.Pads = nil }, 0, false, true, input.DeviceKeyboardMouse},  // the last gone
+	} {
+		step.do()
+		u.update()
+		is.Equal([5]any{i, u.Pads(), u.PadConnected(), u.PadDisconnected(), u.LastDevice()},
+			[5]any{i, step.pads, step.connected, step.disconnected, step.last})
+		u.AfterUpdate()
+	}
+	var none *input.State
+	is.True(none.Pads() == 0 && !none.PadConnected() && !none.PadDisconnected())
+}

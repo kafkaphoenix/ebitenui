@@ -1,10 +1,12 @@
 package widget_test
 
 import (
+	"image/color"
 	"testing"
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -88,6 +90,22 @@ func TestPrompt_CapsOfTwoWidths(t *testing.T) {
 	is.True(button.Dx() < key.Dx())
 	is.True(abs(center(button).X-center(key).X) <= 1) // centered in the same room
 	is.True(key.Max.X <= p.ActionText().GetWidget().Rect.Min.X)
+}
+
+// A prompt with a background draws its cap and text within its padding,
+// the background behind them; its preferred size takes the padding in.
+func TestPrompt_Background(t *testing.T) {
+	is := is.New(t)
+	bare, _, _ := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""))
+	pad := &widget.Insets{Left: 10, Right: 12, Top: 4, Bottom: 6}
+	p, _, _ := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""),
+		widget.PromptOpts.Params(&widget.PromptParams{Background: eimage.NewNineSliceColor(color.Black), Padding: pad}))
+	bw, bh := bare.PreferredSize()
+	w, h := p.PreferredSize()
+	is.Equal([2]int{w, h}, [2]int{bw + 22, bh + 10})
+	r := p.GetWidget().Rect
+	is.Equal(p.CapRect().Min.X-r.Min.X, bare.CapRect().Min.X-bare.GetWidget().Rect.Min.X+10)
+	is.True(p.ActionText().GetWidget().Rect.Max.X <= r.Max.X-12)
 }
 
 // A prompt with a hold leaves room around its cap for the ring.

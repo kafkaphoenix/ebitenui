@@ -3,6 +3,7 @@ package input
 import (
 	"image"
 	"math"
+	"slices"
 
 	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -34,6 +35,8 @@ type Snapshot struct {
 
 	gamepads []ebiten.GamepadID // reused each read
 	touchIDs []ebiten.TouchID
+	// Pads is how many gamepads with the standard layout are connected.
+	Pads int
 }
 
 // Touch is a finger on the screen and where it is, in the screen's pixels.
@@ -57,6 +60,8 @@ func (s *Snapshot) Read() {
 		s.Keys[k] = d.IsKeyPressed(ebiten.Key(k))
 	}
 	s.gamepads = d.AppendGamepadIDs(s.gamepads[:0])
+	s.gamepads = slices.DeleteFunc(s.gamepads, func(id ebiten.GamepadID) bool { return !d.IsStandardGamepadLayoutAvailable(id) })
+	s.Pads = len(s.gamepads)
 	for b := range s.Buttons {
 		s.Buttons[b] = false
 		for _, id := range s.gamepads {
@@ -111,6 +116,7 @@ type State struct {
 	axes                                        [ebiten.StandardGamepadAxisMax + 1]float64
 	axesPushed                                  [ebiten.StandardGamepadAxisMax + 1]bool // past half
 	device                                      Device                                  // the one last used
+	pads, padsBefore                            int                                     // gamepads connected, as of this update and the one before
 	unfocused                                   bool                                    // the zero value focused, as a new window's
 
 	touchCount           int
@@ -161,8 +167,9 @@ func (st *State) Update(s *Snapshot) {
 		pointerWent = pointerWent || st.justPressed[b]
 	}
 	st.lastMouse = st.mouse
+	st.padsBefore, st.pads = st.pads, s.Pads
 	switch {
-	case keyWent || pointerWent:
+	case keyWent || pointerWent || st.pads == 0 && st.padsBefore > 0: // the last gamepad gone too
 		st.device = DeviceKeyboardMouse
 	case padWent:
 		st.device = DeviceGamepad
@@ -518,14 +525,29 @@ func (st *State) TouchCenter() (x, y float64, ok bool) {
 // LastDevice is the device the player last used: the gamepad from when
 // one of its buttons goes down or its stick is pushed past half, the
 // keyboard and mouse from when a key or a mouse button goes down, the
-// wheel turns or the pointer moves, and before either. Held, a key or a
-// button changes nothing.
+// wheel turns, the pointer moves or the last gamepad is disconnected, and
+// before either. Held, a key or a button changes nothing.
 func (st *State) LastDevice() Device {
 	if st == nil {
 		return DeviceKeyboardMouse
 	}
 	return st.device
 }
+
+// Pads is how many gamepads with the standard layout are connected.
+func (st *State) Pads() int {
+	if st == nil {
+		return 0
+	}
+	return st.pads
+}
+
+// PadConnected reports whether a gamepad was connected this update, and
+// PadDisconnected whether one was disconnected, for telling the player.
+func (st *State) PadConnected() bool { return st != nil && st.pads > st.padsBefore }
+
+// PadDisconnected reports whether a gamepad was disconnected this update.
+func (st *State) PadDisconnected() bool { return st != nil && st.pads < st.padsBefore }
 
 // WindowFocused reports whether the game's window had the focus this frame:
 // not while it is minimized or another window is in front. What the UI

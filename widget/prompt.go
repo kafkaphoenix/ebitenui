@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/event"
+	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -16,9 +17,13 @@ import (
 
 // PromptParams are a prompt's look: its key cap's fill, the key or
 // button's name in it in CapFace and CapTextColor, the text after it in
-// TextFace and TextColor, the room between them, and the ring a hold
-// fills around the cap, RingWidth wide, in RingColor.
+// TextFace and TextColor, the room between them, the ring a hold fills
+// around the cap, RingWidth wide, in RingColor, and a Background behind
+// all, Padding around them, none by default: a prompt over the world
+// shows no box, one in a menu or a hint bar may.
 type PromptParams struct {
+	Background   *eimage.NineSlice
+	Padding      *Insets
 	CapColor     color.Color
 	CapFace      *text.Face
 	CapTextColor color.Color
@@ -34,6 +39,7 @@ func (p *PromptParams) over(base *PromptParams) *PromptParams {
 		m.CapColor, m.CapFace, m.CapTextColor = first(p.CapColor, m.CapColor), first(p.CapFace, m.CapFace), first(p.CapTextColor, m.CapTextColor)
 		m.TextFace, m.TextColor, m.Spacing = first(p.TextFace, m.TextFace), first(p.TextColor, m.TextColor), first(p.Spacing, m.Spacing)
 		m.RingColor, m.RingWidth = first(p.RingColor, m.RingColor), first(p.RingWidth, m.RingWidth)
+		m.Background, m.Padding = first(p.Background, m.Background), first(p.Padding, m.Padding)
 	})
 }
 
@@ -175,7 +181,7 @@ func (p *Prompt) Validate() {
 	p.init.Do()
 	var themed *PromptParams
 	defaults := &PromptParams{CapColor: color.White, CapTextColor: color.Black, TextColor: color.White, RingColor: color.White,
-		Spacing: new(8), RingWidth: new(3)}
+		Spacing: new(8), RingWidth: new(3), Padding: &Insets{}}
 	if theme := p.widget.GetTheme(); theme != nil {
 		defaults.CapFace, defaults.TextFace, defaults.TextColor = theme.DefaultFace, theme.DefaultFace, theme.DefaultTextColor
 		themed = theme.PromptTheme
@@ -251,7 +257,8 @@ func (p *Prompt) shows(last input.Device) input.Device {
 func (p *Prompt) PreferredSize() (int, int) {
 	p.init.Do()
 	tw, th := p.text.PreferredSize()
-	w, h := p.slot.X+*p.computedParams.Spacing+tw, max(p.slot.Y, th)
+	pad := p.computedParams.Padding
+	w, h := p.slot.X+*p.computedParams.Spacing+tw+pad.Dx(), max(p.slot.Y, th)+pad.Dy()
 	return max(w, p.widget.MinWidth), max(h, p.widget.MinHeight)
 }
 
@@ -261,13 +268,13 @@ func (p *Prompt) SetLocation(rect img.Rectangle) {
 	p.place()
 }
 
-// place lays out the cap, centered in its slot at the prompt's start, and
-// the text after it, both level with the prompt's middle.
+// place lays out the cap, centered in its slot at the start of the
+// prompt's padding, and the text after it, both level with its middle.
 func (p *Prompt) place() {
 	if p.computedParams.Spacing == nil {
 		return // not validated yet
 	}
-	r := p.widget.Rect
+	r := p.computedParams.Padding.Apply(p.widget.Rect)
 	size := p.capSize[p.device]
 	at := img.Pt(r.Min.X+(p.slot.X-size.X)/2, r.Min.Y+(r.Dy()-size.Y)/2)
 	p.capRect = img.Rectangle{Min: at, Max: at.Add(size)}
@@ -332,6 +339,9 @@ func (p *Prompt) letGo() {
 func (p *Prompt) Render(screen *ebiten.Image) {
 	p.init.Do()
 	p.widget.Render(screen)
+	if b := p.computedParams.Background; b != nil {
+		b.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
+	}
 	if c := p.caps[p.device]; c != nil {
 		var op ebiten.DrawImageOptions
 		op.GeoM.Translate(float64(p.capRect.Min.X), float64(p.capRect.Min.Y))
