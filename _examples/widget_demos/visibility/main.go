@@ -114,7 +114,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hide top container (blocking)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hide top container (VisibilityHide: keeps its room)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -128,7 +128,7 @@ func main() {
 
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			topContainer.GetWidget().SetVisibility(widget.VisibilityHideBlocking)
+			topContainer.GetWidget().SetVisibility(widget.VisibilityHide)
 		}),
 	)
 	topContainer.AddChild(topButton)
@@ -139,7 +139,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Show blue container (non blocking)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Show blue container", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -161,7 +161,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hide blue container (non blocking)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hide blue container (VisibilityNone: no room)", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 
@@ -175,7 +175,7 @@ func main() {
 
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			middleRightContainer.GetWidget().SetVisibility(widget.VisibilityHide)
+			middleRightContainer.GetWidget().SetVisibility(widget.VisibilityNone)
 		}),
 	)
 	middleLeftContainer.AddChild(middleShowButton)
@@ -187,7 +187,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Show top container (blocking)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Show top container", &face, &widget.ButtonTextColor{
 			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
 		}),
 

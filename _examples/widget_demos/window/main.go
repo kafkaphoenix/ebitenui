@@ -182,7 +182,7 @@ func createWindow(ui *ebitenui.UI, label string) *widget.Window {
 			Bottom: 5,
 		}),
 	)
-	btn2.GetWidget().SetVisibility(widget.VisibilityHide)
+	btn2.GetWidget().SetVisibility(widget.VisibilityNone)
 	btn := widget.NewButton(
 		// specify the images to use
 		widget.ButtonOpts.Image(buttonImage),
@@ -203,11 +203,11 @@ func createWindow(ui *ebitenui.UI, label string) *widget.Window {
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			if btn1.GetWidget().GetVisibility() == widget.VisibilityShow {
-				btn1.GetWidget().SetVisibility(widget.VisibilityHide)
+				btn1.GetWidget().SetVisibility(widget.VisibilityNone)
 				btn2.GetWidget().SetVisibility(widget.VisibilityShow)
 			} else {
 				btn1.GetWidget().SetVisibility(widget.VisibilityShow)
-				btn2.GetWidget().SetVisibility(widget.VisibilityHide)
+				btn2.GetWidget().SetVisibility(widget.VisibilityNone)
 			}
 		}),
 	)

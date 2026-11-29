@@ -57,7 +57,7 @@ func (a *StackedLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (
 	}
 	var w, h int
 	for idx, widget := range widgets {
-		if widget.GetWidget().GetVisibility() == VisibilityHide {
+		if !takesRoom(widget) {
 			continue
 		}
 
@@ -78,7 +78,9 @@ func (a *StackedLayout) Layout(widgets []PreferredSizeLocateableWidget, rect ima
 		return
 	}
 	rect = a.padding.Apply(rect)
-	for idx := range widgets {
-		widgets[idx].SetLocation(rect)
+	for _, w := range widgets {
+		if takesRoom(w) {
+			w.SetLocation(rect)
+		}
 	}
 }

@@ -125,7 +125,7 @@ func (t *Toast) show(content PreferredSizeLocateableWidget) {
 func (t *Toast) Hide() {
 	t.init.Do()
 	t.message, t.left = "", 0
-	t.container.GetWidget().SetVisibility(VisibilityHide)
+	t.container.GetWidget().SetVisibility(VisibilityNone)
 }
 
 // Message returns the message showing, or "" while the toast is hidden or
@@ -231,6 +231,6 @@ func (t *Toast) createWidget() {
 	t.text = NewText(t.textOpts...)
 	t.container = NewContainer(append(t.containerOpts, ContainerOpts.Layout(NewRowLayout(RowLayoutOpts.Padding(t.padding))))...)
 	t.container.AddChild(t.text)
-	t.container.GetWidget().SetVisibility(VisibilityHide)
+	t.container.GetWidget().SetVisibility(VisibilityNone)
 	t.containerOpts, t.textOpts = nil, nil
 }

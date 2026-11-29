@@ -241,7 +241,7 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 					Data:    dragData,
 				}
 				for _, target := range d.AvailableDropTargets {
-					if target.GetWidget().GetVisibility() == VisibilityHide {
+					if !target.GetWidget().IsVisible() {
 						continue
 					}
 					if !target.GetWidget().In(x, y) {
@@ -295,7 +295,7 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int, dragData a
 		}
 		dropSuccessful := false
 		for _, target := range d.AvailableDropTargets {
-			if target.GetWidget().GetVisibility() == VisibilityHide {
+			if !target.GetWidget().IsVisible() {
 				continue
 			}
 			if !target.GetWidget().In(x, y) {

@@ -79,7 +79,7 @@ func main() {
 			println("button clicked")
 			btnIconG.GetWidget().Disabled = !btnIconG.GetWidget().Disabled
 			if btnTxt.GetWidget().GetVisibility() == widget.VisibilityShow {
-				btnTxt.GetWidget().SetVisibility(widget.VisibilityHide)
+				btnTxt.GetWidget().SetVisibility(widget.VisibilityNone)
 			} else {
 				btnTxt.GetWidget().SetVisibility(widget.VisibilityShow)
 			}

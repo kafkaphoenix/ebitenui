@@ -171,7 +171,7 @@ func TestToast_WaitsWhileHidden(t *testing.T) {
 	parent := toast.GetWidget().Parent()
 	toast.Show("Saved")
 	drv.Frames(2)
-	parent.SetVisibility(widget.VisibilityHide)
+	parent.SetVisibility(widget.VisibilityNone)
 	drv.Frames(1)
 	ui.Changed()
 	drv.Frames(60)

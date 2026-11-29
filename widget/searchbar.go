@@ -167,7 +167,7 @@ func visibleIf(shown bool) Visibility {
 	if shown {
 		return VisibilityShow
 	}
-	return VisibilityHideBlocking
+	return VisibilityHide
 }
 
 func (s *SearchBar) GetWidget() *Widget {
@@ -327,6 +327,6 @@ func (s *SearchBar) createWidget() {
 			s.input.Focus(true)
 		}),
 	)
-	s.clear.GetWidget().SetVisibility(VisibilityHideBlocking)
+	s.clear.GetWidget().SetVisibility(VisibilityHide)
 	s.container.AddChild(s.icon, s.input, s.clear)
 }
