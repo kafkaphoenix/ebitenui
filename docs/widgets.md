@@ -38,6 +38,8 @@ A widget takes its look from three places, in this order:
 2. **The theme** the interface uses (`UI.PrimaryTheme`), for whatever the widget's options leave out. One theme styles every widget the same way.
 3. **Defaults**, which a few widgets have for anything neither gives: the loading indicator, the carousel and the canvas draw plain white parts. Others need a theme or options, and say what is missing when they are first laid out.
 
+The three merge field by field, every widget the same way: a widget given one of a button's images, or only its hover text color, takes the others from the theme, and the theme, which every widget of the interface shares, stays as it is. A list given entry colors shows them without the theme's entry images.
+
 ### Images
 
 Backgrounds, borders and button faces are nine-slices: images that stretch to any size while keeping their corners and edges as they are.

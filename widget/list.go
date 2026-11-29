@@ -171,148 +171,27 @@ func (l *List) Validate() {
 }
 
 func (l *List) populateComputedParams() {
-	params := ListParams{}
-
-	theme := l.GetWidget().GetTheme()
-
-	// Set theme values
-	if theme != nil {
-		if theme.ListTheme != nil {
-			params.AllowReselect = theme.ListTheme.AllowReselect
-			params.ControlWidgetSpacing = theme.ListTheme.ControlWidgetSpacing
-			params.DisableDefaultKeys = theme.ListTheme.DisableDefaultKeys
-			if theme.ListTheme.EntryFace != nil {
-				params.EntryFace = theme.ListTheme.EntryFace
-			} else {
-				params.EntryFace = theme.DefaultFace
-			}
-			params.EntryColor = theme.ListTheme.EntryColor
-			params.EntryImage = theme.ListTheme.EntryImage
-			params.EntryTextHorizontalPosition = theme.ListTheme.EntryTextHorizontalPosition
-			params.EntryTextPadding = theme.ListTheme.EntryTextPadding
-			params.EntryTextVerticalPosition = theme.ListTheme.EntryTextVerticalPosition
-			params.ScrollContainerImage = theme.ListTheme.ScrollContainerImage
-			params.ScrollContainerPadding = theme.ListTheme.ScrollContainerPadding
-			params.SelectFocus = theme.ListTheme.SelectFocus
-			params.SelectPressed = theme.ListTheme.SelectPressed
-			params.Slider = theme.ListTheme.Slider
-			params.MinSize = theme.ListTheme.MinSize
-		}
+	center := TextPositionCenter
+	defaults := &ListParams{
+		EntryTextPadding:            &Insets{},
+		EntryTextHorizontalPosition: &center,
+		EntryTextVerticalPosition:   &center,
+		ControlWidgetSpacing:        new(0),
+		AllowReselect:               new(false),
+		SelectFocus:                 new(false),
+		SelectPressed:               new(false),
+		DisableDefaultKeys:          new(false),
+		ScrollContainerPadding:      &Insets{},
 	}
-
-	// Set definedParam values
-	if l.definedParams.AllowReselect != nil {
-		params.AllowReselect = l.definedParams.AllowReselect
+	var themed *ListParams
+	if theme := l.GetWidget().GetTheme(); theme != nil {
+		defaults.EntryFace = theme.DefaultFace
+		themed = theme.ListTheme
 	}
-	if l.definedParams.ControlWidgetSpacing != nil {
-		params.ControlWidgetSpacing = l.definedParams.ControlWidgetSpacing
-	}
-	if l.definedParams.DisableDefaultKeys != nil {
-		params.DisableDefaultKeys = l.definedParams.DisableDefaultKeys
-	}
-	if l.definedParams.EntryFace != nil {
-		params.EntryFace = l.definedParams.EntryFace
-	}
-	if l.definedParams.EntryColor != nil {
-		params.EntryColor = l.definedParams.EntryColor
-	}
-	if l.definedParams.EntryImage != nil || l.definedParams.EntryColor != nil {
-		params.EntryImage = l.definedParams.EntryImage // colors given show, not the theme's images
-	}
-	if l.definedParams.EntryTextHorizontalPosition != nil {
-		params.EntryTextHorizontalPosition = l.definedParams.EntryTextHorizontalPosition
-	}
-	if l.definedParams.EntryTextPadding != nil {
-		params.EntryTextPadding = l.definedParams.EntryTextPadding
-	}
-	if l.definedParams.EntryTextVerticalPosition != nil {
-		params.EntryTextVerticalPosition = l.definedParams.EntryTextVerticalPosition
-	}
-	if l.definedParams.ScrollContainerImage != nil {
-		params.ScrollContainerImage = l.definedParams.ScrollContainerImage
-	}
-	if l.definedParams.ScrollContainerPadding != nil {
-		params.ScrollContainerPadding = l.definedParams.ScrollContainerPadding
-	}
-	if l.definedParams.SelectFocus != nil {
-		params.SelectFocus = l.definedParams.SelectFocus
-	}
-	if l.definedParams.SelectPressed != nil {
-		params.SelectPressed = l.definedParams.SelectPressed
-	}
-	if l.definedParams.MinSize != nil {
-		params.MinSize = l.definedParams.MinSize
-	}
-
-	if l.definedParams.Slider != nil {
-		if params.Slider == nil {
-			params.Slider = &SliderParams{}
-		}
-		if l.definedParams.Slider.FixedHandleSize != nil {
-			params.Slider.FixedHandleSize = l.definedParams.Slider.FixedHandleSize
-		}
-		if l.definedParams.Slider.HandleImage != nil {
-			params.Slider.HandleImage = l.definedParams.Slider.HandleImage
-		}
-		if l.definedParams.Slider.MinHandleSize != nil {
-			params.Slider.MinHandleSize = l.definedParams.Slider.MinHandleSize
-		}
-		if l.definedParams.Slider.TrackImage != nil {
-			params.Slider.TrackImage = l.definedParams.Slider.TrackImage
-		}
-		if l.definedParams.Slider.TrackOffset != nil {
-			params.Slider.TrackOffset = l.definedParams.Slider.TrackOffset
-		}
-		if l.definedParams.Slider.TrackPadding != nil {
-			params.Slider.TrackPadding = l.definedParams.Slider.TrackPadding
-		}
-	}
-
-	// Set defaults
-	if params.EntryTextPadding == nil {
-		params.EntryTextPadding = &Insets{}
-	}
-	if params.EntryTextHorizontalPosition == nil {
-		pos := TextPositionCenter
-		params.EntryTextHorizontalPosition = &pos
-	}
-	if params.EntryTextVerticalPosition == nil {
-		pos := TextPositionCenter
-		params.EntryTextVerticalPosition = &pos
-	}
-	if params.ControlWidgetSpacing == nil {
-		spacing := 0
-		params.ControlWidgetSpacing = &spacing
-	}
-	FALSE := false
-	if params.AllowReselect == nil {
-		params.AllowReselect = &FALSE
-	}
-	if params.SelectFocus == nil {
-		params.SelectFocus = &FALSE
-	}
-	if params.SelectPressed == nil {
-		params.SelectPressed = &FALSE
-	}
-	if params.DisableDefaultKeys == nil {
-		params.DisableDefaultKeys = &FALSE
-	}
-	if params.ScrollContainerPadding == nil {
-		params.ScrollContainerPadding = &Insets{}
-	}
-
+	params := *l.definedParams.over(themed.over(defaults))
 	params.entryUnselectedColor, params.entrySelectedColor = entryBackgrounds(params.EntryColor, params.EntryImage)
-
-	params.entryUnselectedTextColor = &ButtonTextColor{
-		Idle:     params.EntryColor.Unselected,
-		Disabled: params.EntryColor.DisabledUnselected,
-	}
-
-	params.entryTextColor = &ButtonTextColor{
-		Idle:     params.EntryColor.Selected,
-		Disabled: params.EntryColor.DisabledSelected,
-	}
-
+	params.entryUnselectedTextColor = &ButtonTextColor{Idle: params.EntryColor.Unselected, Disabled: params.EntryColor.DisabledUnselected}
+	params.entryTextColor = &ButtonTextColor{Idle: params.EntryColor.Selected, Disabled: params.EntryColor.DisabledSelected}
 	l.computedParams = params
 }
 

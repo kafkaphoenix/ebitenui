@@ -106,118 +106,28 @@ func (t *TextArea) Validate() {
 }
 
 func (t *TextArea) populateComputedParams() {
-	params := TextAreaParams{}
-
-	theme := t.GetWidget().GetTheme()
-
-	// Set theme values
-	if theme != nil {
+	var themed TextAreaParams
+	var face *text.Face
+	var ink color.Color
+	if theme := t.GetWidget().GetTheme(); theme != nil {
+		face, ink = theme.DefaultFace, theme.DefaultTextColor
 		if theme.TextAreaTheme != nil {
-			params.ControlWidgetSpacing = theme.TextAreaTheme.ControlWidgetSpacing
-			if theme.TextAreaTheme.Face != nil {
-				params.Face = theme.TextAreaTheme.Face
-			} else {
-				params.Face = theme.DefaultFace
-			}
-			if theme.TextAreaTheme.ForegroundColor != nil {
-				params.ForegroundColor = theme.TextAreaTheme.ForegroundColor
-			} else {
-				params.ForegroundColor = theme.DefaultTextColor
-			}
-			params.LinkColor = theme.TextAreaTheme.LinkColor
-			params.ScrollContainerImage = theme.TextAreaTheme.ScrollContainerImage
-			params.ScrollContainerPadding = theme.TextAreaTheme.ScrollContainerPadding
-			if theme.TextAreaTheme.Slider != nil {
-				params.Slider = &SliderParams{
-					TrackImage:      theme.TextAreaTheme.Slider.TrackImage,
-					Orientation:     theme.TextAreaTheme.Slider.Orientation,
-					TrackPadding:    theme.TextAreaTheme.Slider.TrackPadding,
-					MinHandleSize:   theme.TextAreaTheme.Slider.MinHandleSize,
-					FixedHandleSize: theme.TextAreaTheme.Slider.FixedHandleSize,
-					TrackOffset:     theme.TextAreaTheme.Slider.TrackOffset,
-					HandleImage:     theme.TextAreaTheme.Slider.HandleImage,
-					PageSizeFunc:    theme.TextAreaTheme.Slider.PageSizeFunc,
-				}
-			}
-			params.StripBBCode = theme.TextAreaTheme.StripBBCode
-			params.TextPadding = theme.TextAreaTheme.TextPadding
-			params.TextPosition = theme.TextAreaTheme.TextPosition
+			themed = *theme.TextAreaTheme
 		}
 	}
-
-	// Set definedParam values
-	if t.definedParams.ControlWidgetSpacing != nil {
-		params.ControlWidgetSpacing = t.definedParams.ControlWidgetSpacing
+	d := t.definedParams
+	t.computedParams = TextAreaParams{
+		Face:                   first(d.Face, themed.Face, face),
+		ForegroundColor:        first(d.ForegroundColor, themed.ForegroundColor, ink),
+		TextPadding:            first(d.TextPadding, themed.TextPadding, &Insets{}),
+		TextPosition:           first(d.TextPosition, themed.TextPosition, &TextPositioning{}),
+		ControlWidgetSpacing:   first(d.ControlWidgetSpacing, themed.ControlWidgetSpacing, new(0)),
+		StripBBCode:            first(d.StripBBCode, themed.StripBBCode, new(false)),
+		LinkColor:              d.LinkColor.over(themed.LinkColor),
+		Slider:                 d.Slider.over(themed.Slider),
+		ScrollContainerImage:   d.ScrollContainerImage.over(themed.ScrollContainerImage),
+		ScrollContainerPadding: first(d.ScrollContainerPadding, themed.ScrollContainerPadding, &Insets{}),
 	}
-	if t.definedParams.Face != nil {
-		params.Face = t.definedParams.Face
-	}
-	if t.definedParams.ForegroundColor != nil {
-		params.ForegroundColor = t.definedParams.ForegroundColor
-	}
-	if t.definedParams.LinkColor != nil {
-		params.LinkColor = t.definedParams.LinkColor
-	}
-	if t.definedParams.ScrollContainerImage != nil {
-		params.ScrollContainerImage = t.definedParams.ScrollContainerImage
-	}
-	if t.definedParams.ScrollContainerPadding != nil {
-		params.ScrollContainerPadding = t.definedParams.ScrollContainerPadding
-	}
-	if t.definedParams.Slider != nil {
-		if params.Slider == nil {
-			params.Slider = &SliderParams{}
-		}
-		if t.definedParams.Slider.FixedHandleSize != nil {
-			params.Slider.FixedHandleSize = t.definedParams.Slider.FixedHandleSize
-		}
-		if t.definedParams.Slider.HandleImage != nil {
-			params.Slider.HandleImage = t.definedParams.Slider.HandleImage
-		}
-		if t.definedParams.Slider.MinHandleSize != nil {
-			params.Slider.MinHandleSize = t.definedParams.Slider.MinHandleSize
-		}
-		if t.definedParams.Slider.TrackImage != nil {
-			params.Slider.TrackImage = t.definedParams.Slider.TrackImage
-		}
-		if t.definedParams.Slider.TrackOffset != nil {
-			params.Slider.TrackOffset = t.definedParams.Slider.TrackOffset
-		}
-		if t.definedParams.Slider.TrackPadding != nil {
-			params.Slider.TrackPadding = t.definedParams.Slider.TrackPadding
-		}
-		if t.definedParams.Slider.PageSizeFunc != nil {
-			params.Slider.PageSizeFunc = t.definedParams.Slider.PageSizeFunc
-		}
-	}
-	if t.definedParams.StripBBCode != nil {
-		params.StripBBCode = t.definedParams.StripBBCode
-	}
-	if t.definedParams.TextPadding != nil {
-		params.TextPadding = t.definedParams.TextPadding
-	}
-	if t.definedParams.TextPosition != nil {
-		params.TextPosition = t.definedParams.TextPosition
-	}
-	// Set defaults
-
-	if params.TextPadding == nil {
-		params.TextPadding = &Insets{}
-	}
-	if params.TextPosition == nil {
-		params.TextPosition = &TextPositioning{}
-	}
-	if params.ControlWidgetSpacing == nil {
-		params.ControlWidgetSpacing = new(0)
-	}
-	if params.StripBBCode == nil {
-		params.StripBBCode = new(false)
-	}
-	if params.ScrollContainerPadding == nil {
-		params.ScrollContainerPadding = &Insets{}
-	}
-
-	t.computedParams = params
 }
 
 // Specify the Container options for the text area.

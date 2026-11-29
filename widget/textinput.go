@@ -235,151 +235,33 @@ func (t *TextInput) Validate() {
 }
 
 func (t *TextInput) populateComputedParams() {
-	TRUE := true
-	FALSE := false
-	params := TextInputParams{Color: &TextInputColor{}, Image: &TextInputImage{}}
-
-	theme := t.GetWidget().GetTheme()
-
-	// Set theme values
-	if theme != nil {
+	var themed TextInputParams
+	var face *text.Face
+	if theme := t.GetWidget().GetTheme(); theme != nil {
+		face = theme.DefaultFace
 		if theme.TextInputTheme != nil {
-			params.AllowDuplicateSubmit = theme.TextInputTheme.AllowDuplicateSubmit
-			params.ClearOnSubmit = theme.TextInputTheme.ClearOnSubmit
-			if theme.TextInputTheme.Color != nil {
-				params.Color.Idle = theme.TextInputTheme.Color.Idle
-				params.Color.Disabled = theme.TextInputTheme.Color.Disabled
-				params.Color.Caret = theme.TextInputTheme.Color.Caret
-				params.Color.DisabledCaret = theme.TextInputTheme.Color.DisabledCaret
-				params.Color.Hover = theme.TextInputTheme.Color.Hover
-				params.Color.Pressed = theme.TextInputTheme.Color.Pressed
-			}
-			if theme.TextInputTheme.Face != nil {
-				params.Face = theme.TextInputTheme.Face
-			} else {
-				params.Face = theme.DefaultFace
-			}
-			params.IgnoreEmptySubmit = theme.TextInputTheme.IgnoreEmptySubmit
-			if theme.TextInputTheme.Image != nil {
-				params.Image.Idle = theme.TextInputTheme.Image.Idle
-				params.Image.Disabled = theme.TextInputTheme.Image.Disabled
-				params.Image.Highlight = theme.TextInputTheme.Image.Highlight
-				params.Image.Hover = theme.TextInputTheme.Image.Hover
-				params.Image.Pressed = theme.TextInputTheme.Image.Pressed
-				params.Image.PressedHover = theme.TextInputTheme.Image.PressedHover
-				params.Image.PressedDisabled = theme.TextInputTheme.Image.PressedDisabled
-			}
-			params.Padding = theme.TextInputTheme.Padding
-			params.RepeatDelay = theme.TextInputTheme.RepeatDelay
-			params.RepeatInterval = theme.TextInputTheme.RepeatInterval
-			params.ScrollSensitivity = theme.TextInputTheme.ScrollSensitivity
-			params.Secure = theme.TextInputTheme.Secure
-			params.SubmitOnEnter = theme.TextInputTheme.SubmitOnEnter
-			params.CaretWidth = theme.TextInputTheme.CaretWidth
-			params.Multiline = theme.TextInputTheme.Multiline
+			themed = *theme.TextInputTheme
 		}
 	}
-
-	// Set Defined values
-	if t.definedParams.AllowDuplicateSubmit != nil {
-		params.AllowDuplicateSubmit = t.definedParams.AllowDuplicateSubmit
+	d := t.definedParams
+	params := TextInputParams{
+		Image:                d.Image.over(themed.Image.over(&TextInputImage{})),
+		Color:                d.Color.over(themed.Color.over(&TextInputColor{})),
+		Padding:              first(d.Padding, themed.Padding, &Insets{}),
+		Face:                 first(d.Face, themed.Face, face),
+		RepeatDelay:          first(d.RepeatDelay, themed.RepeatDelay, new(300*time.Millisecond)),
+		RepeatInterval:       first(d.RepeatInterval, themed.RepeatInterval, new(35*time.Millisecond)),
+		Secure:               first(d.Secure, themed.Secure, new(false)),
+		ClearOnSubmit:        first(d.ClearOnSubmit, themed.ClearOnSubmit, new(false)),
+		IgnoreEmptySubmit:    first(d.IgnoreEmptySubmit, themed.IgnoreEmptySubmit, new(false)),
+		AllowDuplicateSubmit: first(d.AllowDuplicateSubmit, themed.AllowDuplicateSubmit, new(false)),
+		SubmitOnEnter:        first(d.SubmitOnEnter, themed.SubmitOnEnter, new(true)),
+		ScrollSensitivity:    first(d.ScrollSensitivity, themed.ScrollSensitivity, new(15)),
+		CaretWidth:           first(d.CaretWidth, themed.CaretWidth, new(2)),
+		Multiline:            first(d.Multiline, themed.Multiline),
 	}
-	if t.definedParams.ClearOnSubmit != nil {
-		params.ClearOnSubmit = t.definedParams.ClearOnSubmit
-	}
-	if t.definedParams.Color != nil {
-		params.Color.Idle = t.definedParams.Color.Idle
-		params.Color.Disabled = t.definedParams.Color.Disabled
-		params.Color.Caret = t.definedParams.Color.Caret
-		params.Color.DisabledCaret = t.definedParams.Color.DisabledCaret
-		params.Color.Hover = t.definedParams.Color.Hover
-		params.Color.Pressed = t.definedParams.Color.Pressed
-	}
-	if t.definedParams.Face != nil {
-		params.Face = t.definedParams.Face
-	}
-	if t.definedParams.IgnoreEmptySubmit != nil {
-		params.IgnoreEmptySubmit = t.definedParams.IgnoreEmptySubmit
-	}
-	if t.definedParams.Image != nil {
-		params.Image.Idle = t.definedParams.Image.Idle
-		params.Image.Disabled = t.definedParams.Image.Disabled
-		params.Image.Highlight = t.definedParams.Image.Highlight
-		params.Image.Hover = t.definedParams.Image.Hover
-		params.Image.Pressed = t.definedParams.Image.Pressed
-		params.Image.PressedHover = t.definedParams.Image.PressedHover
-		params.Image.PressedDisabled = t.definedParams.Image.PressedDisabled
-	}
-	if t.definedParams.Padding != nil {
-		params.Padding = t.definedParams.Padding
-	}
-	if t.definedParams.RepeatDelay != nil {
-		params.RepeatDelay = t.definedParams.RepeatDelay
-	}
-	if t.definedParams.RepeatInterval != nil {
-		params.RepeatInterval = t.definedParams.RepeatInterval
-	}
-	if t.definedParams.ScrollSensitivity != nil {
-		params.ScrollSensitivity = t.definedParams.ScrollSensitivity
-	}
-	if t.definedParams.Secure != nil {
-		params.Secure = t.definedParams.Secure
-	}
-	if t.definedParams.SubmitOnEnter != nil {
-		params.SubmitOnEnter = t.definedParams.SubmitOnEnter
-	}
-	if t.definedParams.CaretWidth != nil {
-		params.CaretWidth = t.definedParams.CaretWidth
-	}
-	if t.definedParams.Multiline != nil {
-		params.Multiline = t.definedParams.Multiline
-	}
-
-	// Set Default values
-	if params.Image == nil {
-		params.Image = &TextInputImage{}
-	}
-	if params.Image.Highlight == nil {
-		params.Image.Highlight = image.NewNineSliceColor(color.NRGBA{6, 67, 161, 100})
-	}
-	if params.RepeatDelay == nil {
-		delay := 300 * time.Millisecond
-		params.RepeatDelay = &delay
-	}
-	if params.RepeatInterval == nil {
-		interval := 35 * time.Millisecond
-		params.RepeatInterval = &interval
-	}
-	if params.ScrollSensitivity == nil {
-		sensitivity := 15
-		params.ScrollSensitivity = &sensitivity
-	}
-	if params.Padding == nil {
-		params.Padding = &Insets{}
-	}
-	if params.Secure == nil {
-		params.Secure = &FALSE
-	}
-	if params.ClearOnSubmit == nil {
-		params.ClearOnSubmit = &FALSE
-	}
-	if params.IgnoreEmptySubmit == nil {
-		params.IgnoreEmptySubmit = &FALSE
-	}
-	if params.AllowDuplicateSubmit == nil {
-		params.AllowDuplicateSubmit = &FALSE
-	}
-	if params.SubmitOnEnter == nil {
-		params.SubmitOnEnter = &TRUE
-	}
-	if params.CaretWidth == nil {
-		width := 2
-		params.CaretWidth = &width
-	}
-	if params.Color != nil && params.Color.Caret == nil {
-		params.Color.Caret = params.Color.Idle
-	}
-
+	params.Image.Highlight = first(params.Image.Highlight, image.NewNineSliceColor(color.NRGBA{6, 67, 161, 100}))
+	params.Color.Caret = first(params.Color.Caret, params.Color.Idle)
 	t.computedParams = params
 }
 

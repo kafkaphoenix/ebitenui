@@ -69,58 +69,16 @@ func (l *Label) Validate() {
 }
 
 func (l *Label) populateComputedParams() {
-	lblParams := LabelParams{}
-
-	theme := l.text.GetWidget().GetTheme()
-
-	if theme != nil {
-		lblParams.Face = theme.DefaultFace
-		if theme.DefaultTextColor != nil {
-			lblParams.Color = &LabelColor{
-				Idle:     theme.DefaultTextColor,
-				Disabled: theme.DefaultTextColor,
-			}
+	defaults := &LabelParams{}
+	var themed *LabelParams
+	if theme := l.text.GetWidget().GetTheme(); theme != nil {
+		defaults.Face = theme.DefaultFace
+		if c := theme.DefaultTextColor; c != nil {
+			defaults.Color = &LabelColor{Idle: c, Disabled: c}
 		}
-
-		if theme.LabelTheme != nil {
-			if theme.LabelTheme.Face != nil {
-				lblParams.Face = theme.LabelTheme.Face
-			}
-			if theme.LabelTheme.Color != nil {
-				if lblParams.Color == nil {
-					lblParams.Color = theme.LabelTheme.Color
-				} else {
-					if theme.LabelTheme.Color.Idle != nil {
-						lblParams.Color.Idle = theme.LabelTheme.Color.Idle
-					}
-					if theme.LabelTheme.Color.Disabled != nil {
-						lblParams.Color.Disabled = theme.LabelTheme.Color.Disabled
-					}
-				}
-			}
-			lblParams.Padding = theme.LabelTheme.Padding
-		}
+		themed = theme.LabelTheme
 	}
-	if l.definedParams.Color != nil {
-		if lblParams.Color == nil {
-			lblParams.Color = l.definedParams.Color
-		} else {
-			if l.definedParams.Color.Idle != nil {
-				lblParams.Color.Idle = l.definedParams.Color.Idle
-			}
-			if l.definedParams.Color.Disabled != nil {
-				lblParams.Color.Disabled = l.definedParams.Color.Disabled
-			}
-		}
-	}
-	if l.definedParams.Face != nil {
-		lblParams.Face = l.definedParams.Face
-	}
-	if l.definedParams.Padding != nil {
-		lblParams.Padding = l.definedParams.Padding
-	}
-
-	l.computedParams = lblParams
+	l.computedParams = *l.definedParams.over(themed.over(defaults))
 }
 
 func (o LabelOptions) TextOpts(opts ...TextOpt) LabelOpt {

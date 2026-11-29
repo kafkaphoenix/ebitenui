@@ -192,150 +192,20 @@ func (b *Button) missing() string {
 }
 
 func (b *Button) populateComputedParams() {
-	btnParams := ButtonParams{
-		TextPosition: &TextPositioning{
-			HTextPosition: TextPositionCenter,
-			VTextPosition: TextPositionCenter,
-		},
+	defaults := &ButtonParams{
+		TextPosition:   &TextPositioning{HTextPosition: TextPositionCenter, VTextPosition: TextPositionCenter},
 		GraphicPadding: &Insets{},
 		TextPadding:    &Insets{},
 	}
-	theme := b.widget.GetTheme()
-	// clone the theme
-	if theme != nil {
-		btnParams.TextFace = theme.DefaultFace
-		if theme.DefaultTextColor != nil {
-			btnParams.TextColor = &ButtonTextColor{
-				Idle:     theme.DefaultTextColor,
-				Disabled: theme.DefaultTextColor,
-				Hover:    theme.DefaultTextColor,
-				Pressed:  theme.DefaultTextColor,
-			}
+	var themed *ButtonParams
+	if theme := b.widget.GetTheme(); theme != nil {
+		defaults.TextFace = theme.DefaultFace
+		if c := theme.DefaultTextColor; c != nil {
+			defaults.TextColor = &ButtonTextColor{Idle: c, Disabled: c, Hover: c, Pressed: c}
 		}
-		if theme.ButtonTheme != nil {
-			if theme.ButtonTheme.Image != nil {
-				btnParams.Image = &ButtonImage{
-					Idle:         theme.ButtonTheme.Image.Idle,
-					Hover:        theme.ButtonTheme.Image.Hover,
-					Pressed:      theme.ButtonTheme.Image.Pressed,
-					PressedHover: theme.ButtonTheme.Image.PressedHover,
-					Disabled:     theme.ButtonTheme.Image.Disabled,
-				}
-			}
-			if theme.ButtonTheme.GraphicImage != nil {
-				btnParams.GraphicImage = &GraphicImage{
-					Idle:     theme.ButtonTheme.GraphicImage.Idle,
-					Disabled: theme.ButtonTheme.GraphicImage.Disabled,
-				}
-			}
-			if theme.ButtonTheme.GraphicPadding != nil {
-				btnParams.GraphicPadding = theme.ButtonTheme.GraphicPadding
-			}
-			if theme.ButtonTheme.TextPosition != nil {
-				btnParams.TextPosition.HTextPosition = theme.ButtonTheme.TextPosition.HTextPosition
-				btnParams.TextPosition.VTextPosition = theme.ButtonTheme.TextPosition.VTextPosition
-			}
-			if theme.ButtonTheme.TextPadding != nil {
-				btnParams.TextPadding = theme.ButtonTheme.TextPadding
-			}
-			if theme.ButtonTheme.TextFace != nil {
-				btnParams.TextFace = theme.ButtonTheme.TextFace
-			}
-			if theme.ButtonTheme.MinSize != nil {
-				btnParams.MinSize = theme.ButtonTheme.MinSize
-			}
-
-			if theme.ButtonTheme.TextColor != nil {
-				if btnParams.TextColor == nil {
-					btnParams.TextColor = theme.ButtonTheme.TextColor
-				} else {
-					if theme.ButtonTheme.TextColor.Disabled != nil {
-						btnParams.TextColor.Disabled = theme.ButtonTheme.TextColor.Disabled
-					}
-					if theme.ButtonTheme.TextColor.Hover != nil {
-						btnParams.TextColor.Hover = theme.ButtonTheme.TextColor.Hover
-					}
-					if theme.ButtonTheme.TextColor.Idle != nil {
-						btnParams.TextColor.Idle = theme.ButtonTheme.TextColor.Idle
-					}
-					if theme.ButtonTheme.TextColor.Pressed != nil {
-						btnParams.TextColor.Pressed = theme.ButtonTheme.TextColor.Pressed
-					}
-				}
-			}
-		}
+		themed = theme.ButtonTheme
 	}
-
-	if b.definedParams.Image != nil {
-		if btnParams.Image == nil {
-			btnParams.Image = b.definedParams.Image
-		} else {
-			if b.definedParams.Image.Idle != nil {
-				btnParams.Image.Idle = b.definedParams.Image.Idle
-			}
-			if b.definedParams.Image.Hover != nil {
-				btnParams.Image.Hover = b.definedParams.Image.Hover
-			}
-			if b.definedParams.Image.Pressed != nil {
-				btnParams.Image.Pressed = b.definedParams.Image.Pressed
-			}
-			if b.definedParams.Image.PressedHover != nil {
-				btnParams.Image.PressedHover = b.definedParams.Image.PressedHover
-			}
-			if b.definedParams.Image.Disabled != nil {
-				btnParams.Image.Disabled = b.definedParams.Image.Disabled
-			}
-		}
-	}
-
-	if b.definedParams.GraphicImage != nil {
-		if btnParams.GraphicImage == nil {
-			btnParams.GraphicImage = b.definedParams.GraphicImage
-		} else {
-			if b.definedParams.GraphicImage.Idle != nil {
-				btnParams.GraphicImage.Idle = b.definedParams.GraphicImage.Idle
-			}
-			if b.definedParams.GraphicImage.Disabled != nil {
-				btnParams.GraphicImage.Disabled = b.definedParams.GraphicImage.Disabled
-			}
-		}
-	}
-	if b.definedParams.GraphicPadding != nil {
-		btnParams.GraphicPadding = b.definedParams.GraphicPadding
-	}
-	if b.definedParams.TextPosition != nil {
-		btnParams.TextPosition.HTextPosition = b.definedParams.TextPosition.HTextPosition
-		btnParams.TextPosition.VTextPosition = b.definedParams.TextPosition.VTextPosition
-	}
-	if b.definedParams.TextFace != nil {
-		btnParams.TextFace = b.definedParams.TextFace
-	}
-	if b.definedParams.TextPadding != nil {
-		btnParams.TextPadding = b.definedParams.TextPadding
-	}
-	if b.definedParams.MinSize != nil {
-		btnParams.MinSize = b.definedParams.MinSize
-	}
-	if b.definedParams.TextColor != nil {
-		if btnParams.TextColor == nil {
-			btnParams.TextColor = b.definedParams.TextColor
-		} else {
-			if b.definedParams.TextColor.Disabled != nil {
-				btnParams.TextColor.Disabled = b.definedParams.TextColor.Disabled
-			}
-			if b.definedParams.TextColor.Hover != nil {
-				btnParams.TextColor.Hover = b.definedParams.TextColor.Hover
-			}
-			if b.definedParams.TextColor.Idle != nil {
-				btnParams.TextColor.Idle = b.definedParams.TextColor.Idle
-			}
-			if b.definedParams.TextColor.Pressed != nil {
-				btnParams.TextColor.Pressed = b.definedParams.TextColor.Pressed
-			}
-		}
-	}
-
-	b.computedParams = btnParams
+	b.computedParams = *b.definedParams.over(themed.over(defaults))
 }
 
 func (o ButtonOptions) WidgetOpts(opts ...WidgetOpt) ButtonOpt {
