@@ -284,6 +284,8 @@ var Overs = map[reflect.Type]func(given, base any) any{
 	reflect.TypeFor[ButtonParams]():         func(g, b any) any { return g.(*ButtonParams).over(b.(*ButtonParams)) },
 	reflect.TypeFor[ListParams]():           func(g, b any) any { return g.(*ListParams).over(b.(*ListParams)) },
 	reflect.TypeFor[WindowParams]():         func(g, b any) any { return g.(*WindowParams).over(b.(*WindowParams)) },
+	reflect.TypeFor[ProgressBarParams]():    func(g, b any) any { return g.(*ProgressBarParams).over(b.(*ProgressBarParams)) },
+	reflect.TypeFor[ProgressBarMarkImage](): func(g, b any) any { return g.(*ProgressBarMarkImage).over(b.(*ProgressBarMarkImage)) },
 }
 
 // TitleText and TitleButtons are a window's title bar's text and buttons, as Title builds them.
@@ -291,6 +293,9 @@ func (x *Window) TitleText() *Text { return x.title.text }
 func (x *Window) TitleButtons() (closeButton, minimizeButton *Button) {
 	return x.title.close, x.title.minimize
 }
+
+// LabelText is a progress bar's label, as Label shows it.
+func (x *ProgressBar) LabelText() *Text { return x.label }
 
 // Grip is a window's grip, as ResizeGrip shows it, and nil without one;
 // GripIcon its icon.

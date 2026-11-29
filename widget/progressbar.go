@@ -2,21 +2,78 @@ package widget
 
 import (
 	img "image"
+	"image/color"
+	"slices"
+	"strconv"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
-
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// ProgressBarParams are a progress bar's look: its track, its fill and the
+// track's padding around it, its label's face and color (Label), and its
+// marks' images and width along it (Marks).
 type ProgressBarParams struct {
 	TrackImage   *ProgressBarImage
 	FillImage    *ProgressBarImage
 	TrackPadding *Insets
+	LabelFace    *text.Face
+	LabelColor   color.Color
+	MarkImage    *ProgressBarMarkImage
+	MarkWidth    *int
 }
 
+func (p *ProgressBarParams) over(base *ProgressBarParams) *ProgressBarParams {
+	return overlay(p, base, func(m, p *ProgressBarParams) {
+		m.TrackImage, m.FillImage = p.TrackImage.over(m.TrackImage), p.FillImage.over(m.FillImage)
+		m.TrackPadding = first(p.TrackPadding, m.TrackPadding)
+		m.LabelFace, m.LabelColor = first(p.LabelFace, m.LabelFace), first(p.LabelColor, m.LabelColor)
+		m.MarkImage, m.MarkWidth = p.MarkImage.over(m.MarkImage), first(p.MarkWidth, m.MarkWidth)
+	})
+}
+
+// ProgressBarMarkImage is a bar's marks' image: Pending while the value is
+// before a mark, Reached once at or past it. Each is stretched across the
+// fill's room, the look's MarkWidth along the bar.
+type ProgressBarMarkImage struct {
+	Pending, Reached *image.NineSlice
+}
+
+func (i *ProgressBarMarkImage) over(base *ProgressBarMarkImage) *ProgressBarMarkImage {
+	return overlay(i, base, func(m, i *ProgressBarMarkImage) {
+		m.Pending, m.Reached = first(i.Pending, m.Pending), first(i.Reached, m.Reached)
+	})
+}
+
+// ProgressBarZone is a part of a bar's values, from the end of the zone
+// before it up to Until, filled in its own Fill (Zones); without one, the
+// bar's FillImage.
+type ProgressBarZone struct {
+	Until int
+	Fill  *ProgressBarImage
+}
+
+// ProgressBarLevelChangedEventArgs tell of a bar's value reaching another
+// level (Levels).
+type ProgressBarLevelChangedEventArgs struct {
+	ProgressBar     *ProgressBar
+	Level, Previous int
+}
+
+// ProgressBar shows progress that is known: its value's place between Min
+// and Max, or with Levels its place in its level, as an XP bar does. It can
+// show a label over it (Label), milestones along it (Marks), and parts of
+// its values in their own fills (Zones). It draws what it holds each frame
+// and works out its label only as its value or range changes.
 type ProgressBar struct {
 	definedParams  ProgressBarParams
 	computedParams ProgressBarParams
+
+	// LevelChangedEvent tells of the value reaching another level (Levels),
+	// with ProgressBarLevelChangedEventArgs.
+	LevelChangedEvent *event.Event
 
 	Min     int
 	Max     int
@@ -25,6 +82,17 @@ type ProgressBar struct {
 	widgetOpts []WidgetOpt
 	direction  Direction
 	inverted   bool
+
+	marks      []int
+	zones      []ProgressBarZone
+	fillByZone bool
+	thresholds []int
+	level      int
+
+	labelFunc func(*ProgressBar) string
+	label     *Text
+	labeledAt [3]int // the value and range the label shows
+	labelSet  bool
 
 	init   *MultiOnce
 	widget *Widget
@@ -49,7 +117,8 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 		Max:     100,
 		current: 1,
 
-		init: &MultiOnce{},
+		LevelChangedEvent: &event.Event{},
+		init:              &MultiOnce{},
 	}
 
 	pb.init.Append(pb.createWidget)
@@ -57,6 +126,7 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 	for _, o := range opts {
 		o(pb)
 	}
+	pb.level = pb.levelOf(pb.current)
 
 	return pb
 }
@@ -71,19 +141,21 @@ func (p *ProgressBar) Validate() {
 	if p.computedParams.TrackImage.Idle == nil {
 		panic("ProgressBar: TrackImage.Idle is required.")
 	}
+	if p.label != nil {
+		p.label.SetFace(p.computedParams.LabelFace)
+		p.label.SetColor(p.computedParams.LabelColor)
+		p.label.Validate()
+	}
 }
 
 func (p *ProgressBar) populateComputedParams() {
-	var themed ProgressBarParams
-	if theme := p.widget.GetTheme(); theme != nil && theme.ProgressBarTheme != nil {
-		themed = *theme.ProgressBarTheme
+	var themed *ProgressBarParams
+	defaults := &ProgressBarParams{TrackPadding: &Insets{}, MarkWidth: new(2)}
+	if theme := p.widget.GetTheme(); theme != nil {
+		defaults.LabelFace, defaults.LabelColor = theme.DefaultFace, theme.DefaultTextColor
+		themed = theme.ProgressBarTheme
 	}
-	d := p.definedParams
-	p.computedParams = ProgressBarParams{
-		TrackImage:   d.TrackImage.over(themed.TrackImage),
-		FillImage:    d.FillImage.over(themed.FillImage),
-		TrackPadding: first(d.TrackPadding, themed.TrackPadding, &Insets{}),
-	}
+	p.computedParams = *p.definedParams.over(themed.over(defaults))
 }
 
 func (o ProgressBarOptions) WidgetOpts(opts ...WidgetOpt) ProgressBarOpt {
@@ -141,6 +213,77 @@ func (o ProgressBarOptions) Values(lowest, highest, current int) ProgressBarOpt 
 	}
 }
 
+// Label shows over the bar, centered, the text label gives for it, in the
+// look's LabelFace and LabelColor: ProgressBarPercent, ProgressBarFraction,
+// or the game's own, which can read the bar's Level. label is called as
+// the bar's value or range changes, not each frame.
+func (o ProgressBarOptions) Label(label func(p *ProgressBar) string) ProgressBarOpt {
+	return func(p *ProgressBar) { p.labelFunc = label }
+}
+
+// LabelFace sets the label's face over the theme's.
+func (o ProgressBarOptions) LabelFace(face *text.Face) ProgressBarOpt {
+	return func(p *ProgressBar) { p.definedParams.LabelFace = face }
+}
+
+// LabelColor sets the label's color over the theme's.
+func (o ProgressBarOptions) LabelColor(c color.Color) ProgressBarOpt {
+	return func(p *ProgressBar) { p.definedParams.LabelColor = c }
+}
+
+// Marks shows a mark at each of values along the bar, its milestones, in
+// the look's MarkImage: Reached once the value is at or past one, Pending
+// before. A mark at an end of the range shown, as at a level's start,
+// shows nothing.
+func (o ProgressBarOptions) Marks(values ...int) ProgressBarOpt {
+	return func(p *ProgressBar) { p.marks = slices.Clone(values) }
+}
+
+// MarkImage sets the marks' images over the theme's.
+func (o ProgressBarOptions) MarkImage(i *ProgressBarMarkImage) ProgressBarOpt {
+	return func(p *ProgressBar) { p.definedParams.MarkImage = i }
+}
+
+// Zones splits the bar's values into zones, in the order of their Until,
+// each filled in its own Fill: a gauge's red zone at its end. Values past
+// the last zone fill in the FillImage.
+func (o ProgressBarOptions) Zones(zones ...ProgressBarZone) ProgressBarOpt {
+	return func(p *ProgressBar) {
+		p.zones = slices.SortedFunc(slices.Values(zones), func(a, b ProgressBarZone) int { return a.Until - b.Until })
+	}
+}
+
+// FillByZone fills the whole bar in the Fill of the zone its value is in,
+// rather than each zone in its own: a health bar red when low.
+func (o ProgressBarOptions) FillByZone() ProgressBarOpt {
+	return func(p *ProgressBar) { p.fillByZone = true }
+}
+
+// Levels splits the bar's values into levels, each starting at its
+// threshold: the bar shows its value's place in its level, as an XP bar
+// does, full at the last threshold. It sets Min and Max to the first and
+// last thresholds; LevelChangedEvent tells of the value reaching another
+// level.
+func (o ProgressBarOptions) Levels(thresholds ...int) ProgressBarOpt {
+	return func(p *ProgressBar) {
+		p.thresholds = slices.Sorted(slices.Values(thresholds))
+		if n := len(p.thresholds); n > 0 {
+			p.Min, p.Max = p.thresholds[0], p.thresholds[n-1]
+		}
+	}
+}
+
+// LevelChangedHandler is told as the bar's value reaches another level.
+func (o ProgressBarOptions) LevelChangedHandler(f func(args *ProgressBarLevelChangedEventArgs)) ProgressBarOpt {
+	return func(p *ProgressBar) {
+		p.LevelChangedEvent.AddHandler(func(args any) {
+			if a, ok := args.(*ProgressBarLevelChangedEventArgs); ok {
+				f(a)
+			}
+		})
+	}
+}
+
 func (p *ProgressBar) GetWidget() *Widget {
 	p.init.Do()
 	return p.widget
@@ -176,53 +319,150 @@ func (p *ProgressBar) Update(updObj *UpdateObject) {
 	p.widget.Update(updObj)
 }
 
+// draw draws the track, the fill up to the value, the marks over it and
+// the label over all.
 func (p *ProgressBar) draw(screen *ebiten.Image) {
-	i := p.computedParams.TrackImage.Idle
-	var fill *image.NineSlice
-	if p.computedParams.FillImage != nil {
-		fill = p.computedParams.FillImage.Idle
+	disabled := p.widget.Disabled
+	if t := p.computedParams.TrackImage.state(disabled); t != nil {
+		t.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
 	}
-	if p.widget.Disabled {
-		if p.computedParams.TrackImage.Disabled != nil {
-			i = p.computedParams.TrackImage.Disabled
-		}
-		if p.computedParams.FillImage.Disabled != nil {
-			fill = p.computedParams.FillImage.Disabled
-		}
-	}
-
-	if i != nil {
-		i.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
-	}
-	if fill != nil && p.currentPercentage() > 0 {
-		fillX := p.widget.Rect.Dx() - p.computedParams.TrackPadding.Left - p.computedParams.TrackPadding.Right
-		fillY := p.widget.Rect.Dy() - p.computedParams.TrackPadding.Top - p.computedParams.TrackPadding.Bottom
-		if p.direction == DirectionHorizontal {
-			fillX = int(float64(fillX) * p.currentPercentage())
-		} else {
-			fillY = int(float64(fillY) * p.currentPercentage())
-		}
-		fill.Draw(screen, fillX, fillY, func(opts *ebiten.DrawImageOptions) {
-			tx := p.widget.Rect.Min.X + p.computedParams.TrackPadding.Left
-			ty := p.widget.Rect.Min.Y + p.computedParams.TrackPadding.Top
-			if p.inverted {
-				if p.direction == DirectionHorizontal {
-					tx = p.widget.Rect.Max.X - p.computedParams.TrackPadding.Right - fillX
-				} else {
-					ty = p.widget.Rect.Max.Y - p.computedParams.TrackPadding.Bottom - fillY
-				}
-			}
-			opts.GeoM.Translate(float64(tx), float64(ty))
-		})
+	area := p.computedParams.TrackPadding.Apply(p.widget.Rect)
+	p.drawFill(screen, area, disabled)
+	p.drawMarks(screen, area)
+	if p.label != nil {
+		p.showLabel()
+		p.label.Render(screen)
 	}
 }
 
-func (p *ProgressBar) currentPercentage() float64 {
-	if p.Max <= p.Min {
+// drawFill draws the fill from the start of the range shown to the value:
+// zone by zone, each in its zone's Fill, or all in the Fill of the zone
+// the value is in (FillByZone); past the zones, in the FillImage.
+func (p *ProgressBar) drawFill(screen *ebiten.Image, area img.Rectangle, disabled bool) {
+	from, _ := p.LevelRange()
+	if p.fillByZone || len(p.zones) == 0 {
+		p.drawPart(screen, area, p.zoneFill(p.current).state(disabled), from, p.current)
+		return
+	}
+	for _, z := range p.zones {
+		if from >= p.current {
+			return
+		}
+		if to := min(z.Until, p.current); to > from {
+			p.drawPart(screen, area, first(z.Fill, p.computedParams.FillImage).state(disabled), from, to)
+			from = to
+		}
+	}
+	p.drawPart(screen, area, p.computedParams.FillImage.state(disabled), from, p.current)
+}
+
+// zoneFill is the fill of the zone v is in, or the FillImage past them or
+// without one.
+func (p *ProgressBar) zoneFill(v int) *ProgressBarImage {
+	for _, z := range p.zones {
+		if v <= z.Until {
+			return first(z.Fill, p.computedParams.FillImage)
+		}
+	}
+	return p.computedParams.FillImage
+}
+
+// drawPart draws n over the part of area the values from from to to show
+// in, if any.
+func (p *ProgressBar) drawPart(screen *ebiten.Image, area img.Rectangle, n *image.NineSlice, from, to int) {
+	if r := p.span(area, from, to); n != nil && !r.Empty() {
+		drawAt(screen, n, r)
+	}
+}
+
+// drawMarks draws the marks inside the range shown, each reached one in
+// MarkImage's Reached, the others in its Pending.
+func (p *ProgressBar) drawMarks(screen *ebiten.Image, area img.Rectangle) {
+	look := p.computedParams.MarkImage
+	if look == nil {
+		return
+	}
+	lowest, highest := p.LevelRange()
+	w := *p.computedParams.MarkWidth
+	for _, v := range p.marks {
+		n := look.Pending
+		if p.current >= v {
+			n = look.Reached
+		}
+		if v <= lowest || v >= highest || n == nil {
+			continue
+		}
+		c := p.at(area, v) - w/2
+		r := img.Rect(c, area.Min.Y, c+w, area.Max.Y)
+		if p.direction == DirectionVertical {
+			r = img.Rect(area.Min.X, c, area.Max.X, c+w)
+		}
+		drawAt(screen, n, r)
+	}
+}
+
+// drawAt draws n over r.
+func drawAt(screen *ebiten.Image, n *image.NineSlice, r img.Rectangle) {
+	n.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
+		opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
+	})
+}
+
+// at is the coordinate along the bar, in area, where value v is: from its
+// start, or its end when inverted.
+func (p *ProgressBar) at(area img.Rectangle, v int) int {
+	start, end := area.Min.X, area.Max.X
+	if p.direction == DirectionVertical {
+		start, end = area.Min.Y, area.Max.Y
+	}
+	d := int(float64(end-start) * p.shown(v))
+	if p.inverted {
+		return end - d
+	}
+	return start + d
+}
+
+// span is the part of area the values from from to to show in.
+func (p *ProgressBar) span(area img.Rectangle, from, to int) img.Rectangle {
+	a, b := p.at(area, from), p.at(area, to) // img.Rect orders them, inverted
+	if p.direction == DirectionVertical {
+		return img.Rect(area.Min.X, a, area.Max.X, b)
+	}
+	return img.Rect(a, area.Min.Y, b, area.Max.Y)
+}
+
+// shown is where v is across the range shown, from 0 at its start to 1 at
+// its end.
+func (p *ProgressBar) shown(v int) float64 {
+	lowest, highest := p.LevelRange()
+	if highest <= lowest {
 		return 0
 	}
+	return min(1, max(0, float64(v-lowest)/float64(highest-lowest)))
+}
 
-	return float64(p.current-p.Min) / float64(p.Max-p.Min)
+// showLabel sets the label's text from Label's func when the value or the
+// range has changed since, and lays it over the bar.
+func (p *ProgressBar) showLabel() {
+	lowest, highest := p.LevelRange()
+	if now := [3]int{p.current, lowest, highest}; !p.labelSet || now != p.labeledAt {
+		p.label.Label = p.labelFunc(p)
+		p.labeledAt, p.labelSet = now, true
+	}
+	p.label.SetLocation(p.widget.Rect)
+}
+
+// state is the image for a bar's state: Disabled while disabled, if
+// given, else Idle; nil without the image.
+func (i *ProgressBarImage) state(disabled bool) *image.NineSlice {
+	switch {
+	case i == nil:
+		return nil
+	case disabled && i.Disabled != nil:
+		return i.Disabled
+	default:
+		return i.Idle
+	}
 }
 
 func (p *ProgressBar) SetCurrent(value int) bool {
@@ -235,6 +475,11 @@ func (p *ProgressBar) SetCurrent(value int) bool {
 	default:
 		p.current = value
 	}
+	if level := p.levelOf(p.current); level != p.level {
+		previous := p.level
+		p.level = level
+		p.LevelChangedEvent.Fire(&ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
+	}
 	return oldValue != p.current
 }
 
@@ -242,6 +487,54 @@ func (p *ProgressBar) GetCurrent() int {
 	return p.current
 }
 
+// Level is the level the value is in (Levels): the index of the last
+// threshold it reached, 0 below the second, the last threshold's index
+// once there; 0 without levels.
+func (p *ProgressBar) Level() int { return p.level }
+
+// LevelRange returns the values the bar shows from its start to its end:
+// its level's, from its threshold to the next, the last level the one
+// before it, full; Min and Max without levels.
+func (p *ProgressBar) LevelRange() (lowest, highest int) {
+	n := len(p.thresholds)
+	if n < 2 {
+		return p.Min, p.Max
+	}
+	k := min(p.level, n-2)
+	return p.thresholds[k], p.thresholds[k+1]
+}
+
+// levelOf is the level v is in.
+func (p *ProgressBar) levelOf(v int) int {
+	if len(p.thresholds) < 2 {
+		return 0
+	}
+	reached, _ := slices.BinarySearch(p.thresholds, v+1) // the thresholds at or under v
+	return max(0, reached-1)
+}
+
+// ProgressBarPercent labels a bar with its value's percent of the range it
+// shows, rounded down, so it shows 100% only once there: "45%".
+func ProgressBarPercent(p *ProgressBar) string {
+	lowest, highest := p.LevelRange()
+	if highest <= lowest {
+		return "0%"
+	}
+	done := min(max(p.current, lowest), highest) - lowest
+	return strconv.Itoa(done*100/(highest-lowest)) + "%"
+}
+
+// ProgressBarFraction labels a bar with its value and the size of the
+// range it shows, both counted from its start: "3/5".
+func ProgressBarFraction(p *ProgressBar) string {
+	lowest, highest := p.LevelRange()
+	return strconv.Itoa(p.current-lowest) + "/" + strconv.Itoa(highest-lowest)
+}
+
 func (p *ProgressBar) createWidget() {
 	p.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, p.widgetOpts...)...)
+	if p.labelFunc != nil {
+		p.label = NewText(TextOpts.Position(TextPositionCenter, TextPositionCenter))
+		p.label.GetWidget().parent = p.widget
+	}
 }

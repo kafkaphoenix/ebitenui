@@ -42,6 +42,10 @@ type palette struct {
 	panel, tab  color.Color // a panel's and a tab's backgrounds
 	title       color.Color // a window's title bar
 	loadingFill color.Color
+	// A progress bar's fill, under its label in the text's color, and its
+	// marks: before the value on the track, past it on the fill.
+	progressFill             color.Color
+	markPending, markReached color.Color
 
 	arrows     [4]color.Color // a carousel's arrows' boxes: idle, hovered, pressed, disabled
 	arrowColor color.Color
@@ -152,6 +156,8 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		ProgressBarTheme: &widget.ProgressBarParams{
 			TrackPadding: widget.NewInsetsSimple(2),
 			TrackImage:   &widget.ProgressBarImage{Idle: smallField, Hover: smallField, Disabled: smallFieldDisabled},
+			FillImage:    &widget.ProgressBarImage{Idle: small.fill(p.progressFill), Disabled: small.fill(p.labelDisabled)},
+			MarkImage:    &widget.ProgressBarMarkImage{Pending: image.NewNineSliceColor(p.markPending), Reached: image.NewNineSliceColor(p.markReached)},
 		},
 		LoadingTheme: &widget.LoadingParams{
 			TrackImage: smallField,
