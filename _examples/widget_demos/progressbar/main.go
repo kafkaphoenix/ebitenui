@@ -1,18 +1,27 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
 	"image/color"
 	"log"
+	"strconv"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten
 type game struct {
 	ui *ebitenui.UI
+
+	// The bars the demo moves, and the updates counted to move them.
+	xp, health, gauge *widget.ProgressBar
+	updates           int
 }
 
 func main() {
@@ -109,6 +118,61 @@ func main() {
 			Right: 2,
 		}),
 	)
+
+	// The bars below show a label over them, in this face and color.
+	face := loadFont(14)
+	label := func(f func(p *widget.ProgressBar) string) []widget.ProgressBarOpt {
+		return []widget.ProgressBarOpt{
+			widget.ProgressBarOpts.Label(f),
+			widget.ProgressBarOpts.LabelFace(&face),
+			widget.ProgressBarOpts.LabelColor(color.White),
+		}
+	}
+	fill := func(c color.Color) *widget.ProgressBarImage {
+		return &widget.ProgressBarImage{Idle: image.NewNineSliceColor(c)}
+	}
+	track := widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{0, 120, 255, 255}))
+	size := widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20))
+
+	// An XP bar: its levels start at these values, and it shows the progress
+	// through the current one, telling as another is reached.
+	xp := widget.NewProgressBar(append(label(func(p *widget.ProgressBar) string {
+		return "Level " + strconv.Itoa(p.Level()+1) + "  " + widget.ProgressBarFraction(p)
+	}), size, track,
+		widget.ProgressBarOpts.Levels(0, 100, 250, 500, 1000),
+		widget.ProgressBarOpts.LevelChangedHandler(func(args *widget.ProgressBarLevelChangedEventArgs) {
+			fmt.Println("Level", args.Level+1)
+		}),
+	)...)
+
+	// A health bar: all of it red at 25 or under, yellow at 50 or under,
+	// green above.
+	health := widget.NewProgressBar(append(label(widget.ProgressBarPercent), size,
+		widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{40, 180, 60, 255})),
+		widget.ProgressBarOpts.Values(0, 100, 100),
+		widget.ProgressBarOpts.Zones(
+			widget.ProgressBarZone{Until: 25, Fill: fill(color.NRGBA{200, 40, 40, 255})},
+			widget.ProgressBarZone{Until: 50, Fill: fill(color.NRGBA{220, 180, 0, 255})},
+		),
+		widget.ProgressBarOpts.FillByZone(),
+	)...)
+
+	// A gauge: each zone in its own color, its red zone at the end, with
+	// marks at each quarter, light once reached.
+	gauge := widget.NewProgressBar(size,
+		widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{200, 40, 40, 255})),
+		widget.ProgressBarOpts.Values(0, 100, 0),
+		widget.ProgressBarOpts.Zones(
+			widget.ProgressBarZone{Until: 70, Fill: fill(color.NRGBA{40, 180, 60, 255})},
+			widget.ProgressBarZone{Until: 90, Fill: fill(color.NRGBA{220, 180, 0, 255})},
+		),
+		widget.ProgressBarOpts.Marks(25, 50, 75),
+		widget.ProgressBarOpts.MarkImage(&widget.ProgressBarMarkImage{
+			Pending: image.NewNineSliceColor(color.NRGBA{120, 120, 120, 255}),
+			Reached: image.NewNineSliceColor(color.White),
+		}),
+	)
+
 	/*
 		To update a progress bar programmatically you can use
 		hProgressbar.SetCurrent(value)
@@ -119,6 +183,9 @@ func main() {
 	// Add the progress bars as a child of their container.
 	progressBarsContainer.AddChild(hProgressbar)
 	progressBarsContainer.AddChild(vProgressbar)
+	progressBarsContainer.AddChild(xp)
+	progressBarsContainer.AddChild(health)
+	progressBarsContainer.AddChild(gauge)
 	// Add the progress bars container as a child of the root container.
 	rootContainer.AddChild(progressBarsContainer)
 
@@ -130,11 +197,12 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(400, 480)
 	ebiten.SetWindowTitle("Ebiten UI - ProgressBar")
 
 	game := game{
 		ui: &ui,
+		xp: xp, health: health, gauge: gauge,
 	}
 
 	// run Ebiten main loop
@@ -151,9 +219,30 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 
 // Update implements Game.
 func (g *game) Update() error {
+	// Move the demo's bars a step every tenth of a second: XP gained, health
+	// lost and back, the gauge rising and starting over.
+	g.updates++
+	if g.updates%(ebiten.TPS()/10) == 0 {
+		g.xp.SetCurrent(g.xp.GetCurrent() + 7)
+		if !g.health.SetCurrent(g.health.GetCurrent() - 1) {
+			g.health.SetCurrent(g.health.Max)
+		}
+		if !g.gauge.SetCurrent(g.gauge.GetCurrent() + 1) {
+			g.gauge.SetCurrent(g.gauge.Min)
+		}
+	}
 	// update the UI
 	g.ui.Update()
 	return nil
+}
+
+// loadFont loads the Go font at size.
+func loadFont(size float64) text.Face {
+	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+	if err != nil {
+		log.Fatal(err)
+	}
+	return &text.GoTextFace{Source: s, Size: size}
 }
 
 // Draw implements Ebiten's Draw method.
