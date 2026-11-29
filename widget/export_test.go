@@ -111,7 +111,15 @@ func (x *Table) RowHighlighted(i int) bool {
 	}
 	return false
 }
-func (x *tableHeader) CellRect(i int) image2.Rectangle                  { return x.cellRect(i) }
+func (x *tableHeader) CellRect(i int) image2.Rectangle { return x.cellRect(i) }
+
+// Hover and Pressed are the header's columns hovered and pressed, -1 for
+// none; Span the header as wide as the body; CutTip the table's tooltip
+// with a cut header's or cell's text.
+func (x *tableHeader) Hover() int                                       { return x.hover }
+func (x *tableHeader) Pressed() int                                     { return x.pressed }
+func (x *tableHeader) Span() image2.Rectangle                           { return x.span() }
+func (x *Table) CutTip() *ToolTip                                       { return x.cut.tip }
 func (x *TabBook) BtnContainer() *Container                             { return x.btnContainer }
 func (x *TabBook) FlipBook() *FlipBook                                  { return x.flipBook }
 func (x *TabBook) TabToButton() map[*TabBookTab]*Button                 { return x.tabToButton }
@@ -302,10 +310,10 @@ func (x *Window) TitleButtons() (closeButton, minimizeButton *Button) {
 // MarqueeOffset how far a marquee has scrolled.
 func (x *Text) DrawnLines() []string { return x.measurements.processedLineTexts }
 func (x *Text) CutTip() *ToolTip {
-	if !x.tipShown {
+	if x.cut.on == nil {
 		return nil
 	}
-	return x.tip
+	return x.cut.tip
 }
 func (x *Text) MarqueeOffset() float64 { return x.marquee.offset }
 

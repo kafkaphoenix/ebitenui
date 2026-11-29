@@ -78,7 +78,12 @@ func (r *listRows) PreferredSize() (int, int) {
 		return r.width, r.tops[len(r.tops)-1]
 	}
 	r.styleLabels()
-	return r.widest, len(r.list.entries) * r.rowH
+	w := r.widest
+	if r.list.entryRowFunc != nil && len(r.labels) > 0 {
+		rw, _ := r.labels[0].row.PreferredSize() // EntryRows' rows: as wide as they are
+		w = max(w, rw)
+	}
+	return w, len(r.list.entries) * r.rowH
 }
 
 // changed has the rows show the entries again, after they or their order
@@ -87,6 +92,9 @@ func (r *listRows) PreferredSize() (int, int) {
 func (r *listRows) changed() {
 	for i := range r.labels {
 		r.labels[i].entry = -1
+	}
+	if r.list.entryRowFunc != nil {
+		r.widest = 0 // EntryRows' rows measured again as bound: they may be narrower now
 	}
 	if r.list.entryWidgetFunc == nil {
 		r.measureLabels()

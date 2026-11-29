@@ -94,38 +94,61 @@ const (
 	cutTipMargin = 20
 )
 
-// showCutTip shows the whole text in a tooltip while an ellipsis cuts it,
-// made the first time it does: in its theme's text and panel, or, in no
-// theme, in its own face and color.
+// showCutTip shows the whole text in a tooltip while an ellipsis cuts it:
+// in its theme's text and panel, or, in no theme, in its own face and
+// color.
 func (t *Text) showCutTip() {
-	cut := t.measurements.cut && t.measurements.room >= 0
-	if cut && t.tip == nil {
-		var face *text.Face
-		var c color.Color
-		if t.widget.GetTheme() == nil {
-			face, c = t.computedParams.Face, t.computedParams.Color
-		}
-		t.tip, t.tipText = newTextToolTip(t.Label, face, c, nil, false)
-		t.tip.Delay = cutTipDelay
-	}
-	if cut {
-		t.tipText.Label = t.Label
-		if w := float64(t.widget.Input().Size().X - cutTipMargin); w > 0 {
-			t.tipText.MaxWidth = w // wrapped to fit the screen
-		}
-	}
-	if cut == t.tipShown {
+	if !t.measurements.cut || t.measurements.room < 0 {
+		t.cut.hide()
 		return
 	}
-	t.tipShown = cut
-	if cut {
-		t.widget.ToolTips = append(t.widget.ToolTips, t.tip)
+	var face *text.Face
+	var c color.Color
+	if t.widget.GetTheme() == nil {
+		face, c = t.computedParams.Face, t.computedParams.Color
+	}
+	t.cut.show(t.widget, t.Label, face, c)
+}
+
+// cutTip is a tooltip showing a text cut short whole, on a widget, made the
+// first time it shows.
+type cutTip struct {
+	tip  *ToolTip
+	text *Text
+	on   *Widget // the widget whose tooltips it is on, nil for none
+}
+
+// show puts the tooltip on w, off any other widget, label its text, made
+// the first time in face and c, the theme's when nil; its text wraps to fit
+// the screen.
+func (c *cutTip) show(w *Widget, label string, face *text.Face, ink color.Color) {
+	if c.tip == nil {
+		c.tip, c.text = newTextToolTip(label, face, ink, nil, false)
+		c.tip.Delay = cutTipDelay
+	}
+	c.text.Label = label
+	if mw := float64(w.Input().Size().X - cutTipMargin); mw > 0 {
+		c.text.MaxWidth = mw
+	}
+	if c.on == w {
 		return
 	}
-	t.tip.hide(t.widget)
-	for i, tip := range t.widget.ToolTips {
-		if tip == t.tip {
-			t.widget.ToolTips = append(t.widget.ToolTips[:i], t.widget.ToolTips[i+1:]...)
+	c.hide()
+	c.on = w
+	w.ToolTips = append(w.ToolTips, c.tip)
+}
+
+// hide takes the tooltip off its widget, hidden.
+func (c *cutTip) hide() {
+	w := c.on
+	if w == nil {
+		return
+	}
+	c.on = nil
+	c.tip.hide(w)
+	for i, tip := range w.ToolTips {
+		if tip == c.tip {
+			w.ToolTips = append(w.ToolTips[:i], w.ToolTips[i+1:]...)
 			break
 		}
 	}

@@ -77,6 +77,8 @@ type Table struct {
 
 	columns   []TableColumn
 	widths    []int
+	fitted    []int       // the widths as first fitted: the table prefers the width they take
+	prefW     int         // the width the table prefers, as first fitted
 	rows      []any       // every row, as given
 	order     []any       // the rows in the sort's order
 	rank      map[any]int // each row's place in order
@@ -92,6 +94,8 @@ type Table struct {
 	list       *List
 	hooked     *listRows // the body's rows the double click is hooked to
 	cellH      int
+	cut        cutTip    // a cut header's or cell's text, whole
+	hovered    tableCell // the header or cell the pointer was last on
 
 	init *MultiOnce
 }
@@ -342,9 +346,16 @@ func (t *Table) SetLocation(rect img.Rectangle) {
 	t.container.SetLocation(rect)
 }
 
+// PreferredSize is the table's with its columns' widths as first fitted:
+// a column resized after, the table keeps its width, its rows scrolling
+// sideways when wider.
 func (t *Table) PreferredSize() (int, int) {
 	t.init.Do()
-	return t.container.PreferredSize()
+	w, h := t.container.PreferredSize()
+	if t.prefW == 0 || slices.Equal(t.widths, t.fitted) {
+		t.prefW = w // at the widths as first fitted
+	}
+	return t.prefW, h
 }
 
 func (t *Table) RequestRelayout() {
@@ -442,6 +453,7 @@ func (t *Table) fitWidths() {
 		}
 		t.widths = append(t.widths, w)
 	}
+	t.fitted = slices.Clone(t.widths)
 }
 
 // hookActivation listens for double clicks on the body's rows, made anew
@@ -483,7 +495,66 @@ func sortMark(up bool, c color.Color) *ebiten.Image {
 
 func (t *Table) Update(updObj *UpdateObject) {
 	t.init.Do()
+	t.showCutTip()
 	t.container.Update(updObj)
+}
+
+// tableCell is a header's cell, its row -1, or a cell of the body; the
+// column -1 for none.
+type tableCell struct{ col, row int }
+
+// showCutTip shows the whole text of the header or cell the pointer is on
+// in a tooltip while it shows cut short, worked out as the pointer moves to
+// another; hidden, it shows none.
+func (t *Table) showCutTip() {
+	w := t.container.GetWidget()
+	at := tableCell{-1, -1}
+	if w.IsVisible() {
+		at = t.cellAt(w.Input().CursorPosition())
+	}
+	if at == t.hovered {
+		return
+	}
+	t.hovered = at
+	full, cut := t.cutText(at)
+	switch {
+	case !cut:
+		t.cut.hide()
+	case at.row < 0:
+		t.cut.show(t.header.widget, full, nil, nil)
+	default: // on the rows, in their scroll container's input layer
+		t.cut.show(t.list.rows.widget, full, nil, nil)
+	}
+}
+
+// cellAt is the header's cell or the body's cell at x, y.
+func (t *Table) cellAt(x, y int) tableCell {
+	col, edge := t.header.columnAt(x)
+	p := img.Pt(x, y)
+	switch {
+	case col < 0 || edge:
+	case p.In(t.header.clip()):
+		return tableCell{col, -1}
+	case t.list.pane != nil && p.In(t.list.view().ViewRect()):
+		if i := t.list.rows.entryAt(y); i >= 0 {
+			return tableCell{col, i}
+		}
+	}
+	return tableCell{-1, -1}
+}
+
+// cutText returns the whole text of cell c and whether it shows cut short.
+func (t *Table) cutText(c tableCell) (string, bool) {
+	switch {
+	case c.col < 0:
+		return "", false
+	case c.row < 0:
+		full := t.columns[c.col].Header
+		return full, t.header.texts[c.col].Label != full
+	}
+	full := t.columns[c.col].Text(t.list.entries[c.row])
+	pad := t.computedParams.CellPadding
+	return full, fontAdvanceAt(full, utf8.RuneCountInString(full), t.computedParams.Face) > t.widths[c.col]-pad.Left-pad.Right
 }
 
 // Render draws the body, and then the header, so the header follows the
