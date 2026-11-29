@@ -29,8 +29,8 @@ func grey(v uint8) color.RGBA { return color.RGBA{v, v, v, 255} }
 
 // Each basic theme draws each look in its palette's color: its buttons,
 // tabs, inputs, tracks, a slider's handle and a scrollbar's, panels, check
-// boxes, a window's title bar and its buttons and a progress bar's fill
-// and marks, idle and hovered where
+// boxes, a window's title bar and its buttons, a progress bar's fill and
+// marks and a slider's, idle and hovered where
 // they differ; its window's title icons in its text's color, its grip in
 // its disabled label's.
 func TestThemes_LooksInTheirPalettes(t *testing.T) {
@@ -48,7 +48,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 			"panel": grey(0), "tab page": grey(32), "loading fill": grey(177), "check box": grey(119), "check box hover": grey(140),
 			"slider handle pressed hover": grey(210), "table highlight": {40, 40, 40, 40},
 			"window title": grey(40), "window button": {}, "window button hover": grey(77),
-			"progress fill": grey(119), "progress mark": grey(122), "progress mark reached": grey(32),
+			"progress fill": grey(119), "progress mark": grey(122), "progress mark reached": grey(32), "slider mark": grey(122),
 		}},
 		{"light", themes.GetBasicLightTheme(), color.RGBA{0, 0, 0, 255}, 122, map[string]color.RGBA{
 			"button": {233, 231, 231, 255}, "button hover": {223, 220, 220, 255}, "button pressed": {197, 192, 196, 255},
@@ -58,7 +58,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 			"panel": {245, 246, 247, 255}, "tab page": grey(197), "loading fill": grey(77), "check box": grey(255), "check box hover": {214, 242, 255, 255},
 			"slider handle pressed hover": grey(99), "table highlight": {0, 0, 0, 30},
 			"window title": grey(220), "window button": {}, "window button hover": {223, 220, 220, 255},
-			"progress fill": grey(180), "progress mark": grey(177), "progress mark reached": grey(245),
+			"progress fill": grey(180), "progress mark": grey(177), "progress mark reached": grey(245), "slider mark": grey(177),
 		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
@@ -73,6 +73,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 				"panel":                  th.PanelTheme.BackgroundImage, "tab page": th.TabTheme.BackgroundImage, "loading fill": th.LoadingTheme.FillImage,
 				"check box": th.CheckboxTheme.Image.Unchecked, "check box hover": th.CheckboxTheme.Image.UncheckedHovered,
 			}
+			looks["slider mark"] = th.SliderTheme.MarkImage
 			if h := th.SliderTheme.HandleImage; h != nil {
 				looks["slider handle pressed hover"] = h.PressedHover
 			}

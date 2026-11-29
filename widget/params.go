@@ -140,6 +140,8 @@ func (p *SliderParams) over(base *SliderParams) *SliderParams {
 		if p.PageSizeFunc != nil {
 			m.PageSizeFunc = p.PageSizeFunc
 		}
+		m.MarkImage, m.MarkWidth = first(p.MarkImage, m.MarkImage), first(p.MarkWidth, m.MarkWidth)
+		m.MarkLabelFace, m.MarkLabelColor = first(p.MarkLabelFace, m.MarkLabelFace), first(p.MarkLabelColor, m.MarkLabelColor)
 	})
 }
 

@@ -114,7 +114,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`Button`** is pressed with the mouse, a finger, Enter or Space, or a gamepad's A button. It can show text, an icon or both, the icon after the text or before it, and can stay pressed as a toggle. Demos: `button`, `button_with_graphic`, `button_with_mask`.
 - **`Checkbox`** is checked or unchecked, optionally with a third, greyed state, and a label. Demos: `checkbox`, `labeled_checkbox`.
 - **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radiogroup`.
-- **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track, which held page on until the handle reaches the pointer. It can be horizontal or vertical, and inverted. Demo: `slider`.
+- **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track, which held page on until the handle reaches the pointer. It can be horizontal or vertical, and inverted. It can show marks at chosen values along its track, each labeled or not, its labels under it or at its side, and keep to them: dragged, it takes the nearest mark, and its keys, clicks and the wheel move it to the next. Demo: `slider`.
 - **`ColorPicker`** picks a color on a wheel of hues with a brightness slider, or on a square with a hue slider, and can offer preset swatches. Demo: `color_picker`.
 
 ## Typing
