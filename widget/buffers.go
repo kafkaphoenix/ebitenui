@@ -1,8 +1,9 @@
 package widget
 
 // Scroll containers and text inputs draw through images of their own, a
-// MaskedRenderBuffer the size of what they show. They give them back as
-// they stop showing: hidden, or a widget holding them hidden, removed from
+// MaskedRenderBuffer the size of what they show, and canvases with a size
+// of their own on a picture that size. They give them back as they stop
+// showing: hidden, or a widget holding them hidden, removed from
 // its container, or in a window gone from its UI. Shown and drawn again,
 // they make them anew. Each widget holding other widgets passes it on.
 
@@ -32,6 +33,13 @@ func (s *ScrollContainer) releaseBuffers() {
 }
 
 func (t *TextInput) releaseBuffers() { t.renderBuf.Release() }
+
+func (c *Canvas) releaseBuffers() {
+	if c.picture != nil {
+		c.picture.Deallocate()
+		c.picture = nil
+	}
+}
 
 func (l *List) releaseBuffers() { releaseBuffers(l.container) }
 

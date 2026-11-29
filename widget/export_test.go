@@ -63,6 +63,8 @@ func (x *List) Rows() *listRows                                       { return x
 func (x *List) ScrollContainer() *ScrollContainer                     { return x.pane.view }
 func (x *List) SetScrollTop(a0 float64)                               { x.setScrollTop(a0) }
 func (x *List) VSlider() *Slider                                      { return x.pane.bars[axisY] }
+func (x *Canvas) Filter() ebiten.Filter                               { return x.filtered() }
+func (x *Canvas) Picture() *ebiten.Image                              { return x.picture }
 func (x *Carousel) ComputedParams() *CarouselParams                   { return &x.computedParams }
 func (x *Carousel) Dot() *ebiten.Image                                { return x.dot }
 func (x *Carousel) DotRect(a0 int) image2.Rectangle                   { return x.dotRect(a0) }
