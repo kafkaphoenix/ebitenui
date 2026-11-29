@@ -55,8 +55,20 @@ func main() {
 		pages = append(pages, page(color.NRGBA{60, 60, 80, 255}, s, box))
 	}
 	pages = append(pages, page(color.NRGBA{60, 90, 60, 255}, "All done."))
+	// Its arrows in boxes of their own, whose border and fill change as
+	// they are hovered and pressed, rounded.
+	arrowBox := func(fill, border color.Color) *eimage.NineSlice {
+		return eimage.NewNineSliceRounded(fill, 6, border, 2)
+	}
 	tutorial = widget.NewCarousel(widget.CarouselOpts.Pages(pages...), widget.CarouselOpts.Steps(),
 		widget.CarouselOpts.AdvanceWhenDone(),
+		widget.CarouselOpts.ArrowImage(&widget.ButtonImage{
+			Idle:     arrowBox(color.NRGBA{40, 40, 60, 200}, color.NRGBA{90, 90, 120, 255}),
+			Hover:    arrowBox(color.NRGBA{70, 70, 110, 230}, color.NRGBA{160, 160, 220, 255}),
+			Pressed:  arrowBox(color.NRGBA{110, 110, 170, 255}, color.White),
+			Disabled: arrowBox(color.NRGBA{40, 40, 60, 90}, color.NRGBA{70, 70, 90, 120}),
+		}),
+		widget.CarouselOpts.ArrowSize(28, 36),
 		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
 
 	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

@@ -74,6 +74,9 @@ type Carousel struct {
 	widgetOpts []WidgetOpt
 	init       *MultiOnce
 	widget     *Widget
+	ownDot     *ebiten.Image       // the dot it drew, without a DotImage
+	ownArrows  [2]*GraphicImage    // the arrows it drew, right and left
+	arrowsFor  [2]carouselArrowKey // what they were drawn for
 }
 
 // carouselArrowMargin is the space between an arrow and the page area's
@@ -358,14 +361,16 @@ func (c *Carousel) Validate() {
 	p.DotSpacing = first(d.DotSpacing, p.DotSpacing, new(6))
 	c.computedParams = p
 
-	if c.dot = p.DotImage; c.dot == nil {
-		r := float32(*p.DotSize) / 2
-		c.dot = ebiten.NewImage(*p.DotSize, *p.DotSize)
-		vector.FillCircle(c.dot, r, r, r, color.White, true)
+	c.dot = p.DotImage
+	if c.dot == nil {
+		c.dot = c.drawnDot(*p.DotSize)
 	}
-	if !c.noArrows && c.prev == nil {
-		c.prev = c.arrowButton(true, p.PrevGraphic, c.Previous)
-		c.next = c.arrowButton(false, p.NextGraphic, c.Next)
+	if !c.noArrows {
+		if c.prev == nil {
+			c.prev, c.next = c.arrowButton(c.Previous), c.arrowButton(c.Next)
+		}
+		c.lookArrow(c.prev, true, p.PrevGraphic)
+		c.lookArrow(c.next, false, p.NextGraphic)
 		c.updateArrows()
 	}
 	for _, pg := range c.pages {
@@ -374,26 +379,64 @@ func (c *Carousel) Validate() {
 	}
 }
 
-// arrowButton returns an arrow's button, showing icon or else an arrow
-// pointing left or right, calling move as it is clicked.
-func (c *Carousel) arrowButton(left bool, icon *GraphicImage, move func()) *Button {
-	s := *c.computedParams.ArrowSize
-	if icon == nil {
-		icon = c.arrow(left)
-	}
+// arrowButton returns an arrow's button, calling move as it is clicked,
+// its look still to come (lookArrow).
+func (c *Carousel) arrowButton(move func()) *Button {
 	b := NewButton(
-		ButtonOpts.Image(c.computedParams.ArrowImage),
-		ButtonOpts.Graphic(icon),
-		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(s.X, s.Y)),
+		ButtonOpts.Graphic(&GraphicImage{}),
+		ButtonOpts.TextPadding(&Insets{}), // the theme's pads text, not the arrow in its box
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { move() }),
 	)
 	b.GetWidget().parent = c.widget
-	b.Validate()
 	return b
 }
 
-// arrow draws an arrow pointing left or right once, in ArrowColor, and
-// faded for an arrow that can't move the carousel.
+// lookArrow gives an arrow's button the carousel's look, as the carousel
+// is validated: its box, its size, and icon or else an arrow pointing left
+// or right, drawn once for its color and size.
+func (c *Carousel) lookArrow(b *Button, left bool, icon *GraphicImage) {
+	p := c.computedParams
+	if icon == nil {
+		icon = c.drawnArrow(left)
+	}
+	b.definedParams.Image, b.definedParams.GraphicImage = p.ArrowImage, icon
+	b.widget.MinWidth, b.widget.MinHeight = p.ArrowSize.X, p.ArrowSize.Y
+	b.Validate()
+}
+
+// drawnDot is a dot size pixels across, drawn once for its size.
+func (c *Carousel) drawnDot(size int) *ebiten.Image {
+	if c.ownDot == nil || c.ownDot.Bounds().Dx() != size {
+		r := float32(size) / 2
+		c.ownDot = ebiten.NewImage(size, size)
+		vector.FillCircle(c.ownDot, r, r, r, color.White, true)
+	}
+	return c.ownDot
+}
+
+// drawnArrow is an arrow pointing left or right, drawn once for the look's
+// color and size.
+func (c *Carousel) drawnArrow(left bool) *GraphicImage {
+	k := carouselArrowKey{rgba(c.computedParams.ArrowColor), *c.computedParams.ArrowSize, left}
+	i := 0
+	if left {
+		i = 1
+	}
+	if c.ownArrows[i] == nil || c.arrowsFor[i] != k {
+		c.ownArrows[i], c.arrowsFor[i] = c.arrow(left), k
+	}
+	return c.ownArrows[i]
+}
+
+// carouselArrowKey is what a carousel's own arrow is drawn for.
+type carouselArrowKey struct {
+	color [4]uint32
+	size  img.Point
+	left  bool
+}
+
+// arrow draws an arrow pointing left or right, in ArrowColor, and faded
+// for an arrow that can't move the carousel.
 func (c *Carousel) arrow(left bool) *GraphicImage {
 	s := *c.computedParams.ArrowSize
 	w, h := s.X/2, s.Y/2

@@ -552,6 +552,7 @@ func (b *Button) SetupInputLayer(layers *input.Layers) {
 func (b *Button) Render(screen *ebiten.Image) {
 	b.init.Do()
 
+	b.textRoom()
 	if b.container != nil {
 		w := b.container.GetWidget()
 		if w.Rect != b.widget.Rect {
@@ -887,6 +888,7 @@ func (b *Button) initWidget() {
 		default:
 			c.AddChild(b.text, b.graphic)
 		}
+		b.textRoom()
 	} else if b.text != nil {
 		b.container.AddChild(b.text)
 	}
@@ -985,4 +987,19 @@ func (b *Button) createWidget() {
 		}),
 	}, b.widgetOpts...)...)
 	b.widgetOpts = nil
+}
+
+// textRoom gives a button's text its room beside its icon only while it
+// has a label: an icon alone sits in the middle of the button.
+func (b *Button) textRoom() {
+	if b.text == nil || b.graphic == nil {
+		return
+	}
+	v := VisibilityShow
+	if b.text.Label == "" {
+		v = VisibilityNone
+	}
+	if b.text.GetWidget().GetVisibility() != v {
+		b.text.GetWidget().SetVisibility(v)
+	}
 }
