@@ -195,11 +195,33 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		},
 		CheckboxTheme: &widget.CheckboxParams{Label: label(), Image: checkboxImage(p, s)},
 		WindowTheme:   windowLook(p, s, &face),
+		KnobTheme:     knobLook(p),
 		PromptTheme: &widget.PromptParams{ // a cap in the text's color, its name in the panel's
 			CapColor: p.text, CapFace: &face, CapTextColor: p.panel,
 			TextFace: &face, TextColor: p.text, Spacing: new(8),
 			RingColor: p.text, RingWidth: new(3),
 		},
+	}
+}
+
+// knobLook is a knob's: its face a button's fill for each state, drawn
+// once, its indicator in the text's color, its arc a slider's track
+// filled in its handle's color.
+func knobLook(p palette) *widget.KnobParams {
+	const size, arc = 48, 4
+	face := size - 2*(arc+3)
+	return &widget.KnobParams{
+		Face: &widget.KnobImage{
+			Idle:     widget.NewKnobFace(face, p.button.idle.fill),
+			Hover:    widget.NewKnobFace(face, p.button.hover.fill),
+			Pressed:  widget.NewKnobFace(face, p.button.pressed.fill),
+			Disabled: widget.NewKnobFace(face, p.fieldDisabled.fill),
+		},
+		Indicator:  widget.NewKnobIndicator(face, p.text),
+		TrackColor: p.track.fill,
+		FillColor:  p.sliderHandle.idle.fill,
+		ArcWidth:   new(arc),
+		Size:       new(size),
 	}
 }
 
