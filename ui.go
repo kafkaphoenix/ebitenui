@@ -245,6 +245,9 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.setTheme()
 	u.handleFocusChangeRequest()
 	u.giveActions()
+	if u.navigation.moved { // keys or a gamepad move through the UI: the pointer's hover goes
+		u.state.Input().PointerAway()
+	}
 
 	// If widget is not visible or disabled, change focus to next widget.
 	if u.focusedWidget != nil && (u.focusedWidget.GetWidget().Disabled || !u.focusedWidget.GetWidget().IsVisible()) {
@@ -493,6 +496,7 @@ func (u *UI) handleFocusChangeRequest() {
 				} else {
 					u.ChangeFocus(widget.FocusNext)
 				}
+				u.navigation.tabbed = true
 			}
 		} else {
 			u.tabWasPressed = false

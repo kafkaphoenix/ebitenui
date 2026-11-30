@@ -88,3 +88,44 @@ func TestState_Pads(t *testing.T) {
 	var none *input.State
 	is.True(none.Pads() == 0 && !none.PadConnected() && !none.PadDisconnected())
 }
+
+// Sent away, as the UI does as keys or a gamepad navigate, the pointer
+// reads off the screen, hovering nothing, until the mouse moves, a button
+// of it goes down or the wheel turns; a finger puts it back too. With a
+// button held, as in a drag, it stays.
+func TestState_PointerAway(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	u := newUI()
+	d.Cursor = image.Pt(40, 30)
+	u.update()
+	u.AfterUpdate()
+	at := func() image.Point {
+		x, y := u.CursorPosition()
+		return image.Pt(x, y)
+	}
+	for i, back := range []func(){
+		func() { d.Cursor = image.Pt(41, 30) },
+		func() { d.Mouse[ebiten.MouseButtonLeft] = true },
+		func() { d.WheelY = 1 },
+		func() { d.Touches = []image.Point{{41, 30}} },
+	} {
+		u.PointerAway()
+		is.Equal([2]any{i, at()}, [2]any{i, image.Pt(-1, -1)})
+		u.update() // the mouse still: still away
+		u.AfterUpdate()
+		is.Equal([2]any{i, at()}, [2]any{i, image.Pt(-1, -1)})
+		back()
+		u.update()
+		u.AfterUpdate()
+		is.True(at() != image.Pt(-1, -1))
+		d.Mouse[ebiten.MouseButtonLeft], d.WheelY, d.Touches = false, 0, nil
+		u.update()
+		u.AfterUpdate()
+	}
+	is.Equal(u.LastDevice(), input.DeviceKeyboardMouse)
+	d.Mouse[ebiten.MouseButtonLeft] = true // dragging: it stays
+	u.update()
+	u.PointerAway()
+	is.True(at() != image.Pt(-1, -1))
+}

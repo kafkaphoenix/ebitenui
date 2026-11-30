@@ -108,6 +108,8 @@ type State struct {
 	staleButtons                                [ebiten.StandardGamepadButtonMax + 1]bool
 	mouse, lastMouse, justPressed, justReleased [ebiten.MouseButtonMax + 1]bool
 	cursor                                      image.Point
+	mouseAt                                     image.Point // where the mouse is, though sent away
+	away                                        bool        // the pointer sent away as keys or a gamepad navigate (PointerAway)
 	wheelX, wheelY, scrollX, scrollY            float64
 	chars                                       []rune
 	keys, keyJust                               [ebiten.KeyMax + 1]bool
@@ -150,7 +152,14 @@ func (st *State) Update(s *Snapshot) {
 		// Only on platforms with a mouse pointer: on touch screens the
 		// pointer reads (0, 0), and stays where the touches put it.
 		st.mouse = s.Mouse
-		st.cursor = st.toUI(s.Cursor)
+		at := st.toUI(s.Cursor)
+		if st.away && (at != st.mouseAt || held(&s.Mouse) || s.WheelX != 0 || s.WheelY != 0) {
+			st.away = false // the mouse is back
+		}
+		st.mouseAt, st.cursor = at, at
+		if st.away {
+			st.cursor = image.Pt(-1, -1)
+		}
 	}
 	st.wheelX += s.WheelX
 	st.wheelY += s.WheelY
@@ -381,6 +390,29 @@ func (st *State) MouseButtonJustPressedLayer(b ebiten.MouseButton, l *Layer) boo
 func (st *State) MouseButtonJustReleasedLayer(b ebiten.MouseButton, l *Layer) bool {
 	x, y := st.CursorPosition()
 	return st.MouseButtonJustReleased(b) && l.ActiveFor(x, y, LayerEventTypeMouseButton)
+}
+
+// PointerAway sends the pointer away, as the UI does as keys or a
+// gamepad navigate, so only the focus shows: it reads off the screen,
+// hovering nothing, until the mouse moves, a button of it goes down or the
+// wheel turns; a finger puts it where it touches. With a mouse button
+// held, as in a drag, it stays.
+func (st *State) PointerAway() {
+	if st == nil || st.updater != nil || held(&st.mouse) {
+		return
+	}
+	st.away = true
+	st.cursor = image.Pt(-1, -1)
+}
+
+// held reports whether any of the mouse buttons is down.
+func held(mouse *[ebiten.MouseButtonMax + 1]bool) bool {
+	for _, down := range mouse {
+		if down {
+			return true
+		}
+	}
+	return false
 }
 
 // CursorPosition returns where the pointer is, in the UI's pixels; (-1, -1)

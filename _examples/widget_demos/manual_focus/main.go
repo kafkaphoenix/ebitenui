@@ -22,9 +22,10 @@ type game struct {
 var buttonImage *widget.ButtonImage
 var face text.Face
 
-/*
-The Grid Layout is built to position children in a rows and columns.
-*/
+// Buttons in a grid, each told by hand which button the focus goes to
+// each way from it (AddFocus), the diagonals too. Tab or a gamepad moves
+// the focus; as it does, the pointer's hover goes until the mouse moves,
+// so only the focused button lights up.
 func main() {
 	buttonImage, _ = loadButtonImage()
 	face, _ = loadFont(12)
