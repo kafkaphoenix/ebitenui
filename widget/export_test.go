@@ -2,6 +2,7 @@ package widget
 
 import (
 	image2 "image"
+	"image/color"
 	"reflect"
 
 	"github.com/ebitenui/ebitenui/image"
@@ -35,6 +36,9 @@ type TextSlot = textSlot
 type ThemedPanel = themedPanel
 
 func (x *Button) ComputedParams() *ButtonParams                       { return &x.computedParams }
+func (x *Button) AttentionTick() int                                  { return x.attentionState.tick }
+func (x *Button) AttentionLevel() float64                             { return x.attentionLevel() }
+func (x *Button) TextColorShown() color.Color                         { return x.text.computedParams.Color }
 func (x *Button) Graphic() *Graphic                                   { return x.graphic }
 func (x *Button) Hovering() bool                                      { return x.hovering }
 func (x *Button) TextLabel() string                                   { return x.textLabel }

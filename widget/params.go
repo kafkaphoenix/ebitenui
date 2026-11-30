@@ -156,6 +156,7 @@ func (p *ButtonParams) over(base *ButtonParams) *ButtonParams {
 		m.Image, m.GraphicImage, m.TextColor = p.Image.over(m.Image), p.GraphicImage.over(m.GraphicImage), p.TextColor.over(m.TextColor)
 		m.TextPosition, m.TextPadding = first(p.TextPosition, m.TextPosition), first(p.TextPadding, m.TextPadding)
 		m.TextFace, m.GraphicPadding, m.MinSize = first(p.TextFace, m.TextFace), first(p.GraphicPadding, m.GraphicPadding), first(p.MinSize, m.MinSize)
+		m.AttentionColor = first(p.AttentionColor, m.AttentionColor)
 	})
 }
 
