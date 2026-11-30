@@ -104,6 +104,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 	table := widget.NewTable(widget.TableOpts.Columns(widget.TableColumn{Header: "N", Text: label}),
 		widget.TableOpts.Rows([]any{"a", "b"}), widget.TableOpts.Face(face), widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
 	search := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 30)))
+	lines := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
 	inTab, inPage, inSlide := newMaskedScroll(), newMaskedScroll(), newMaskedScroll()
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab"),
 		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewRowLayout())))
@@ -111,7 +112,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tab))
 	flip := widget.NewFlipBook()
 	carousel := widget.NewCarousel(widget.CarouselOpts.Pages(inSlide), widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 80)))
-	_, _, frame := newBufferUI(t, list, area, table, search, book, flip, carousel)
+	_, _, frame := newBufferUI(t, list, area, table, search, lines, book, flip, carousel)
 	flip.SetPage(inPage)
 	frame()
 	frame()
@@ -125,6 +126,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 		{"text area", area, area.ScrollContainer().RenderBuffer()},
 		{"table", table, table.List().ScrollContainer().RenderBuffer()},
 		{"search bar", search, search.TextInput().RenderBuffer()},
+		{"multiline input", lines, lines.Pane().View().RenderBuffer()},
 		{"tab book", book, inTab.RenderBuffer()},
 		{"flip book", flip, inPage.RenderBuffer()},
 		{"carousel", carousel, inSlide.RenderBuffer()},

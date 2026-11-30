@@ -31,7 +31,12 @@ func (s *ScrollContainer) releaseBuffers() {
 	releaseBuffers(s.content)
 }
 
-func (t *TextInput) releaseBuffers() { t.renderBuf.Release() }
+func (t *TextInput) releaseBuffers() {
+	t.renderBuf.Release()
+	if t.pane != nil {
+		releaseBuffers(t.pane)
+	}
+}
 
 func (l *List) releaseBuffers() { releaseBuffers(l.container) }
 

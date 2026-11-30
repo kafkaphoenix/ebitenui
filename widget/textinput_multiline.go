@@ -1,10 +1,13 @@
 package widget
 
 import (
+	"image/color"
 	"math"
 	"strings"
 
 	img "image"
+
+	"github.com/ebitenui/ebitenui/image"
 
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -17,8 +20,10 @@ import (
 // Multiline makes the input take lines: Enter starts a new line rather
 // than submitting, the text wraps at the input's width, breaking after a
 // space where it can, Up and Down move the caret between lines and Home
-// and End to its line's ends, and the input scrolls down to keep the
-// caret in view.
+// and End to its line's ends. The lines scroll in a ScrollPane: the wheel,
+// a finger and the scrollbar, shown while they overflow the input, scroll
+// them, and the input scrolls to the caret as it moves or the text
+// changes. Scrollbar sets the scrollbar's look.
 func (o TextInputOptions) Multiline(multiline bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Multiline = &multiline
@@ -71,13 +76,138 @@ func (t *TextInput) wrappedLines() []wrappedLine {
 	return w.lines
 }
 
-// contentWidth returns the width the text has, the input's less its
-// padding.
+// textInputBarSpacing is the pixels between a multiline input's lines and
+// its scrollbar.
+const textInputBarSpacing = 2
+
+// contentWidth returns the width the text has: the input's less its
+// padding, and a multiline input's scrollbar while shown.
 func (t *TextInput) contentWidth() int {
 	if t.widget == nil {
 		return 0
 	}
-	return t.widget.Rect.Dx() - t.computedParams.Padding.Left - t.computedParams.Padding.Right
+	w := t.widget.Rect.Dx() - t.computedParams.Padding.Left - t.computedParams.Padding.Right
+	if t.pane != nil {
+		if bar := t.pane.VerticalScrollbar().GetWidget(); bar.IsVisible() {
+			w -= bar.Rect.Dx() + textInputBarSpacing
+		}
+	}
+	return w
+}
+
+// Scrollbar sets a multiline input's scrollbar's look.
+func (o TextInputOptions) Scrollbar(p *SliderParams) TextInputOpt {
+	return func(t *TextInput) { t.definedParams.Scrollbar = p }
+}
+
+// defaultScrollbar is a multiline input's scrollbar without a theme's or
+// its own: faint, in white.
+func defaultScrollbar() *SliderParams {
+	handle := image.NewNineSliceColor(color.NRGBA{255, 255, 255, 96})
+	pressed := image.NewNineSliceColor(color.NRGBA{255, 255, 255, 160})
+	return &SliderParams{
+		TrackImage:    &SliderTrackImage{Idle: image.NewNineSliceColor(color.NRGBA{255, 255, 255, 24})},
+		HandleImage:   &ButtonImage{Idle: handle, Hover: pressed, Pressed: pressed, PressedHover: pressed},
+		MinHandleSize: new(8),
+	}
+}
+
+// textInputLines is a multiline input's text in its scroll pane: as tall
+// as its lines and as wide as the pane's view, drawing the text, the
+// selection and the caret where the pane scrolls it.
+type textInputLines struct {
+	input  *TextInput
+	widget *Widget
+}
+
+func (l *textInputLines) GetWidget() *Widget             { return l.widget }
+func (l *textInputLines) SetLocation(rect img.Rectangle) { l.widget.Rect = rect }
+func (l *textInputLines) Validate()                      {}
+
+// PreferredSize is the lines' height; the pane makes it as wide as its
+// view.
+func (l *textInputLines) PreferredSize() (int, int) {
+	t := l.input
+	n := len(t.wrappedLines())
+	return 0, int(math.Ceil(float64(n) * t.wrap.lineH))
+}
+
+func (l *textInputLines) Render(screen *ebiten.Image) { l.input.drawLines(screen, l.widget.Rect) }
+
+// textInputFollow is the caret and the text a multiline input last
+// scrolled to.
+type textInputFollow struct {
+	caret int
+	text  string
+	done  bool
+}
+
+// makePane makes a multiline input's scroll pane over its lines, keeping
+// the scroll of the one it had, as validated again, as on a change of
+// theme; a single-line input has none.
+func (t *TextInput) makePane() {
+	if !t.multiline() {
+		t.pane, t.lines = nil, nil
+		return
+	}
+	old := t.pane
+	t.lines = &textInputLines{input: t, widget: NewWidget()}
+	none := image.NewNineSliceColor(color.Transparent)
+	t.pane = NewScrollPane(
+		ScrollPaneOpts.Content(t.lines),
+		ScrollPaneOpts.VerticalScrollbar(ScrollbarAutoReflow), // the lines take its room while they fit
+		ScrollPaneOpts.HorizontalScrollbar(ScrollbarNever),
+		ScrollPaneOpts.Spacing(textInputBarSpacing),
+		ScrollPaneOpts.SliderOpts(scrollbarOpts(t.computedParams.Scrollbar)...),
+		ScrollPaneOpts.ScrollContainerOpts(ScrollContainerOpts.Image(&ScrollContainerImage{
+			Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White),
+		})),
+	)
+	t.pane.GetWidget().parent = t.widget // the input's layer, so its presses reach the input
+	t.pane.Validate()
+	if old != nil {
+		t.pane.keepScroll(old)
+	}
+}
+
+// placePane puts a multiline input's pane over its text area, inside its
+// padding.
+func (t *TextInput) placePane() {
+	r := t.computedParams.Padding.Apply(t.widget.Rect)
+	if t.pane.GetWidget().Rect != r {
+		t.pane.SetLocation(r)
+		t.pane.RequestRelayout()
+	}
+}
+
+// followCaret scrolls a multiline input's lines to show the caret's line
+// as the caret moves or the text changes; scrolled by other means, it
+// leaves them where they are.
+func (t *TextInput) followCaret() {
+	f := textInputFollow{caret: t.shownCaret(), text: t.shown(), done: true}
+	if f == t.followed {
+		return
+	}
+	lines := t.wrappedLines()
+	line, _ := lineAt(lines, f.caret)
+	lineH := t.wrap.lineH
+	if t.pane.View().showRows(int(math.Round(float64(line)*lineH)), int(math.Round(float64(line+1)*lineH))) {
+		t.followed = f // once laid out: before, again
+	}
+}
+
+// onScrollbar reports whether the pointer is on a multiline input's
+// scrollbar, shown.
+func (t *TextInput) onScrollbar() bool {
+	if t.pane == nil {
+		return false
+	}
+	bar := t.pane.VerticalScrollbar()
+	if bar == nil || !bar.GetWidget().IsVisible() {
+		return false
+	}
+	x, y := t.widget.Input().CursorPosition()
+	return img.Pt(x, y).In(bar.GetWidget().Rect)
 }
 
 // wrapText appends to dst the lines of s that fit in maxWidth pixels,
@@ -207,31 +337,20 @@ func (t *TextInput) lineEnds() (int, int) {
 // between two letters.
 func (t *TextInput) lineIndex(x, y int, tr img.Rectangle) int {
 	lines := t.wrappedLines()
-	line := int(math.Floor(float64(y-tr.Min.Y-t.scrollOffsetY) / t.wrap.lineH))
+	line := int(math.Floor(float64(y-tr.Min.Y) / t.wrap.lineH))
 	line = min(max(line, 0), len(lines)-1)
 	return lines[line].start + fontStringIndex([]rune(lines[line].text), t.computedParams.Face, x-tr.Min.X)
 }
 
 // drawLines draws a multiline input's text, its selection or composition
-// and its caret, scrolled down to keep the caret in view.
-func (t *TextInput) drawLines(screen *ebiten.Image) {
-	rect := t.widget.Rect
-	pad := t.computedParams.Padding
-	tr := rect.Add(img.Point{pad.Left, pad.Top})
+// and its caret, its lines at tr, where its pane scrolls them.
+func (t *TextInput) drawLines(screen *ebiten.Image, tr img.Rectangle) {
 	lines := t.wrappedLines()
 	lineH := t.wrap.lineH
-	lineY := func(i int) int { return int(math.Round(float64(i) * lineH)) }
 
 	line, col := lineAt(lines, t.shownCaret())
 	cx := fontAdvanceAt(lines[line].text, col, t.computedParams.Face)
-	cy := lineY(line)
-	view := rect.Dy() - pad.Top - pad.Bottom
-	if bottom := lineY(line + 1); bottom > view-t.scrollOffsetY {
-		t.scrollOffsetY = view - bottom
-	}
-	if cy < -t.scrollOffsetY {
-		t.scrollOffsetY = -cy
-	}
+	cy := int(math.Round(float64(line) * lineH))
 
 	if t.focused {
 		if t.dragStartIndex != -1 {
@@ -242,7 +361,7 @@ func (t *TextInput) drawLines(screen *ebiten.Image) {
 		}
 	}
 
-	t.text.SetLocation(tr.Add(img.Point{0, t.scrollOffsetY}))
+	t.text.SetLocation(tr)
 	if t.inputText != "" {
 		t.text.Label = t.wrap.label
 	} else {
@@ -253,7 +372,7 @@ func (t *TextInput) drawLines(screen *ebiten.Image) {
 
 	if t.focused {
 		t.setCaretColor()
-		at := tr.Add(img.Point{cx, cy + t.scrollOffsetY})
+		at := tr.Add(img.Point{cx, cy})
 		t.caret.SetLocation(at)
 		t.caretRect = img.Rect(at.Min.X, at.Min.Y, at.Min.X+max(1, t.caret.Width), at.Min.Y+t.caret.Height)
 		t.caret.Render(screen)
@@ -278,8 +397,8 @@ func (t *TextInput) highlightLines(screen *ebiten.Image, tr img.Rectangle, lines
 		if x1 <= x0 {
 			continue
 		}
-		y0 := int(math.Round(float64(i)*lineH)) + t.scrollOffsetY
-		h := int(math.Round(float64(i+1)*lineH)) + t.scrollOffsetY - y0
+		y0 := int(math.Round(float64(i) * lineH))
+		h := int(math.Round(float64(i+1)*lineH)) - y0
 		t.computedParams.Image.Highlight.Draw(screen, x1-x0, h, func(opts *ebiten.DrawImageOptions) {
 			opts.GeoM.Translate(float64(tr.Min.X+x0), float64(tr.Min.Y+y0))
 		})

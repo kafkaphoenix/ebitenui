@@ -129,6 +129,7 @@ func (x *TabBook) BtnContainer() *Container                             { return
 func (x *TabBook) FlipBook() *FlipBook                                  { return x.flipBook }
 func (x *TabBook) TabToButton() map[*TabBookTab]*Button                 { return x.tabToButton }
 func (x *TabBook) Tabs() []*TabBookTab                                  { return x.tabs }
+func (x *TextInput) Pane() *ScrollPane                                  { return x.pane }
 func (x *Text) Cache() *textCache                                       { return x.cache }
 func (x *Text) ComputedParams() *TextParams                             { return &x.computedParams }
 func (x *Text) Glyphs() []text.Glyph                                    { return x.glyphs }

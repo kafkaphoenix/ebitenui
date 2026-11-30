@@ -449,6 +449,33 @@ func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 	s.clampScroll()
 }
 
+// showRows scrolls as little as shows the content's rows top to bottom,
+// in its pixels from its top, the content as tall as it prefers now; the
+// top wins where they don't both fit. Not laid out yet, it scrolls nothing
+// and reports so.
+func (s *ScrollContainer) showRows(top, bottom int) bool {
+	s.init.Do()
+	view := s.ViewRect().Dy()
+	if s.content == nil || view <= 0 {
+		return false
+	}
+	_, ch := s.content.PreferredSize()
+	span := max(0, ch-view)
+	at := s.ScrollTop * float64(span) // set since it was placed
+	if s.ScrollTop == s.placed.top {
+		at = s.ScrollTop * float64(s.placed.spanY) // the pixels as placed
+	}
+	at = max(at, float64(bottom-view))
+	at = min(at, float64(top))
+	at = min(max(at, 0), float64(span))
+	s.ScrollTop = 0
+	if span > 0 {
+		s.ScrollTop = at / float64(span)
+	}
+	s.placed.top, s.placed.spanY = s.ScrollTop, span // at these pixels, not kept from before
+	return true
+}
+
 // contains reports whether w is the content or lies inside it.
 func (s *ScrollContainer) contains(w *Widget) bool {
 	for ; w != nil; w = w.parent {

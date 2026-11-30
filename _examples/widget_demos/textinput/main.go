@@ -328,7 +328,8 @@ func main() {
 		widget.TextInputOpts.Placeholder("Multiline Textbox"),
 
 		// Enable multiline mode: Enter inserts a newline, text wraps at the widget edge,
-		// and Up/Down arrow keys navigate between lines.
+		// and Up/Down arrow keys navigate between lines. Lines past its height
+		// scroll, by the wheel, a finger or the scrollbar shown beside them.
 		widget.TextInputOpts.Multiline(true),
 
 		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
