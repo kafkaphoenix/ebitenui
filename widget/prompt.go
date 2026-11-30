@@ -20,7 +20,9 @@ import (
 // TextFace and TextColor, the room between them, the ring a hold fills
 // around the cap, RingWidth wide, in RingColor, and a Background behind
 // all, Padding around them, none by default: a prompt over the world
-// shows no box, one in a menu or a hint bar may.
+// shows no box, one in a menu or a hint bar may. With RingRoom, a prompt
+// without a hold keeps the ring's room around its cap too, so a column or
+// a bar of prompts, some holding, lines up.
 type PromptParams struct {
 	Background   *eimage.NineSlice
 	Padding      *Insets
@@ -32,6 +34,7 @@ type PromptParams struct {
 	Spacing      *int
 	RingColor    color.Color
 	RingWidth    *int
+	RingRoom     *bool
 }
 
 func (p *PromptParams) over(base *PromptParams) *PromptParams {
@@ -39,6 +42,7 @@ func (p *PromptParams) over(base *PromptParams) *PromptParams {
 		m.CapColor, m.CapFace, m.CapTextColor = first(p.CapColor, m.CapColor), first(p.CapFace, m.CapFace), first(p.CapTextColor, m.CapTextColor)
 		m.TextFace, m.TextColor, m.Spacing = first(p.TextFace, m.TextFace), first(p.TextColor, m.TextColor), first(p.Spacing, m.Spacing)
 		m.RingColor, m.RingWidth = first(p.RingColor, m.RingColor), first(p.RingWidth, m.RingWidth)
+		m.RingRoom = first(p.RingRoom, m.RingRoom)
 		m.Background, m.Padding = first(p.Background, m.Background), first(p.Padding, m.Padding)
 	})
 }
@@ -82,7 +86,8 @@ type Prompt struct {
 	caps          [2]*ebiten.Image // each device's cap
 	capsFor       promptCapsKey    // what the caps were drawn for
 	capSize       [2]img.Point
-	slot          img.Point // the room the wider cap takes, with the ring's
+	capSlot       img.Point // the room the wider cap takes
+	slot          img.Point // the cap's room with the ring's
 	capRect       img.Rectangle
 	ring          arcDraw // a hold's ring
 }
@@ -195,6 +200,11 @@ func (p *Prompt) Validate() {
 	p.text.SetColor(c.TextColor)
 	p.text.Validate()
 	p.drawCaps()
+	p.slot = p.capSlot
+	if p.hold > 0 || c.RingRoom != nil && *c.RingRoom { // the ring's room around
+		e := 2 * (*c.RingWidth + 2)
+		p.slot = p.slot.Add(img.Pt(e, e))
+	}
 	p.place()
 }
 
@@ -211,7 +221,7 @@ func (p *Prompt) drawCaps() {
 	m := (*c.CapFace).Metrics()
 	const pad = 5
 	h := int(math.Ceil(m.HAscent+m.HDescent)) + 2*pad
-	p.slot = img.Point{}
+	p.capSlot = img.Point{}
 	for d, name := range [2]string{p.keyName, p.buttonName} {
 		if p.caps[d] != nil {
 			p.caps[d].Deallocate()
@@ -233,11 +243,7 @@ func (p *Prompt) drawCaps() {
 		op.ColorScale.ScaleWithColor(c.CapColor)
 		vector.FillPath(p.caps[d], &path, &vector.FillOptions{}, op)
 		p.capSize[d] = img.Pt(w, h)
-		p.slot = img.Pt(max(p.slot.X, w), h)
-	}
-	if p.hold > 0 { // the ring's room around
-		e := 2 * (*c.RingWidth + 2)
-		p.slot = p.slot.Add(img.Pt(e, e))
+		p.capSlot = img.Pt(max(p.capSlot.X, w), h)
 	}
 }
 
