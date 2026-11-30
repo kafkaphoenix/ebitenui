@@ -54,6 +54,8 @@ func main() {
 				widget.DialogOpts.Title("Dust storm"),
 				widget.DialogOpts.Message("A storm is coming over the landing site. Recall the rover?"),
 				widget.DialogOpts.Choices("Recall", "Keep going"),
+				// Escape, or a gamepad's B, keeps going, as the second button
+				widget.DialogOpts.BackChoice(1),
 				// Wrap the title and the message at a width
 				widget.DialogOpts.MaxWidth(280),
 				// Set the look of the dialog
