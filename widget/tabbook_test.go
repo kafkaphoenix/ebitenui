@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
@@ -152,6 +153,7 @@ func newPlacedTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 	tb := newTabBook(t, append([]widget.TabBookOpt{widget.TabBookOpts.Tabs(page("A", 60, 80), page("Longer", 100, 120)), widget.TabBookOpts.ContentSpacing(5)}, opts...)...)
 	tb.SetLocation(img.Rect(0, 0, 300, 200))
 	render(tb, t)
+	tb.Render(ebiten.NewImage(300, 200)) // on a screen its size: what scrolls lays out only where it shows
 	return tb
 }
 
