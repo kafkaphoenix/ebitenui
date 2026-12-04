@@ -2,25 +2,15 @@ package main
 
 import (
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebiten
-type game struct {
-	ui *ebitenui.UI
-}
-
-/*
-The Anchor layout is used to specify where to draw the elements within the container.
-This layout does not account for overlap as seen in this example where we have two widgets set to be centered in the parent.
-This is often used to align a widget or another container to the center of the parent container.
-*/
-func main() {
+// The Anchor layout is used to specify where to draw the elements within the container.
+// This layout does not account for overlap as seen in this example where we have two widgets set to be centered in the parent.
+// This is often used to align a widget or another container to the center of the parent container.
+func anchorPage() *widget.Container {
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -60,43 +50,5 @@ func main() {
 		),
 	)
 	rootContainer.AddChild(innerContainer2)
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Anchor Layout")
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
+	return rootContainer
 }

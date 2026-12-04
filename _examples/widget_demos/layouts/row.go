@@ -2,23 +2,13 @@ package main
 
 import (
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebiten
-type game struct {
-	ui *ebitenui.UI
-}
-
-/*
-The Row Layout is built to position children in a row or column based on their preferred size.
-*/
-func main() {
+// The Row Layout is built to position children in a row or column based on their preferred size.
+func rowPage() *widget.Container {
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -88,44 +78,5 @@ func main() {
 		),
 	)
 	rootContainer.AddChild(innerContainer3)
-
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Row Layout")
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
+	return rootContainer
 }

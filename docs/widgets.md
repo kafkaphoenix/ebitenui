@@ -105,10 +105,10 @@ Demos: `demo`, `gamepad_navigation`, `touch`.
 
 A container's layout decides where its widgets go. Each widget can say how it wants to be placed with `WidgetOpts.LayoutData`.
 
-- **`RowLayout`** puts widgets in a row or a column, with spacing between them. A widget can stretch across or be held to a maximum size. Demo: `rowlayout`.
-- **`GridLayout`** puts widgets in columns and rows. Each column or row can keep its size, stretch, or take a share of the space by weight. Demo: `gridlayout`.
-- **`AnchorLayout`** pins widgets to a corner, an edge or the middle, optionally stretched. Demo: `anchorlayout`.
-- **`StackedLayout`** stacks widgets on top of each other, all as big as the biggest. Demo: `stackedlayout`.
+- **`RowLayout`** puts widgets in a row or a column, with spacing between them. A widget can stretch across or be held to a maximum size. Demo: `layouts`.
+- **`GridLayout`** puts widgets in columns and rows. Each column or row can keep its size, stretch, or take a share of the space by weight. Demo: `layouts`.
+- **`AnchorLayout`** pins widgets to a corner, an edge or the middle, optionally stretched. Demo: `layouts`.
+- **`StackedLayout`** stacks widgets on top of each other, all as big as the biggest. Demo: `layouts`.
 
 ## Text and images
 

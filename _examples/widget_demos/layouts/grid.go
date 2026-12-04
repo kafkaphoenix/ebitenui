@@ -2,32 +2,19 @@ package main
 
 import (
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebiten
-type game struct {
-	ui *ebitenui.UI
-}
-
-/*
-The Grid Layout is built to position children in rows and columns.
-
-For relative sizes that follow the container when it is resized, use:
-
-	widget.GridLayoutOpts.Columns(3),
-	widget.GridLayoutOpts.Weights([]float64{20, 50, 30}, nil),
-
-This allocates 20%, 50%, and 30% of the available width after padding and
-spacing. Row weights can be supplied as the second argument. A zero weight
-keeps the preferred size; unspecified weights use the stretch settings.
-*/
-func main() {
+// The Grid Layout is built to position children in rows and columns.
+// For relative sizes that follow the container when it is resized, use:
+// widget.GridLayoutOpts.Columns(3),
+// widget.GridLayoutOpts.Weights([]float64{20, 50, 30}, nil),
+// This allocates 20%, 50%, and 30% of the available width after padding and
+// spacing. Row weights can be supplied as the second argument. A zero weight
+// keeps the preferred size; unspecified weights use the stretch settings.
+func gridPage() *widget.Container {
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -92,43 +79,5 @@ func main() {
 		innerContainer3,
 		innerContainer4,
 	)
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Grid Layout")
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
+	return rootContainer
 }

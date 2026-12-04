@@ -6,20 +6,15 @@ import (
 	"image/color"
 	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten.
-type game struct {
-	ui *ebitenui.UI
-}
-
-func main() {
+// stackedPage is a StackedLayout: its children one over the other, a
+// button hidden under another on top, which alone takes the clicks.
+func stackedPage() *widget.Container {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
 	// load images for button states: idle, hover, and pressed
@@ -119,46 +114,7 @@ func main() {
 
 	rootContainer.AddChild(underneathContainer)
 	rootContainer.AddChild(onTopContainer)
-
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Stacked Layout")
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
+	return rootContainer
 }
 
 func loadButtonImage() (*widget.ButtonImage, error) {
