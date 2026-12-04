@@ -1,29 +1,17 @@
 package main
 
 import (
-	"bytes"
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
-type game struct {
-	ui  *ebitenui.UI
-	btn *widget.Button
-}
-
-func main() {
+func maskPage() (*widget.Container, *widget.Button) {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage, _ := maskButtonImage()
 
 	// load button text font
 	face, _ := loadFont(20)
@@ -87,60 +75,10 @@ func main() {
 
 	// add the button as a child of the container
 	rootContainer.AddChild(button)
-
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Buttons with mask")
-
-	game := game{
-		ui:  &ui,
-		btn: button,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
+	return rootContainer, button
 }
 
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	if inpututil.IsKeyJustPressed(ebiten.KeyB) {
-		g.btn.Click()
-	}
-
-	//Test that you can call Click on the focused widget.
-	if inpututil.IsKeyJustPressed(ebiten.KeyF) {
-		if btn, ok := g.ui.GetFocusedWidget().(*widget.Button); ok {
-			btn.Click()
-		}
-	}
-
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
-}
-
-func loadButtonImage() (*widget.ButtonImage, error) {
+func maskButtonImage() (*widget.ButtonImage, error) {
 	idleImage := ebiten.NewImage(100, 100)
 	vector.DrawFilledCircle(idleImage, float32(idleImage.Bounds().Dx())/2, float32(idleImage.Bounds().Dy())/2, 45, color.Black, true)
 	idle := image.NewNineSlice(idleImage, [3]int{0, idleImage.Bounds().Dx(), 0}, [3]int{0, idleImage.Bounds().Dy(), 0})
@@ -157,18 +95,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
 	}, nil
 }
