@@ -3,6 +3,8 @@ package widget
 import (
 	img "image"
 	"image/color"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -13,13 +15,16 @@ import (
 )
 
 // SearchBarParams is a search bar's look: the field drawn behind it, the
-// magnifier at its start, the clear button's icon and face, and the color
-// of the icons it draws when given none.
+// magnifier at its start, the clear button's icon and face, the toggles'
+// icons and face, and the color of the icons it draws when given none.
 type SearchBarParams struct {
 	Background       *image.NineSlice
 	Icon             *GraphicImage
 	ClearIcon        *GraphicImage
 	ClearButtonImage *ButtonImage
+	MatchCaseIcon    *GraphicImage
+	RegexIcon        *GraphicImage
+	ToggleImage      *ButtonImage // the toggles' face, Pressed while on
 	IconColor        color.Color
 }
 
@@ -29,6 +34,11 @@ type SearchBarParams struct {
 // default, rather than at every key, so a list or a table filters once a
 // search (List.SetFilter). Back, from Escape or a gamepad, clears it while
 // its input has the focus and holds text.
+//
+// A search matches a text holding it, of any case. MatchCase has it match
+// the case too and Regex read it as a regular expression; toggles after
+// the text, "Aa" and ".*", switch them (MatchCaseToggle, RegexToggle).
+// Matches, on the bar or the search told of, tells whether a text matches.
 //
 // The text input inside takes its options from TextInputOpts and its face
 // and colors from the theme's text inputs; the search bar draws the field
@@ -47,18 +57,70 @@ type SearchBar struct {
 	pending    bool   // whether the text differs from the search told of
 	widgetOpts []WidgetOpt
 
-	container *Container
-	input     *TextInput
-	icon      *Graphic
-	clear     *Button
+	matchCase, regex bool
+	toggles          [2]bool        // whether it shows the match case and the regex toggle
+	matcher          *searchMatcher // the search last told of
+
+	container   *Container
+	input       *TextInput
+	icon        *Graphic
+	clear       *Button
+	caseToggle  *Button // nil without
+	regexToggle *Button // nil without
 
 	init *MultiOnce
 }
 
-// SearchBarChangedEventArgs tell the search typed.
+// SearchBarChangedEventArgs tell the search typed and how it matches: of
+// its case with MatchCase, as a regular expression with Regex. Err tells
+// why a regular expression doesn't compile; it then matches nothing.
 type SearchBarChangedEventArgs struct {
 	SearchBar *SearchBar
 	Query     string
+	MatchCase bool
+	Regex     bool
+	Err       error
+
+	matcher *searchMatcher
+}
+
+// Matches reports whether text matches the search, as told.
+func (a *SearchBarChangedEventArgs) Matches(text string) bool {
+	return a.matcher.matches(text)
+}
+
+// searchMatcher matches texts against a search, made once a search.
+type searchMatcher struct {
+	query            string
+	matchCase, regex bool
+	re               *regexp.Regexp // for any case or a regular expression; nil for a text of its case
+	err              error
+}
+
+func newSearchMatcher(query string, matchCase, regex bool) *searchMatcher {
+	m := &searchMatcher{query: query, matchCase: matchCase, regex: regex}
+	pattern := query
+	if !regex {
+		if matchCase {
+			return m
+		}
+		pattern = regexp.QuoteMeta(query)
+	}
+	if !matchCase {
+		pattern = "(?i)" + pattern
+	}
+	m.re, m.err = regexp.Compile(pattern)
+	return m
+}
+
+func (m *searchMatcher) matches(text string) bool {
+	switch {
+	case m.err != nil:
+		return false
+	case m.re != nil:
+		return m.re.MatchString(text)
+	}
+	return strings.Contains(text, m.query)
 }
 
 type SearchBarChangedHandlerFunc func(args *SearchBarChangedEventArgs)
@@ -76,6 +138,7 @@ func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 	s := &SearchBar{
 		ChangedEvent: &event.Event{},
 		delay:        250 * time.Millisecond,
+		matcher:      newSearchMatcher("", false, false),
 		init:         &MultiOnce{},
 	}
 	for _, o := range opts {
@@ -126,6 +189,35 @@ func (o SearchBarOptions) ClearButtonImage(i *ButtonImage) SearchBarOpt {
 	return func(s *SearchBar) { s.definedParams.ClearButtonImage = i }
 }
 
+// MatchCaseToggle shows an "Aa" toggle after the text that switches
+// matching case (SetMatchCase).
+func (o SearchBarOptions) MatchCaseToggle() SearchBarOpt {
+	return func(s *SearchBar) { s.toggles[0] = true }
+}
+
+// RegexToggle shows a ".*" toggle after the text that switches reading the
+// search as a regular expression (SetRegex).
+func (o SearchBarOptions) RegexToggle() SearchBarOpt {
+	return func(s *SearchBar) { s.toggles[1] = true }
+}
+
+// MatchCaseIcon sets the match case toggle's icon, in place of the "Aa"
+// it draws.
+func (o SearchBarOptions) MatchCaseIcon(i *GraphicImage) SearchBarOpt {
+	return func(s *SearchBar) { s.definedParams.MatchCaseIcon = i }
+}
+
+// RegexIcon sets the regex toggle's icon, in place of the ".*" it draws.
+func (o SearchBarOptions) RegexIcon(i *GraphicImage) SearchBarOpt {
+	return func(s *SearchBar) { s.definedParams.RegexIcon = i }
+}
+
+// ToggleImage sets the toggles' face, Pressed while one is on; by default
+// clear, lighter hovered and lighter still while on.
+func (o SearchBarOptions) ToggleImage(i *ButtonImage) SearchBarOpt {
+	return func(s *SearchBar) { s.definedParams.ToggleImage = i }
+}
+
 // IconColor sets the color of the icons it draws itself.
 func (o SearchBarOptions) IconColor(c color.Color) SearchBarOpt {
 	return func(s *SearchBar) { s.definedParams.IconColor = c }
@@ -153,13 +245,56 @@ func (s *SearchBar) SetQuery(q string) {
 // Clear empties the search and tells of it at once.
 func (s *SearchBar) Clear() { s.SetQuery("") }
 
-// fire tells of search q.
+// MatchCase reports whether the search matches the case of the text.
+func (s *SearchBar) MatchCase() bool { return s.matchCase }
+
+// SetMatchCase sets whether the search matches the case of the text, its
+// toggle too, and tells of the search again at once.
+func (s *SearchBar) SetMatchCase(on bool) {
+	s.init.Do()
+	s.matchCase = on
+	setToggle(s.caseToggle, on)
+	s.fire(s.input.GetText())
+}
+
+// Regex reports whether the search is read as a regular expression.
+func (s *SearchBar) Regex() bool { return s.regex }
+
+// SetRegex sets whether the search is read as a regular expression, in
+// Go's syntax (regexp), its toggle too, and tells of the search again at
+// once.
+func (s *SearchBar) SetRegex(on bool) {
+	s.init.Do()
+	s.regex = on
+	setToggle(s.regexToggle, on)
+	s.fire(s.input.GetText())
+}
+
+// Matches reports whether text matches the search last told of.
+func (s *SearchBar) Matches(text string) bool { return s.matcher.matches(text) }
+
+func setToggle(b *Button, on bool) {
+	if b == nil {
+		return
+	}
+	if on {
+		b.SetState(Checked)
+		return
+	}
+	b.SetState(Unchecked)
+}
+
+// fire tells of search q, unless it and how it matches are as last told.
 func (s *SearchBar) fire(q string) {
-	changed := q != s.fired
+	m := s.matcher
+	changed := q != m.query || s.matchCase != m.matchCase || s.regex != m.regex
 	s.typed, s.fired, s.waited, s.pending = q, q, 0, false
 	s.clear.GetWidget().SetVisibility(visibleIf(q != ""))
 	if changed {
-		s.ChangedEvent.Fire(&SearchBarChangedEventArgs{SearchBar: s, Query: q})
+		s.matcher = newSearchMatcher(q, s.matchCase, s.regex)
+		s.ChangedEvent.Fire(&SearchBarChangedEventArgs{
+			SearchBar: s, Query: q, MatchCase: s.matchCase, Regex: s.regex, Err: s.matcher.err, matcher: s.matcher,
+		})
 	}
 }
 
@@ -195,13 +330,15 @@ func (s *SearchBar) SetupInputLayer(layers *input.Layers) {
 	s.container.SetupInputLayer(layers)
 }
 
-// GetFocusers returns the text input, and the clear button while shown.
+// GetFocusers returns the text input, the clear button while shown, and
+// the toggles.
 func (s *SearchBar) GetFocusers() []Focuser {
 	s.init.Do()
 	return s.container.GetFocusers()
 }
 
-// PlaceChildren places the icon, the input and the clear button.
+// PlaceChildren places the icon, the input, the clear button and the
+// toggles.
 func (s *SearchBar) PlaceChildren() {
 	s.init.Do()
 	s.container.PlaceChildren()
@@ -216,6 +353,15 @@ func (s *SearchBar) Validate() {
 	s.icon.images = p.Icon
 	s.clear.definedParams.Image = p.ClearButtonImage
 	s.clear.definedParams.GraphicImage = p.ClearIcon
+	for _, t := range [...]struct {
+		b    *Button
+		icon *GraphicImage
+	}{{s.caseToggle, p.MatchCaseIcon}, {s.regexToggle, p.RegexIcon}} {
+		if t.b != nil {
+			t.b.definedParams.Image = p.ToggleImage
+			t.b.definedParams.GraphicImage = t.icon
+		}
+	}
 	s.container.SetBackgroundImage(p.Background) // validates the container, and the children
 }
 
@@ -274,6 +420,18 @@ func (s *SearchBar) computeParams(theme *Theme) {
 	p.ClearIcon = first(d.ClearIcon, p.ClearIcon)
 	clearFace := image.NewNineSliceColor(color.Transparent)
 	p.ClearButtonImage = first(d.ClearButtonImage, p.ClearButtonImage, &ButtonImage{Idle: clearFace, Pressed: clearFace})
+	p.MatchCaseIcon = first(d.MatchCaseIcon, p.MatchCaseIcon)
+	p.RegexIcon = first(d.RegexIcon, p.RegexIcon)
+	if p.ToggleImage = first(d.ToggleImage, p.ToggleImage); p.ToggleImage == nil && (s.toggles[0] || s.toggles[1]) {
+		hover, on := image.NewNineSliceColor(color.NRGBA{255, 255, 255, 28}), image.NewNineSliceColor(color.NRGBA{255, 255, 255, 64})
+		p.ToggleImage = &ButtonImage{Idle: clearFace, Hover: hover, Pressed: on, PressedHover: on}
+	}
+	if p.MatchCaseIcon == nil && s.toggles[0] {
+		p.MatchCaseIcon = &GraphicImage{Idle: matchCaseIcon(p.IconColor)}
+	}
+	if p.RegexIcon == nil && s.toggles[1] {
+		p.RegexIcon = &GraphicImage{Idle: regexIcon(p.IconColor)}
+	}
 	if p.Icon == nil {
 		p.Icon = &GraphicImage{Idle: magnifier(p.IconColor)}
 	}
@@ -299,12 +457,39 @@ func cross(c color.Color) *ebiten.Image {
 	return i
 }
 
+// matchCaseIcon draws "Aa" 16 by 12 pixels, once.
+func matchCaseIcon(c color.Color) *ebiten.Image {
+	i := ebiten.NewImage(16, 12)
+	vector.StrokeLine(i, 1, 11, 4, 1, 1.5, c, true) // A
+	vector.StrokeLine(i, 4, 1, 7, 11, 1.5, c, true)
+	vector.StrokeLine(i, 2.2, 7.5, 5.8, 7.5, 1.5, c, true)
+	vector.StrokeCircle(i, 11.5, 8.5, 2.5, 1.5, c, true) // a
+	vector.StrokeLine(i, 14, 5.5, 14, 11, 1.5, c, true)
+	return i
+}
+
+// regexIcon draws ".*" 14 by 12 pixels, once.
+func regexIcon(c color.Color) *ebiten.Image {
+	i := ebiten.NewImage(14, 12)
+	vector.FillCircle(i, 2.5, 10, 1.5, c, true)    // .
+	vector.StrokeLine(i, 9, 1, 9, 9, 1.5, c, true) // *
+	vector.StrokeLine(i, 5.5, 3, 12.5, 7, 1.5, c, true)
+	vector.StrokeLine(i, 5.5, 7, 12.5, 3, 1.5, c, true)
+	return i
+}
+
 func (s *SearchBar) createWidget() {
+	columns, stretch := []bool{false, true, false}, 3
+	for _, on := range s.toggles {
+		if on {
+			columns, stretch = append(columns, false), stretch+1
+		}
+	}
 	s.container = NewContainer(
 		ContainerOpts.WidgetOpts(s.widgetOpts...),
 		ContainerOpts.Layout(NewGridLayout(
-			GridLayoutOpts.Columns(3),
-			GridLayoutOpts.Stretch([]bool{false, true, false}, []bool{true}),
+			GridLayoutOpts.Columns(stretch),
+			GridLayoutOpts.Stretch(columns, []bool{true}),
 			GridLayoutOpts.Spacing(6, 0),
 			GridLayoutOpts.Padding(&Insets{Left: 8, Right: 6}),
 		)),
@@ -331,4 +516,38 @@ func (s *SearchBar) createWidget() {
 	)
 	s.clear.GetWidget().SetVisibility(VisibilityHide)
 	s.container.AddChild(s.icon, s.input, s.clear)
+	if s.toggles[0] {
+		s.caseToggle = s.newToggle("Match case", s.SetMatchCase)
+		s.container.AddChild(s.caseToggle)
+	}
+	if s.toggles[1] {
+		s.regexToggle = s.newToggle("Regular expression", s.SetRegex)
+		s.container.AddChild(s.regexToggle)
+	}
+}
+
+// newToggle returns a toggle after the text that calls set as it is
+// switched, with a tooltip telling what it does.
+func (s *SearchBar) newToggle(tip string, set func(bool)) *Button {
+	t, _ := newTextToolTip(tip, nil, nil, nil, false)
+	return NewButton(
+		ButtonOpts.Graphic(&GraphicImage{}),
+		ButtonOpts.ToggleMode(),
+		ButtonOpts.TextPadding(NewInsetsSimple(2)),
+		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(22, 20), WidgetOpts.ToolTip(t),
+			WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
+		ButtonOpts.StateChangedHandler(func(a *ButtonChangedEventArgs) {
+			if on := a.State == Checked; on != s.isOn(a.Button) {
+				set(on)
+			}
+		}),
+	)
+}
+
+// isOn reports whether what toggle b switches is on.
+func (s *SearchBar) isOn(b *Button) bool {
+	if b == s.caseToggle {
+		return s.matchCase
+	}
+	return s.regex
 }

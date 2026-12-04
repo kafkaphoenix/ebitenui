@@ -86,6 +86,8 @@ func (x *OnScreenKeyboard) Letters() []*Button                        { return x
 func (x *OnScreenKeyboard) Preview() *Text                            { return x.preview }
 func (x *Panel) EffectShaderOp() *ebiten.DrawRectShaderOptions        { return &x.effectShaderOp }
 func (x *SearchBar) ClearButton() *Button                             { return x.clear }
+func (x *SearchBar) MatchCaseToggle() *Button                         { return x.caseToggle }
+func (x *SearchBar) RegexToggle() *Button                             { return x.regexToggle }
 
 // IconRect is where a button's icon shows.
 func (x *Button) IconRect() image2.Rectangle                       { return x.graphic.GetWidget().Rect }
