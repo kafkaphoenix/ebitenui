@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -150,4 +151,39 @@ func TestDialog_CenteredByDefault(t *testing.T) {
 	frame(ui, ebiten.NewImage(1000, 700))
 	r = d.Window().GetContainer().GetWidget().Rect
 	is.Equal(r.Min.Add(r.Max), img.Pt(400, 300)) // where it was placed
+}
+
+// With BackChoice, Back, from Escape or a gamepad, chooses that choice as
+// its button would, closing the dialog; without, Back is the UI's, and
+// the dialog stays.
+func TestDialog_BackChoice(t *testing.T) {
+	is := is.New(t)
+	for _, c := range []struct {
+		opts []widget.DialogOpt
+		want []int
+	}{
+		{[]widget.DialogOpt{widget.DialogOpts.BackChoice(1)}, []int{1}},
+		{nil, nil},
+	} {
+		d, choices, _ := newDialog(t, c.opts...)
+		backs := 0
+		ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true, BackHandler: func() { backs++ }}
+		ui.AddWindow(d.Window())
+		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+		drv.Frames(1)
+		drv.Keys[ebiten.KeyEscape] = true
+		drv.Frames(1)
+		drv.Keys[ebiten.KeyEscape] = false
+		drv.Frames(1)
+		got := make([]int, 0, len(*choices))
+		for _, ch := range *choices {
+			got = append(got, ch.Choice)
+		}
+		is.Equal(len(got), len(c.want))
+		if len(c.want) > 0 {
+			is.Equal(got, c.want)
+		}
+		is.Equal(ui.IsWindowOpen(d.Window()), c.want == nil)
+		is.Equal(backs, map[bool]int{true: 0, false: 1}[c.want != nil])
+	}
 }

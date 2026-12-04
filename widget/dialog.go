@@ -14,7 +14,8 @@ import (
 // One choice makes an alert, two a confirmation. Choosing fires ChoiceEvent
 // and closes the dialog, unless KeepOpen was set. Add Window to a UI to show
 // it: in the middle of the UI's screen, there as the screen's size changes,
-// or where CenterIn places it.
+// or where CenterIn places it. With BackChoice, Back, from Escape or a
+// gamepad, chooses a choice as its button would.
 type Dialog struct {
 	ChoiceEvent *event.Event
 
@@ -34,6 +35,7 @@ type Dialog struct {
 
 	window   *Window
 	contents *themedPanel // the theme's panel background, without one of its own
+	back     int          // the choice Back chooses, -1 for none
 }
 
 // DialogChoiceEventArgs reports a choice: its index among the choices and
@@ -58,6 +60,7 @@ func NewDialog(opts ...DialogOpt) *Dialog {
 		ChoiceEvent: &event.Event{},
 		padding:     NewInsetsSimple(16),
 		spacing:     10,
+		back:        -1,
 	}
 	for _, o := range opts {
 		o(d)
@@ -167,6 +170,14 @@ func (o DialogOptions) ChoiceHandler(f DialogChoiceHandlerFunc) DialogOpt {
 	}
 }
 
+// BackChoice has Back, from Escape or a gamepad's right face button,
+// choose choice i while the dialog is open, as its button would: the
+// cancel of a confirmation, the OK of an alert. Without it Back is left to
+// the UI (BackHandler).
+func (o DialogOptions) BackChoice(i int) DialogOpt {
+	return func(d *Dialog) { d.back = i }
+}
+
 // Window returns the dialog's window, to add to a UI.
 func (d *Dialog) Window() *Window {
 	return d.window
@@ -203,7 +214,31 @@ func (d *Dialog) build() {
 	for i, label := range d.choices {
 		d.contents.AddChild(d.choiceButton(i, label))
 	}
-	d.window = NewWindow(append([]WindowOpt{WindowOpts.Contents(d.contents), WindowOpts.Modal(), WindowOpts.Centered()}, d.windowOpts...)...)
+	contents := &dialogPanel{themedPanel: d.contents, dialog: d}
+	d.window = NewWindow(append([]WindowOpt{WindowOpts.Contents(contents), WindowOpts.Modal(), WindowOpts.Centered()}, d.windowOpts...)...)
+}
+
+// dialogPanel is a dialog's contents in its window, taking Back for its
+// BackChoice.
+type dialogPanel struct {
+	*themedPanel
+	dialog *Dialog
+}
+
+func (p *dialogPanel) Update(updObj *UpdateObject) {
+	p.themedPanel.Update(updObj)
+	d := p.dialog
+	if d.back >= 0 && d.back < len(d.choices) && updObj != nil && updObj.Actions.Take(ActionBack) {
+		d.choose(d.back)
+	}
+}
+
+// choose reports choice i and closes the dialog, unless KeepOpen.
+func (d *Dialog) choose(i int) {
+	d.ChoiceEvent.Fire(&DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.choices[i]})
+	if !d.keepOpen {
+		d.window.Close()
+	}
 }
 
 func (d *Dialog) text(label string, face *text.Face, c color.Color) *Text {
@@ -221,12 +256,7 @@ func (d *Dialog) choiceButton(i int, label string) *Button {
 	opts := []ButtonOpt{
 		ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(RowLayoutData{Stretch: true})),
 		ButtonOpts.TextLabel(label),
-		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) {
-			d.ChoiceEvent.Fire(&DialogChoiceEventArgs{Dialog: d, Choice: i, Label: label})
-			if !d.keepOpen {
-				d.window.Close()
-			}
-		}),
+		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { d.choose(i) }),
 	}
 	if p := d.button; p != nil {
 		if p.Image != nil {
