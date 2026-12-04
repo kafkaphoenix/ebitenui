@@ -68,7 +68,7 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(1180, 400) // wide enough for every tab
+	ebiten.SetWindowSize(950, 400) // its tabs scroll in their bar
 	ebiten.SetWindowTitle("Ebiten UI - Theming")
 
 	game := game{

@@ -30,10 +30,19 @@ type TabBook struct {
 	container    *Container
 	btnContainer *Container
 	gridLayout   *GridLayout
-	tabToButton  map[*TabBookTab]*Button
-	flipBook     *FlipBook
-	tab          *TabBookTab
-	initialTab   *TabBookTab
+
+	// A row of buttons' bar, its grid, the view they scroll in, the arrows
+	// either side, and whether they overflow it (tabbook_strip.go); nil for
+	// a column of them.
+	strip       *Container
+	stripGrid   *GridLayout
+	tabView     *ScrollContainer
+	arrows      [2]*Button
+	overflows   bool
+	tabToButton map[*TabBookTab]*Button
+	flipBook    *FlipBook
+	tab         *TabBookTab
+	initialTab  *TabBookTab
 }
 
 type TabBookOpt func(t *TabBook)
@@ -279,6 +288,9 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 		b.GetWidget().Disabled = d || tab.Disabled
 	}
 	t.container.Update(updObj)
+	if t.fitStrip() && updObj != nil {
+		updObj.RelayoutRequested = true // the arrows showed or hid: laid out again before it draws
+	}
 }
 
 // createWidget lays the buttons and the pages out in a grid: one column
@@ -368,10 +380,16 @@ func (t *TabBook) initTabBook() {
 		FlipBookOpts.ContainerOpts(ContainerOpts.AutoDisableChildren()),
 		FlipBookOpts.Padding(t.computedParams.ContentPadding),
 	)
+	var bar PreferredSizeLocateableWidget = t.btnContainer
+	t.strip, t.tabView = nil, nil
+	if !t.tabPosition.vertical() { // a row scrolls in its bar
+		t.makeStrip()
+		bar = t.strip
+	}
 	if t.tabPosition.first() {
-		t.container.AddChild(t.btnContainer, t.flipBook)
+		t.container.AddChild(bar, t.flipBook)
 	} else {
-		t.container.AddChild(t.flipBook, t.btnContainer)
+		t.container.AddChild(t.flipBook, bar)
 	}
 
 	t.tab = nil
@@ -399,6 +417,9 @@ func (t *TabBook) SetTab(tab *TabBookTab) {
 			t.flipBook.SetPage(tab)
 
 			btn.SetState(Checked)
+			if t.tabView != nil {
+				t.tabView.ScrollVisible(btn, 0.5)
+			}
 
 			t.TabSelectedEvent.Fire(&TabBookTabSelectedEventArgs{
 				TabBook:     t,

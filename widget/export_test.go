@@ -128,6 +128,8 @@ func (x *tableHeader) Pressed() int                                     { return
 func (x *tableHeader) Span() image2.Rectangle                           { return x.span() }
 func (x *Table) CutTip() *ToolTip                                       { return x.cut.tip }
 func (x *TabBook) BtnContainer() *Container                             { return x.btnContainer }
+func (x *TabBook) Arrows() [2]*Button                                   { return x.arrows }
+func (x *TabBook) TabView() *ScrollContainer                            { return x.tabView }
 func (x *TabBook) FlipBook() *FlipBook                                  { return x.flipBook }
 func (x *TabBook) TabToButton() map[*TabBookTab]*Button                 { return x.tabToButton }
 func (x *TabBook) Tabs() []*TabBookTab                                  { return x.tabs }
