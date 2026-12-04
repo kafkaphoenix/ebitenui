@@ -1,34 +1,22 @@
 package main
 
 import (
-	"bytes"
-	"embed"
 	"fmt"
 	"image"
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-//go:embed assets
-var embeddedAssets embed.FS
-
-// Game object used by ebiten
-type game struct {
-	ui *ebitenui.UI
-}
-
+// A cursor updater gives the UI its pointer and its cursor's images: this
+// one moves the pointer with the mouse and the arrow keys, and Space
+// clicks, while its tab shows (UI.CursorUpdater).
 type cursor_updater struct {
 	currentPosition image.Point
 	systemPosition  image.Point
@@ -122,14 +110,14 @@ func (cu *cursor_updater) GetCursorOffset(name string) image.Point {
 	return image.Point{}
 }
 
-func main() {
+// updaterPage is buttons for the updater's pointer to hover and click.
+func updaterPage() *widget.Container {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
 
 	// load button text font
 	face, _ := loadFont(20)
 
-	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
@@ -233,97 +221,5 @@ func main() {
 	rootContainer.AddChild(standardTextInput)
 
 	// construct the UI
-	ui.Container = rootContainer
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Cursor Updater")
-
-	//Set the new updater
-	ui.CursorUpdater = CreateUpdater()
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
-}
-
-func loadButtonImage() (*widget.ButtonImage, error) {
-	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := e_image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
-}
-
-func loadNormalCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(0, 0, 16, 16)))
-}
-
-func loadHoverCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(16, 0, 32, 16)))
-}
-
-func loadPressedCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(32, 0, 48, 16)))
+	return rootContainer
 }

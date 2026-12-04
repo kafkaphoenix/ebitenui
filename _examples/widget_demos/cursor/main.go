@@ -10,6 +10,7 @@ import (
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -26,6 +27,11 @@ type game struct {
 	ui *ebitenui.UI
 }
 
+// Cursors, a tab each. Shapes: a button showing the game's own cursors
+// as it is hovered and pressed, opening a window whose edges show resize
+// cursors, its text wrapped or cut as it is resized narrower. Updater: a
+// cursor updater gives the pointer, the mouse and the arrow keys moving
+// it and Space clicking, while that tab shows.
 func main() {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
@@ -110,10 +116,28 @@ func main() {
 	rootContainer.AddChild(button)
 
 	// construct the UI
-	ui.Container = rootContainer
+	// The shapes as a tab, the updater's another, in the theme's look: the
+	// updater gives the pointer only while its tab shows.
+	updater, updated := CreateUpdater(), page("Updater", updaterPage())
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(page("Shapes", rootContainer), updated),
+		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
+			ui.CursorUpdater = nil
+			if args.Tab == updated {
+				ui.CursorUpdater = updater
+			}
+		}),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	tabs := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	tabs.AddChild(book)
+	ui.Container = tabs
+	ui.PrimaryTheme = themes.GetBasicDarkTheme()
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(440, 440)
 	ebiten.SetWindowTitle("Ebiten UI - Cursor Shape")
 
 	game := game{
@@ -223,4 +247,13 @@ func loadPressedCursorImage() *ebiten.Image {
 	defer f.Close()
 	i, _, _ := ebitenutil.NewImageFromReader(f)
 	return ebiten.NewImageFromImage(i.SubImage(image.Rect(32, 0, 48, 16)))
+}
+
+// page is a tab labeled label showing contents, stretched over it.
+func page(label string, contents *widget.Container) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	tab.AddChild(contents)
+	return tab
 }
