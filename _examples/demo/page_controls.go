@@ -12,8 +12,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// knobPage shows knobs turned by dragging, the wheel, or Left and Right
-// once focused, each value under its knob.
+// knobPage shows knobs turned by dragging up and down, the wheel, or Left
+// and Right once focused, each value under its knob; the Dial points where
+// the pointer is, dragged around it.
 func knobPage(res *uiResources) *page {
 	c := newPageContentContainer()
 	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))))
@@ -21,7 +22,11 @@ func knobPage(res *uiResources) *page {
 	for _, k := range []struct {
 		name                string
 		low, high, at, step int
-	}{{"Volume", 0, 100, 70, 5}, {"Balance", -50, 50, 0, 5}, {"Speed", 1, 10, 3, 1}} {
+		drag                widget.KnobDrag
+	}{
+		{"Volume", 0, 100, 70, 5, widget.KnobDragVertical}, {"Balance", -50, 50, 0, 5, widget.KnobDragVertical},
+		{"Speed", 1, 10, 3, 1, widget.KnobDragVertical}, {"Dial", 0, 100, 50, 5, widget.KnobDragCircular},
+	} {
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
 		value := widget.NewText(widget.TextOpts.Text(fmt.Sprintf("%s %d", k.name, k.at), res.text.face, res.text.idleColor),
@@ -29,6 +34,7 @@ func knobPage(res *uiResources) *page {
 		name := k.name
 		column.AddChild(widget.NewKnob(
 			widget.KnobOpts.MinMax(k.low, k.high), widget.KnobOpts.InitialCurrent(k.at), widget.KnobOpts.Step(k.step),
+			widget.KnobOpts.Drag(k.drag),
 			widget.KnobOpts.Params(&widget.KnobParams{FillColor: res.text.idleColor, IndicatorColor: res.text.idleColor}),
 			widget.KnobOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
