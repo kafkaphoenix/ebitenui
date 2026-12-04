@@ -97,7 +97,7 @@ A few of its methods help with special cases:
 
 Each interface owns what its widgets share: its theme, its settings (`DoubleClick`, `TextCache`, `KeyFocus`), its input (what was just pressed, hover, the cursor's shape it wishes, its input layers), the changes `Changed` reports, the text cache's pages and the popups drawn on top. A widget finds them through the container or window at the top of its tree, so two interfaces side by side keep apart, a widget moved into another interface takes that one's, and a widget in none, not added yet or removed, shares nothing until it is added. The devices, the mouse, keyboard, gamepads and touch screen, and the queue events go through, are the process's: interfaces update one after another on the game's goroutine, as Ebitengine runs them, and each handles the events its own update fired; updating interfaces at once on several goroutines isn't supported.
 
-Demos: `demo`, `gamepad_navigation`, `touch`.
+Demos: `demo`, `focus`, `touch`.
 
 **`Container`** holds widgets and lays them out, on an optional background. **`Panel`** is a container drawn on the theme's panel background. Demo: `basic_container`.
 
@@ -131,7 +131,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 - **`TextInput`** is a line of text the player types. It supports selecting with the mouse, Shift and a double click, a placeholder, checking what is typed, hidden text for passwords, and the platform's input method for languages like Chinese or Japanese. With `Multiline` it takes several lines, wrapped at its width, which scroll in a scroll pane: the wheel, a finger and a scrollbar shown while they overflow it, and the caret as it moves. Demo: `text_input`.
 - **`SearchBar`** is a field to search with: a magnifier, the text, and a button to clear it. It tells you the search once the player pauses typing, so a list or a table filters once per search, and Back clears it. It matches a text holding the search, of any case; toggles after the text, "Aa" and ".*", have it match the case or read it as a regular expression, and `Matches` tells whether a text matches, so a filter is one call. Demo: `table`.
-- **`OnScreenKeyboard`** is a keyboard of buttons for typing with a gamepad on a platform without a keyboard of its own; the interface opens it for a focused text input. Demo: `gamepad_navigation`.
+- **`OnScreenKeyboard`** is a keyboard of buttons for typing with a gamepad on a platform without a keyboard of its own; the interface opens it for a focused text input. Demo: `focus`.
 
 ## Lists and choosers
 
@@ -171,7 +171,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## What every widget has
 
-- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. A direction held repeats, and so does a press held on a slider's track, as the interface's `Repeat` setting says. Demos: `gamepad_navigation`, `manual_focus`.
+- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. A direction held repeats, and so does a press held on a slider's track, as the interface's `Repeat` setting says. Demo: `focus`.
 - **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`; how long a long press is, its `LongPressDuration`. A value a widget holds, its state, selection, page, text, color or focus, tells of a change once, whether the player or the game made it, and of nothing when set to the value it has. How close in time and place two clicks make a double click is the interface's `DoubleClick` setting, which a game may let the player change.
 - **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. Every layout reads visibility the same way: `VisibilityShow` draws a widget and gives it its room, `VisibilityHide` draws nothing but keeps its room, so what is around it stays put, and `VisibilityNone` draws nothing and gives it none, as if it weren't there. A hidden widget, or one in a hidden container, takes no pointer or keys and does no work: its timers wait, as a toast's or a carousel's, and what moved on by itself, as a list gliding after a drag, stops. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
 - **Testing**: the `uitest` package plays a player in tests, clicking, typing and pressing gamepad buttons where a player would; see the README.

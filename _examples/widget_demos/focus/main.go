@@ -8,14 +8,18 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// The arrow keys and a gamepad navigate the same way: the D-pad or the left
-// stick moves through the list and the slider while they have the focus,
-// and a gamepad moves the focus on past them; A activates, B or Escape goes
-// back. A direction held repeats. On the name, A opens a keyboard to type
-// with the gamepad.
+// Moving the focus, a tab each. Gamepad: the arrow keys and a gamepad
+// navigate the same way: the D-pad or the left stick moves through the
+// list and the slider while they have the focus, and a gamepad moves the
+// focus on past them; A activates, B or Escape goes back. A direction held
+// repeats. On the name, A opens a keyboard to type with the gamepad.
+// Manual links: buttons each told by hand where the focus goes from them,
+// W, A, S, D, Q, E, Z and C moving it.
 func main() {
+	g := &game{}
 	stretch := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true})
 	// A panel: the theme's background.
 	root := widget.NewPanel(
@@ -87,7 +91,7 @@ func main() {
 	ui := &ebitenui.UI{
 		KeyFocus:         true,
 		ManageCursor:     true,
-		Container:        root,
+		Container:        tabsFor(g, root),
 		PrimaryTheme:     themes.GetBasicDarkTheme(),
 		GamepadFocus:     true,
 		OnScreenKeyboard: widget.NewOnScreenKeyboard(), // the theme's keys and panel
@@ -99,20 +103,79 @@ func main() {
 	}
 	ui.SetFocusedWidget(list)
 
-	ebiten.SetWindowSize(500, 560)
-	ebiten.SetWindowTitle("Ebiten UI - Gamepad Navigation")
-	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
+	ebiten.SetWindowSize(500, 600)
+	ebiten.SetWindowTitle("Ebiten UI - Focus")
+	g.ui = ui
+	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
 }
 
-type game struct{ ui *ebitenui.UI }
+type game struct {
+	ui          *ebitenui.UI
+	manualShown bool // the manual links tab shows: its keys move the focus
+}
 
 func (g *game) Update() error {
 	g.ui.Update()
+	if !g.manualShown {
+		return nil
+	}
+
+	if inpututil.IsKeyJustPressed(ebiten.KeyW) {
+		g.ui.ChangeFocus(widget.FocusNorth)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyA) {
+		g.ui.ChangeFocus(widget.FocusWest)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyS) {
+		g.ui.ChangeFocus(widget.FocusSouth)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
+		g.ui.ChangeFocus(widget.FocusEast)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyQ) {
+		g.ui.ChangeFocus(widget.FocusNorthwest)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyE) {
+		g.ui.ChangeFocus(widget.FocusNortheast)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
+		g.ui.ChangeFocus(widget.FocusSouthwest)
+	}
+	if inpututil.IsKeyJustPressed(ebiten.KeyC) {
+		g.ui.ChangeFocus(widget.FocusSoutheast)
+	}
 	return nil
 }
 
 func (g *game) Draw(screen *ebiten.Image) { g.ui.Draw(screen) }
 
 func (g *game) Layout(w, h int) (int, int) { return w, h }
+
+// tabsFor puts the gamepad page and the manual links page in tabs, telling
+// g which shows.
+func tabsFor(g *game, gamepad widget.PreferredSizeLocateableWidget) *widget.Container {
+	manual := page("Manual links", manualPage())
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(page("Gamepad", gamepad), manual),
+		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
+			g.manualShown = args.Tab == manual
+		}),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	root.AddChild(book)
+	return root
+}
+
+// page is a tab labeled label showing contents, stretched over it.
+func page(label string, contents widget.PreferredSizeLocateableWidget) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	tab.AddChild(contents)
+	return tab
+}

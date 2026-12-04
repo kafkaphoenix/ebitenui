@@ -5,28 +5,20 @@ import (
 	"image/color"
 	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
-type game struct {
-	ui *ebitenui.UI
-}
-
 var buttonImage *widget.ButtonImage
 var face text.Face
 
-// Buttons in a grid, each told by hand which button the focus goes to
-// each way from it (AddFocus), the diagonals too. Tab or a gamepad moves
-// the focus; as it does, the pointer's hover goes until the mouse moves,
-// so only the focused button lights up.
-func main() {
+// manualPage is buttons in a grid, each told by hand which button the
+// focus goes to each way from it (AddFocus), the diagonals too: W, A, S
+// and D move the focus up, left, down and right, and Q, E, Z and C
+// along the diagonals, while its tab shows.
+func manualPage() *widget.Container {
 	buttonImage, _ = loadButtonImage()
 	face, _ = loadFont(12)
 	// construct a new container that serves as the root of the UI hierarchy
@@ -127,35 +119,7 @@ func main() {
 	btn9.AddFocus(widget.FocusNorth, btn6)
 
 	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-		// A gamepad's D-pad moves the focus too, and its bottom face button
-		// presses the focused button.
-		GamepadFocus: true,
-	}
-
-	ui.SetFocusedWidget(btn5)
-
-	if testBtn, ok := ui.GetFocusedWidget().(*widget.Button); ok {
-		testBtn.Click()
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Manual Focus")
-	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
+	return rootContainer
 }
 
 func createButton(label string) *widget.Button {
@@ -195,49 +159,6 @@ func createButton(label string) *widget.Button {
 		// widget.ButtonOpts.DisableDefaultKeys(),
 	)
 
-}
-
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// update the UI
-	g.ui.Update()
-
-	if inpututil.IsKeyJustPressed(ebiten.KeyW) {
-		g.ui.ChangeFocus(widget.FocusNorth)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyA) {
-		g.ui.ChangeFocus(widget.FocusWest)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyS) {
-		g.ui.ChangeFocus(widget.FocusSouth)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyD) {
-		g.ui.ChangeFocus(widget.FocusEast)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyQ) {
-		g.ui.ChangeFocus(widget.FocusNorthwest)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyE) {
-		g.ui.ChangeFocus(widget.FocusNortheast)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyZ) {
-		g.ui.ChangeFocus(widget.FocusSouthwest)
-	}
-	if inpututil.IsKeyJustPressed(ebiten.KeyC) {
-		g.ui.ChangeFocus(widget.FocusSoutheast)
-	}
-	return nil
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
 }
 
 func loadButtonImage() (*widget.ButtonImage, error) {
