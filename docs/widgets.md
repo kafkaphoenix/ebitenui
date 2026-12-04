@@ -12,10 +12,10 @@ go run ./widget_demos/<folder>
 
 The folder for each widget is named below, after "Demo". `go run ./demo` shows many widgets together.
 
-A demo for the browser, `cut_copy_paste_js`, builds for WebAssembly only: serve it with [wasmserve](https://github.com/hajimehoshi/wasmserve) and open the address it prints:
+A demo for the browser, `text_input_web`, builds for WebAssembly only: serve it with [wasmserve](https://github.com/hajimehoshi/wasmserve) and open the address it prints:
 
 ```
-go run github.com/hajimehoshi/wasmserve@latest -http :9090 ./widget_demos/cut_copy_paste_js
+go run github.com/hajimehoshi/wasmserve@latest -http :9090 ./widget_demos/text_input_web
 ```
 
 The `touch` demo runs with `go run` too; to try it with a finger, serve it the same way and open it on a phone on the same network.
@@ -116,13 +116,13 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`Label`** is a text with its own color for when it is disabled, as buttons and check boxes use. Demo: `label`.
 - **`Prompt`** shows an input and what it does, as games show over the world: "[F] Pay respects", a cap with the key's or the gamepad button's name in it before a text, on no background, or on one of its look's for a menu or a hint bar. Given both, it shows the one of the device the player last used. It tells when its input is pressed, or with a hold, once held long enough, a ring filling around the cap meanwhile; with `RingRoom` in its look, one without a hold keeps the ring's room too, so prompts in a column or a bar line up. Demo: `prompt`.
 - **`Graphic`** shows an image, a stretchable nine-slice, an animated GIF, or an image for each state (idle, hovered, pressed, disabled). Demos: `graphic_gif`, `imagebutton`.
-- **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `textarea`.
+- **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `text_area`.
 
 ## Buttons and choices
 
 - **`Button`** is pressed with the mouse, a finger, Enter or Space, or a gamepad's A button. It can show text, an icon or both, the icon after the text or before it, and can stay pressed as a toggle. It can call the player's eye, as to a reward to claim, with a pulsing border, its text turning a color and back, or a band of light sweeping across (`ButtonAttention`), in its theme's `AttentionColor`, moving at the game's tick rate and waiting while hidden or disabled. Demos: `button`, `button_with_graphic`, `button_with_mask`.
 - **`Checkbox`** is checked or unchecked, optionally with a third, greyed state, and a label. Demos: `checkbox`, `labeled_checkbox`.
-- **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radiogroup`.
+- **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radio_group`.
 - **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track, which held page on until the handle reaches the pointer. It can be horizontal or vertical, and inverted. It can show marks at chosen values along its track, each labeled or not, its labels under it or at its side, and keep to them: dragged, it takes the nearest mark, and its keys, clicks and the wheel move it to the next. Demo: `slider`.
 - **`Knob`** picks a number by turning, as a dial does: dragged up it turns up and down down, its whole range in 200 pixels, or it points where the pointer is as it is dragged around it (`KnobDragCircular`), and the wheel and Left and Right while focused turn it a step. Its indicator points from -135 degrees to 135, an arc around it filling up to its value. Its face, indicator and arcs come from its theme, or it draws its own once. Demo: `knob`.
 - **`ColorPicker`** picks a color on a wheel of hues with a brightness slider, or on a square with a hue slider, and can offer preset swatches. Demo: `color_picker`.
@@ -137,30 +137,30 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 - **`List`** shows entries to choose from in a scroll pane. It only keeps widgets for the rows in view, so it handles thousands of entries. Entries can be text, rows of any widget all the same height, or a widget each of its own height. A filter shows only the entries it keeps, as a search does (`SetFilter`). Demos: `list`, `long_list`.
 - **`Table`** shows rows of data in columns under a header, like a spreadsheet, and handles thousands of rows. Each column formats its cells your way, such as numbers in scientific notation or dates. A click on a column's header sorts by it, again the other way, and Shift and a click sorts by one more column; only a sortable column's header lights up as hovered. Dragging a header's edge resizes a column, the table keeping its width: its rows scroll sideways once the columns are wider than it. A header or a cell cut short with "…" shows whole in a tooltip while hovered. A filter, fed by a search bar, shows only the rows it keeps. With a rank column and a highlighted row it makes a leaderboard. Demo: `table`.
-- **`ListComboButton`** shows the chosen entry on a button that opens a list to choose another. The list opens at least as wide as the button, as wide as its entries with `ComboWidthContent`, or at a width you give (`ContentWidth`); its entries fill it while they fit, no room kept for the scrollbar. Demo: `combobox`.
-- **`ComboButton`** and **`SelectComboButton`** are buttons that open any content under them, at least as wide as the button unless `ContentWidth` says otherwise. Demo: `combobox`.
+- **`ListComboButton`** shows the chosen entry on a button that opens a list to choose another. The list opens at least as wide as the button, as wide as its entries with `ComboWidthContent`, or at a width you give (`ContentWidth`); its entries fill it while they fit, no room kept for the scrollbar. Demo: `combo_box`.
+- **`ComboButton`** and **`SelectComboButton`** are buttons that open any content under them, at least as wide as the button unless `ContentWidth` says otherwise. Demo: `combo_box`.
 
 ## Pages and scrolling
 
 - **`ScrollPane`** shows content bigger than its space with scrollbars, scrolled up and down and sideways by the scrollbars, the wheel, a finger, dragging, the game, and the focus, which it scrolls into view. PageUp and PageDown scroll the pane holding the focused widget a page, and so does a gamepad's right stick with `GamepadFocus`, as far as it is pushed. Each way's scrollbar follows a policy: `ScrollbarAuto`, the default, shows it only while the content overflows that way, keeping its room while hidden so nothing moves; `ScrollbarAlways` always shows it; `ScrollbarNever` shows none and keeps no room, and the content still scrolls that way; `ScrollbarAutoReflow` shows it while the content overflows and gives its room to the view while it fits, for content as tall at any width, such as a list's rows. The view can be capped in height. As the content changes size, what shows stays in place, and content scrolled to its end stays at its end, as a log does. Lists and text areas scroll in one. Use it for a settings page or any column of controls that may not fit.
-- **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft`, `ScrollBy`, a finger, or dragging the mouse with `DragToScroll`. Demo: `scrollcontainer`.
-- **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flipbook`.
-- **`TabBook`** shows pages behind a row of tabs, or a column beside them (`TabPosition`). A row wider than the tab book scrolls between two arrows, by them, the wheel, and to the tab chosen or focused. Demos: `tabbook`, `theming`.
+- **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft`, `ScrollBy`, a finger, or dragging the mouse with `DragToScroll`. Demo: `scroll_container`.
+- **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flip_book`.
+- **`TabBook`** shows pages behind a row of tabs, or a column beside them (`TabPosition`). A row wider than the tab book scrolls between two arrows, by them, the wheel, and to the tab chosen or focused. Demos: `tab_book`, `theming`.
 - **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
 
 ## Windows and popups
 
 - **`Window`** shows content over the interface. It can block what is under it, have a title bar, its own or one `WindowOpts.Title` builds in the theme's `WindowTheme`, with buttons to close the window and to minimize it, collapsing it to its title bar, be dragged, be resized by its right and bottom edges and by its corner, both ways at once, with a grip shown there if asked (`ResizeGrip`), close on a click outside, fade in and out, and keep itself at a place on the screen, such as its middle or a corner with a margin, or stretched across it, as the on-screen keyboard along the bottom, as its size or the screen's changes. Demo: `window`.
 - **`Dialog`** is a window asking the player to choose, such as an alert or a yes/no question. It stays in the middle of the screen unless placed with `CenterIn`. With `BackChoice`, Escape or a gamepad's B chooses one of its choices, as the cancel of a question. Demo: `dialog`.
-- **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `contextmenu`.
+- **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `context_menu`.
 - **`ToolTip`** shows content while the pointer rests on a widget, after its delay, or on a long press with a finger, always within the screen. A click hides it until the pointer leaves the widget. Demo: `tooltips`.
 - **`Toast`** shows a short message, or any widget such as an icon beside a title, for a few seconds: a game saved, a gamepad plugged in. It can fade in and out, and a new message takes the place of the one showing. Its time waits while the game's window is unfocused or the toast is hidden, so the player doesn't miss it.
 - **`Notifications`** shows notices in toasts, one under another: achievements, saves, a friend online. As many show at once as you allow, one by default, and the rest wait their turn, so none is lost when several come at once. Each notice's time starts when it shows.
-- **`DragAndDrop`** lets the player drag something from one widget and drop it on another. Demo: `draganddrop`.
+- **`DragAndDrop`** lets the player drag something from one widget and drop it on another. Demo: `drag_and_drop`.
 
 ## Progress
 
-- **`ProgressBar`** shows progress that is known, such as a download's percentage. It can show a label over it, its percentage, a count such as 3/5, or text of your own; marks along it at its milestones, lit once reached; zones of its values each filled in its own color, as a gauge's red end, or all of it in the color of the zone its value is in, as a health bar red when low; and levels, as an XP bar, showing the progress through the current level and telling when the value reaches another. Its label is worked out only as its value changes. Demo: `progressbar`.
+- **`ProgressBar`** shows progress that is known, such as a download's percentage. It can show a label over it, its percentage, a count such as 3/5, or text of your own; marks along it at its milestones, lit once reached; zones of its values each filled in its own color, as a gauge's red end, or all of it in the color of the zone its value is in, as a health bar red when low; and levels, as an XP bar, showing the progress through the current level and telling when the value reaches another. Its label is worked out only as its value changes. Demo: `progress_bar`.
 - **`Loading`** shows that something is loading for an unknown time: a bar with a sweeping band, or a spinner, with optional tips under it, which wait while the game's window is unfocused. Demo: `loading`.
 - **`Checklist`** shows things to do, each with a mark for its state: pending, done or failed. Use it for tasks, a mission's objectives or a tutorial's steps. The game sets each item's state as it happens, and the player ticks the items that are tickable. Done items fade and can be struck through, an item can show a count such as "3/5", and a title line can show the progress in your words. In sequential mode the current step is highlighted, and the steps after it fade, or stay hidden until it is reached. Demo: `checklist`.
 

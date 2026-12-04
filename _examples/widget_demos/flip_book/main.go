@@ -33,7 +33,7 @@ so anything that is Set should utilize the AnchorLayoutData to ensure it
 is displayed properly as seen below.
 
 This example shows Flipbook used with a combobox. Please review the
-combobox widget demo prior to working with this one.
+combo_box widget demo prior to working with this one.
 */
 
 func main() {
