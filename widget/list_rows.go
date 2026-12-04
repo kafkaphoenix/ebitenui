@@ -307,7 +307,9 @@ func (r *listRows) layOut() {
 		r.last = len(l.entries) - 1
 	}
 	r.last++
-	if len(l.entries) == 0 || view.Empty() || r.last <= r.first {
+	// A view of no width still binds its rows: a list as wide as its rows
+	// grows to them.
+	if len(l.entries) == 0 || view.Dy() <= 0 || r.last <= r.first {
 		r.first, r.last = 0, 0
 		return
 	}

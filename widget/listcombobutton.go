@@ -17,6 +17,9 @@ type ListComboButtonParams struct {
 	Button             *ButtonParams
 	DisableDefaultKeys *bool
 	MaxContentHeight   *int
+	// ContentWidth is how wide the open list is: ComboWidthButton, the
+	// default, ComboWidthContent, or a width in pixels.
+	ContentWidth *ComboWidth
 }
 
 type ListComboButton struct {
@@ -83,7 +86,7 @@ func (l *ListComboButton) Validate() {
 }
 
 func (l *ListComboButton) populateComputedParams() {
-	defaults := &ListComboButtonParams{MaxContentHeight: new(200), DisableDefaultKeys: new(false)}
+	defaults := &ListComboButtonParams{MaxContentHeight: new(200), DisableDefaultKeys: new(false), ContentWidth: new(ComboWidthButton)}
 	button, list := &ButtonParams{}, &ListParams{}
 	var themed ListComboButtonParams
 	if theme := l.GetWidget().GetTheme(); theme != nil {
@@ -98,6 +101,7 @@ func (l *ListComboButton) populateComputedParams() {
 		List:               d.List.over(themed.List.over(list)),
 		DisableDefaultKeys: first(d.DisableDefaultKeys, themed.DisableDefaultKeys, defaults.DisableDefaultKeys),
 		MaxContentHeight:   first(d.MaxContentHeight, themed.MaxContentHeight, defaults.MaxContentHeight),
+		ContentWidth:       first(d.ContentWidth, themed.ContentWidth, defaults.ContentWidth),
 	}
 }
 
@@ -182,6 +186,14 @@ func (o ListComboButtonOptions) MeasureLabels() ListComboButtonOpt {
 func (o ListComboButtonOptions) MaxContentHeight(h int) ListComboButtonOpt {
 	return func(c *ListComboButton) {
 		c.definedParams.MaxContentHeight = &h
+	}
+}
+
+// ContentWidth sets how wide the open list is: ComboWidthButton, the
+// default, ComboWidthContent, or a width in pixels.
+func (o ListComboButtonOptions) ContentWidth(w ComboWidth) ListComboButtonOpt {
+	return func(c *ListComboButton) {
+		c.definedParams.ContentWidth = &w
 	}
 }
 
@@ -311,7 +323,8 @@ func (l *ListComboButton) createWidget() {
 }
 
 func (l *ListComboButton) initWidget() {
-	listOpts := []ListOpt{ListOpts.HorizontalScrollbar(ScrollbarNever), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
+	// Its rows fill the open list while they fit, no room kept for the scrollbar.
+	listOpts := []ListOpt{ListOpts.VerticalScrollbar(ScrollbarAutoReflow), ListOpts.HorizontalScrollbar(ScrollbarNever), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
 	if l.measureLabels {
 		listOpts = append(listOpts, ListOpts.MeasureLabels())
 	}
@@ -337,6 +350,7 @@ func (l *ListComboButton) initWidget() {
 		SelectComboButtonOpts.ComboButtonOpts(
 			ComboButtonOpts.Content(l.list),
 			ComboButtonOpts.MaxContentHeight(*l.computedParams.MaxContentHeight),
+			ComboButtonOpts.ContentWidth(*l.computedParams.ContentWidth),
 			ComboButtonOpts.ButtonOpts(btnOpts...),
 		),
 		SelectComboButtonOpts.EntryLabelFunc(l.buttonLabelFunc),

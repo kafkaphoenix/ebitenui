@@ -23,6 +23,12 @@ const (
 	ScrollbarAlways
 	// ScrollbarNever shows no scrollbar and keeps no room for one.
 	ScrollbarNever
+	// ScrollbarAutoReflow shows the scrollbar while the content overflows
+	// the view that way, as ScrollbarAuto does, and while it fits gives its
+	// room to the view: the content reflows to the view's size as the
+	// scrollbar shows and hides. For content as tall whatever its width, as
+	// a list's rows, which then fill the view.
+	ScrollbarAutoReflow
 )
 
 // The axes a scroll pane scrolls along, indexing its scrollbars.
@@ -61,6 +67,7 @@ type ScrollPane struct {
 
 	init      *MultiOnce
 	container *Container
+	grid      *GridLayout // the view, the vertical scrollbar beside it, the horizontal under them
 	view      *ScrollContainer
 	bars      [2]*Slider // vertical, horizontal; nil for ScrollbarNever
 	rest      [2]scrollRest
@@ -231,7 +238,9 @@ func (p *ScrollPane) Update(updObj *UpdateObject) {
 		}
 	}
 	p.container.Update(updObj)
-	p.fit()
+	if p.fit() && updObj != nil {
+		updObj.RelayoutRequested = true // the pane's size changed: laid out again before it draws
+	}
 }
 
 func (p *ScrollPane) GetFocusers() []Focuser {
@@ -244,14 +253,16 @@ func (p *ScrollPane) GetDropTargets() []HasWidget {
 	return p.container.GetDropTargets()
 }
 
-// fit fits each scrollbar to the content as last laid out; before the
-// view is first laid out it leaves the scroll as it is, as given before.
-func (p *ScrollPane) fit() {
+// fit fits each scrollbar to the content as last laid out, reporting
+// whether a ScrollbarAutoReflow one showed or hid; before the view is first
+// laid out it leaves the scroll as it is, as given before.
+func (p *ScrollPane) fit() bool {
 	if p.view.GetWidget().Rect.Empty() {
-		return
+		return false
 	}
-	p.fitAxis(axisY, p.spanOf(axisY), &p.view.ScrollTop)
-	p.fitAxis(axisX, p.spanOf(axisX), &p.view.ScrollLeft)
+	y := p.fitAxis(axisY, p.spanOf(axisY), &p.view.ScrollTop)
+	x := p.fitAxis(axisX, p.spanOf(axisX), &p.view.ScrollLeft)
+	return y || x
 }
 
 // spanOf returns the pixels of content past the view along axis a, as
@@ -268,33 +279,63 @@ func (p *ScrollPane) spanOf(a int) int {
 }
 
 // fitAxis fits the scrollbar along axis a to span, the pixels of content
-// past the view that way, showing it, with ScrollbarAuto, while the content
-// overflows, and keeps it and scroll, the view's that way, together: a
-// scrollbar moved since the last fit, dragged or set by the game, scrolls
-// the view; otherwise it follows the view. Content that comes to fit is
-// scrolled back to its start.
-func (p *ScrollPane) fitAxis(a, span int, scroll *float64) {
+// past the view that way, showing it, with ScrollbarAuto or
+// ScrollbarAutoReflow, while the content overflows, and keeps it and
+// scroll, the view's that way, together: a scrollbar moved since the last
+// fit, dragged or set by the game, scrolls the view; otherwise it follows
+// the view. Content that comes to fit is scrolled back to its start. It
+// reports whether a ScrollbarAutoReflow scrollbar showed or hid.
+func (p *ScrollPane) fitAxis(a, span int, scroll *float64) bool {
 	bar := p.bars[a]
 	if span == 0 {
 		*scroll = 0 // fitting, at its start
 	}
+	reflowed := false
 	if span != p.span[a] {
 		p.span[a] = span
 		if bar != nil {
 			bar.Max = max(span, 1)
-			if p.policies[a] == ScrollbarAuto {
+			switch p.policies[a] {
+			case ScrollbarAuto:
 				bar.GetWidget().SetVisibility(visibleIf(span > 0))
+			case ScrollbarAutoReflow:
+				reflowed = p.reflow(a, span > 0)
+			case ScrollbarAlways, ScrollbarNever: // shown always, or no scrollbar
 			}
 		}
 	}
 	if bar == nil {
-		return
+		return reflowed
 	}
 	if bar.Current != p.barAt[a] && span > 0 { // moved by hand or by the game
 		*scroll = min(1, max(0, float64(bar.Current)/float64(span)))
 	}
 	p.barAt[a] = int(math.Round(*scroll * float64(span)))
 	bar.Current = p.barAt[a]
+	return reflowed
+}
+
+// reflow shows or hides the ScrollbarAutoReflow scrollbar along axis a,
+// hidden with no room: the grid one column while the vertical one is, the
+// horizontal one under the view still. It reports whether it changed.
+func (p *ScrollPane) reflow(a int, shown bool) bool {
+	v := VisibilityNone
+	if shown {
+		v = VisibilityShow
+	}
+	w := p.bars[a].GetWidget()
+	if w.GetVisibility() == v {
+		return false
+	}
+	w.SetVisibility(v)
+	if a == axisY {
+		p.grid.columns = 1
+		if shown {
+			p.grid.columns = 2
+		}
+	}
+	p.container.RequestRelayout()
+	return true
 }
 
 // scrollBy scrolls the view d pixels along axis a, toward the content's
@@ -342,7 +383,13 @@ func (p *ScrollPane) newBar(a int) *Slider {
 			return max(1, p.view.ViewRect().Dy())
 		}),
 	)...)
-	bar.GetWidget().SetVisibility(visibleIf(p.policies[a] == ScrollbarAlways))
+	switch p.policies[a] {
+	case ScrollbarAuto, ScrollbarNever: // fitting until fitted
+		bar.GetWidget().SetVisibility(VisibilityHide)
+	case ScrollbarAutoReflow: // fitting until fitted, with no room
+		bar.GetWidget().SetVisibility(VisibilityNone)
+	case ScrollbarAlways:
+	}
 	return bar
 }
 
@@ -384,14 +431,15 @@ func (p *ScrollPane) createWidget() {
 	})
 
 	columns := 1
-	if p.bars[axisY] != nil {
+	if p.bars[axisY] != nil && p.policies[axisY] != ScrollbarAutoReflow {
 		columns = 2
 	}
-	p.container = NewContainer(append(p.containerOpts, ContainerOpts.Layout(NewGridLayout(
+	p.grid = NewGridLayout(
 		GridLayoutOpts.Columns(columns),
 		GridLayoutOpts.Spacing(p.spacing, p.spacing),
 		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}),
-	)))...)
+	)
+	p.container = NewContainer(append(p.containerOpts, ContainerOpts.Layout(p.grid))...)
 	p.container.AddChild(p.view)
 	for _, bar := range p.bars {
 		if bar != nil {
