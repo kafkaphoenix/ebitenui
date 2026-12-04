@@ -18,7 +18,9 @@ import (
 // respects, the ring filling as it is held; press E, or A, to speak. The
 // one at the top shows on a background, as in a hint bar. The line in the
 // middle follows the device in hand and the gamepads connected, told by
-// the UI's DeviceHandler and GamepadsHandler.
+// the UI's DeviceHandler and GamepadsHandler. At the left, two columns of
+// prompts, the first of each holding: without RingRoom the other's text
+// starts nearer its cap; with it, both line up.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -85,8 +87,29 @@ func main() {
 		device.Label = on + ", " + strconv.Itoa(pads) + " gamepads connected"
 	}
 
+	column := func(title string, room bool) *widget.Container {
+		c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))))
+		look := &widget.PromptParams{RingRoom: &room}
+		c.AddChild(
+			widget.NewText(widget.TextOpts.TextLabel(title)),
+			widget.NewPrompt(widget.PromptOpts.Text("Open"), widget.PromptOpts.Key(ebiten.KeyO, ""),
+				widget.PromptOpts.Hold(time.Second), widget.PromptOpts.Params(look)),
+			widget.NewPrompt(widget.PromptOpts.Text("Close"), widget.PromptOpts.Key(ebiten.KeyC, ""), widget.PromptOpts.Params(look)),
+		)
+		return c
+	}
+	aligned := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorStart, VerticalPosition: widget.AnchorStart,
+			Padding: widget.NewInsetsSimple(20),
+		})),
+	)
+	aligned.AddChild(column("RingRoom off", false), column("RingRoom on", true))
+
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	root.AddChild(said, device, prompts, hint)
+	root.AddChild(said, device, prompts, hint, aligned)
 
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
 	ui.DeviceHandler = onDevice

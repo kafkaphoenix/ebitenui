@@ -229,3 +229,34 @@ func TestPrompt_CapsDrawnOnce(t *testing.T) {
 	p.Validate()
 	is.Equal(p.Caps(), caps)
 }
+
+// With RingRoom, a prompt without a hold keeps the ring's room around its
+// cap too, so its text lines up with a holding one's; a theme's says so
+// for every prompt; a theme's wider ring widens the room.
+func TestPrompt_RingRoomWithoutAHold(t *testing.T) {
+	is := is.New(t)
+	textAt := func(opts ...widget.PromptOpt) int {
+		p, _, _ := promptUI(t, append(opts, widget.PromptOpts.Key(ebiten.KeyF, ""))...)
+		return p.ActionText().GetWidget().Rect.Min.X
+	}
+	held := textAt(widget.PromptOpts.Hold(time.Second))
+	plain := textAt()
+	is.True(plain < held)
+	is.Equal(textAt(widget.PromptOpts.Params(&widget.PromptParams{RingRoom: new(true)})), held)
+
+	p, ui, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""))
+	look := *ui.PrimaryTheme.PromptTheme
+	look.RingRoom = new(true)
+	theme := *ui.PrimaryTheme
+	theme.PromptTheme = &look
+	ui.PrimaryTheme = &theme
+	drv.Frames(2)
+	is.Equal(p.ActionText().GetWidget().Rect.Min.X, held)
+	wider := look
+	wider.RingWidth = new(*look.RingWidth + 3)
+	again := theme
+	again.PromptTheme = &wider
+	ui.PrimaryTheme = &again
+	drv.Frames(2)
+	is.Equal(p.ActionText().GetWidget().Rect.Min.X, held+6) // 3 more on each side
+}
