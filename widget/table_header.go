@@ -78,6 +78,22 @@ func (h *tableHeader) clip() img.Rectangle {
 	return r
 }
 
+// span is the header as wide as the body under it: its view, and its
+// vertical scrollbar while shown.
+func (h *tableHeader) span() img.Rectangle {
+	r := h.widget.Rect
+	l := h.table.list
+	if l.pane == nil {
+		return r
+	}
+	v := l.view().GetWidget().Rect
+	r.Min.X, r.Max.X = max(r.Min.X, v.Min.X), min(r.Max.X, v.Max.X)
+	if bar := l.pane.bars[axisY]; bar != nil && bar.GetWidget().IsVisible() {
+		r.Max.X = min(h.widget.Rect.Max.X, max(r.Max.X, bar.GetWidget().Rect.Max.X))
+	}
+	return r
+}
+
 // cellRect returns column i's cell in the header.
 func (h *tableHeader) cellRect(i int) img.Rectangle {
 	x := h.x0()
@@ -121,7 +137,7 @@ func (h *tableHeader) Update(updObj *UpdateObject) {
 		col, edge = h.columnAt(x)
 	}
 	h.hover = -1
-	if !edge {
+	if !edge && h.resizing < 0 && h.sortable(col) { // only a sortable one, and not while resizing
 		h.hover = col
 	}
 	if edge || h.resizing >= 0 {
@@ -132,7 +148,7 @@ func (h *tableHeader) Update(updObj *UpdateObject) {
 		switch {
 		case col >= 0 && edge:
 			h.resizing, h.dragFrom, h.dragWidth = col, x, t.widths[col]
-		case col >= 0:
+		case h.sortable(col):
 			h.pressed = col
 		}
 	case h.resizing >= 0 && h.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft):
@@ -153,15 +169,23 @@ func (h *tableHeader) Update(updObj *UpdateObject) {
 func (h *tableHeader) Render(screen *ebiten.Image) {
 	t := h.table
 	p := t.computedParams
-	area, ok := screen.SubImage(h.clip()).(*ebiten.Image)
+	span := h.span()
+	area, ok := screen.SubImage(span).(*ebiten.Image)
 	if !ok || area.Bounds().Empty() {
 		return
 	}
 	for i := range t.columns {
 		cell := h.cellRect(i)
 		if face := h.face(i); face != nil {
-			h.at = cell.Min
-			face.Draw(area, cell.Dx(), cell.Dy(), h.place)
+			back := cell // the first and last reach the body's edges
+			if i == 0 {
+				back.Min.X = min(back.Min.X, span.Min.X)
+			}
+			if i == len(t.columns)-1 {
+				back.Max.X = max(back.Max.X, span.Max.X)
+			}
+			h.at = back.Min
+			face.Draw(area, back.Dx(), back.Dy(), h.place)
 		}
 		mark, faded := h.mark(i)
 		room := cell.Dx() - p.CellPadding.Left - p.CellPadding.Right
@@ -186,6 +210,12 @@ func (h *tableHeader) Render(screen *ebiten.Image) {
 			area.DrawImage(mark, o)
 		}
 	}
+}
+
+// sortable reports whether column i sorts the rows: it alone lights up
+// and is pressed.
+func (h *tableHeader) sortable(i int) bool {
+	return i >= 0 && h.table.columns[i].Compare != nil
 }
 
 // face returns column i's cell's face for its state: pressed, hovered or

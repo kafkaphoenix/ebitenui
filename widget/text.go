@@ -73,9 +73,7 @@ type Text struct {
 	// marquee's scroll, an ellipsis's tooltip with the whole text.
 	overflow TextOverflow
 	marquee  textMarquee
-	tip      *ToolTip
-	tipText  *Text
-	tipShown bool
+	cut      cutTip
 
 	LinkClickedEvent       *event.Event
 	LinkCursorEnteredEvent *event.Event
