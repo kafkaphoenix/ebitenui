@@ -166,7 +166,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## Your own drawing
 
-- **`Canvas`** is a widget your game draws into, such as a minimap or a chart. It is laid out like any widget, what you draw stays inside it, and its events tell you where the pointer is. Demo: `canvas`.
+- **`Canvas`** is a widget your game draws into, such as a minimap or a chart. It is laid out like any widget, what you draw stays inside it, and its events tell you where the pointer is. You draw at the size it is laid out at, or, given a size of its own (`CanvasOpts.Size`), on a picture that size, which it scales to its place: as big as fits keeping its shape, stretched to fill it, by whole numbers for crisp pixel art, or not at all (`CanvasScale`). That picture is an image it keeps from frame to frame, given back while the canvas is hidden; `ToPicture` finds where a point of the screen is on it. Demo: `canvas`.
 - **`GlyphCache`** draws and measures text as `text.Draw` and `text.Measure` do, from glyphs laid out the first time each text is drawn: labels drawn every frame, on a canvas or the screen, are not shaped again and allocate nothing.
 
 ## What every widget has
