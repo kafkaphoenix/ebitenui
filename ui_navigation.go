@@ -48,6 +48,8 @@ type navigation struct {
 	paged   [len(pages)]int       // the updates each page key has been held
 	byPad   [len(directions)]bool // whether a gamepad gave each direction when last given
 	stick   int                   // the direction the left stick points, its index plus one; 0 for none
+	tabbed  bool                  // whether Tab moved the focus this update
+	moved   bool                  // whether keys or a gamepad navigated this update: Tab, or an action given
 }
 
 // giveActions gives the update's actions: the directions from the arrow
@@ -58,6 +60,10 @@ type navigation struct {
 // gives one action.
 func (u *UI) giveActions() {
 	n := &u.navigation
+	defer func() {
+		n.moved = n.tabbed || n.actions.Any()
+		n.tabbed = false
+	}()
 	n.actions.Reset()
 	n.stick = stickDirection(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickHorizontal),
 		u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), n.stick)

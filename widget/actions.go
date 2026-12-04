@@ -58,6 +58,19 @@ func (a *Actions) Take(act Action) bool {
 	return true
 }
 
+// Any reports whether any action is given.
+func (a *Actions) Any() bool {
+	if a == nil {
+		return false
+	}
+	for _, g := range a.given {
+		if g {
+			return true
+		}
+	}
+	return false
+}
+
 // Left reports whether act is given and no widget took it.
 func (a *Actions) Left(act Action) bool {
 	return a != nil && a.given[act] && !a.taken[act]
