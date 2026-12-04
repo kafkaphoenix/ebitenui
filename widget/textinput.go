@@ -33,6 +33,9 @@ type TextInputParams struct {
 	ScrollSensitivity    *int
 	CaretWidth           *int
 	Multiline            *bool
+	// Scrollbar is a multiline input's scrollbar, shown while its lines
+	// overflow it: by default faint, in white.
+	Scrollbar *SliderParams
 }
 
 type TextInput struct {
@@ -67,13 +70,19 @@ type TextInput struct {
 	cursorPosition int
 	// The command key held, its command, and the updates since the command
 	// last ran; repeating once the repeat delay is over.
-	heldKey               ebiten.Key
-	heldCommand           textInputControlCommand
-	heldUpdates           int
-	repeating             bool
-	scrollOffset          int
-	scrollOffsetY         int  // how far a multiline input's text is scrolled up
-	wrap                  wrap // a multiline input's text in lines
+	heldKey      ebiten.Key
+	heldCommand  textInputControlCommand
+	heldUpdates  int
+	repeating    bool
+	scrollOffset int
+	wrap         wrap // a multiline input's text in lines
+	// A multiline input's lines, in a scroll pane over its text area; the
+	// caret and the text it last scrolled to; a press begun on its
+	// scrollbar, which places no caret.
+	pane                  *ScrollPane
+	lines                 *textInputLines
+	followed              textInputFollow
+	barPress              bool
 	lastInputText         string
 	previousSubmittedText *string
 	dragStartIndex        int
@@ -259,6 +268,7 @@ func (t *TextInput) populateComputedParams() {
 		ScrollSensitivity:    first(d.ScrollSensitivity, themed.ScrollSensitivity, new(15)),
 		CaretWidth:           first(d.CaretWidth, themed.CaretWidth, new(2)),
 		Multiline:            first(d.Multiline, themed.Multiline),
+		Scrollbar:            d.Scrollbar.over(themed.Scrollbar.over(defaultScrollbar())),
 	}
 	params.Image.Highlight = first(params.Image.Highlight, image.NewNineSliceColor(color.NRGBA{6, 67, 161, 100}))
 	params.Color.Caret = first(params.Color.Caret, params.Color.Idle)
@@ -428,6 +438,12 @@ func (t *TextInput) Render(screen *ebiten.Image) {
 	t.widget.Render(screen)
 
 	t.renderImage(screen)
+	if t.pane != nil {
+		t.placePane()
+		t.followCaret()
+		t.pane.Render(screen)
+		return
+	}
 	t.renderTextAndCaret(screen)
 }
 
@@ -461,6 +477,10 @@ func (t *TextInput) Update(updObj *UpdateObject) {
 	}
 
 	t.widget.Update(updObj)
+	if t.pane != nil {
+		t.placePane()
+		t.pane.Update(updObj)
+	}
 	if t.text != nil {
 		t.text.Update(updObj)
 	}
@@ -544,6 +564,13 @@ func (t *TextInput) handlePointer() {
 	justPressed := t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer)
 	pressed := t.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft)
 	released := t.widget.Input().MouseButtonJustReleasedLayer(ebiten.MouseButtonLeft, layer)
+	if justPressed {
+		t.barPress = t.onScrollbar()
+	}
+	if t.barPress { // the scrollbar's: it scrolls
+		t.barPress = pressed
+		return
+	}
 
 	if justPressed || pressed || released {
 		x, curIdx := t.pointerIndex()
@@ -686,6 +713,9 @@ func (t *TextInput) pointerIndex() (x, idx int) {
 	x, y := t.widget.Input().CursorPosition()
 	p := img.Point{x, y}
 	tr := t.computedParams.Padding.Apply(t.widget.Rect)
+	if t.lines != nil { // the lines, where the pane scrolls them
+		tr = t.lines.widget.Rect
+	}
 	x = min(max(x, tr.Min.X), tr.Max.X)
 	switch {
 	case p.In(t.widget.Rect) && t.multiline():
@@ -912,11 +942,9 @@ func (t *TextInput) renderTextAndCaret(screen *ebiten.Image) {
 		})
 }
 
+// drawTextAndCaret draws a single-line input's text and caret; a multiline
+// input's lines draw in its pane.
 func (t *TextInput) drawTextAndCaret(screen *ebiten.Image) {
-	if t.multiline() {
-		t.drawLines(screen)
-		return
-	}
 	rect := t.widget.Rect
 	tr := rect
 	tr = tr.Add(img.Point{t.computedParams.Padding.Left, t.computedParams.Padding.Top})
@@ -1106,6 +1134,7 @@ func (t *TextInput) initWidget() {
 	t.text = NewText(TextOpts.Text("", t.computedParams.Face, color.White))
 	t.text.GetWidget().parent = t.widget // it draws from the input's UI's text cache
 	t.text.Validate()
+	t.makePane()
 }
 
 // fontAdvanceAt returns the distance, rounded to a pixel, from the start of s

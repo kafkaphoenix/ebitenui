@@ -68,12 +68,13 @@ func TestTextInput_IdleUpdateAllocatesNothing(t *testing.T) {
 	ti.SetText("some text")
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 30)
 	d.Cursor = image.Pt(20, 15)
+	u := &widget.UpdateObject{} // one for every update, as a UI keeps
 	for _, focused := range []bool{false, true} {
 		ti.Focus(focused)
 		in := inputOf(ti)
 		n := testing.AllocsPerRun(100, func() {
 			in.update()
-			ti.Update(&widget.UpdateObject{})
+			ti.Update(u)
 			in.after()
 		})
 		if n != 0 {

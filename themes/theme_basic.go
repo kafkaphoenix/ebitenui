@@ -139,10 +139,11 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		},
 		TabTheme: &widget.TabParams{BackgroundImage: s.fill(p.tab)},
 		TextInputTheme: &widget.TextInputParams{
-			Face:    &face,
-			Image:   &widget.TextInputImage{Highlight: s.highlight(), Idle: field, Disabled: fieldDisabled},
-			Color:   &widget.TextInputColor{Idle: p.text, Caret: p.text, Disabled: p.inputDisabled, DisabledCaret: p.inputDisabled},
-			Padding: widget.NewInsetsSimple(5),
+			Face:      &face,
+			Image:     &widget.TextInputImage{Highlight: s.highlight(), Idle: field, Disabled: fieldDisabled},
+			Color:     &widget.TextInputColor{Idle: p.text, Caret: p.text, Disabled: p.inputDisabled, DisabledCaret: p.inputDisabled},
+			Padding:   widget.NewInsetsSimple(5),
+			Scrollbar: scrollbar(),
 		},
 		TextAreaTheme: &widget.TextAreaParams{
 			Face:                   &face,
