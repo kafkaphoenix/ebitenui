@@ -209,3 +209,19 @@ func TestToolTip_ShowingAllocatesNothing(t *testing.T) {
 	allocs := testing.AllocsPerRun(20, func() { tip.Update(txt.GetWidget()) })
 	is.Equal(allocs, 0.0)
 }
+
+// A cut text's tooltip shows after half a second, its text wrapped to fit
+// the screen.
+func TestText_CutTipWaitsAndWraps(t *testing.T) {
+	is := is.New(t)
+	long := strings.Repeat("A title far too long ", 6)
+	txt, ui, drv := overflowText(t, long, widget.TextOpts.Overflow(widget.TextOverflowEllipsis))
+	drv.Cursor = image.Pt(50, 25)
+	drv.Frames(29)
+	tip := txt.CutTip()
+	is.True(tip != nil && !ui.IsWindowOpen(tip.Window()))
+	drv.Frames(3)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	is.True(tip.Content().GetWidget().Rect.Dx() <= 320) // the screen's width
+	is.True(tip.Content().GetWidget().Rect.Min.X >= 0)
+}

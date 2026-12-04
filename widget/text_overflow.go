@@ -18,9 +18,10 @@ const (
 	// TextOverflowNone draws the line whole, past its room.
 	TextOverflowNone TextOverflow = iota
 	// TextOverflowEllipsis cuts the line where it fits, ending it with
-	// "…", and shows the whole text in a tooltip while hovered, in the
-	// theme's text and panel, or in no theme in the text's own face and
-	// color. It cuts plain text, not BBCode.
+	// "…", and shows the whole text in a tooltip after the pointer rests on
+	// it half a second, wrapped to fit the screen, in the theme's text and
+	// panel, or in no theme in the text's own face and color. It cuts plain
+	// text, not BBCode.
 	TextOverflowEllipsis
 	// TextOverflowMarquee scrolls the text, shown within its room, to
 	// where its end shows, waits, and starts over, waiting at its start
@@ -86,6 +87,13 @@ func (t *Text) cutLines() {
 	}
 }
 
+// A cut text's tooltip shows after cutTipDelay, its text wrapped within
+// the screen less cutTipMargin, the panel's padding on both sides.
+const (
+	cutTipDelay  = 500 * time.Millisecond
+	cutTipMargin = 20
+)
+
 // showCutTip shows the whole text in a tooltip while an ellipsis cuts it,
 // made the first time it does: in its theme's text and panel, or, in no
 // theme, in its own face and color.
@@ -98,9 +106,13 @@ func (t *Text) showCutTip() {
 			face, c = t.computedParams.Face, t.computedParams.Color
 		}
 		t.tip, t.tipText = newTextToolTip(t.Label, face, c, nil, false)
+		t.tip.Delay = cutTipDelay
 	}
 	if cut {
 		t.tipText.Label = t.Label
+		if w := float64(t.widget.Input().Size().X - cutTipMargin); w > 0 {
+			t.tipText.MaxWidth = w // wrapped to fit the screen
+		}
 	}
 	if cut == t.tipShown {
 		return

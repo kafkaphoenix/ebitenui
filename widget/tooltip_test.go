@@ -10,7 +10,9 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
@@ -127,4 +129,68 @@ func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
 	drv.Cursor = img.Pt(50, 20)
 	drv.Frames(3)
 	is.True(tip.Content().GetWidget().Rect.Dx() > 0) // measured and shown
+}
+
+// tipUI puts a 100 by 40 area with a text tooltip of label, shown at once,
+// at area in the dark theme's UI on a 320 by 240 screen, and draws a frame.
+func tipUI(t *testing.T, label string, area img.Rectangle) (*widget.ToolTip, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	tip := widget.NewTextToolTip(label, nil, nil, nil)
+	tip.Delay = 0
+	c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
+	root := widget.NewContainer()
+	root.AddChild(c)
+	c.SetLocation(area)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(1)
+	return tip, ui, drv
+}
+
+// A tooltip too wide for the room right of the pointer, or left of it,
+// shows within the screen; one wider than the screen starts at its left.
+func TestToolTip_KeptOnScreen(t *testing.T) {
+	is := is.New(t)
+	screen := img.Rect(0, 0, 320, 240)
+	for _, label := range []string{"A tooltip wide enough", "A tooltip much wider than the screen it shows on"} {
+		tip, ui, drv := tipUI(t, label, img.Rect(180, 100, 280, 140))
+		drv.Cursor = img.Pt(230, 120)
+		drv.Frames(3)
+		r := tip.Content().GetWidget().Rect
+		is.True(ui.IsWindowOpen(tip.Window()))
+		if r.Dx() <= screen.Dx() {
+			is.True(r.In(screen)) // within it
+		} else {
+			is.Equal(r.Min.X, 0) // its start shown
+		}
+	}
+}
+
+// A click hides a tooltip, and it stays hidden while the pointer stays;
+// once the pointer leaves and comes back it shows again. Held over a
+// widget whose tooltip doesn't show, a button tells of nothing hidden.
+func TestToolTip_HiddenAfterAClick(t *testing.T) {
+	is := is.New(t)
+	tip, ui, drv := tipUI(t, "Tip", img.Rect(20, 20, 120, 60))
+	c := ui.Container.Children()[0]
+	hidden := 0
+	c.GetWidget().ToolTipEvent.AddHandler(func(a any) {
+		if !a.(*widget.ToolTipEventArgs).Show {
+			hidden++
+		}
+	})
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(3) // held: told once
+	is.Equal(hidden, 1)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(30)
+	is.True(!ui.IsWindowOpen(tip.Window()))
+	drv.Cursor = img.Pt(200, 200)
+	drv.Frames(1)
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
 }

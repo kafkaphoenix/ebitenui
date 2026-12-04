@@ -46,7 +46,8 @@ type ToolTip struct {
 	visible                 bool
 
 	state          toolTipState
-	armedUpdates   int // the updates the pointer has rested since the tooltip armed
+	armedUpdates   int  // the updates the pointer has rested since the tooltip armed
+	waitOut        bool // hidden by a press over its widget: shown again once the pointer has left it
 	ToolTipUpdater ToolTipUpdater
 }
 type ToolTipOpt func(t *ToolTip)
@@ -217,20 +218,38 @@ func (t *ToolTip) Update(parent *Widget) {
 	}
 }
 
+// pressed reports whether a mouse button is held, which hides a tooltip.
+func pressed(in *input.State) bool {
+	return in.MouseButtonPressed(ebiten.MouseButtonLeft) || in.MouseButtonPressed(ebiten.MouseButtonMiddle) ||
+		in.MouseButtonPressed(ebiten.MouseButtonRight)
+}
+
+// hidden hides the tooltip as a press or its widget hidden does, telling
+// of it once, and keeps it hidden after a press over its widget until the
+// pointer leaves the widget.
+func (t *ToolTip) hidden(parent *Widget, press, over bool) {
+	if press && over {
+		t.waitOut = true
+	}
+	if t.visible {
+		t.visible = false
+		parent.FireToolTipEvent(t.window, false)
+	}
+}
+
 func (t *ToolTip) idleState() toolTipState {
 	return func(parent *Widget) toolTipState {
-		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
-			!parent.IsVisible() {
-			t.visible = false
-			parent.FireToolTipEvent(t.window, false)
-			return nil
-		}
-
 		x, y := parent.Input().CursorPosition()
 		p := image.Point{x, y}
-		if !p.In(parent.Rect) {
+		over := p.In(parent.Rect)
+		if !over {
+			t.waitOut = false
+		}
+		if press := pressed(parent.Input()); press || !parent.IsVisible() {
+			t.hidden(parent, press, over)
+			return nil
+		}
+		if !over || t.waitOut {
 			return nil
 		}
 		if !parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
@@ -253,14 +272,10 @@ func (t *ToolTip) armedState() toolTipState {
 		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
 
-		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
-			!cp.In(parent.Rect) ||
+		if press := pressed(parent.Input()); press || !cp.In(parent.Rect) ||
 			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
 			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
-				t.visible = false
-				parent.FireToolTipEvent(t.window, false)
+				t.hidden(parent, press, cp.In(parent.Rect))
 				return t.idleState()
 			}
 		}
@@ -276,14 +291,10 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 	return func(parent *Widget) toolTipState {
 		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
-		if parent.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonMiddle) ||
-			parent.Input().MouseButtonPressed(ebiten.MouseButtonRight) ||
-			!cp.In(parent.Rect) ||
+		if press := pressed(parent.Input()); press || !cp.In(parent.Rect) ||
 			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
 			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
-				t.visible = false
-				parent.FireToolTipEvent(t.window, false)
+				t.hidden(parent, press, cp.In(parent.Rect))
 				return t.idleState()
 			}
 		}
@@ -427,6 +438,10 @@ func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect i
 		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, AnchorStart)
 	}
 
+	// Within the screen still: a tooltip wider or taller than the room on
+	// both sides of the pointer starts at the screen's edge.
+	result.X = max(0, min(result.X, windowSize.X-sx))
+	result.Y = max(0, min(result.Y, windowSize.Y-sy))
 	return result
 }
 
