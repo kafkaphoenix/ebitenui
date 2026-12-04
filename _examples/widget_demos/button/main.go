@@ -115,6 +115,39 @@ func main() {
 	// add the button as a child of the container.
 	rootContainer.AddChild(button)
 
+	// Buttons calling the player's eye, one in each attention style: a
+	// pulsing border, the text's color turning gold and back, a band of
+	// light sweeping across. A click on one gives it up, as a reward
+	// claimed would.
+	calling := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(12))),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
+			Padding: widget.NewInsetsSimple(30),
+		})),
+	)
+	for _, a := range []struct {
+		label string
+		style widget.ButtonAttention
+	}{
+		{"Pulse", widget.ButtonAttentionPulse},
+		{"Color", widget.ButtonAttentionColor},
+		{"Sweep", widget.ButtonAttentionSweep},
+	} {
+		calling.AddChild(widget.NewButton(
+			widget.ButtonOpts.Image(buttonImage),
+			widget.ButtonOpts.Text(a.label, &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
+			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
+			widget.ButtonOpts.Attention(a.style),
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0)),
+			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+				args.Button.SetAttention(widget.ButtonAttentionNone)
+			}),
+		))
+	}
+	rootContainer.AddChild(calling)
+
 	// construct the UI.
 	ui := ebitenui.UI{
 		KeyFocus:     true,
@@ -123,7 +156,7 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(400, 480)
 	ebiten.SetWindowTitle("Ebiten UI - Buttons")
 
 	game := game{

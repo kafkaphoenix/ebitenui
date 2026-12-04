@@ -22,6 +22,9 @@ type ButtonParams struct {
 	TextFace       *text.Face
 	GraphicPadding *Insets
 	MinSize        *img.Point
+	// AttentionColor is the color the button calls attention in
+	// (ButtonAttention): gold without one.
+	AttentionColor color.Color
 }
 
 type Button struct {
@@ -58,6 +61,8 @@ type Button struct {
 	hovering          bool
 	pressing          bool
 	state             CheckState
+	attention         ButtonAttention
+	attentionState    buttonAttention
 
 	tabOrder      int
 	focused       bool
@@ -197,6 +202,7 @@ func (b *Button) populateComputedParams() {
 		TextPosition:   &TextPositioning{HTextPosition: TextPositionCenter, VTextPosition: TextPositionCenter},
 		GraphicPadding: &Insets{},
 		TextPadding:    &Insets{},
+		AttentionColor: color.NRGBA{255, 210, 80, 255}, // gold
 	}
 	var themed *ButtonParams
 	if theme := b.widget.GetTheme(); theme != nil {
@@ -563,6 +569,7 @@ func (b *Button) Render(screen *ebiten.Image) {
 
 	b.widget.Render(screen)
 	b.draw(screen)
+	b.drawAttention(screen)
 
 	if b.autoUpdateTextAndGraphic {
 		// We set the defaults first and then if needed
@@ -608,6 +615,9 @@ func (b *Button) Render(screen *ebiten.Image) {
 				b.text.SetColor(b.computedParams.TextColor.Idle)
 			}
 		}
+		if b.attention == ButtonAttentionColor && b.text != nil && !b.widget.Disabled {
+			b.text.SetColor(b.attentionTextColor(b.text.computedParams.Color))
+		}
 	}
 
 	if b.container != nil {
@@ -618,6 +628,7 @@ func (b *Button) Render(screen *ebiten.Image) {
 func (b *Button) Update(updObj *UpdateObject) {
 	b.init.Do()
 	b.widget.Update(updObj)
+	b.updateAttention()
 	if b.container != nil {
 		b.container.GetWidget().Disabled = b.widget.Disabled
 		b.container.Update(updObj)
