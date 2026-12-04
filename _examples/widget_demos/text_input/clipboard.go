@@ -1,36 +1,21 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
-	"log"
 
-	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"golang.design/x/clipboard"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten.
-type game struct {
-	ui *ebitenui.UI
-	// This parameter is so you can keep track of the textInput widget to update and retrieve
-	// its values in other parts of your game.
-	standardTextInput *widget.TextInput
-}
-
-func main() {
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - Cut Copy Paste")
-
-	game := game{}
+// clipboardPage is a text input whose selection Ctrl and C, X and V copy,
+// cut and paste through the system's clipboard (HandleCCP), and Ctrl and
+// A selects whole.
+func clipboardPage(g *game) *widget.Container {
 
 	// load the font
 	face, _ := loadFont(20)
@@ -48,7 +33,7 @@ func main() {
 	)
 
 	// construct a standard textinput widget
-	game.standardTextInput = widget.NewTextInput(
+	g.clipboardInput = widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent.
 			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
@@ -97,51 +82,16 @@ func main() {
 		}),
 	)
 
-	rootContainer.AddChild(game.standardTextInput)
-
-	// construct the UI.
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-	game.ui = &ui
-
-	// Init returns an error if the package is not ready for use.
-	err := clipboard.Init()
-	if err != nil {
-		panic(err)
-	}
-
-	// run Ebiten main loop.
-	err = ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
+	rootContainer.AddChild(g.clipboardInput)
+	return rootContainer
 }
 
-// Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
-	return outsideWidth, outsideHeight
-}
-
-// Update implements Game.
-func (g *game) Update() error {
-	// Select all
-	if g.ui.Input().KeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
-		g.standardTextInput.SelectAll()
-	}
-
-	g.HandleCCP()
-
-	g.ui.Update()
-	return nil
-}
-
+// HandleCCP copies, cuts and pastes the clipboard page's input's text
+// with Ctrl and C, X and V, through the system's clipboard.
 func (g *game) HandleCCP() {
 	// Copy
 	if ebiten.IsKeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyC) {
-		text := g.standardTextInput.SelectedText()
+		text := g.clipboardInput.SelectedText()
 		if len(text) > 0 {
 			clipboard.Write(clipboard.FmtText, []byte(text))
 		}
@@ -149,10 +99,10 @@ func (g *game) HandleCCP() {
 
 	// Cut
 	if ebiten.IsKeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyX) {
-		text := g.standardTextInput.SelectedText()
+		text := g.clipboardInput.SelectedText()
 		if len(text) > 0 {
 			clipboard.Write(clipboard.FmtText, []byte(text))
-			g.standardTextInput.DeleteSelectedText()
+			g.clipboardInput.DeleteSelectedText()
 		}
 	}
 
@@ -160,26 +110,7 @@ func (g *game) HandleCCP() {
 	if ebiten.IsKeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyV) {
 		clipVal := string(clipboard.Read(clipboard.FmtText))
 		if len(clipVal) > 0 {
-			g.standardTextInput.Insert(clipVal)
+			g.clipboardInput.Insert(clipVal)
 		}
 	}
-}
-
-// Draw implements Ebiten's Draw method.
-func (g *game) Draw(screen *ebiten.Image) {
-	// draw the UI onto the screen
-	g.ui.Draw(screen)
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

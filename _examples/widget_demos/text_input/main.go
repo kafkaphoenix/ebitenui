@@ -10,11 +10,13 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"golang.design/x/clipboard"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
@@ -24,11 +26,13 @@ type game struct {
 	// This parameter is so you can keep track of the textInput widget to update and retrieve
 	// its values in other parts of your game.
 	standardTextInput *widget.TextInput
+	// The clipboard page's input (clipboard.go).
+	clipboardInput *widget.TextInput
 }
 
 func main() {
 	// Ebiten setup
-	ebiten.SetWindowSize(440, 560)
+	ebiten.SetWindowSize(440, 600)
 	ebiten.SetWindowTitle("Ebiten UI - TextInput")
 
 	game := game{}
@@ -383,13 +387,32 @@ func main() {
 	// add the button as a child of the container
 	rootContainer.AddChild(button)
 
+	// The inputs as a tab, the clipboard's another, in the theme's look.
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(page("Inputs", rootContainer), page("Cut, copy, paste", clipboardPage(&game))),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	root := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
+	)
+	root.AddChild(book)
+
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
-		Container:    rootContainer,
+		Container:    root,
+		PrimaryTheme: themes.GetBasicDarkTheme(),
 	}
 	game.ui = &ui
+
+	// Init returns an error if the clipboard is not ready for use.
+	if err := clipboard.Init(); err != nil {
+		panic(err)
+	}
 
 	// run Ebiten main loop
 	err := ebiten.RunGame(&game)
@@ -419,8 +442,24 @@ func (g *game) Update() error {
 			fmt.Println("standardTextInput selected")
 		}
 	}
+	// The clipboard page's keys: Ctrl and A selects all, C, X and V copy,
+	// cut and paste.
+	if g.ui.Input().KeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
+		g.clipboardInput.SelectAll()
+	}
+	g.HandleCCP()
+
 	g.ui.Update()
 	return nil
+}
+
+// page is a tab labeled label showing contents, stretched over it.
+func page(label string, contents *widget.Container) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	tab.AddChild(contents)
+	return tab
 }
 
 // Draw implements Ebiten's Draw method.
