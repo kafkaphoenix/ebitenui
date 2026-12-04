@@ -53,8 +53,8 @@ func main() {
 			// Set the handle images
 			&widget.ButtonImage{
 				Idle:    image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
-				Hover:   image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
-				Pressed: image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
+				Hover:   image.NewNineSliceColor(color.NRGBA{255, 125, 125, 255}),
+				Pressed: image.NewNineSliceColor(color.NRGBA{255, 160, 160, 255}),
 			},
 		),
 		// Set the size of the handle
@@ -86,7 +86,8 @@ func main() {
 			&widget.SliderTrackImage{Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})},
 			&widget.ButtonImage{
 				Idle:    image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
-				Pressed: image.NewNineSliceColor(color.NRGBA{255, 140, 140, 255}),
+				Hover:   image.NewNineSliceColor(color.NRGBA{255, 125, 125, 255}),
+				Pressed: image.NewNineSliceColor(color.NRGBA{255, 160, 160, 255}),
 			},
 		),
 		widget.SliderOpts.FixedHandleSize(8),

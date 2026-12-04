@@ -63,6 +63,9 @@ func main() {
 		widget.PromptOpts.Text("Menu"),
 		widget.PromptOpts.Key(ebiten.KeyEscape, "Esc"),
 		widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+			said.Label = "Menu opened"
+		}),
 		widget.PromptOpts.Params(&widget.PromptParams{
 			Background: theme.PanelTheme.BackgroundImage,
 			Padding:    &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6},

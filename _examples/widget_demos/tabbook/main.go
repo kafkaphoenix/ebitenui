@@ -91,7 +91,7 @@ func main() {
 	blueImage.Fill(color.NRGBA{0, 0, 255, 255})
 
 	game.TabBlue = widget.NewTabBookTab(
-		widget.TabBookTabOpts.Label("Blue Tab"),
+		widget.TabBookTabOpts.Label("Blue Tab, with an icon"),
 		widget.TabBookTabOpts.Image(&widget.GraphicImage{
 			Idle:     blueImage,
 			Disabled: blueImage,
