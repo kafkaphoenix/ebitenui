@@ -707,8 +707,11 @@ func (t *TextInput) dragTo(x, idx int) {
 }
 
 // pointerIndex returns the pointer's x, held within the text's area, and
-// where in the text it points: in the input, the nearest place between
-// two letters; outside, the start above it and the end below it.
+// where in the text it points, the nearest place between two letters: in
+// a one-line input, at that x wherever the pointer is, left of the input
+// the first letter shown, the text scrolling on toward its start, and
+// right of it the last; in a multi-line one, in it, and outside the start
+// above it and the end below it.
 func (t *TextInput) pointerIndex() (x, idx int) {
 	x, y := t.widget.Input().CursorPosition()
 	p := img.Point{x, y}
@@ -718,10 +721,10 @@ func (t *TextInput) pointerIndex() (x, idx int) {
 	}
 	x = min(max(x, tr.Min.X), tr.Max.X)
 	switch {
-	case p.In(t.widget.Rect) && t.multiline():
-		idx = t.lineIndex(x, y, tr)
-	case p.In(t.widget.Rect):
+	case !t.multiline():
 		idx = fontStringIndex([]rune(t.inputText), t.computedParams.Face, x-t.scrollOffset-tr.Min.X)
+	case p.In(t.widget.Rect):
+		idx = t.lineIndex(x, y, tr)
 	case y < tr.Min.Y:
 		idx = 0
 	default:

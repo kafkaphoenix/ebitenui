@@ -250,3 +250,33 @@ func TestTextInput_WordBounds(t *testing.T) {
 		})
 	}
 }
+
+// A drag begun in a one-line input selects from where it began to where
+// the pointer's x is, held within the input, wherever the pointer goes:
+// past its left edge or out of the window, the text's start; past its
+// right edge, its end; below it, the letter above the pointer.
+func TestTextInput_DragOutside(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	for _, c := range []struct {
+		to   image.Point
+		want string
+	}{
+		{image.Pt(-30, 10), "hello "},  // left of it
+		{image.Pt(-30, -40), "hello "}, // out of the window, above it too
+		{image.Pt(260, 10), "brave world"},
+		{image.Pt(77, 60), "brave"}, // below it, after the e
+	} {
+		ti := monoInput(t, "hello brave world")
+		at := func(p image.Point, down bool) {
+			inputOf(ti).point(d, p.X, p.Y, down)
+			ti.Update(&widget.UpdateObject{})
+			inputOf(ti).after()
+			event.ExecuteDeferred()
+		}
+		at(image.Pt(42, 10), true) // before b
+		at(c.to, true)
+		at(c.to, false)
+		is.Equal([2]any{c.to, ti.SelectedText()}, [2]any{c.to, c.want})
+	}
+}
