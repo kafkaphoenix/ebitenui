@@ -12,10 +12,10 @@ go run ./widget_demos/<folder>
 
 The folder for each widget is named below, after "Demo". `go run ./demo` shows many widgets together.
 
-A demo for the browser, `cut_copy_paste_js`, builds for WebAssembly only: serve it with [wasmserve](https://github.com/hajimehoshi/wasmserve) and open the address it prints:
+A demo for the browser, `text_input_web`, builds for WebAssembly only: serve it with [wasmserve](https://github.com/hajimehoshi/wasmserve) and open the address it prints:
 
 ```
-go run github.com/hajimehoshi/wasmserve@latest -http :9090 ./widget_demos/cut_copy_paste_js
+go run github.com/hajimehoshi/wasmserve@latest -http :9090 ./widget_demos/text_input_web
 ```
 
 The `touch` demo runs with `go run` too; to try it with a finger, serve it the same way and open it on a phone on the same network.
@@ -97,7 +97,7 @@ A few of its methods help with special cases:
 
 Each interface owns what its widgets share: its theme, its settings (`DoubleClick`, `TextCache`, `KeyFocus`), its input (what was just pressed, hover, the cursor's shape it wishes, its input layers), the changes `Changed` reports, the text cache's pages and the popups drawn on top. A widget finds them through the container or window at the top of its tree, so two interfaces side by side keep apart, a widget moved into another interface takes that one's, and a widget in none, not added yet or removed, shares nothing until it is added. The devices, the mouse, keyboard, gamepads and touch screen, and the queue events go through, are the process's: interfaces update one after another on the game's goroutine, as Ebitengine runs them, and each handles the events its own update fired; updating interfaces at once on several goroutines isn't supported.
 
-Demos: `demo`, `gamepad_navigation`, `touch`.
+Demos: `demo`, `focus`, `touch`.
 
 **`Container`** holds widgets and lays them out, on an optional background. **`Panel`** is a container drawn on the theme's panel background. Demo: `basic_container`.
 
@@ -105,62 +105,62 @@ Demos: `demo`, `gamepad_navigation`, `touch`.
 
 A container's layout decides where its widgets go. Each widget can say how it wants to be placed with `WidgetOpts.LayoutData`.
 
-- **`RowLayout`** puts widgets in a row or a column, with spacing between them. A widget can stretch across or be held to a maximum size. Demo: `rowlayout`.
-- **`GridLayout`** puts widgets in columns and rows. Each column or row can keep its size, stretch, or take a share of the space by weight. Demo: `gridlayout`.
-- **`AnchorLayout`** pins widgets to a corner, an edge or the middle, optionally stretched. Demo: `anchorlayout`.
-- **`StackedLayout`** stacks widgets on top of each other, all as big as the biggest. Demo: `stackedlayout`.
+- **`RowLayout`** puts widgets in a row or a column, with spacing between them. A widget can stretch across or be held to a maximum size. Demo: `layouts`.
+- **`GridLayout`** puts widgets in columns and rows. Each column or row can keep its size, stretch, or take a share of the space by weight. Demo: `layouts`.
+- **`AnchorLayout`** pins widgets to a corner, an edge or the middle, optionally stretched. Demo: `layouts`.
+- **`StackedLayout`** stacks widgets on top of each other, all as big as the biggest. Demo: `layouts`.
 
 ## Text and images
 
-- **`Text`** shows text in a face and a color, wrapped at a width if you give one. It can show colored words and clickable links written in BBCode, and a shadow. A line too long for its room can end where it fits with "…", showing whole in a tooltip while hovered, scroll as a marquee to its end and back, waiting while hidden or while the game's window is unfocused, or wrap onto more lines at its room, the text growing as tall as they are (`TextOpts.Overflow`); labels and buttons take it too. With the interface's `TextCache` on, its texts are drawn from images of themselves, which is faster for text that rarely changes. A label your game rebuilds each frame, such as a clock or a readout, can be built in a byte buffer you keep and set with `SetLabelBytes`, which makes a new string only when the text changes. Demos: `label`, `text_cache`, `cursor_shape`.
-- **`Label`** is a text with its own color for when it is disabled, as buttons and check boxes use. Demo: `label`.
+- **`Text`** shows text in a face and a color, wrapped at a width if you give one. It can show colored words and clickable links written in BBCode, and a shadow. A line too long for its room can end where it fits with "…", showing whole in a tooltip while hovered, scroll as a marquee to its end and back, waiting while hidden or while the game's window is unfocused, or wrap onto more lines at its room, the text growing as tall as they are (`TextOpts.Overflow`); labels and buttons take it too. With the interface's `TextCache` on, its texts are drawn from images of themselves, which is faster for text that rarely changes. A label your game rebuilds each frame, such as a clock or a readout, can be built in a byte buffer you keep and set with `SetLabelBytes`, which makes a new string only when the text changes. Demos: `text`, `cursor`.
+- **`Label`** is a text with its own color for when it is disabled, as buttons and check boxes use. Demo: `text`.
 - **`Prompt`** shows an input and what it does, as games show over the world: "[F] Pay respects", a cap with the key's or the gamepad button's name in it before a text, on no background, or on one of its look's for a menu or a hint bar. Given both, it shows the one of the device the player last used. It tells when its input is pressed, or with a hold, once held long enough, a ring filling around the cap meanwhile; with `RingRoom` in its look, one without a hold keeps the ring's room too, so prompts in a column or a bar line up. Demo: `prompt`.
-- **`Graphic`** shows an image, a stretchable nine-slice, an animated GIF, or an image for each state (idle, hovered, pressed, disabled). Demos: `graphic_gif`, `imagebutton`.
-- **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `textarea`.
+- **`Graphic`** shows an image, a stretchable nine-slice, an animated GIF, or an image for each state (idle, hovered, pressed, disabled). Demos: `graphic_gif`, `button`.
+- **`TextArea`** shows text too long for its space in a scroll pane, wrapped at its width. With `MaxLines` it keeps only its last lines, like a log, and its scroll modes keep it at the start or the end as the text changes. Demo: `text_area`.
 
 ## Buttons and choices
 
-- **`Button`** is pressed with the mouse, a finger, Enter or Space, or a gamepad's A button. It can show text, an icon or both, the icon after the text or before it, and can stay pressed as a toggle. It can call the player's eye, as to a reward to claim, with a pulsing border, its text turning a color and back, or a band of light sweeping across (`ButtonAttention`), in its theme's `AttentionColor`, moving at the game's tick rate and waiting while hidden or disabled. Demos: `button`, `button_with_graphic`, `button_with_mask`.
-- **`Checkbox`** is checked or unchecked, optionally with a third, greyed state, and a label. Demos: `checkbox`, `labeled_checkbox`.
-- **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radiogroup`.
+- **`Button`** is pressed with the mouse, a finger, Enter or Space, or a gamepad's A button. It can show text, an icon or both, the icon after the text or before it, and can stay pressed as a toggle. It can call the player's eye, as to a reward to claim, with a pulsing border, its text turning a color and back, or a band of light sweeping across (`ButtonAttention`), in its theme's `AttentionColor`, moving at the game's tick rate and waiting while hidden or disabled. Demo: `button`.
+- **`Checkbox`** is checked or unchecked, optionally with a third, greyed state, and a label. Demo: `checkbox`.
+- **`RadioGroup`** makes a set of buttons or check boxes where only one is chosen at a time. It is a helper rather than a widget you place. Demo: `radio_group`.
 - **`Slider`** picks a number between a minimum and a maximum, by dragging its handle, with the keys, the wheel or clicks on its track, which held page on until the handle reaches the pointer. It can be horizontal or vertical, and inverted. It can show marks at chosen values along its track, each labeled or not, its labels under it or at its side, and keep to them: dragged, it takes the nearest mark, and its keys, clicks and the wheel move it to the next. Demo: `slider`.
 - **`Knob`** picks a number by turning, as a dial does: dragged up it turns up and down down, its whole range in 200 pixels, or it points where the pointer is as it is dragged around it (`KnobDragCircular`), and the wheel and Left and Right while focused turn it a step. Its indicator points from -135 degrees to 135, an arc around it filling up to its value. Its face, indicator and arcs come from its theme, or it draws its own once. Demo: `knob`.
 - **`ColorPicker`** picks a color on a wheel of hues with a brightness slider, or on a square with a hue slider, and can offer preset swatches. Demo: `color_picker`.
 
 ## Typing
 
-- **`TextInput`** is a line of text the player types. It supports selecting with the mouse, Shift and a double click, a placeholder, checking what is typed, hidden text for passwords, and the platform's input method for languages like Chinese or Japanese. With `Multiline` it takes several lines, wrapped at its width, which scroll in a scroll pane: the wheel, a finger and a scrollbar shown while they overflow it, and the caret as it moves. Demos: `textinput`, `cut_copy_paste`.
+- **`TextInput`** is a line of text the player types. It supports selecting with the mouse, Shift and a double click, a placeholder, checking what is typed, hidden text for passwords, and the platform's input method for languages like Chinese or Japanese. With `Multiline` it takes several lines, wrapped at its width, which scroll in a scroll pane: the wheel, a finger and a scrollbar shown while they overflow it, and the caret as it moves. Demo: `text_input`.
 - **`SearchBar`** is a field to search with: a magnifier, the text, and a button to clear it. It tells you the search once the player pauses typing, so a list or a table filters once per search, and Back clears it. It matches a text holding the search, of any case; toggles after the text, "Aa" and ".*", have it match the case or read it as a regular expression, and `Matches` tells whether a text matches, so a filter is one call. Demo: `table`.
-- **`OnScreenKeyboard`** is a keyboard of buttons for typing with a gamepad on a platform without a keyboard of its own; the interface opens it for a focused text input. Demo: `gamepad_navigation`.
+- **`OnScreenKeyboard`** is a keyboard of buttons for typing with a gamepad on a platform without a keyboard of its own; the interface opens it for a focused text input. Demo: `focus`.
 
 ## Lists and choosers
 
-- **`List`** shows entries to choose from in a scroll pane. It only keeps widgets for the rows in view, so it handles thousands of entries. Entries can be text, rows of any widget all the same height, or a widget each of its own height. A filter shows only the entries it keeps, as a search does (`SetFilter`). Demos: `list`, `long_list`.
+- **`List`** shows entries to choose from in a scroll pane. It only keeps widgets for the rows in view, so it handles thousands of entries. Entries can be text, rows of any widget all the same height, or a widget each of its own height. A filter shows only the entries it keeps, as a search does (`SetFilter`). Demo: `list`.
 - **`Table`** shows rows of data in columns under a header, like a spreadsheet, and handles thousands of rows. Each column formats its cells your way, such as numbers in scientific notation or dates. A click on a column's header sorts by it, again the other way, and Shift and a click sorts by one more column; only a sortable column's header lights up as hovered. Dragging a header's edge resizes a column, the table keeping its width: its rows scroll sideways once the columns are wider than it. A header or a cell cut short with "…" shows whole in a tooltip while hovered. A filter, fed by a search bar, shows only the rows it keeps. With a rank column and a highlighted row it makes a leaderboard. Demo: `table`.
-- **`ListComboButton`** shows the chosen entry on a button that opens a list to choose another. The list opens at least as wide as the button, as wide as its entries with `ComboWidthContent`, or at a width you give (`ContentWidth`); its entries fill it while they fit, no room kept for the scrollbar. Demo: `combobox`.
-- **`ComboButton`** and **`SelectComboButton`** are buttons that open any content under them, at least as wide as the button unless `ContentWidth` says otherwise. Demo: `combobox`.
+- **`ListComboButton`** shows the chosen entry on a button that opens a list to choose another. The list opens at least as wide as the button, as wide as its entries with `ComboWidthContent`, or at a width you give (`ContentWidth`); its entries fill it while they fit, no room kept for the scrollbar. Demo: `combo_box`.
+- **`ComboButton`** and **`SelectComboButton`** are buttons that open any content under them, at least as wide as the button unless `ContentWidth` says otherwise. Demo: `combo_box`.
 
 ## Pages and scrolling
 
 - **`ScrollPane`** shows content bigger than its space with scrollbars, scrolled up and down and sideways by the scrollbars, the wheel, a finger, dragging, the game, and the focus, which it scrolls into view. PageUp and PageDown scroll the pane holding the focused widget a page, and so does a gamepad's right stick with `GamepadFocus`, as far as it is pushed. Each way's scrollbar follows a policy: `ScrollbarAuto`, the default, shows it only while the content overflows that way, keeping its room while hidden so nothing moves; `ScrollbarAlways` always shows it; `ScrollbarNever` shows none and keeps no room, and the content still scrolls that way; `ScrollbarAutoReflow` shows it while the content overflows and gives its room to the view while it fits, for content as tall at any width, such as a list's rows. The view can be capped in height. As the content changes size, what shows stays in place, and content scrolled to its end stays at its end, as a log does. Lists and text areas scroll in one. Use it for a settings page or any column of controls that may not fit.
-- **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft`, `ScrollBy`, a finger, or dragging the mouse with `DragToScroll`. Demo: `scrollcontainer`.
-- **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flipbook`.
-- **`TabBook`** shows pages behind a row of tabs, or a column beside them (`TabPosition`). A row wider than the tab book scrolls between two arrows, by them, the wheel, and to the tab chosen or focused. Demos: `tabbook`, `theming`.
+- **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft`, `ScrollBy`, a finger, or dragging the mouse with `DragToScroll`. Demo: `scroll_container`.
+- **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flip_book`.
+- **`TabBook`** shows pages behind a row of tabs, or a column beside them (`TabPosition`). A row wider than the tab book scrolls between two arrows, by them, the wheel, and to the tab chosen or focused. Demos: `tab_book`, `theming`.
 - **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
 
 ## Windows and popups
 
 - **`Window`** shows content over the interface. It can block what is under it, have a title bar, its own or one `WindowOpts.Title` builds in the theme's `WindowTheme`, with buttons to close the window and to minimize it, collapsing it to its title bar, be dragged, be resized by its right and bottom edges and by its corner, both ways at once, with a grip shown there if asked (`ResizeGrip`), close on a click outside, fade in and out, and keep itself at a place on the screen, such as its middle or a corner with a margin, or stretched across it, as the on-screen keyboard along the bottom, as its size or the screen's changes. Demo: `window`.
 - **`Dialog`** is a window asking the player to choose, such as an alert or a yes/no question. It stays in the middle of the screen unless placed with `CenterIn`. With `BackChoice`, Escape or a gamepad's B chooses one of its choices, as the cancel of a question. Demo: `dialog`.
-- **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `contextmenu`.
+- **Context menus** open on a widget with a right click, a long press, the context-menu key or a gamepad's Menu button. Demo: `context_menu`.
 - **`ToolTip`** shows content while the pointer rests on a widget, after its delay, or on a long press with a finger, always within the screen. A click hides it until the pointer leaves the widget. Demo: `tooltips`.
 - **`Toast`** shows a short message, or any widget such as an icon beside a title, for a few seconds: a game saved, a gamepad plugged in. It can fade in and out, and a new message takes the place of the one showing. Its time waits while the game's window is unfocused or the toast is hidden, so the player doesn't miss it.
 - **`Notifications`** shows notices in toasts, one under another: achievements, saves, a friend online. As many show at once as you allow, one by default, and the rest wait their turn, so none is lost when several come at once. Each notice's time starts when it shows.
-- **`DragAndDrop`** lets the player drag something from one widget and drop it on another. Demo: `draganddrop`.
+- **`DragAndDrop`** lets the player drag something from one widget and drop it on another. Demo: `drag_and_drop`.
 
 ## Progress
 
-- **`ProgressBar`** shows progress that is known, such as a download's percentage. It can show a label over it, its percentage, a count such as 3/5, or text of your own; marks along it at its milestones, lit once reached; zones of its values each filled in its own color, as a gauge's red end, or all of it in the color of the zone its value is in, as a health bar red when low; and levels, as an XP bar, showing the progress through the current level and telling when the value reaches another. Its label is worked out only as its value changes. Demo: `progressbar`.
+- **`ProgressBar`** shows progress that is known, such as a download's percentage. It can show a label over it, its percentage, a count such as 3/5, or text of your own; marks along it at its milestones, lit once reached; zones of its values each filled in its own color, as a gauge's red end, or all of it in the color of the zone its value is in, as a health bar red when low; and levels, as an XP bar, showing the progress through the current level and telling when the value reaches another. Its label is worked out only as its value changes. Demo: `progress_bar`.
 - **`Loading`** shows that something is loading for an unknown time: a bar with a sweeping band, or a spinner, with optional tips under it, which wait while the game's window is unfocused. Demo: `loading`.
 - **`Checklist`** shows things to do, each with a mark for its state: pending, done or failed. Use it for tasks, a mission's objectives or a tutorial's steps. The game sets each item's state as it happens, and the player ticks the items that are tickable. Done items fade and can be struck through, an item can show a count such as "3/5", and a title line can show the progress in your words. In sequential mode the current step is highlighted, and the steps after it fade, or stay hidden until it is reached. Demo: `checklist`.
 
@@ -171,7 +171,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 
 ## What every widget has
 
-- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. A direction held repeats, and so does a press held on a slider's track, as the interface's `Repeat` setting says. Demos: `gamepad_navigation`, `manual_focus`.
+- **Focus and navigation**: Tab, the arrow keys and gamepads move the focus between widgets. The focused widget acts on the keys it understands, such as a slider on left and right. A direction held repeats, and so does a press held on a slider's track, as the interface's `Repeat` setting says. Demo: `focus`.
 - **Events**: every widget can tell you when the pointer enters, moves over, presses, clicks, double clicks, long presses or scrolls on it, through `GetWidget()`; how long a long press is, its `LongPressDuration`. A value a widget holds, its state, selection, page, text, color or focus, tells of a change once, whether the player or the game made it, and of nothing when set to the value it has. How close in time and place two clicks make a double click is the interface's `DoubleClick` setting, which a game may let the player change.
-- **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. Every layout reads visibility the same way: `VisibilityShow` draws a widget and gives it its room, `VisibilityHide` draws nothing but keeps its room, so what is around it stays put, and `VisibilityNone` draws nothing and gives it none, as if it weren't there. A hidden widget, or one in a hidden container, takes no pointer or keys and does no work: its timers wait, as a toast's or a carousel's, and what moved on by itself, as a list gliding after a drag, stops. Demos: `visibility`, `cursor_shape`, `cursor_updater`.
+- **Showing, hiding and disabling** (`SetVisibility`, `Disabled`), and **cursor shapes** over a widget. Every layout reads visibility the same way: `VisibilityShow` draws a widget and gives it its room, `VisibilityHide` draws nothing but keeps its room, so what is around it stays put, and `VisibilityNone` draws nothing and gives it none, as if it weren't there. A hidden widget, or one in a hidden container, takes no pointer or keys and does no work: its timers wait, as a toast's or a carousel's, and what moved on by itself, as a list gliding after a drag, stops. Demos: `visibility`, `cursor`.
 - **Testing**: the `uitest` package plays a player in tests, clicking, typing and pressing gamepad buttons where a player would; see the README.

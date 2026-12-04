@@ -8,6 +8,7 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -27,8 +28,91 @@ type game struct {
 	list *widget.List
 }
 
+// Lists, a tab each. Editable: a list of entries with buttons that add an
+// entry, remove the one selected or clear them all; with the list focused,
+// W and S move through the entries and B selects one, as the game calling
+// the list's methods. Long: a list of a hundred thousand entries, the List
+// keeping widgets only for the rows in view and binding them to the
+// entries as it scrolls; dragging the rows scrolls them too.
 func main() {
 	game := game{}
+	tabs := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(
+			page("Editable", editablePage(&game)),
+			page("Long", longPage()),
+		),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	root := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
+	)
+	root.AddChild(tabs)
+
+	// construct the UI, its tabs in the theme's look
+	game.ui = &ebitenui.UI{
+		KeyFocus:     true,
+		ManageCursor: true,
+		Container:    root,
+		PrimaryTheme: themes.GetBasicDarkTheme(),
+	}
+
+	// Ebiten setup
+	ebiten.SetWindowSize(440, 500)
+	ebiten.SetWindowTitle("Ebiten UI - List")
+
+	// run Ebiten main loop
+	err := ebiten.RunGame(&game)
+	if err != nil {
+		log.Println(err)
+	}
+}
+
+// page is a tab labeled label showing contents, stretched over it.
+func page(label string, contents *widget.Container) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	tab.AddChild(contents)
+	return tab
+}
+
+// longPage is a list of a hundred thousand entries. A click selects an
+// entry; with the list focused (Tab), Up and Down move through the
+// entries and Enter or Space selects one. The window's title shows the
+// selection.
+func longPage() *widget.Container {
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout(
+		widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)))))
+
+	entries := make([]any, 100_000)
+	for i := range entries {
+		entries[i] = i
+	}
+	list := widget.NewList(
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}))),
+		widget.ListOpts.Entries(entries),
+		// Each row a line of its entry's label, in the theme's list look. For
+		// rows of any widget, of one height and recycled as these are,
+		// EntryRows makes and binds them; for widgets of their own heights,
+		// EntryWidgetFunc makes each entry's.
+		widget.ListOpts.EntryLabelFunc(func(e any) string { return fmt.Sprintf("Entry %d", e) }),
+		// Dragging the rows, with a mouse or a finger, scrolls them too.
+		widget.ListOpts.DragToScroll(),
+		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
+			ebiten.SetWindowTitle(fmt.Sprintf("Ebiten UI - List: entry %d", args.Entry))
+		}),
+	)
+	root.AddChild(list)
+	return root
+}
+
+// editablePage is a list of 21 entries and buttons that add an entry,
+// remove the one selected or clear them all.
+func editablePage(g *game) *widget.Container {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
 
@@ -53,7 +137,7 @@ func main() {
 	)
 	// Construct a list. This is one of the more complicated widgets to use since
 	// it is composed of multiple widget types
-	game.list = widget.NewList(
+	g.list = widget.NewList(
 		// Set how wide the list should be
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
 			widget.WidgetOpts.MinSize(150, 0),
@@ -125,9 +209,9 @@ func main() {
 	)
 
 	// Add list to the root container
-	rootContainer.AddChild(game.list)
-	game.list.SetEntries(entries)
-	game.list.AddEntry(ListEntry{999, "Entry 999"})
+	rootContainer.AddChild(g.list)
+	g.list.SetEntries(entries)
+	g.list.AddEntry(ListEntry{999, "Entry 999"})
 
 	buttonsContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
@@ -167,8 +251,8 @@ func main() {
 			entryToAdd := ListEntry{id, fmt.Sprintf("Entry %d", id)}
 			id++
 
-			game.list.AddEntry(entryToAdd)
-			game.list.SetSelectedEntry(entryToAdd)
+			g.list.AddEntry(entryToAdd)
+			g.list.SetSelectedEntry(entryToAdd)
 		}),
 	)
 	buttonsContainer.AddChild(buttonAdd)
@@ -194,7 +278,7 @@ func main() {
 
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			game.list.RemoveEntry(game.list.SelectedEntry())
+			g.list.RemoveEntry(g.list.SelectedEntry())
 		}),
 	)
 	buttonsContainer.AddChild(buttonRemove)
@@ -221,31 +305,14 @@ func main() {
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			entries = nil
-			game.list.SetEntries(entries)
+			g.list.SetEntries(entries)
 		}),
 	)
 	buttonsContainer.AddChild(buttonClean)
 
 	rootContainer.AddChild(buttonsContainer)
 
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - List")
-
-	game.ui = &ui
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
+	return rootContainer
 }
 
 // Layout implements Game.

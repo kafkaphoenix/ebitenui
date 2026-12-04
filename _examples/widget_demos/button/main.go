@@ -8,6 +8,7 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -15,160 +16,77 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten.
-type game struct {
-	ui  *ebitenui.UI
-	btn *widget.Button
-}
-
+// Buttons, a tab each. Text: a button with a text, which B clicks and G
+// holds, F clicking the focused button, and three calling attention, a
+// click giving it up. Graphic: buttons with an icon beside their text.
+// Mask: round buttons that take only presses on their shape. Image:
+// buttons with an image for a label.
 func main() {
-	// load images for button states: idle, hover, and pressed.
-	buttonImage, _ := loadButtonImage()
-
-	// load button text font.
-	face, _ := loadFont(20)
-
-	// construct a new container that serves as the root of the UI hierarchy.
-	rootContainer := widget.NewContainer(
-		// the container will use a plain color as its background.
+	g := &game{}
+	tabs := []struct {
+		label string
+		page  func() (*widget.Container, *widget.Button)
+	}{
+		{"Text", textPage},
+		{"Graphic", graphicPage},
+		{"Mask", maskPage},
+		{"Image", imagePage},
+	}
+	pageTabs := make([]*widget.TabBookTab, len(tabs))
+	buttons := map[*widget.TabBookTab]*widget.Button{}
+	for i, t := range tabs {
+		contents, button := t.page()
+		pageTabs[i] = page(t.label, contents)
+		buttons[pageTabs[i]] = button
+	}
+	g.btn = buttons[pageTabs[0]]
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(pageTabs...),
+		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
+			g.btn = buttons[args.Tab] // the keys act on the shown tab's button
+		}),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-
-		// the container will use an anchor layout to layout its single child widget.
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
+	root.AddChild(book)
 
-	var button *widget.Button
-	// construct a button.
-	button = widget.NewButton(
-		// set general widget options
-		widget.ButtonOpts.WidgetOpts(
-			// instruct the container's anchor layout to center the button both horizontally and vertically.
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorCenter,
-			}),
-			widget.WidgetOpts.MouseButtonLongPressedHandler(func(args *widget.MouseButtonLongPressedEventArgs) {
-				fmt.Println("Long Press button ", args)
-			}),
-		),
-		// specify the images to use.
-		widget.ButtonOpts.Image(buttonImage),
-
-		// specify the button's text, the font face, and the color.
-		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
-		}),
-		widget.ButtonOpts.TextProcessBBCode(false),
-		// specify that the button's text needs some padding for correct display.
-		widget.ButtonOpts.TextPadding(&widget.Insets{
-			Left:   30,
-			Right:  30,
-			Top:    5,
-			Bottom: 5,
-		}),
-		// Move the text down and right on press
-		widget.ButtonOpts.PressedHandler(func(args *widget.ButtonPressedEventArgs) {
-			button.Text().SetPadding(&widget.Insets{Top: 1, Bottom: -1})
-			button.GetWidget().CustomData = true
-		}),
-		// Move the text back to start on press released
-		widget.ButtonOpts.ReleasedHandler(func(args *widget.ButtonReleasedEventArgs) {
-			button.Text().SetPadding(&widget.Insets{})
-			button.GetWidget().CustomData = false
-		}),
-
-		// add a handler that reacts to clicking the button.
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
-		}),
-
-		// add a handler that reacts to entering the button with the cursor
-		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
-			// If we moved the Text because we clicked on this button previously, move the text down and right
-			if button.GetWidget().CustomData == true {
-				button.Text().SetPadding(&widget.Insets{Top: 1, Bottom: -1})
-			}
-		}),
-
-		// add a handler that reacts to entering the button with the cursor.
-		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
-		}),
-
-		// add a handler that reacts to moving the cursor on the button.
-		widget.ButtonOpts.CursorMovedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor moved on button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
-		}),
-
-		// add a handler that reacts to exiting the button with the cursor.
-		widget.ButtonOpts.CursorExitedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor exited button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
-			// Reset the Text inset if the cursor is no longer over the button
-			button.Text().SetPadding(&widget.Insets{})
-		}),
-
-		// Indicate that this button should not be submitted when enter or space are pressed
-		// widget.ButtonOpts.DisableDefaultKeys(),
-	)
-
-	// add the button as a child of the container.
-	rootContainer.AddChild(button)
-
-	// Buttons calling the player's eye, one in each attention style: a
-	// pulsing border, the text's color turning gold and back, a band of
-	// light sweeping across. A click on one gives it up, as a reward
-	// claimed would.
-	calling := widget.NewContainer(
-		widget.ContainerOpts.Layout(widget.NewRowLayout(
-			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(12))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
-			Padding: widget.NewInsetsSimple(30),
-		})),
-	)
-	for _, a := range []struct {
-		label string
-		style widget.ButtonAttention
-	}{
-		{"Pulse", widget.ButtonAttentionPulse},
-		{"Color", widget.ButtonAttentionColor},
-		{"Sweep", widget.ButtonAttentionSweep},
-	} {
-		calling.AddChild(widget.NewButton(
-			widget.ButtonOpts.Image(buttonImage),
-			widget.ButtonOpts.Text(a.label, &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
-			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
-			widget.ButtonOpts.Attention(a.style),
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0)),
-			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-				args.Button.SetAttention(widget.ButtonAttentionNone)
-			}),
-		))
-	}
-	rootContainer.AddChild(calling)
-
-	// construct the UI.
-	ui := ebitenui.UI{
+	// construct the UI, its tabs in the theme's look
+	g.ui = &ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
-		Container:    rootContainer,
+		Container:    root,
+		PrimaryTheme: themes.GetBasicDarkTheme(),
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 480)
+	ebiten.SetWindowSize(440, 560)
 	ebiten.SetWindowTitle("Ebiten UI - Buttons")
 
-	game := game{
-		ui:  &ui,
-		btn: button,
-	}
-
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
+	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
+}
+
+// page is a tab labeled label showing contents, stretched over it.
+func page(label string, contents *widget.Container) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	tab.AddChild(contents)
+	return tab
+}
+
+// Game object used by ebiten: the UI, and the shown tab's button the keys
+// act on, nil for none.
+type game struct {
+	ui  *ebitenui.UI
+	btn *widget.Button
 }
 
 // Layout implements Game.
@@ -180,7 +98,7 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 func (g *game) Update() error {
 	// update the UI
 	g.ui.Update()
-	if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+	if g.btn != nil && inpututil.IsKeyJustPressed(ebiten.KeyB) {
 		g.btn.Click()
 	}
 
@@ -191,9 +109,9 @@ func (g *game) Update() error {
 		}
 	}
 
-	if inpututil.IsKeyJustPressed(ebiten.KeyG) {
+	if g.btn != nil && inpututil.IsKeyJustPressed(ebiten.KeyG) {
 		g.btn.Press()
-	} else if inpututil.IsKeyJustReleased(ebiten.KeyG) {
+	} else if g.btn != nil && inpututil.IsKeyJustReleased(ebiten.KeyG) {
 		g.btn.Release()
 	}
 
