@@ -86,11 +86,14 @@ func (x *OnScreenKeyboard) Letters() []*Button                        { return x
 func (x *OnScreenKeyboard) Preview() *Text                            { return x.preview }
 func (x *Panel) EffectShaderOp() *ebiten.DrawRectShaderOptions        { return &x.effectShaderOp }
 func (x *SearchBar) ClearButton() *Button                             { return x.clear }
-func (x *SearchBar) ComputedParams() *SearchBarParams                 { return &x.computedParams }
-func (x *SearchBar) Icon() *Graphic                                   { return x.icon }
-func (x *ScrollContainer) Image() *ScrollContainerImage               { return x.image }
-func (x *ScrollContainer) RenderBuffer() *image.MaskedRenderBuffer    { return x.renderBuf }
-func (x *SelectComboButton) Button() *ComboButton                     { return x.button }
+
+// IconRect is where a button's icon shows.
+func (x *Button) IconRect() image2.Rectangle                       { return x.graphic.GetWidget().Rect }
+func (x *SearchBar) ComputedParams() *SearchBarParams              { return &x.computedParams }
+func (x *SearchBar) Icon() *Graphic                                { return x.icon }
+func (x *ScrollContainer) Image() *ScrollContainerImage            { return x.image }
+func (x *ScrollContainer) RenderBuffer() *image.MaskedRenderBuffer { return x.renderBuf }
+func (x *SelectComboButton) Button() *ComboButton                  { return x.button }
 func (x *Table) CellText(i, col int) string {
 	r := x.list.rows
 	for _, lr := range r.labels {

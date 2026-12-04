@@ -321,7 +321,9 @@ func (s *SearchBar) createWidget() {
 	}, s.inputOpts...)...)
 	s.clear = NewButton(
 		ButtonOpts.Graphic(&GraphicImage{}),
-		ButtonOpts.WidgetOpts(middle, WidgetOpts.MinSize(20, 20)),
+		ButtonOpts.TextPadding(NewInsetsSimple(2)), // the theme's pads text: the cross in a square
+		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(20, 20), // a square, in the middle of the bar's height
+			WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) {
 			s.Clear()
 			s.input.Focus(true)
