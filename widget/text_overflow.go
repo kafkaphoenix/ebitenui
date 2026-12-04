@@ -27,6 +27,12 @@ const (
 	// where its end shows, waits, and starts over, waiting at its start
 	// too. It waits while hidden or while the game's window is unfocused.
 	TextOverflowMarquee
+	// TextOverflowWrap wraps the line where it no longer fits its room, as
+	// MaxWidth does at a set width, and the text is as tall as its lines.
+	// It prefers its lines' whole width: laid out narrower, as stretched
+	// in a smaller room, it wraps, and its parent lays it out again as
+	// tall as it has become.
+	TextOverflowWrap
 )
 
 // Overflow sets what the text does with a line longer than its room;
@@ -58,6 +64,22 @@ func (t *Text) room() float64 {
 		return -1
 	}
 	return float64(w - t.computedParams.Padding.Left - t.computedParams.Padding.Right)
+}
+
+// wrapRoom is the width, its padding in it, a wrapping text's lines wrap
+// at: its width as laid out; -1 for none, as before it is laid out.
+func (t *Text) wrapRoom() float64 {
+	if t.overflow != TextOverflowWrap || t.widget.Rect.Dx() == 0 {
+		return -1
+	}
+	return float64(t.widget.Rect.Dx())
+}
+
+// fits reports whether a line w wide, its padding in it, fits: narrower
+// than MaxWidth, and no wider than a wrapping text's room.
+func (t *Text) fits(w float64) bool {
+	m := &t.measurements
+	return (m.maxWidth <= 0 || w < m.maxWidth) && (m.wrapRoom < 0 || w <= m.wrapRoom)
 }
 
 // cutRoom is the room an ellipsis cuts the lines to, -1 for none.
