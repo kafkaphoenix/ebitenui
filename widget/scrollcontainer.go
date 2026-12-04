@@ -75,6 +75,7 @@ const (
 // after one.
 type scrollDrag struct {
 	pressed, dragging   bool
+	finger              bool    // whether a finger pressed: it drags without DragToScroll
 	startX, startY      int     // where the press began
 	startLeft, startTop float64 // the scroll then, in pixels
 	lastX, lastY        int     // the pointer on the last update
@@ -199,10 +200,10 @@ func (o ScrollContainerOptions) Padding(p *Insets) ScrollContainerOpt {
 	}
 }
 
-// DragToScroll lets the pointer scroll by dragging the content: a press in
-// the view that moves more than a few pixels drags the content along and
-// clicks nothing when released. Let go while moving, the content keeps
-// going and slows to a stop; a press catches it.
+// DragToScroll lets the mouse scroll by dragging the content, as a finger
+// always does: a press in the view that moves more than a few pixels drags
+// the content along and clicks nothing when released. Let go while moving,
+// the content keeps going and slows to a stop; a press catches it.
 func (o ScrollContainerOptions) DragToScroll() ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.dragToScroll = true
@@ -486,22 +487,24 @@ func (s *ScrollContainer) contains(w *Widget) bool {
 	return false
 }
 
-// updateDrag follows a drag of the content, or moves it on after one.
-// Hidden, it takes no pointer, and stops where it is.
+// updateDrag follows a drag of the content, by a finger or, with
+// DragToScroll, the mouse, or moves it on after one. Hidden, it takes no
+// pointer, and stops where it is.
 func (s *ScrollContainer) updateDrag() {
-	if !s.dragToScroll {
+	d := &s.drag
+	in := s.widget.Input()
+	if !s.dragToScroll && !d.finger && in.TouchCount() == 0 {
 		return
 	}
-	d := &s.drag
 	if !s.widget.IsVisible() {
 		*d = scrollDrag{}
 		return
 	}
-	x, y := s.widget.Input().CursorPosition()
+	x, y := in.CursorPosition()
 	spanX, spanY := s.scrollSpan()
-	if s.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
+	if in.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
 		img.Pt(x, y).In(s.ViewRect()) {
-		*d = scrollDrag{pressed: true, startX: x, startY: y, lastX: x, lastY: y,
+		*d = scrollDrag{pressed: true, finger: in.TouchCount() > 0, startX: x, startY: y, lastX: x, lastY: y,
 			startLeft: s.ScrollLeft * float64(spanX), startTop: s.ScrollTop * float64(spanY)}
 		return
 	}
@@ -525,11 +528,12 @@ func (s *ScrollContainer) updateDrag() {
 		d.pressed, d.dragging = false, false
 	}
 	if d.vx == 0 && d.vy == 0 {
+		d.finger = false
 		return
 	}
 	left, top := s.ScrollLeft*float64(spanX)+d.vx, s.ScrollTop*float64(spanY)+d.vy
 	if !s.scrollTo(left, top, spanX, spanY) {
-		d.vx, d.vy = 0, 0 // at an end
+		d.vx, d.vy, d.finger = 0, 0, false // at an end
 		return
 	}
 	s.widget.markChanged()
@@ -540,6 +544,31 @@ func (s *ScrollContainer) updateDrag() {
 	if math.Abs(d.vy) < dragStop {
 		d.vy = 0
 	}
+}
+
+// ScrollBy scrolls the view dx pixels right and dy down, within the
+// content, as a page key or a gamepad's stick does.
+func (s *ScrollContainer) ScrollBy(dx, dy float64) {
+	s.init.Do()
+	spanX, spanY := s.scrollSpan()
+	if s.scrollTo(s.ScrollLeft*float64(spanX)+dx, s.ScrollTop*float64(spanY)+dy, spanX, spanY) {
+		s.widget.markChanged()
+	}
+}
+
+// ScrollContainerHolding returns the nearest scroll container w is in,
+// nil for none: the one page keys and a gamepad's right stick scroll for
+// the focused widget.
+func ScrollContainerHolding(w HasWidget) *ScrollContainer {
+	if w == nil {
+		return nil
+	}
+	for p := w.GetWidget().parent; p != nil; p = p.parent {
+		if s, ok := p.self.(*ScrollContainer); ok {
+			return s
+		}
+	}
+	return nil
 }
 
 // scrollSpan returns how far the content scrolls each way, in pixels.

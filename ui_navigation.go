@@ -1,6 +1,8 @@
 package ebitenui
 
 import (
+	"math"
+
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -20,24 +22,38 @@ var directions = [...]struct {
 	{widget.ActionRight, ebiten.KeyArrowRight, ebiten.StandardGamepadButtonLeftRight, widget.FocusEast},
 }
 
+// pages are the page actions and the keys that give them.
+var pages = [...]struct {
+	action widget.Action
+	key    ebiten.Key
+}{
+	{widget.ActionPageUp, ebiten.KeyPageUp},
+	{widget.ActionPageDown, ebiten.KeyPageDown},
+}
+
 // The left stick points a way once pushed past stickPress along it, and
-// keeps pointing it until it falls under stickRelease.
+// keeps pointing it until it falls under stickRelease. The right stick
+// scrolls past stickDeadZone, up to stickScroll pixels an update.
 const (
-	stickPress   = 0.5
-	stickRelease = 0.33
+	stickPress    = 0.5
+	stickRelease  = 0.33
+	stickDeadZone = 0.2
+	stickScroll   = 12.0
 )
 
 // navigation turns the keys and the gamepads into each update's actions.
 type navigation struct {
 	actions widget.Actions
 	held    [len(directions)]int  // the updates each direction has been held
+	paged   [len(pages)]int       // the updates each page key has been held
 	byPad   [len(directions)]bool // whether a gamepad gave each direction when last given
 	stick   int                   // the direction the left stick points, its index plus one; 0 for none
 }
 
 // giveActions gives the update's actions: the directions from the arrow
-// keys, and from the D-pad and the left stick with GamepadFocus on,
-// repeating while held, and Activate from a gamepad's bottom face button.
+// keys, and from the D-pad and the left stick with GamepadFocus on, and the
+// pages from PageUp and PageDown, repeating while held, and Activate from a
+// gamepad's bottom face button.
 // The input package merges the gamepads, so a button pressed on two at once
 // gives one action.
 func (u *UI) giveActions() {
@@ -61,6 +77,7 @@ func (u *UI) giveActions() {
 			n.byPad[i] = byPad
 		}
 	}
+	u.givePages(repeat)
 	if u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightBottom) {
 		n.actions.Give(widget.ActionActivate)
 	}
@@ -72,6 +89,22 @@ func (u *UI) giveActions() {
 		u.state.Input().KeyJustPressed(ebiten.KeyF10) && u.state.Input().KeyPressed(ebiten.KeyShift) ||
 		u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonCenterRight) {
 		n.actions.Give(widget.ActionMenu)
+	}
+}
+
+// givePages gives the page actions of the page keys held, repeating as
+// repeat says.
+func (u *UI) givePages(repeat widget.RepeatSettings) {
+	n := &u.navigation
+	for i, p := range pages {
+		if !u.state.Input().KeyPressed(p.key) {
+			n.paged[i] = 0
+			continue
+		}
+		n.paged[i]++
+		if repeat.Acts(n.paged[i]) {
+			n.actions.Give(p.action)
+		}
 	}
 }
 
@@ -116,6 +149,45 @@ func (u *UI) actOnActionsLeft() {
 	if n.actions.Left(widget.ActionMenu) {
 		u.openFocusedContextMenu()
 	}
+	u.scrollFocusedPane()
+}
+
+// scrollFocusedPane scrolls the scroll container holding the focused
+// widget: a view's height for each page action left, and with GamepadFocus
+// as far as the right stick is pushed past its dead zone.
+func (u *UI) scrollFocusedPane() {
+	n := &u.navigation
+	var dx, dy float64
+	if u.GamepadFocus {
+		dx = stickSpeed(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisRightStickHorizontal))
+		dy = stickSpeed(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisRightStickVertical))
+	}
+	up, down := n.actions.Left(widget.ActionPageUp), n.actions.Left(widget.ActionPageDown)
+	if dx == 0 && dy == 0 && !up && !down {
+		return
+	}
+	s := widget.ScrollContainerHolding(u.focusedWidget)
+	if s == nil {
+		return
+	}
+	page := float64(s.ViewRect().Dy())
+	if up {
+		dy -= page
+	}
+	if down {
+		dy += page
+	}
+	s.ScrollBy(dx, dy)
+}
+
+// stickSpeed is the pixels a stick pushed v along an axis scrolls an
+// update: none within its dead zone, then up to stickScroll.
+func stickSpeed(v float64) float64 {
+	a := math.Abs(v)
+	if a <= stickDeadZone {
+		return 0
+	}
+	return math.Copysign(stickScroll*(a-stickDeadZone)/(1-stickDeadZone), v)
 }
 
 // openKeyboard opens the OnScreenKeyboard for the focused text input, in a

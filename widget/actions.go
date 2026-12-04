@@ -28,6 +28,11 @@ const (
 	// focused widget, the UI opens the context menu of that widget, or of
 	// its nearest parent with one, below it.
 	ActionMenu
+	// ActionPageUp and ActionPageDown come from PageUp and PageDown,
+	// repeating while held. Left by the focused widget, the UI scrolls the
+	// scroll container holding it a view's height (ScrollContainerHolding).
+	ActionPageUp
+	ActionPageDown
 
 	actionCount
 )

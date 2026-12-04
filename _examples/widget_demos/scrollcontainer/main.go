@@ -20,6 +20,10 @@ type game struct {
 	ui *ebitenui.UI
 }
 
+// A column of buttons in a ScrollContainer, with a slider beside it. The
+// wheel and the slider scroll it, and so do a finger dragged over it,
+// PageUp and PageDown with a button focused (Tab to one), and a gamepad's
+// right stick; the slider follows however it scrolls.
 func main() {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
@@ -128,10 +132,17 @@ func main() {
 			},
 		),
 	)
-	// Set the slider's position if the scrollContainer is scrolled by other means than the slider
+	// The wheel over the container moves the slider, which scrolls it.
 	scrollContainer.GetWidget().ScrolledEvent.AddHandler(func(args any) {
 		if a, ok := args.(*widget.ScrolledEventArgs); ok {
 			vSlider.Current -= int(math.Round(a.Y * float64(pageSizeFunc())))
+		}
+	})
+	// Scrolled by a finger, the page keys or a gamepad's stick, the slider
+	// follows.
+	scrollContainer.ScrollMovedEvent.AddHandler(func(args any) {
+		if a, ok := args.(*widget.ScrollContainerScrollMovedEventArgs); ok {
+			vSlider.Current = int(math.Round(a.Top * 1000))
 		}
 	})
 
@@ -140,6 +151,7 @@ func main() {
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true, // the D-pad moves the focus, the right stick scrolls
 		ManageCursor: true,
 		Container:    rootContainer,
 	}
