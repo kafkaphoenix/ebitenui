@@ -118,7 +118,9 @@ type UI struct {
 	// by default Escape, or with GamepadFocus on a gamepad's right face
 	// button, B on an Xbox pad or circle on a PlayStation one. Closing a menu or a window is
 	// the usual answer. An open list combo button takes Back and closes; an
-	// open context menu closes, and BackHandler is not called.
+	// open context menu closes, or else the newest dismissible toast showing
+	// is dismissed (widget.ToastOpts.Dismissible), and BackHandler is not
+	// called.
 	BackHandler func()
 
 	// OnScreenKeyboard, when set, opens for a gamepad's Activate on a focused
@@ -264,7 +266,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.focusedWidget != nil && (u.focusedWidget.GetWidget().Disabled || !u.focusedWidget.GetWidget().IsVisible()) {
 		u.ChangeFocus(widget.FocusNext)
 	}
-	u.state.SetFocused(u.focusedWidget)
+	u.state.BeginUpdate(u.focusedWidget)
 	resortFocusedWindow := false
 	index := 0
 	for ; index < len(u.windows) && u.windows[index].DrawLayer < 0; index++ { // the windows under the container

@@ -144,8 +144,8 @@ func stickDirection(pushed [len(directions)]float64, last int) int {
 // actOnActionsLeft acts on the actions no widget took: a direction from a
 // gamepad moves the focus, Activate opens the on-screen keyboard for a text
 // input or activates the focused widget, Back closes the open keyboard or
-// context menu or calls BackHandler, Menu opens the focused widget's
-// context menu.
+// context menu, dismisses the newest dismissible toast or calls
+// BackHandler, Menu opens the focused widget's context menu.
 func (u *UI) actOnActionsLeft() {
 	n := &u.navigation
 	for i, d := range directions {
@@ -158,7 +158,7 @@ func (u *UI) actOnActionsLeft() {
 	if n.actions.Left(widget.ActionBack) {
 		if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
 			k.Close()
-		} else if !u.closeContextMenu() && u.BackHandler != nil {
+		} else if !u.closeContextMenu() && !u.state.TakeBack() && u.BackHandler != nil {
 			u.BackHandler()
 		}
 	}

@@ -2,8 +2,10 @@ package widget
 
 import (
 	img "image"
+	"math"
 	"time"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -22,22 +24,45 @@ const defaultToastDuration = 3 * time.Second
 // hidden, it neither counts nor marks changes.
 // For several messages at once, one after another, see Notifications.
 //
+// With Dismissible, the player dismisses it before its time is up, with a
+// finger or the mouse or by Back (see Dismissible); DismissedEvent tells.
+//
 // A toast is a container of its message's text or its content, hidden
 // until shown. The game places it, as at the bottom of the screen with an
 // AnchorLayoutData among its ContainerOpts, and gives it its background
 // (ContainerOpts), padding (Padding) and text's look (TextOpts).
 type Toast struct {
+	// DismissedEvent tells of the player dismissing a message or content
+	// (Dismissible).
+	DismissedEvent *event.Event
+
 	duration, fade time.Duration
 	padding        *Insets
 	containerOpts  []ContainerOpt
 	textOpts       []TextOpt
+	dismissible    bool
 
 	init      *MultiOnce
 	container *Container
 	text      *Text
 	message   string
-	left      int // updates it still shows
-	shown     int // updates it has shown
+	content   PreferredSizeLocateableWidget // the content showing; nil for a message
+	left      int                           // updates it still shows
+	shown     int                           // updates it has shown
+	age       int                           // updates since shown, the newest the least
+	dismissed bool                          // dismissed, fading out
+	swipe     struct {
+		down, moving bool
+		x, offset    int // where the press began, how far the toast follows it
+	}
+}
+
+// ToastDismissedEventArgs tell of the player dismissing a toast's message
+// or content.
+type ToastDismissedEventArgs struct {
+	Toast   *Toast
+	Message string                        // the message dismissed; "" for content
+	Content PreferredSizeLocateableWidget // the content dismissed; nil for a message
 }
 
 type ToastOpt func(t *Toast)
@@ -49,7 +74,7 @@ var ToastOpts ToastOptions
 
 // NewToast returns a toast, hidden.
 func NewToast(opts ...ToastOpt) *Toast {
-	t := &Toast{duration: defaultToastDuration, init: &MultiOnce{}}
+	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration, init: &MultiOnce{}}
 	t.init.Append(t.createWidget)
 	for _, o := range opts {
 		o(t)
@@ -80,6 +105,23 @@ func (o ToastOptions) ContainerOpts(opts ...ContainerOpt) ToastOpt {
 	return func(t *Toast) { t.containerOpts = append(t.containerOpts, opts...) }
 }
 
+// Dismissible lets the player dismiss what the toast shows before its
+// time is up: a finger or the mouse swipes it sideways, the toast
+// following and fading, and let go past a third of its width it goes;
+// Back, from Escape or a gamepad's right face button by default, when no
+// widget, on-screen keyboard or context menu takes it, dismisses the
+// newest dismissible toast showing in the UI rather than calling its
+// BackHandler, fading it out over its Fade. Its time waits while a press
+// holds it.
+func (o ToastOptions) Dismissible() ToastOpt {
+	return func(t *Toast) { t.dismissible = true }
+}
+
+// DismissedHandler is told as the player dismisses a message or content.
+func (o ToastOptions) DismissedHandler(f func(args *ToastDismissedEventArgs)) ToastOpt {
+	return func(t *Toast) { t.DismissedEvent.AddHandler(handle(f)) }
+}
+
 // TextOpts configures the message's text: its face, color and position.
 // The toast sets its label.
 func (o ToastOptions) TextOpts(opts ...TextOpt) ToastOpt {
@@ -93,7 +135,7 @@ func (t *Toast) Show(message string) {
 	t.init.Do()
 	t.text.Label = message
 	t.show(t.text)
-	t.message = message
+	t.message, t.content = message, nil
 }
 
 // ShowContent shows content, any widget, as Show shows a message.
@@ -114,17 +156,18 @@ func (t *Toast) show(content PreferredSizeLocateableWidget) {
 	} else {
 		t.shown = fade // already in
 	}
-	t.message, t.left = "", updatesIn(t.duration)
-	if fade > 0 {
-		t.container.SetOpacity(t.opacity())
-	}
+	t.message, t.content, t.left = "", content, updatesIn(t.duration)
+	t.age, t.dismissed = 0, false
+	t.look()
 	t.container.GetWidget().SetVisibility(VisibilityShow)
 }
 
 // Hide hides the toast at once.
 func (t *Toast) Hide() {
 	t.init.Do()
-	t.message, t.left = "", 0
+	t.message, t.content, t.left, t.dismissed = "", nil, 0, false
+	t.swipe.down, t.swipe.moving, t.swipe.offset = false, false, 0
+	t.look()
 	t.container.GetWidget().SetVisibility(VisibilityNone)
 }
 
@@ -189,27 +232,99 @@ func (t *Toast) Render(screen *ebiten.Image) {
 }
 
 // Update counts an update of the message showing, fading it, and hides it
-// once its time is up; while hidden, or while the game's window is
-// unfocused, it counts nothing.
+// once its time is up; dismissible, it follows a swipe and offers itself
+// to a Back no widget takes. While hidden, while the game's window is
+// unfocused, or while a press holds it, it counts nothing.
 func (t *Toast) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
-	if t.left == 0 || !t.container.GetWidget().Input().WindowFocused() || !t.container.GetWidget().IsVisible() {
+	w := t.container.GetWidget()
+	if t.left == 0 || !w.IsVisible() {
+		return
+	}
+	if t.dismissible && !t.dismissed {
+		t.updateSwipe()
+		if t.left == 0 {
+			return // swiped away
+		}
+		w.uiStateOf().offerToast(t, t.age)
+	}
+	if t.swipe.down || !w.Input().WindowFocused() {
 		return
 	}
 	t.left--
 	t.shown++
+	t.age++
 	if t.left == 0 {
 		t.Hide()
-		t.container.GetWidget().markChanged() // gone by itself
+		w.markChanged() // gone by itself
 		return
 	}
-	if t.fadeUpdates() > 0 {
-		if o := t.opacity(); o != t.container.Opacity() {
-			t.container.SetOpacity(o)
-			t.container.GetWidget().markChanged()
+	if t.look() {
+		w.markChanged()
+	}
+}
+
+// updateSwipe has the toast follow a press dragged sideways on it, the
+// press clicking nothing in it once it is a swipe, and on letting go
+// dismisses it past a third of its width, else puts it back.
+func (t *Toast) updateSwipe() {
+	w := t.container.GetWidget()
+	in := w.Input()
+	x, y := in.CursorPosition()
+	s := &t.swipe
+	switch {
+	case in.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, w.EffectiveInputLayer()):
+		if img.Pt(x, y).In(w.Rect) {
+			s.down, s.moving, s.x, s.offset = true, false, x, 0
+		}
+	case s.down && in.MouseButtonPressed(ebiten.MouseButtonLeft):
+		s.offset = x - s.x
+		if t.look() {
+			w.markChanged()
+		}
+		if !s.moving && abs(s.offset) > swipeStart {
+			s.moving = true
+			w.cancelPresses()
+		}
+	case s.down:
+		off := s.offset
+		s.down, s.moving, s.offset = false, false, 0
+		if abs(off) > w.Rect.Dx()/3 {
+			t.dismiss(true)
+		} else if t.look() {
+			w.markChanged()
 		}
 	}
+}
+
+// dismiss dismisses what the toast shows for the player and tells of it:
+// at once after a swipe, else fading out over its fade from where it is.
+func (t *Toast) dismiss(swiped bool) {
+	t.DismissedEvent.Fire(&ToastDismissedEventArgs{Toast: t, Message: t.message, Content: t.content})
+	if f := t.fadeUpdates(); f > 0 && !swiped {
+		t.left = min(t.left, max(1, int(math.Ceil(float64(t.opacity())*float64(f)))))
+		t.dismissed = true
+	} else {
+		t.Hide()
+	}
+	t.container.GetWidget().markChanged()
+}
+
+// look sets the toast's opacity and where it draws, reporting whether
+// either changed: faded in and out over its fade, and while swiped, as far
+// across as the press and fainter the further.
+func (t *Toast) look() bool {
+	o, off := t.opacity(), t.swipe.offset
+	if off != 0 {
+		o *= max(0, 1-float32(abs(off))/float32(max(1, t.container.GetWidget().Rect.Dx())))
+	}
+	changed := o != t.container.Opacity() || off != t.container.drawOffset.X
+	if o != t.container.Opacity() {
+		t.container.SetOpacity(o)
+	}
+	t.container.drawOffset.X = off
+	return changed
 }
 
 // fadeUpdates returns how many updates a fade lasts, 0 for none.
@@ -221,9 +336,12 @@ func (t *Toast) fadeUpdates() int {
 }
 
 // opacity returns the opacity the message shows at: rising over the fade
-// from its start, falling over the fade to its end.
+// from its start, falling over the fade to its end; 1 without one.
 func (t *Toast) opacity() float32 {
 	f := float32(t.fadeUpdates())
+	if f == 0 {
+		return 1
+	}
 	return min(1, float32(t.shown)/f, float32(t.left)/f)
 }
 

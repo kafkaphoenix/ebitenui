@@ -36,6 +36,9 @@ type Container struct {
 	effectBuffer   *ebiten.Image
 	effectImageOp  ebiten.DrawImageOptions
 	effectShaderOp ebiten.DrawRectShaderOptions
+	// drawOffset moves where the off-screen image draws, as a toast
+	// following a swipe: drawn through it only (hasEffect).
+	drawOffset img.Point
 }
 
 type ContainerOpt func(c *Container)

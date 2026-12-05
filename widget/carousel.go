@@ -83,10 +83,11 @@ type Carousel struct {
 }
 
 // carouselArrowMargin is the space between an arrow and the page area's
-// side; carouselSwipeStart how far a press moves before it is a swipe.
+// side; swipeStart how far a press moves before it is a swipe, a
+// carousel's or a toast's.
 const (
 	carouselArrowMargin = 4
-	carouselSwipeStart  = 8
+	swipeStart          = 8
 )
 
 // CarouselPageChangedEventArgs tell which page a carousel moved to, and
@@ -639,7 +640,7 @@ func (c *Carousel) followSwipe(off int) {
 		s.offset = off
 		c.widget.markChanged()
 	}
-	if !s.moving && abs(off) > carouselSwipeStart {
+	if !s.moving && abs(off) > swipeStart {
 		s.moving = true
 		c.widget.cancelPresses()
 	}

@@ -8,8 +8,8 @@ import (
 // UIState is what a UI's widgets share and the UI reads: the changes they
 // make to its picture by themselves (UI.Changed), the presses they take
 // over, as a scroll container dragging its content, the widget holding the
-// focus, and whether its texts draw from images of themselves, on the
-// pages they share. A UI holds one
+// focus, the toast a Back no widget takes dismisses, and whether its texts
+// draw from images of themselves, on the pages they share. A UI holds one
 // and hands it to the top of its trees, its container and each window,
 // with SetUIState, as it hands them its theme; a widget finds it through
 // its parents. A widget in no UI shares none: what it marks goes nowhere.
@@ -24,6 +24,31 @@ type UIState struct {
 	input           input.State
 	arcs            *ebiten.Shader // its arcs' shader: prompts' rings, knobs' arcs; made as first drawn
 	focused         Focuser        // the widget holding the focus, as the update began
+	// toast is the newest dismissible toast showing, as offered this update
+	// (offerToast, BeginUpdate), shown toastAge updates ago: what a Back no
+	// widget takes dismisses.
+	toast    *Toast
+	toastAge int
+}
+
+// offerToast offers t, showing and dismissible, shown age updates ago, to
+// a Back no widget takes this update: the newest offered takes it, of two
+// as new the last.
+func (s *UIState) offerToast(t *Toast, age int) {
+	if s != nil && (s.toast == nil || age <= s.toastAge) {
+		s.toast, s.toastAge = t, age
+	}
+}
+
+// TakeBack dismisses the newest dismissible toast showing in the UI this
+// update, for a Back no widget took, reporting whether there was one. The
+// UI calls it; applications don't need to.
+func (s *UIState) TakeBack() bool {
+	if s.toast == nil {
+		return false
+	}
+	s.toast.dismiss(false)
+	return true
 }
 
 // Input returns the UI's input; nil for a nil state, a widget's in no UI,
@@ -50,9 +75,10 @@ func (s *UIState) Changes() uint64 { return s.changes }
 // (see ebitenui.UI.TextCache). The UI calls it; applications don't need to.
 func (s *UIState) SetTextCache(on bool) { s.textCache = on }
 
-// SetFocused tells the UI's widgets which of them holds the focus, as an
-// update begins. The UI calls it; applications don't need to.
-func (s *UIState) SetFocused(f Focuser) { s.focused = f }
+// BeginUpdate begins an update of the UI's widgets: focused holds the
+// focus as it begins, and no toast has offered itself to a Back yet. The
+// UI calls it; applications don't need to.
+func (s *UIState) BeginUpdate(focused Focuser) { s.focused, s.toast = focused, nil }
 
 // holdsFocus reports whether the focus of the widget's UI is on it or on a
 // widget inside it.

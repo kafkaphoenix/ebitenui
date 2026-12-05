@@ -106,7 +106,7 @@ func (c *Container) renderWithEffect(screen *ebiten.Image) {
 	if c.shader == nil {
 		op := &c.effectImageOp
 		op.GeoM.Reset()
-		op.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
+		op.GeoM.Translate(float64(r.Min.X+c.drawOffset.X), float64(r.Min.Y+c.drawOffset.Y))
 		op.ColorScale.Reset()
 		op.ColorScale.ScaleAlpha(c.Opacity())
 		screen.DrawImage(target, op)
@@ -114,7 +114,7 @@ func (c *Container) renderWithEffect(screen *ebiten.Image) {
 	}
 	op := &c.effectShaderOp
 	op.GeoM.Reset()
-	op.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
+	op.GeoM.Translate(float64(r.Min.X+c.drawOffset.X), float64(r.Min.Y+c.drawOffset.Y))
 	op.ColorScale.Reset()
 	op.ColorScale.ScaleAlpha(c.Opacity())
 	op.Uniforms = c.shader.Uniforms
