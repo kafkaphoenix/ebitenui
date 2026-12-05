@@ -4,9 +4,9 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/widget"
-
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
 )
 
@@ -22,10 +22,7 @@ func TestListComboButton_SelectedEntry_Initial(t *testing.T) {
 			func(e any) string {
 				result, _ := e.(string)
 				return "label " + result
-			}, func(e any) string {
-				result, _ := e.(string)
-				return result
-			}))
+			}, label))
 
 	is.Equal(l.SelectedEntry(), entries[0])
 	is.Equal(l.Label(), "label first")
@@ -51,10 +48,7 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 			func(e any) string {
 				result, _ := e.(string)
 				return "label " + result
-			}, func(e any) string {
-				result, _ := e.(string)
-				return result
-			}))
+			}, label))
 
 	l.SetSelectedEntry(entries[1])
 	event.ExecuteDeferred()
@@ -89,74 +83,47 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 			func(e any) string {
 				result, _ := e.(string)
 				return "label " + result
-			}, func(e any) string {
-				result, _ := e.(string)
-				return result
-			}))
+			}, label))
 
-	render(l, t)
+	_, drv := column(t, l)
+	choose := func(i int) { // opens the list and clicks entry i
+		drv.ClickIn(l.Button().GetWidget().Rect)
+		drv.Frames(1)
+		drv.ClickIn(listComboButtonContentList(l).Rows().RowRect(i))
+	}
 
-	l.SetContentVisible(true)
-	clickListEntry(t, listComboButtonContentList(l), 1)
+	choose(1)
 
 	is.Equal(l.SelectedEntry(), entries[1])
 	is.Equal(eventArgs.Entry, entries[1])
 	is.Equal(eventArgs.PreviousEntry, entries[0])
 	is.Equal(l.Label(), "label second")
 
-	l.SetContentVisible(true)
-	clickListEntry(t, listComboButtonContentList(l), 1)
+	choose(1)
 
 	is.Equal(numEvents, 3)
 }
 
-func TestListComboButton_ContentVisible_Click(t *testing.T) {
-	is := is.New(t)
+// The game, or a click on the button, opens a list combo button's list and
+// closes it again.
+func TestListComboButton_OpenAndClose(t *testing.T) {
+	for name, toggle := range map[string]func(drv *uitest.Driver, l *widget.ListComboButton){
+		"by the game": func(_ *uitest.Driver, l *widget.ListComboButton) { l.SetContentVisible(!l.ContentVisible()) },
+		"by a click":  func(drv *uitest.Driver, l *widget.ListComboButton) { drv.ClickIn(l.Button().GetWidget().Rect) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	entries := []any{"first", "second", "third"}
+			l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
+				widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+			_, drv := column(t, l)
 
-	l := newListComboButton(t,
-		widget.ListComboButtonOpts.Entries(entries),
-
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				result, _ := e.(string)
-				return result
-			}, func(e any) string {
-				result, _ := e.(string)
-				return result
-			}))
-
-	render(l, t)
-	leftMouseButtonClick(l.Button(), t)
-	is.True(l.ContentVisible())
-
-	leftMouseButtonClick(l.Button(), t)
-	is.True(!l.ContentVisible())
-}
-
-func TestListComboButton_ContentVisible_Programmatic(t *testing.T) {
-	is := is.New(t)
-
-	entries := []any{"first", "second", "third"}
-
-	l := newListComboButton(t,
-		widget.ListComboButtonOpts.Entries(entries),
-
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				result, _ := e.(string)
-				return result
-			}, func(e any) string {
-				result, _ := e.(string)
-				return result
-			}))
-
-	l.SetContentVisible(true)
-	is.True(l.ContentVisible())
-
-	l.SetContentVisible(false)
-	is.True(!l.ContentVisible())
+			toggle(drv, l)
+			is.True(l.ContentVisible())
+			toggle(drv, l)
+			is.True(!l.ContentVisible())
+		})
+	}
 }
 
 func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget.ListComboButton {

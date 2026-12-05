@@ -113,45 +113,6 @@ func clearColors() *widget.ListEntryColor {
 	return &widget.ListEntryColor{Unselected: c, Selected: c, DisabledUnselected: c, DisabledSelected: c, SelectedBackground: c, DisabledSelectedBackground: c}
 }
 
-func leftMouseButtonClick(w widget.HasWidget, t *testing.T) {
-	t.Helper()
-	w.GetWidget().MouseButtonClickedEvent.Fire(&widget.MouseButtonClickedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-	})
-
-	event.ExecuteDeferred()
-}
-
-func leftMouseButtonPress(w widget.HasWidget, t *testing.T) {
-	t.Helper()
-
-	w.GetWidget().MouseButtonPressedEvent.Fire(&widget.MouseButtonPressedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-	})
-
-	event.ExecuteDeferred()
-}
-
-func leftMouseButtonRelease(w widget.HasWidget, t *testing.T) {
-	t.Helper()
-
-	w.GetWidget().MouseButtonReleasedEvent.Fire(&widget.MouseButtonReleasedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-		Inside:  true,
-	})
-
-	event.ExecuteDeferred()
-}
-
 func render(r ValidatedRenderer, t *testing.T) {
 	t.Helper()
 	r.Validate()
@@ -213,6 +174,23 @@ func inputOf(w any) *testInput {
 
 // center returns r's middle.
 func center(r img.Rectangle) img.Point { return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
+
+// pointAt puts the pointer at p, the left button down or not, and runs an
+// update of w, a widget in no UI.
+func pointAt(w widget.Updater, d *uitest.Devices, p img.Point, down bool) {
+	d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = p, down
+	updateOnce(w, &widget.UpdateObject{})
+}
+
+// clickAt presses the left button at p over w, a widget in no UI, for an
+// update and lets go for another.
+func clickAt(w widget.Updater, d *uitest.Devices, p img.Point) {
+	pointAt(w, d, p, true)
+	pointAt(w, d, p, false)
+}
+
+// label is the label of an entry that is a string: the string.
+func label(e any) string { return e.(string) }
 
 // updateOnce runs an update of w as its UI does: its input reads the
 // stand-in devices, w updates with u, the input ends its frame and the

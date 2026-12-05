@@ -185,32 +185,23 @@ func TestUI_ScrollsByItsBindings(t *testing.T) {
 			math.Round(view.ScrollTop * float64(view.ContentRect().Dy()-view.ViewRect().Dy()))}
 	}
 	page := float64(view.ViewRect().Dy())
-	hold := func(k ebiten.Key, frames int) {
-		drv.Keys[k] = true
-		drv.Frames(frames)
-		drv.Keys[k] = false
-		drv.Frames(1)
-	}
-
-	hold(ebiten.KeyPageDown, 1)
+	drv.HoldKey(ebiten.KeyPageDown, 1)
 	is.Equal(at(), [2]float64{0, 0})
-	hold(ebiten.KeyN, 1)
+	drv.HoldKey(ebiten.KeyN, 1)
 	is.Equal(at(), [2]float64{0, page})
-	hold(ebiten.KeyPageUp, 1)
+	drv.HoldKey(ebiten.KeyPageUp, 1)
 	is.Equal(at(), [2]float64{0, page})
-	hold(ebiten.KeyU, 1)
+	drv.HoldKey(ebiten.KeyU, 1)
 	is.Equal(at(), [2]float64{0, 0})
 
-	hold(ebiten.KeyK, 2)
-	hold(ebiten.KeyI, 1)
-	hold(ebiten.KeyL, 2)
-	hold(ebiten.KeyH, 1)
+	drv.HoldKey(ebiten.KeyK, 2)
+	drv.HoldKey(ebiten.KeyI, 1)
+	drv.HoldKey(ebiten.KeyL, 2)
+	drv.HoldKey(ebiten.KeyH, 1)
 	is.Equal(at(), [2]float64{12, 12})
 
 	for _, a := range []ebiten.StandardGamepadAxis{ebiten.StandardGamepadAxisRightStickVertical, ebiten.StandardGamepadAxisRightStickHorizontal} {
-		drv.Pads[0].Axes[a] = 1
-		drv.Frames(2)
-		drv.Pads[0].Axes[a] = 0
+		drv.Stick(a, 1, 2)
 	}
 	is.Equal(at(), [2]float64{12, 12}) // the stick no more
 }

@@ -159,16 +159,6 @@ func TestCarousel_Steps(t *testing.T) {
 	is.Equal(auto.Page(), 0)
 }
 
-// clickAt presses the left button at x, y for an update and lets go for
-// another.
-func clickAt(c *widget.Carousel, d *uitest.Devices, x, y int) {
-	d.Cursor = img.Pt(x, y)
-	d.Mouse[ebiten.MouseButtonLeft] = true
-	updateCarousel(c, 1)
-	d.Mouse[ebiten.MouseButtonLeft] = false
-	updateCarousel(c, 1)
-}
-
 // The arrows and the dots move it: the right arrow on, the left back, a
 // dot to its page; the arrows sit at the page area's sides.
 func TestCarousel_ArrowsAndDots(t *testing.T) {
@@ -182,14 +172,14 @@ func TestCarousel_ArrowsAndDots(t *testing.T) {
 
 	is.True(c.PrevButton().GetWidget().Disabled) // nothing before the first page
 	p := center(next)
-	clickAt(c, d, p.X, p.Y)
+	clickAt(c, d, p)
 	is.Equal(c.Page(), 1)
 	is.True(!c.PrevButton().GetWidget().Disabled)
 	p = center(prev)
-	clickAt(c, d, p.X, p.Y)
+	clickAt(c, d, p)
 	is.Equal(c.Page(), 0)
 	p = center(c.DotRect(2))
-	clickAt(c, d, p.X, p.Y)
+	clickAt(c, d, p)
 	is.Equal(c.Page(), 2)
 	is.Equal(c.DotRect(1).Max.Y, 194) // in the row under the pages: 180 + 6 + 8
 

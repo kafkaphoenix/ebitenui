@@ -22,18 +22,6 @@ func gripWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebiten
 	}, opts...)...)
 }
 
-// pressAndDrag presses at from, moves by by, and releases.
-func pressAndDrag(drv *uitest.Driver, from, by image.Point) {
-	drv.Cursor = from
-	drv.Frames(1)
-	drv.Mouse[ebiten.MouseButtonLeft] = true
-	drv.Frames(1)
-	drv.Cursor = from.Add(by)
-	drv.Frames(2)
-	drv.Mouse[ebiten.MouseButtonLeft] = false
-	drv.Frames(1)
-}
-
 // A resizeable window's ResizeGrip shows its theme's grip at its bottom
 // right corner, over its contents, taking no room: over it the pointer
 // shows the diagonal resize, also beyond the edges' reach, and dragged by
@@ -56,7 +44,7 @@ func TestWindow_ResizeGrip(t *testing.T) {
 	drv.Cursor = at
 	drv.Frames(1)
 	is.Equal(ui.Input().CursorShape(), input.CursorNWSEResize)
-	pressAndDrag(drv, at, image.Pt(30, 20))
+	drv.Drag(at, at.Add(image.Pt(30, 20)), 2)
 	is.Equal(rectOf(w).Size(), r.Size().Add(image.Pt(30, 20)))
 	is.Equal(w.Grip().Rect.Max, rectOf(w).Max) // at the corner still
 	is.Equal(resized, 1)

@@ -13,40 +13,24 @@ import (
 	"github.com/matryer/is"
 )
 
-func TestCheckbox_State_Initial(t *testing.T) {
-	is := is.New(t)
-
-	c := newCheckbox(t,
-		widget.CheckboxOpts.StateChangedHandler(func(_ *widget.CheckboxChangedEventArgs) {
-			is.Fail() // event fired without previous action
-		}))
-
-	is.Equal(c.State(), widget.Unchecked)
-}
-
-func TestCheckbox_State_SetInitial(t *testing.T) {
-	is := is.New(t)
-
-	c := newCheckbox(t,
-		widget.CheckboxOpts.InitialState(widget.Checked),
-		widget.CheckboxOpts.StateChangedHandler(func(_ *widget.CheckboxChangedEventArgs) {
-			is.Fail() // event fired without previous action
-		}))
-
-	is.Equal(c.State(), widget.Checked)
-}
-
-func TestCheckbox_State_SetInitialTri(t *testing.T) {
-	is := is.New(t)
-
-	c := newCheckbox(t,
-		widget.CheckboxOpts.TriState(),
-		widget.CheckboxOpts.InitialState(widget.Greyed),
-		widget.CheckboxOpts.StateChangedHandler(func(_ *widget.CheckboxChangedEventArgs) {
-			is.Fail() // event fired without previous action
-		}))
-
-	is.Equal(c.State(), widget.Greyed)
+// A checkbox starts unchecked, or in the state it is given, a third one
+// too when it has three, and tells of no change for it.
+func TestCheckbox_InitialState(t *testing.T) {
+	for _, c := range []struct {
+		opts []widget.CheckboxOpt
+		want widget.CheckState
+	}{
+		{nil, widget.Unchecked},
+		{[]widget.CheckboxOpt{widget.CheckboxOpts.InitialState(widget.Checked)}, widget.Checked},
+		{[]widget.CheckboxOpt{widget.CheckboxOpts.TriState(), widget.CheckboxOpts.InitialState(widget.Greyed)}, widget.Greyed},
+	} {
+		is := is.New(t)
+		told := 0
+		c0 := newCheckbox(t, append(c.opts,
+			widget.CheckboxOpts.StateChangedHandler(func(*widget.CheckboxChangedEventArgs) { told++ }))...)
+		is.Equal(c0.State(), c.want)
+		is.Equal(told, 0)
+	}
 }
 
 func TestCheckbox_State_SetInitialPanic(t *testing.T) {
@@ -65,37 +49,30 @@ func TestCheckbox_State_SetInitialPanic(t *testing.T) {
 		}))
 }
 
-func TestCheckbox_ChangedEvent_User(t *testing.T) {
-	is := is.New(t)
-
-	var eventArgs *widget.CheckboxChangedEventArgs
-
-	c := newCheckbox(t,
-		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			eventArgs = args
-		}))
-
-	leftMouseButtonClick(c, t)
-
-	is.Equal(eventArgs.State, widget.Checked)
-	is.Equal(c.State(), widget.Checked)
-}
-
+// A click, by the mouse or the game, checks a checkbox and tells of it.
 func TestCheckbox_Click(t *testing.T) {
-	is := is.New(t)
+	for name, click := range map[string]func(drv *uitest.Driver, c *widget.Checkbox){
+		"by the game": func(_ *uitest.Driver, c *widget.Checkbox) {
+			c.Click()
+			event.ExecuteDeferred()
+		},
+		"by the mouse": func(drv *uitest.Driver, c *widget.Checkbox) { drv.ClickIn(c.GetWidget().Rect) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	var eventArgs *widget.CheckboxChangedEventArgs
+			var told []widget.CheckState
+			c := newCheckbox(t, widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+				told = append(told, args.State)
+			}))
+			_, drv := column(t, c)
 
-	c := newCheckbox(t,
-		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			eventArgs = args
-		}))
+			click(drv, c)
 
-	c.Click()
-	event.ExecuteDeferred()
-
-	is.Equal(eventArgs.State, widget.Checked)
-	is.Equal(c.State(), widget.Checked)
+			is.Equal(c.State(), widget.Checked)
+			is.Equal(told, []widget.CheckState{widget.Checked})
+		})
+	}
 }
 
 func TestCheckbox_SetState(t *testing.T) {
@@ -126,9 +103,10 @@ func TestCheckbox_State_Cycle(t *testing.T) {
 	is := is.New(t)
 
 	c := newCheckbox(t)
-	leftMouseButtonClick(c, t)
+	_, drv := column(t, c)
+	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Checked)
-	leftMouseButtonClick(c, t)
+	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Unchecked)
 }
 
@@ -136,11 +114,12 @@ func TestCheckbox_State_Cycle_TriState(t *testing.T) {
 	is := is.New(t)
 
 	c := newCheckbox(t, widget.CheckboxOpts.TriState())
-	leftMouseButtonClick(c, t)
+	_, drv := column(t, c)
+	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Checked)
-	leftMouseButtonClick(c, t)
+	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Greyed)
-	leftMouseButtonClick(c, t)
+	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Unchecked)
 }
 
@@ -172,6 +151,7 @@ func newCheckbox(t *testing.T, opts ...widget.CheckboxOpt) *widget.Checkbox {
 	t.Helper()
 
 	c := widget.NewCheckbox(append(opts, []widget.CheckboxOpt{
+		widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 20)),
 		widget.CheckboxOpts.Image(&widget.CheckboxImage{
 			Unchecked: newNineSliceEmpty(t),
 			Checked:   newNineSliceEmpty(t),

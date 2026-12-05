@@ -23,10 +23,7 @@ func TestList_SelectedEntry_Initial(t *testing.T) {
 	list := newList(t,
 		widget.ListOpts.Entries(entries),
 
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
+		widget.ListOpts.EntryLabelFunc(label),
 
 		widget.ListOpts.EntrySelectedHandler(func(_ *widget.ListEntrySelectedEventArgs) {
 			is.Fail() // event fired without previous action
@@ -40,10 +37,7 @@ func TestList_NoSliderOpts(t *testing.T) {
 	_ = widget.NewList(
 		widget.ListOpts.Entries(entries),
 
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
+		widget.ListOpts.EntryLabelFunc(label),
 
 		widget.ListOpts.EntrySelectedHandler(func(_ *widget.ListEntrySelectedEventArgs) {
 		}),
@@ -58,37 +52,33 @@ func TestList_NoSliderOpts(t *testing.T) {
 	)
 }
 
-func TestList_SetSelectedEntry(t *testing.T) {
-	is := is.New(t)
-
+// The game selecting an entry, or a click on it, selects it and tells of
+// it once; the same entry again tells nothing.
+func TestList_SelectEntry(t *testing.T) {
 	entries := []any{"first", "second", "third"}
+	for name, choose := range map[string]func(l *widget.List, d *uitest.Devices){
+		"by the game": func(l *widget.List, _ *uitest.Devices) {
+			l.SetSelectedEntry(entries[1])
+			event.ExecuteDeferred()
+		},
+		"by a click": func(l *widget.List, d *uitest.Devices) { clickListEntry(l, d, 1) },
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	var eventArgs *widget.ListEntrySelectedEventArgs
-	numEvents := 0
+			d := uitest.Use(t)
+			var told []any
+			l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+				widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) { told = append(told, args.Entry) }))
 
-	list := newList(t,
-		widget.ListOpts.Entries(entries),
+			choose(l, d)
+			is.Equal(l.SelectedEntry(), entries[1])
+			is.Equal(told, []any{entries[1]})
 
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
-
-		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			eventArgs = args
-			numEvents++
-		}))
-
-	list.SetSelectedEntry(entries[1])
-	event.ExecuteDeferred()
-
-	is.Equal(eventArgs.Entry, entries[1])
-	is.Equal(list.SelectedEntry(), entries[1])
-
-	list.SetSelectedEntry(entries[1])
-	event.ExecuteDeferred()
-
-	is.Equal(numEvents, 1)
+			choose(l, d)
+			is.Equal(len(told), 1)
+		})
+	}
 }
 
 func TestList_UpdateEntry(t *testing.T) {
@@ -137,10 +127,7 @@ func TestList_EntrySelectedEvent_IncludesList(t *testing.T) {
 	list := newList(t,
 		widget.ListOpts.Entries(entries),
 
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
+		widget.ListOpts.EntryLabelFunc(label),
 
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
 			eventArgs = args
@@ -154,39 +141,9 @@ func TestList_EntrySelectedEvent_IncludesList(t *testing.T) {
 	is.Equal(selectedEntry, entries[1])
 }
 
-func TestList_EntrySelectedEvent_User(t *testing.T) {
-	is := is.New(t)
-
-	entries := []any{"first", "second", "third"}
-
-	var eventArgs *widget.ListEntrySelectedEventArgs
-	numEvents := 0
-
-	list := newList(t,
-		widget.ListOpts.Entries(entries),
-
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
-
-		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			eventArgs = args
-			numEvents++
-		}))
-
-	clickListEntry(t, list, 1)
-
-	is.Equal(eventArgs.Entry, entries[1])
-	is.Equal(list.SelectedEntry(), entries[1])
-
-	clickListEntry(t, list, 1)
-
-	is.Equal(numEvents, 1)
-}
-
 func TestList_EntrySelectedEvent_User_AllowReselect(t *testing.T) {
 	is := is.New(t)
+	d := uitest.Use(t)
 
 	entries := []any{"first", "second", "third"}
 
@@ -196,10 +153,7 @@ func TestList_EntrySelectedEvent_User_AllowReselect(t *testing.T) {
 	list := newList(t,
 		widget.ListOpts.Entries(entries),
 
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return result
-		}),
+		widget.ListOpts.EntryLabelFunc(label),
 
 		widget.ListOpts.AllowReselect(),
 
@@ -208,12 +162,12 @@ func TestList_EntrySelectedEvent_User_AllowReselect(t *testing.T) {
 			numEvents++
 		}))
 
-	clickListEntry(t, list, 1)
+	clickListEntry(list, d, 1)
 
 	is.Equal(eventArgs.Entry, entries[1])
 	is.Equal(list.SelectedEntry(), entries[1])
 
-	clickListEntry(t, list, 1)
+	clickListEntry(list, d, 1)
 
 	is.Equal(eventArgs.Entry, entries[1])
 	is.Equal(eventArgs.PreviousEntry, entries[1])
@@ -305,15 +259,8 @@ func shownLabel(l *widget.List, i int) string {
 
 // clickListEntry clicks the middle of entry i's row: presses, lets go
 // and clicks there.
-func clickListEntry(t *testing.T, l *widget.List, i int) {
-	t.Helper()
-	top, bottom := l.Rows().RowSpan(i)
-	w := l.Rows().Widget()
-	y := (top + bottom) / 2
-	w.MouseButtonPressedEvent.Fire(&widget.MouseButtonPressedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: y})
-	w.MouseButtonReleasedEvent.Fire(&widget.MouseButtonReleasedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: y, Inside: true})
-	w.MouseButtonClickedEvent.Fire(&widget.MouseButtonClickedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: y})
-	event.ExecuteDeferred()
+func clickListEntry(l *widget.List, d *uitest.Devices, i int) {
+	clickAt(l, d, center(l.Rows().RowRect(i)))
 }
 
 // Entries can be widgets, built per entry, with neither a label function nor
@@ -321,6 +268,7 @@ func clickListEntry(t *testing.T, l *widget.List, i int) {
 // the entry, and UpdateEntry builds the widget again.
 func TestList_EntryWidgets(t *testing.T) {
 	is := is.New(t)
+	d := uitest.Use(t)
 
 	built := map[any]int{}
 	widgets := map[any]*simpleWidget{}
@@ -344,9 +292,9 @@ func TestList_EntryWidgets(t *testing.T) {
 	is.Equal(len(built), 2)
 	is.True(!widgets["b"].GetWidget().Rect.Empty() && widgets["b"].GetWidget().Rect.In(l.Rows().RowRect(1))) // inside its row
 
-	clickListEntry(t, l, 1)
+	clickListEntry(l, d, 1)
 	is.Equal(selected, "b") // selected by clicking
-	clickListEntry(t, l, 0)
+	clickListEntry(l, d, 0)
 	is.Equal(selected, "a") // the entry clicked, row by row
 
 	l.UpdateEntry("b")
@@ -618,13 +566,9 @@ func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 	var chosen []any
 	l := newList(t, widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))
-	t0, b0 := l.Rows().RowSpan(0)
-	t1, b1 := l.Rows().RowSpan(1)
-	w := l.Rows().Widget()
-	w.MouseButtonPressedEvent.Fire(&widget.MouseButtonPressedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: (t0 + b0) / 2})
-	w.MouseButtonReleasedEvent.Fire(&widget.MouseButtonReleasedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: (t1 + b1) / 2, Inside: true})
-	w.MouseButtonClickedEvent.Fire(&widget.MouseButtonClickedEventArgs{Widget: w, Button: ebiten.MouseButtonLeft, OffsetY: (t1 + b1) / 2})
-	event.ExecuteDeferred()
+	d := uitest.Use(t)
+	pointAt(l, d, center(l.Rows().RowRect(0)), true)
+	pointAt(l, d, center(l.Rows().RowRect(1)), false)
 	if len(chosen) != 0 {
 		t.Errorf("a press on a, let go on b, chose %v", chosen)
 	}

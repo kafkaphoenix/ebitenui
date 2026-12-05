@@ -130,18 +130,10 @@ func TestTextInput_MultilineClick(t *testing.T) {
 		{100, 5, 3},  // past the end of one
 		{10, 60, 9},  // under the last line: on it
 	} {
-		pointAtXY(ti, d, s.x, s.y, true)
-		pointAtXY(ti, d, s.x, s.y, false)
+		pointAt(ti, d, image.Pt(s.x, s.y), true)
+		pointAt(ti, d, image.Pt(s.x, s.y), false)
 		is.Equal(ti.CursorPosition(), s.at)
 	}
-}
-
-// pointAtXY moves the pointer to x, y with the left button down or not and
-// runs an update of ti.
-func pointAtXY(ti *widget.TextInput, d *uitest.Devices, x, y int, down bool) {
-	d.Cursor = image.Pt(x, y)
-	d.Mouse[ebiten.MouseButtonLeft] = down
-	updateOnce(ti, &widget.UpdateObject{})
 }
 
 // A multiline input scrolls to keep the caret in view, and its caret is

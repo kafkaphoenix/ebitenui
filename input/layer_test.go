@@ -48,65 +48,43 @@ func TestLayers_DeferredAfterAll(t *testing.T) {
 	is.Equal(len(order), 0) // nothing deferred left over
 }
 
-func TestLayer_ActiveFor_FullScreen(t *testing.T) {
-	is := is.New(t)
-
-	var ls input.Layers
-	l1 := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
-	ls.Add(&l1)
-	l2 := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
-	ls.Add(&l2)
-
-	is.True(l1.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(l2.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-}
-
-func TestLayer_ActiveFor_BlockLower(t *testing.T) {
-	is := is.New(t)
-
-	var ls input.Layers
-	l1 := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
-	ls.Add(&l1)
-	l2 := input.Layer{EventTypes: input.LayerEventTypeAll, BlockLower: true, FullScreen: true}
-	ls.Add(&l2)
-
-	is.True(!l1.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(l2.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(!ls.Default().ActiveFor(100, 100, input.LayerEventTypeMouseButton)) // the default under them
-}
-
-func TestLayer_ActiveFor_Rect(t *testing.T) {
-	is := is.New(t)
-
-	var ls input.Layers
-	l1 := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
-	ls.Add(&l1)
-	l2 := input.Layer{
-		EventTypes: input.LayerEventTypeAll,
-		BlockLower: true,
-		RectFunc:   func() image.Rectangle { return image.Rect(10, 10, 20, 20) },
+// A layer is active for an event at a point unless a layer above it that
+// blocks the ones below takes that event there: over the whole screen or
+// within its rect, for its event types. The default layer lies under all.
+func TestLayer_ActiveFor(t *testing.T) {
+	all, mouse, wheel := input.LayerEventTypeAll, input.LayerEventTypeMouseButton, input.LayerEventTypeWheel
+	type check struct {
+		x, y              int
+		event             input.LayerEventType
+		def, lower, upper bool // active for it
 	}
-	ls.Add(&l2)
+	for name, c := range map[string]struct {
+		upper  input.Layer
+		checks []check
+	}{
+		"not blocking": {input.Layer{EventTypes: all, FullScreen: true},
+			[]check{{100, 100, mouse, true, true, true}}},
+		"blocking": {input.Layer{EventTypes: all, BlockLower: true, FullScreen: true},
+			[]check{{100, 100, mouse, false, false, true}}},
+		"within its rect": {input.Layer{EventTypes: all, BlockLower: true, RectFunc: func() image.Rectangle { return image.Rect(10, 10, 20, 20) }},
+			[]check{{15, 15, mouse, false, false, true}, {100, 100, mouse, true, true, false}}},
+		"for its event types": {input.Layer{EventTypes: mouse, BlockLower: true, FullScreen: true},
+			[]check{{100, 100, mouse, false, false, true}, {100, 100, wheel, true, true, false}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	is.True(!l1.ActiveFor(15, 15, input.LayerEventTypeMouseButton))
-	is.True(l2.ActiveFor(15, 15, input.LayerEventTypeMouseButton))
-	is.True(l1.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(!l2.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-}
-
-func TestLayer_ActiveFor_EventTypes(t *testing.T) {
-	is := is.New(t)
-
-	var ls input.Layers
-	l1 := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
-	ls.Add(&l1)
-	l2 := input.Layer{EventTypes: input.LayerEventTypeMouseButton, BlockLower: true, FullScreen: true}
-	ls.Add(&l2)
-
-	is.True(!l1.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(l2.ActiveFor(100, 100, input.LayerEventTypeMouseButton))
-	is.True(l1.ActiveFor(100, 100, input.LayerEventTypeWheel))
-	is.True(!l2.ActiveFor(100, 100, input.LayerEventTypeWheel))
+			var ls input.Layers
+			lower := input.Layer{EventTypes: all, FullScreen: true}
+			ls.Add(&lower)
+			upper := c.upper
+			ls.Add(&upper)
+			for _, k := range c.checks {
+				got := [3]bool{ls.Default().ActiveFor(k.x, k.y, k.event), lower.ActiveFor(k.x, k.y, k.event), upper.ActiveFor(k.x, k.y, k.event)}
+				is.Equal(got, [3]bool{k.def, k.lower, k.upper})
+			}
+		})
+	}
 }
 
 // A layer kept by a widget and added again in a later frame is on that

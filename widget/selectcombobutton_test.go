@@ -46,11 +46,12 @@ func TestSelectComboButton_ContentVisible_Click(t *testing.T) {
 	is := is.New(t)
 
 	b := newSelectComboButton(t)
+	_, drv := column(t, b)
 
-	leftMouseButtonClick(b, t)
+	drv.ClickIn(b.GetWidget().Rect)
 	is.True(b.ContentVisible())
 
-	leftMouseButtonClick(b, t)
+	drv.ClickIn(b.GetWidget().Rect)
 	is.True(!b.ContentVisible())
 }
 

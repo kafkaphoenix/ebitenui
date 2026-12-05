@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -80,6 +81,7 @@ func shownIn(rows []*boundRow) map[int]any {
 // VirtualList's RowFunc and BindFunc were.
 func TestList_EntryRows(t *testing.T) {
 	is := is.New(t)
+	d := uitest.Use(t)
 
 	l, rows, screen := rowsList(t, 10_000)
 	is.True(len(*rows) <= 300/20+2) // a screenful
@@ -103,7 +105,7 @@ func TestList_EntryRows(t *testing.T) {
 	l.Update(&widget.UpdateObject{})
 	is.True((*rows)[0].updates > 0) // the rows in view take updates
 
-	clickListEntry(t, l, 101)
+	clickListEntry(l, d, 101)
 	is.Equal(l.SelectedEntry(), 101) // and the list selects as ever
 }
 

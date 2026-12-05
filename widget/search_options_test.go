@@ -148,13 +148,3 @@ func TestSearchBar_ToggleImages(t *testing.T) {
 	plain, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle())
 	is.True(plain.MatchCaseToggle().GraphicImage().Idle != nil && plain.RegexToggle().GraphicImage().Idle != nil) // its own
 }
-
-// An idle search bar with its toggles allocates nothing an update.
-func TestSearchBar_IdleTogglesAllocateNothing(t *testing.T) {
-	uitest.Use(t)
-	s, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle())
-	s.SetQuery("ice")
-	if n := updateAllocs(s); n != 0 {
-		t.Errorf("an update allocated %v times", n)
-	}
-}

@@ -49,17 +49,11 @@ func scrolled(p *widget.ScrollPane) float64 {
 func TestUI_PageKeysScrollThePane(t *testing.T) {
 	is := is.New(t)
 	ui, pane, first, drv := paneUI(t, false)
-	page := func(k ebiten.Key) {
-		drv.Keys[k] = true
-		drv.Frames(1)
-		drv.Keys[k] = false
-		drv.Frames(1)
-	}
-	page(ebiten.KeyPageDown)
+	drv.Key(ebiten.KeyPageDown)
 	is.Equal(scrolled(pane), 100.0)
-	page(ebiten.KeyPageDown)
+	drv.Key(ebiten.KeyPageDown)
 	is.Equal(scrolled(pane), 200.0)
-	page(ebiten.KeyPageUp)
+	drv.Key(ebiten.KeyPageUp)
 	is.Equal(scrolled(pane), 100.0)
 	is.True(ui.GetFocusedWidget() == first)
 	drv.Keys[ebiten.KeyPageDown] = true // held: a page, then more as it repeats
@@ -75,23 +69,18 @@ func TestUI_PageKeysScrollThePane(t *testing.T) {
 func TestUI_RightStickScrollsThePane(t *testing.T) {
 	is := is.New(t)
 	_, pane, _, drv := paneUI(t, true)
-	stick := &drv.Pads[0].Axes[ebiten.StandardGamepadAxisRightStickVertical]
-	*stick = 0.1 // drift
-	drv.Frames(5)
+	stick := ebiten.StandardGamepadAxisRightStickVertical
+	drv.Stick(stick, 0.1, 5) // drift
 	is.Equal(scrolled(pane), 0.0)
-	*stick = 1
-	drv.Frames(5)
+	drv.Stick(stick, 1, 5)
 	full := scrolled(pane)
 	is.True(full > 0)
-	*stick = -1
-	drv.Frames(5)
+	drv.Stick(stick, -1, 5)
 	is.True(scrolled(pane) < 1e-9) // back up as far
-	*stick = 0.5
-	drv.Frames(5)
+	drv.Stick(stick, 0.5, 5)
 	is.True(scrolled(pane) > 0 && scrolled(pane) < full) // slower
 
 	_, off, _, d := paneUI(t, false)
-	d.Pads[0].Axes[ebiten.StandardGamepadAxisRightStickVertical] = 1
-	d.Frames(5)
+	d.Stick(stick, 1, 5)
 	is.Equal(scrolled(off), 0.0)
 }

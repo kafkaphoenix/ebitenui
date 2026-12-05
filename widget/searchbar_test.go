@@ -140,12 +140,20 @@ func TestSearchBar_OwnImages(t *testing.T) {
 	is.True(plain.Icon().ImageForTest() != nil) // its own magnifier
 }
 
-// An idle search bar's update allocates nothing.
+// An idle search bar's update allocates nothing, with its toggles or
+// without.
 func TestSearchBar_IdleUpdateAllocatesNothing(t *testing.T) {
-	uitest.Use(t)
-	s, _ := newSearchBar(t)
-	s.SetQuery("ice")
-	if n := updateAllocs(s); n != 0 {
-		t.Errorf("an update allocated %v times", n)
+	for name, opts := range map[string][]widget.SearchBarOpt{
+		"plain":            nil,
+		"with its toggles": {widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle()},
+	} {
+		t.Run(name, func(t *testing.T) {
+			uitest.Use(t)
+			s, _ := newSearchBar(t, opts...)
+			s.SetQuery("ice")
+			if n := updateAllocs(s); n != 0 {
+				t.Errorf("an update allocated %v times", n)
+			}
+		})
 	}
 }

@@ -206,6 +206,65 @@ func TestDriverButton(t *testing.T) {
 	is.True(!drv.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom]) // let go
 }
 
+// recording returns a driver whose frames record what f reads of its
+// devices, one entry a frame.
+func recording[T any](t *testing.T, f func(d *uitest.Devices) T) (*uitest.Driver, *[]T) {
+	t.Helper()
+	var got []T
+	var drv *uitest.Driver
+	drv = uitest.New(t, 10, 10, func() { got = append(got, f(drv.Devices)) }, func(*ebiten.Image) {})
+	return drv, &got
+}
+
+// pointer is where the pointer is and whether it is down.
+type pointer struct {
+	at   image.Point
+	down bool
+}
+
+// A drag presses at its start for a frame, moves an even part of the way
+// each frame and lets go at its end for another; a swipe does the same
+// with a finger, lifted at the end; Press and Release are a click's halves.
+func TestDriverDragAndSwipe(t *testing.T) {
+	is := is.New(t)
+
+	drv, got := recording(t, func(d *uitest.Devices) pointer { return pointer{d.Cursor, d.Mouse[ebiten.MouseButtonLeft]} })
+	drv.Drag(image.Pt(0, 0), image.Pt(30, 6), 3)
+	is.Equal(*got, []pointer{{image.Pt(0, 0), true}, {image.Pt(10, 2), true}, {image.Pt(20, 4), true}, {image.Pt(30, 6), true}, {image.Pt(30, 6), false}})
+	*got = nil
+	drv.Press(image.Pt(5, 5))
+	drv.Release()
+	is.Equal(*got, []pointer{{image.Pt(5, 5), true}, {image.Pt(5, 5), false}})
+
+	drv, fingers := recording(t, func(d *uitest.Devices) []image.Point { return append([]image.Point{}, d.Touches...) })
+	drv.Swipe(image.Pt(40, 0), image.Pt(0, 0), 2)
+	is.Equal(*fingers, [][]image.Point{{image.Pt(40, 0)}, {image.Pt(20, 0)}, {image.Pt(0, 0)}, {}})
+}
+
+// A key held stays down for the frames asked, with the held keys down
+// through all of them and the frame it is let go in, then all let go; a
+// stick pushed stays pushed for its frames, on a gamepad connected for it,
+// then rests for a frame.
+func TestDriverHoldKeyAndStick(t *testing.T) {
+	is := is.New(t)
+
+	drv, keys := recording(t, func(d *uitest.Devices) [2]bool { return [2]bool{d.Keys[ebiten.KeyA], d.Keys[ebiten.KeyShift]} })
+	drv.HoldKey(ebiten.KeyA, 3, ebiten.KeyShift)
+	is.Equal(*keys, [][2]bool{{true, true}, {true, true}, {true, true}, {false, true}})
+	is.True(!drv.Keys[ebiten.KeyShift])
+
+	a := ebiten.StandardGamepadAxisRightStickVertical
+	drv, axis := recording(t, func(d *uitest.Devices) float64 {
+		if len(d.Pads) == 0 {
+			return -9
+		}
+		return d.Pads[0].Axes[a]
+	})
+	drv.Stick(a, 0.5, 2)
+	is.Equal(*axis, []float64{0.5, 0.5, 0})
+	is.Equal(len(drv.Pads), 1)
+}
+
 // Frames runs the interface's update and draw, as many times as asked.
 func TestDriverFrames(t *testing.T) {
 	is := is.New(t)

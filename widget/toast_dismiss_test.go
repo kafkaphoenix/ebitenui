@@ -52,21 +52,12 @@ func (d *dismissing) show(toasts []*widget.Toast, messages ...string) {
 // swipe presses at from, moves the press dx across over two updates and
 // lets go, with the mouse or a finger.
 func (d *dismissing) swipe(from image.Point, dx int, finger bool) {
-	put := func(at image.Point, down bool) {
-		if finger {
-			d.drv.Touches = d.drv.Touches[:0]
-			if down {
-				d.drv.Touches = append(d.drv.Touches, at)
-			}
-		} else {
-			d.drv.Cursor, d.drv.Mouse[ebiten.MouseButtonLeft] = at, down
-		}
-		d.drv.Frames(1)
+	to := from.Add(image.Pt(dx, 0))
+	if finger {
+		d.drv.Swipe(from, to, 2)
+	} else {
+		d.drv.Drag(from, to, 2)
 	}
-	put(from, true)
-	put(from.Add(image.Pt(dx/2, 0)), true)
-	put(from.Add(image.Pt(dx, 0)), true)
-	put(from.Add(image.Pt(dx, 0)), false)
 }
 
 // middle returns the middle of w's rectangle.

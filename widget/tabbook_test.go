@@ -5,10 +5,10 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -28,58 +28,38 @@ func TestTabBook_Tab_Initial(t *testing.T) {
 	is.Equal(tb.Tab(), tab1)
 }
 
-func TestTabBook_SetTab(t *testing.T) {
-	is := is.New(t)
+// The game setting a tab, or a click on its button, turns the book to it
+// and tells of it once, with the tab it was on; the same tab again tells
+// nothing.
+func TestTabBook_TurnToATab(t *testing.T) {
+	for name, turn := range map[string]func(drv *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab){
+		"by the game": func(_ *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab) {
+			tb.SetTab(tab)
+			event.ExecuteDeferred()
+		},
+		"by a click": func(drv *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab) {
+			drv.ClickIn(tb.GetTabButton(tab).GetWidget().Rect)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	var eventArgs *widget.TabBookTabSelectedEventArgs
-	numEvents := 0
+			var told []widget.TabBookTabSelectedEventArgs
+			tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+			tab2 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 2"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+			tb := newTabBook(t, widget.TabBookOpts.Tabs(tab1, tab2),
+				widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) { told = append(told, *args) }))
+			_, drv := column(t, tb)
+			told = nil
 
-	tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
-	tab2 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 2"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+			turn(drv, tb, tab2)
+			is.True(tb.Tab() == tab2)
+			is.True(len(told) == 1 && told[0].Tab == tab2 && told[0].PreviousTab == tab1)
 
-	tb := newTabBook(t,
-		widget.TabBookOpts.Tabs(tab1, tab2),
-		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
-			eventArgs = args
-			numEvents++
-		}))
-
-	tb.SetTab(tab2)
-	event.ExecuteDeferred()
-
-	is.Equal(tb.Tab(), tab2)
-	is.Equal(eventArgs.Tab, tab2)
-	is.Equal(eventArgs.PreviousTab, tab1)
-
-	tb.SetTab(tab2)
-	event.ExecuteDeferred()
-	is.Equal(numEvents, 2)
-}
-
-func TestTabBook_TabSelectedEvent_User(t *testing.T) {
-	is := is.New(t)
-
-	var eventArgs *widget.TabBookTabSelectedEventArgs
-	numEvents := 0
-
-	tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
-	tab2 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 2"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
-
-	tb := newTabBook(t,
-		widget.TabBookOpts.Tabs(tab1, tab2),
-		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
-			eventArgs = args
-			numEvents++
-		}))
-
-	leftMouseButtonClick(tabBookButtons(tb)[1], t)
-
-	is.Equal(tb.Tab(), tab2)
-	is.Equal(eventArgs.Tab, tab2)
-	is.Equal(eventArgs.PreviousTab, tab1)
-
-	leftMouseButtonClick(tabBookButtons(tb)[1], t)
-	is.Equal(numEvents, 2)
+			turn(drv, tb, tab2)
+			is.Equal(len(told), 1)
+		})
+	}
 }
 
 func TestTabBook_GetTabButton(t *testing.T) {

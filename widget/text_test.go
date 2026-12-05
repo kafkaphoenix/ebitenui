@@ -258,9 +258,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	press := func() { // and let go
 		r := tw.GetWidget().Rect
 		for _, down := range []bool{true, false} {
-			inputOf(tw).point(d, r.Min.X+5, r.Min.Y+r.Dy()/2, down)
-			tw.Update(&widget.UpdateObject{})
-			event.ExecuteDeferred()
+			pointAt(tw, d, image.Pt(r.Min.X+5, r.Min.Y+r.Dy()/2), down)
 		}
 	}
 

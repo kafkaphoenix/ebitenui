@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -59,6 +60,7 @@ func TestList_Filter(t *testing.T) {
 // that hides it.
 func TestList_FilterChooses(t *testing.T) {
 	is := is.New(t)
+	d := uitest.Use(t)
 
 	var chosen any
 	l := newList(t, widget.ListOpts.Entries(numbers(30)), widget.ListOpts.EntryLabelFunc(label),
@@ -69,7 +71,7 @@ func TestList_FilterChooses(t *testing.T) {
 		l.Render(screen)
 	}
 	is.Equal(shownLabel(l, 1), "12") // the rows show the entries shown
-	clickListEntry(t, l, 1)
+	clickListEntry(l, d, 1)
 	event.ExecuteDeferred()
 	is.Equal(chosen, "12")
 	l.SetFilter(containing("3"))

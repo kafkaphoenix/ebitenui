@@ -191,11 +191,11 @@ func TestBindings_TextEditing(t *testing.T) {
 	holdKey(ti, d, ebiten.KeyF4, 1)
 	is.Equal(ti.SelectedText(), "")
 
-	pointAt(ti, d, 2, true) // the start
-	pointAt(ti, d, 2, false)
+	pointAt(ti, d, img.Pt(2, 10), true) // the start
+	pointAt(ti, d, img.Pt(2, 10), false)
 	d.Keys[ebiten.KeyAlt] = true
-	pointAt(ti, d, 42, true) // past the end
-	pointAt(ti, d, 42, false)
+	pointAt(ti, d, img.Pt(42, 10), true) // past the end
+	pointAt(ti, d, img.Pt(42, 10), false)
 	d.Keys[ebiten.KeyAlt] = false
 	is.Equal(ti.SelectedText(), "hell")
 
