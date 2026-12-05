@@ -6,7 +6,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
-// ActivateFocused activates the focused widget as Enter does: it clicks a
+// ActivateFocused activates the focused widget as the Press command does: it clicks a
 // button or a checkbox and submits a text input. It reports whether a
 // widget was activated; nothing is without a focus or for a disabled one.
 func (u *UI) ActivateFocused() bool {

@@ -17,10 +17,11 @@ import (
 // newline, worked out again only when the text shown, the width or the
 // face changes. For ebitenui/ebitenui#340.
 
-// Multiline makes the input take lines: Enter starts a new line rather
-// than submitting, the text wraps at the input's width, breaking after a
-// space where it can, Up and Down move the caret between lines and Home
-// and End to its line's ends. The lines scroll in a ScrollPane: the wheel,
+// Multiline makes the input take lines: the TextSubmit command, Enter by
+// default, starts a new line rather than submitting, the text wraps at the
+// input's width, breaking after a space where it can, TextUp and TextDown
+// (Up and Down) move the caret between lines and TextStart and TextEnd
+// (Home and End) to its line's ends. The lines scroll in a ScrollPane: the wheel,
 // a finger and the scrollbar, shown while they overflow the input, scroll
 // them, and the input scrolls to the caret as it moves or the text
 // changes. Scrollbar sets the scrollbar's look.

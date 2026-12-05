@@ -15,7 +15,7 @@ import (
 // and closes the dialog, unless KeepOpen was set. Add Window to a UI to show
 // it: in the middle of the UI's screen, there as the screen's size changes,
 // or where CenterIn places it. With BackChoice, Back, from Escape or a
-// gamepad, chooses a choice as its button would.
+// gamepad by default, chooses a choice as its button would.
 type Dialog struct {
 	ChoiceEvent *event.Event
 
@@ -170,8 +170,8 @@ func (o DialogOptions) ChoiceHandler(f DialogChoiceHandlerFunc) DialogOpt {
 	}
 }
 
-// BackChoice has Back, from Escape or a gamepad's right face button,
-// choose choice i while the dialog is open, as its button would: the
+// BackChoice has Back, from Escape or a gamepad's right face button by
+// default, choose choice i while the dialog is open, as its button would: the
 // cancel of a confirmation, the OK of an alert. Without it Back is left to
 // the UI (BackHandler).
 func (o DialogOptions) BackChoice(i int) DialogOpt {

@@ -3,37 +3,46 @@ package ebitenui
 import (
 	"math"
 
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// directions are the direction actions: the arrow key and the D-pad button
-// that give each, and where a gamepad's moves the focus when the focused
-// widget leaves it.
+// directions are the direction actions: the command that gives each, and
+// where a gamepad's moves the focus when the focused widget leaves it.
 var directions = [...]struct {
-	action widget.Action
-	key    ebiten.Key
-	button ebiten.StandardGamepadButton
-	focus  widget.FocusDirection
+	action  widget.Action
+	command input.Command
+	focus   widget.FocusDirection
 }{
-	{widget.ActionUp, ebiten.KeyArrowUp, ebiten.StandardGamepadButtonLeftTop, widget.FocusNorth},
-	{widget.ActionDown, ebiten.KeyArrowDown, ebiten.StandardGamepadButtonLeftBottom, widget.FocusSouth},
-	{widget.ActionLeft, ebiten.KeyArrowLeft, ebiten.StandardGamepadButtonLeftLeft, widget.FocusWest},
-	{widget.ActionRight, ebiten.KeyArrowRight, ebiten.StandardGamepadButtonLeftRight, widget.FocusEast},
+	{widget.ActionUp, input.CommandUp, widget.FocusNorth},
+	{widget.ActionDown, input.CommandDown, widget.FocusSouth},
+	{widget.ActionLeft, input.CommandLeft, widget.FocusWest},
+	{widget.ActionRight, input.CommandRight, widget.FocusEast},
 }
 
-// pages are the page actions and the keys that give them.
+// pages are the page actions and the commands that give them.
 var pages = [...]struct {
-	action widget.Action
-	key    ebiten.Key
+	action  widget.Action
+	command input.Command
 }{
-	{widget.ActionPageUp, ebiten.KeyPageUp},
-	{widget.ActionPageDown, ebiten.KeyPageDown},
+	{widget.ActionPageUp, input.CommandPageUp},
+	{widget.ActionPageDown, input.CommandPageDown},
 }
 
-// The left stick points a way once pushed past stickPress along it, and
-// keeps pointing it until it falls under stickRelease. The right stick
-// scrolls past stickDeadZone, up to stickScroll pixels an update.
+// presses are the actions given as their command goes down.
+var presses = [...]struct {
+	action  widget.Action
+	command input.Command
+}{
+	{widget.ActionActivate, input.CommandActivate},
+	{widget.ActionBack, input.CommandBack},
+	{widget.ActionMenu, input.CommandMenu},
+}
+
+// A stick bound to the directions points a way once pushed past stickPress
+// along it, and keeps pointing it until it falls under stickRelease. One
+// bound to scrolling scrolls past stickDeadZone, up to stickScroll pixels
+// an update.
 const (
 	stickPress    = 0.5
 	stickRelease  = 0.33
@@ -48,32 +57,36 @@ type navigation struct {
 	paged   [len(pages)]int       // the updates each page key has been held
 	byPad   [len(directions)]bool // whether a gamepad gave each direction when last given
 	stick   int                   // the direction the left stick points, its index plus one; 0 for none
-	tabbed  bool                  // whether Tab moved the focus this update
-	moved   bool                  // whether keys or a gamepad navigated this update: Tab, or an action given
+	tabbed  bool                  // whether FocusNext or FocusPrevious moved the focus this update
+	moved   bool                  // whether keys or a gamepad navigated this update: the focus moved on or back, or an action given
 }
 
-// giveActions gives the update's actions: the directions from the arrow
-// keys, and from the D-pad and the left stick with GamepadFocus on, and the
-// pages from PageUp and PageDown, repeating while held, and Activate from a
-// gamepad's bottom face button.
+// giveActions gives the update's actions from the commands the UI's
+// bindings hold (Bindings), a gamepad's with GamepadFocus on only: the
+// directions, a stick's the way it is pushed furthest, and the pages,
+// repeating while held, and Activate, Back and Menu as they go down.
 // The input package merges the gamepads, so a button pressed on two at once
 // gives one action.
 func (u *UI) giveActions() {
 	n := &u.navigation
+	in := u.state.Input()
 	defer func() {
 		n.moved = n.tabbed || n.actions.Any()
 		n.tabbed = false
 	}()
 	n.actions.Reset()
-	n.stick = stickDirection(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickHorizontal),
-		u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisLeftStickVertical), n.stick)
+	var pushed [len(directions)]float64
+	for i, d := range directions {
+		pushed[i] = in.CommandStick(d.command)
+	}
+	n.stick = stickDirection(pushed, n.stick)
 	repeat := widget.DefaultRepeat()
 	if u.Repeat != nil {
 		repeat = *u.Repeat
 	}
 	for i, d := range directions {
-		byPad := u.GamepadFocus && (u.state.Input().GamepadButtonPressed(d.button) || n.stick == i+1)
-		if !byPad && !u.state.Input().KeyPressed(d.key) {
+		byPad := in.CommandByPad(d.command) || n.stick == i+1
+		if !byPad && !in.CommandByKey(d.command) {
 			n.held[i] = 0
 			continue
 		}
@@ -84,26 +97,19 @@ func (u *UI) giveActions() {
 		}
 	}
 	u.givePages(repeat)
-	if u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightBottom) {
-		n.actions.Give(widget.ActionActivate)
-	}
-	if u.state.Input().KeyJustPressed(ebiten.KeyEscape) ||
-		u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonRightRight) {
-		n.actions.Give(widget.ActionBack)
-	}
-	if u.state.Input().KeyJustPressed(ebiten.KeyContextMenu) ||
-		u.state.Input().KeyJustPressed(ebiten.KeyF10) && u.state.Input().KeyPressed(ebiten.KeyShift) ||
-		u.GamepadFocus && u.state.Input().GamepadButtonJustPressed(ebiten.StandardGamepadButtonCenterRight) {
-		n.actions.Give(widget.ActionMenu)
+	for _, p := range presses {
+		if in.CommandJustPressed(p.command) {
+			n.actions.Give(p.action)
+		}
 	}
 }
 
-// givePages gives the page actions of the page keys held, repeating as
+// givePages gives the page actions of the page commands held, repeating as
 // repeat says.
 func (u *UI) givePages(repeat widget.RepeatSettings) {
 	n := &u.navigation
 	for i, p := range pages {
-		if !u.state.Input().KeyPressed(p.key) {
+		if !u.state.Input().CommandPressed(p.command) {
 			n.paged[i] = 0
 			continue
 		}
@@ -114,12 +120,13 @@ func (u *UI) givePages(repeat widget.RepeatSettings) {
 	}
 }
 
-// stickDirection returns the direction a stick at x, y points, as an index
-// into directions plus one, or 0 for none: the way it is pushed furthest,
-// past stickPress, or past stickRelease for the way it pointed (last).
-func stickDirection(x, y float64, last int) int {
+// stickDirection returns the direction the sticks pushed each direction's
+// way point, as an index into directions plus one, or 0 for none: the way
+// they are pushed furthest, past stickPress, or past stickRelease for the
+// way they pointed (last).
+func stickDirection(pushed [len(directions)]float64, last int) int {
 	pointed, along := 0, 0.0
-	for i, v := range [len(directions)]float64{-y, y, -x, x} { // up, down, left, right
+	for i, v := range pushed {
 		threshold := stickPress
 		if i+1 == last {
 			threshold = stickRelease
@@ -159,15 +166,12 @@ func (u *UI) actOnActionsLeft() {
 }
 
 // scrollFocusedPane scrolls the scroll container holding the focused
-// widget: a view's height for each page action left, and with GamepadFocus
-// as far as the right stick is pushed past its dead zone.
+// widget: a view's height for each page action left, and as far as the
+// scroll commands push it, a stick past its dead zone.
 func (u *UI) scrollFocusedPane() {
 	n := &u.navigation
-	var dx, dy float64
-	if u.GamepadFocus {
-		dx = stickSpeed(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisRightStickHorizontal))
-		dy = stickSpeed(u.state.Input().GamepadAxis(ebiten.StandardGamepadAxisRightStickVertical))
-	}
+	dx := stickSpeed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
+	dy := stickSpeed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
 	up, down := n.actions.Left(widget.ActionPageUp), n.actions.Left(widget.ActionPageDown)
 	if dx == 0 && dy == 0 && !up && !down {
 		return
@@ -184,6 +188,16 @@ func (u *UI) scrollFocusedPane() {
 		dy += page
 	}
 	s.ScrollBy(dx, dy)
+}
+
+// scrollPush is how far scroll command c is pushed, from 0 to 1: its
+// sticks', or all the way by a key or a button.
+func (u *UI) scrollPush(c input.Command) float64 {
+	in := u.state.Input()
+	if in.CommandByKey(c) || in.CommandByPad(c) {
+		return 1
+	}
+	return in.CommandStick(c)
 }
 
 // stickSpeed is the pixels a stick pushed v along an axis scrolls an

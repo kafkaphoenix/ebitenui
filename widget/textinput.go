@@ -11,6 +11,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/internal/jsUtil"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -68,9 +69,9 @@ type TextInput struct {
 	renderBuf      *image.MaskedRenderBuffer
 	mask           *image.NineSlice
 	cursorPosition int
-	// The command key held, its command, and the updates since the command
-	// last ran; repeating once the repeat delay is over.
-	heldKey      ebiten.Key
+	// The editing command held, what it runs, and the updates since it last
+	// ran; repeating once the repeat delay is over.
+	heldInput    input.Command
 	heldCommand  textInputControlCommand
 	heldUpdates  int
 	repeating    bool
@@ -164,23 +165,22 @@ const (
 	textInputGoDown
 )
 
-// textInputKeys are the keys that run commands, in the order they are
-// looked for when several are held.
+// textInputKeys are the editing commands (input.CommandTextLeft...) and
+// what each runs, in the order they are looked for when several are held.
 var textInputKeys = [...]struct {
-	key ebiten.Key
-	cmd textInputControlCommand
+	command input.Command
+	cmd     textInputControlCommand
 }{
-	{ebiten.KeyLeft, textInputGoLeft},
-	{ebiten.KeyRight, textInputGoRight},
-	{ebiten.KeyHome, textInputGoStart},
-	{ebiten.KeyEnd, textInputGoEnd},
-	{ebiten.KeyBackspace, textInputBackspace},
-	{ebiten.KeyDelete, textInputDelete},
-	{ebiten.KeyEnter, textInputEnter},
-	{ebiten.KeyNumpadEnter, textInputEnter},
-	{ebiten.KeyEscape, textInputEscape},
-	{ebiten.KeyUp, textInputGoUp},
-	{ebiten.KeyDown, textInputGoDown},
+	{input.CommandTextLeft, textInputGoLeft},
+	{input.CommandTextRight, textInputGoRight},
+	{input.CommandTextStart, textInputGoStart},
+	{input.CommandTextEnd, textInputGoEnd},
+	{input.CommandTextBackspace, textInputBackspace},
+	{input.CommandTextDelete, textInputDelete},
+	{input.CommandTextSubmit, textInputEnter},
+	{input.CommandTextDeselect, textInputEscape},
+	{input.CommandTextUp, textInputGoUp},
+	{input.CommandTextDown, textInputGoDown},
 }
 
 func NewTextInput(opts ...TextInputOpt) *TextInput {
@@ -500,7 +500,7 @@ func (t *TextInput) handleInput() {
 		return
 	}
 	if t.heldCommand != 0 {
-		if t.widget.Input().KeyPressed(t.heldKey) {
+		if t.widget.Input().CommandPressed(t.heldInput) {
 			t.repeatHeldCommand()
 			return
 		}
@@ -512,7 +512,7 @@ func (t *TextInput) handleInput() {
 			return
 		}
 	} else if chars := t.widget.Input().Chars(); len(chars) > 0 {
-		if !t.widget.Input().KeyPressed(ebiten.KeyControl) { // either Control key
+		if !t.widget.Input().KeyPressed(ebiten.KeyControl) { // either Control key: typed with it, a shortcut's, not text
 			t.DeleteSelectedText()
 			if !t.widget.Disabled {
 				t.Insert(string(chars))
@@ -525,8 +525,8 @@ func (t *TextInput) handleInput() {
 	}
 
 	for _, k := range textInputKeys {
-		if t.widget.Input().KeyPressed(k.key) {
-			t.heldKey, t.heldCommand, t.heldUpdates, t.repeating = k.key, k.cmd, 0, false
+		if t.widget.Input().CommandPressed(k.command) {
+			t.heldInput, t.heldCommand, t.heldUpdates, t.repeating = k.command, k.cmd, 0, false
 			t.runCommand(k.cmd)
 			return
 		}
@@ -602,12 +602,13 @@ func (t *TextInput) handlePointer() {
 }
 
 // press places the caret at index, where the left button goes down: with
-// Shift held, it selects from the caret there; as the second press of a
+// the TextSelect command held, Shift by default, it selects from the caret
+// there; as the second press of a
 // double click (DoubleClick), it selects the word there.
 func (t *TextInput) press(index int) {
 	x, y := t.widget.Input().CursorPosition()
 	switch {
-	case t.widget.Input().KeyPressed(ebiten.KeyShift):
+	case t.widget.Input().CommandPressed(input.CommandTextSelect):
 		if t.dragStartIndex == -1 {
 			t.dragStartIndex = t.cursorPosition
 		}
@@ -622,10 +623,10 @@ func (t *TextInput) press(index int) {
 }
 
 // selectingMove returns a command that runs move, selecting as it moves
-// while Shift is held.
+// while the TextSelect command is held.
 func (t *TextInput) selectingMove(move func(), towardStart bool) textInputCommandFunc {
 	return func() {
-		t.moveCursor(move, towardStart, t.widget.Input().KeyPressed(ebiten.KeyShift))
+		t.moveCursor(move, towardStart, t.widget.Input().CommandPressed(input.CommandTextSelect))
 	}
 }
 

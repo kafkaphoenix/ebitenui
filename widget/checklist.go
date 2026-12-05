@@ -8,6 +8,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -35,7 +36,8 @@ type ChecklistItem struct {
 	// Optional is an item the list is complete without.
 	Optional bool
 	// Tickable is an item the player ticks and unticks: with a click, or
-	// with Space or Enter on the checklist focused.
+	// with the Press command, Space or Enter by default, on the checklist
+	// focused.
 	Tickable bool
 }
 
@@ -75,8 +77,8 @@ type ChecklistParams struct {
 // Checklist shows items to do, each with a mark for its state: a game's
 // pending tasks, a mission's objectives, a tutorial's steps. The game sets
 // each item's state as it happens, and the player ticks the items that are
-// Tickable, with a click or, with the checklist focused, Space or Enter,
-// Up and Down moving between them. A done item takes a faded color, and a
+// Tickable, with a click or, with the checklist focused, the Press command
+// (Space or Enter by default), Up and Down moving between them. A done item takes a faded color, and a
 // line through it with StrikeDone; a failed one a cross. Each item may
 // show a detail at its end, such as a count so far. Above the items, a
 // title may show, and the progress as the game words it. In a sequential
@@ -773,7 +775,7 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 
 // handleKeys moves the focus through the tickable items with Up and Down,
 // leaving them at its ends so a gamepad moves the focus on from there, and
-// ticks the item it is on with Activate, Space or Enter.
+// ticks the item it is on with Activate or the Press command.
 func (c *Checklist) handleKeys(actions *Actions) {
 	if n := c.nextFocusable(c.focused, 1); n >= 0 && actions.Take(ActionDown) {
 		c.focused = n
@@ -783,7 +785,7 @@ func (c *Checklist) handleKeys(actions *Actions) {
 		c.focused = n
 		c.widget.markChanged()
 	}
-	if c.focused >= 0 && (actions.Take(ActionActivate) || c.widget.Input().KeyJustPressed(ebiten.KeyEnter) || c.widget.Input().KeyJustPressed(ebiten.KeySpace)) {
+	if c.focused >= 0 && (actions.Take(ActionActivate) || c.widget.Input().CommandJustPressed(input.CommandPress)) {
 		c.Toggle(c.focused)
 	}
 }

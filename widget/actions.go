@@ -1,34 +1,38 @@
 package widget
 
 // An Action is a navigation command, the same from keys and from gamepads.
-// The UI gives the actions of each update (UpdateObject.Actions); the
+// The UI gives the actions of each update (UpdateObject.Actions) from the
+// commands its bindings hold (ebitenui.UI.Bindings, input.Command); the
 // focused widget takes those it acts on, a list moving through its entries
-// or a slider its handle, and the UI acts on those left.
+// or a slider its handle, and the UI acts on those left. The keys and
+// buttons each action comes from below are the defaults.
 type Action int
 
 const (
-	// The directions: arrow keys, and a gamepad's D-pad and left stick with
-	// ebitenui.UI.GamepadFocus on. Left by the focused widget, a gamepad's
-	// move the focus.
+	// The directions (input.CommandUp...): arrow keys, and a gamepad's D-pad
+	// and left stick with ebitenui.UI.GamepadFocus on. Left by the focused
+	// widget, a gamepad's move the focus.
 	ActionUp Action = iota
 	ActionDown
 	ActionLeft
 	ActionRight
-	// ActionActivate comes from a gamepad's bottom face button. Left by the
-	// focused widget, it clicks, toggles or submits it
-	// (ebitenui.UI.ActivateFocused). Enter and Space activate widgets
-	// themselves.
+	// ActionActivate comes from input.CommandActivate, a gamepad's bottom
+	// face button. Left by the focused widget, it clicks, toggles or submits
+	// it (ebitenui.UI.ActivateFocused). The Press command, Enter and Space,
+	// activates widgets themselves.
 	ActionActivate
-	// ActionBack comes from Escape and a gamepad's right face button. An
+	// ActionBack comes from input.CommandBack, Escape and a gamepad's right
+	// face button. An
 	// open list combo button takes it and closes; left, the UI closes the
 	// open context menu, or calls its BackHandler.
 	ActionBack
-	// ActionMenu comes from the context-menu key, Shift+F10 and a
+	// ActionMenu comes from input.CommandMenu, the context-menu key, Shift+F10 and a
 	// gamepad's Menu button, the right one in its middle. Left by the
 	// focused widget, the UI opens the context menu of that widget, or of
 	// its nearest parent with one, below it.
 	ActionMenu
-	// ActionPageUp and ActionPageDown come from PageUp and PageDown,
+	// ActionPageUp and ActionPageDown come from input.CommandPageUp and
+	// input.CommandPageDown, PageUp and PageDown,
 	// repeating while held. Left by the focused widget, the UI scrolls the
 	// scroll container holding it a view's height (ScrollContainerHolding).
 	ActionPageUp

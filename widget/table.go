@@ -59,8 +59,8 @@ type TableParams struct {
 // does: thousands of rows, as it keeps widgets only for those in view.
 // Each column gives a row's text in it, formatted as the game wants. A
 // click on a sortable column's header sorts the rows by it, again
-// reverses them; Shift and a click sorts by a further column among rows
-// equal so far. Dragging a column's edge in the header resizes it; text
+// reverses them; the AddSortKey command held, Shift by default, and a
+// click sorts by a further column among rows equal so far. Dragging a column's edge in the header resizes it; text
 // too long for its cell ends with "…". A filter shows only the rows it
 // keeps, as a search does. Its sliders show only when the rows overflow
 // it. A rank column shows each row's place in the

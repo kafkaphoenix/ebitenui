@@ -32,7 +32,7 @@ type SearchBarParams struct {
 // typed, and a button at its end, shown while there is text, that clears
 // it. It tells of the search once the player pauses typing, 250 ms by
 // default, rather than at every key, so a list or a table filters once a
-// search (List.SetFilter). Back, from Escape or a gamepad, clears it while
+// search (List.SetFilter). Back, from Escape or a gamepad by default, clears it while
 // its input has the focus and holds text.
 //
 // A search matches a text holding it, of any case. MatchCase has it match
