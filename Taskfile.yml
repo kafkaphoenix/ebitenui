@@ -27,13 +27,15 @@ tasks:
       - "{{.TOOL}} golangci-lint fmt ./..."
 
   test:
-    desc: Run every test in a random order, then with the race detector
+    desc: Run every test in a random order, then with the race detector, then the GPU tests
     cmds:
       # Package globals (the input layers, the hovered flag) make tests
       # depend on their order when one leaves state behind: -shuffle finds
       # that. Timers' callbacks run on other goroutines, which -race checks.
+      # The GPU tests draw in Ebitengine's game loop, on the display.
       - go test -shuffle=on ./...
       - go test -race ./...
+      - go test -shuffle=on -tags gpu ./internal/gputest/
 
   cover:
     desc: Run every test with coverage

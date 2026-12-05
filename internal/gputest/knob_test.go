@@ -35,7 +35,7 @@ func TestKnob_Draws(t *testing.T) {
 				}
 				got = got[:0]
 				for _, p := range points {
-					got = append(got, screen.At(p.X, p.Y).(color.RGBA)) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+					got = append(got, screen.At(p.X, p.Y).(color.RGBA))
 				}
 			})
 		}

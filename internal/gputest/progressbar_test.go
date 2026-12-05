@@ -47,7 +47,7 @@ func barPixels(rect image.Rectangle, disabled bool, points []image.Point, opts .
 		defer dst.Deallocate()
 		p.Render(dst)
 		for i, pt := range points {
-			got[i] = dst.At(pt.X, pt.Y).(color.RGBA) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+			got[i] = dst.At(pt.X, pt.Y).(color.RGBA)
 		}
 	})
 	return got
