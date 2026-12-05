@@ -3,9 +3,9 @@ package widget_test
 import (
 	"testing"
 
-	"github.com/ebitenui/ebitenui/widget"
-
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
 )
 
@@ -42,4 +42,24 @@ func newFlipBook(t *testing.T, opts ...widget.FlipBookOpt) *widget.FlipBook {
 	event.ExecuteDeferred()
 	render(f, t)
 	return f
+}
+
+// A flip book's page is validated with the book, in the UI's theme: a list
+// combo button on the page shown first takes its input in the first frame,
+// and the page's widgets take the theme as it switches.
+func TestFlipBook_ValidatesItsPage(t *testing.T) {
+	is := is.New(t)
+
+	b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"))
+	page := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	page.AddChild(b, widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label)))
+	f := widget.NewFlipBook()
+	f.SetPage(page)
+	ui, drv := column(t, f)
+
+	light := themes.GetBasicLightTheme()
+	ui.PrimaryTheme = light
+	drv.Frames(1)
+	is.True(b.ComputedParams().Image.Idle == light.ButtonTheme.Image.Idle)
 }

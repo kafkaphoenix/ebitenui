@@ -74,8 +74,11 @@ func (f *FlipBook) SetLocation(rect img.Rectangle) {
 	f.container.SetLocation(rect)
 }
 
+// Validate validates the page shown, in the UI's theme, as a container
+// validates its children.
 func (f *FlipBook) Validate() {
-
+	f.init.Do()
+	f.container.Validate()
 }
 
 // RequestRelayout implements Relayoutable.
