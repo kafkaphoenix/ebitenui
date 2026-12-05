@@ -68,7 +68,11 @@ func (c *ComboButton) Validate() {
 		panic("ComboButton: ButtonOpts are required.")
 	}
 	c.button.Validate()
+	if v, ok := c.content.(interface{ Validate() }); ok {
+		v.Validate() // in the UI's theme, as a container validates its children
+	}
 }
+
 func (o ComboButtonOptions) ButtonOpts(opts ...ButtonOpt) ComboButtonOpt {
 	return func(c *ComboButton) {
 		c.buttonOpts = append(c.buttonOpts, opts...)
@@ -110,15 +114,18 @@ func (c *ComboButton) PreferredSize() (int, int) {
 	return c.button.PreferredSize()
 }
 
+// SetLabel sets the button's label, which it keeps as its theme changes;
+// before its first frame too.
 func (c *ComboButton) SetLabel(l string) {
 	c.init.Do()
-	c.button.Text().Label = l
+	c.button.SetText(l)
 	c.button.RequestRelayout()
 }
 
+// Label returns the button's label.
 func (c *ComboButton) Label() string {
 	c.init.Do()
-	return c.button.Text().Label
+	return c.button.textLabel
 }
 
 func (c *ComboButton) SetupInputLayer(layers *input.Layers) {
@@ -245,4 +252,9 @@ func (c *ComboButton) createWidget() {
 	c.button = NewButton(append(c.buttonOpts, ButtonOpts.ClickedHandler(func(_ *ButtonClickedEventArgs) {
 		c.ContentVisible = !c.ContentVisible
 	}))...)
+	// The content is in the button's UI, under it: it takes the UI's theme
+	// and input.
+	if c.content != nil {
+		c.content.GetWidget().parent = c.button.GetWidget()
+	}
 }
