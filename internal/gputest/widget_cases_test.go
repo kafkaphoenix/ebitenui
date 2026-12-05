@@ -207,7 +207,10 @@ var widgetCases = []widgetCase{
 	{widget: "Carousel", name: "sliding", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewCarousel(widget.CarouselOpts.Pages(pages(3)...), widget.CarouselOpts.Loop(),
 			widget.CarouselOpts.AutoAdvance(200*time.Millisecond), widget.CarouselOpts.SlideTime(100*time.Millisecond)))
-	}, states: []caseState{animating}},
+	}, states: []caseState{animating, {name: "keyed", moves: true, // Right turns it while an arrow holds the focus
+		set:   focused.set,
+		step:  func(e *caseEnv, frame int) { e.devices.Keys[ebiten.KeyRight] = frame%10 == 0 },
+		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Carousel).Page() != 0 }}}},
 	{widget: "Checkbox", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Music")))
 	}, states: []caseState{idle, hovered, pressed, focused}},
