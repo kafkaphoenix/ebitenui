@@ -28,6 +28,11 @@ type game struct {
 // Where the tab buttons run: go run . -tabs left
 var tabs = flag.String("tabs", "top", "where the tab buttons run: top, bottom, left or right")
 
+// A tab book of four tabs, one disabled. Tab reaches its tabs' buttons;
+// while it holds the focus, Ctrl+Tab and Ctrl+PageDown, or a gamepad's
+// right shoulder button, show the tab after, and Ctrl+Shift+Tab and
+// Ctrl+PageUp, or the left shoulder button, the one before, past the
+// disabled one. R, G and B show a tab as the game would.
 func main() {
 	flag.Parse()
 	position := map[string]widget.TabPosition{
@@ -157,6 +162,7 @@ func main() {
 	// construct the UI
 	game.UI = ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    rootContainer,
 	}

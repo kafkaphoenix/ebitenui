@@ -37,6 +37,13 @@ const (
 	// scroll container holding it a view's height (ScrollContainerHolding).
 	ActionPageUp
 	ActionPageDown
+	// ActionPreviousTab and ActionNextTab come from input.CommandPreviousTab
+	// and input.CommandNextTab, a gamepad's left and right shoulder buttons,
+	// Ctrl+Shift+Tab and Ctrl+Tab, Ctrl+PageUp and Ctrl+PageDown, once a
+	// press. The tab book holding the focus takes them and shows the tab
+	// before or after.
+	ActionPreviousTab
+	ActionNextTab
 
 	actionCount
 )

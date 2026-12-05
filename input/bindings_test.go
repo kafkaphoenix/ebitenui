@@ -179,6 +179,8 @@ func TestBindings_DefaultsPinned(t *testing.T) {
 		input.CommandScrollRight:   {stick(rsx, false)},
 		input.CommandFocusNext:     {key(ebiten.KeyTab)},
 		input.CommandFocusPrevious: {key(ebiten.KeyTab).With(input.ModShift)},
+		input.CommandPreviousTab:   {key(ebiten.KeyTab).With(input.ModCtrl | input.ModShift), key(ebiten.KeyPageUp).With(input.ModCtrl), pad(ebiten.StandardGamepadButtonFrontTopLeft)},
+		input.CommandNextTab:       {key(ebiten.KeyTab).With(input.ModCtrl), key(ebiten.KeyPageDown).With(input.ModCtrl), pad(ebiten.StandardGamepadButtonFrontTopRight)},
 		input.CommandActivate:      {pad(ebiten.StandardGamepadButtonRightBottom)},
 		input.CommandBack:          {key(ebiten.KeyEscape), pad(ebiten.StandardGamepadButtonRightRight)},
 		input.CommandMenu:          {key(ebiten.KeyContextMenu), key(ebiten.KeyF10).With(input.ModShift), pad(ebiten.StandardGamepadButtonCenterRight)},

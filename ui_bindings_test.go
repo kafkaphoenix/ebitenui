@@ -264,3 +264,16 @@ func TestUI_EachUIHasItsBindings(t *testing.T) {
 	is.True(one.GetFocusedWidget() == oneB) // Tab moves it
 	is.True(two.GetFocusedWidget() == twoA) // not here
 }
+
+// Ctrl+PageDown and Ctrl+PageUp turn tabs, longer than PageDown and
+// PageUp: they scroll no pane.
+func TestUI_CtrlPageKeysScrollNoPane(t *testing.T) {
+	is := is.New(t)
+	_, pane, _, drv := paneUI(t, false)
+	drv.Keys[ebiten.KeyControl] = true
+	drv.Key(ebiten.KeyPageDown)
+	drv.Keys[ebiten.KeyControl] = false
+	is.Equal(scrolled(pane), 0.0)
+	drv.Key(ebiten.KeyPageDown)
+	is.Equal(scrolled(pane), 100.0)
+}

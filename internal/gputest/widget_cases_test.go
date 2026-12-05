@@ -326,7 +326,15 @@ var widgetCases = []widgetCase{
 			return t
 		}
 		return e.add(widget.NewTabBook(widget.TabBookOpts.Tabs(tab("One"), tab("Two"), tab("Three"))))
-	}, states: []caseState{idle, hovered, focused}},
+	}, states: []caseState{idle, hovered, focused, {name: "turned", moves: true, // Ctrl+Tab while a tab's button holds the focus
+		set: focused.set,
+		step: func(e *caseEnv, frame int) {
+			e.devices.Keys[ebiten.KeyControl], e.devices.Keys[ebiten.KeyTab] = true, frame%10 == 0
+		},
+		inUse: func(e *caseEnv) bool {
+			b := e.shown.(*widget.TabBook)
+			return b.GetTabButton(b.Tab()).Text().Label != "One"
+		}}}},
 	{widget: "Table", make: func(e *caseEnv) widget.HasWidget {
 		rows := make([]any, 50)
 		for i := range rows {
