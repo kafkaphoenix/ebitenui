@@ -13,6 +13,19 @@ func NewSelectTab() *widget.TabBookTab {
 			widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 		),
 	)
+	// The three combo buttons, one under the other.
+	column := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Spacing(12),
+		)),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorStart,
+			Padding:            widget.NewInsetsSimple(20),
+		})),
+	)
+	result.AddChild(column)
 
 	numEntries := 20
 	entries := make([]any, 0, numEntries)
@@ -21,14 +34,6 @@ func NewSelectTab() *widget.TabBookTab {
 	}
 	// construct a combobox
 	comboBox := widget.NewListComboButton(
-		widget.ListComboButtonOpts.WidgetOpts(
-			//Set the combobox's position
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorStart,
-				Padding:            widget.NewInsetsSimple(20),
-			}),
-		),
 		widget.ListComboButtonOpts.Entries(entries),
 
 		//Define how the entry is displayed
@@ -47,8 +52,61 @@ func NewSelectTab() *widget.TabBookTab {
 		}),
 	)
 
-	// Add list to the root container
-	result.AddChild(comboBox)
+	column.AddChild(comboBox, newFiltersCombo(), newSizeCombo())
 
 	return result
+}
+
+// newFiltersCombo returns a combo button opening a panel of check boxes,
+// all in the theme's look.
+func newFiltersCombo() *widget.ComboButton {
+	var combo *widget.ComboButton
+	panel := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)),
+		widget.RowLayoutOpts.Spacing(8),
+	)))
+	ticked := 0
+	for _, f := range []string{"In stock", "On sale", "New this week"} {
+		panel.AddChild(widget.NewCheckbox(widget.CheckboxOpts.TextLabel(f),
+			widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+				if args.State == widget.Checked {
+					ticked++
+				} else {
+					ticked--
+				}
+				combo.SetLabel(fmt.Sprintf("Filters: %d on", ticked))
+			})))
+	}
+	combo = widget.NewComboButton(
+		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters: 0 on")),
+		widget.ComboButtonOpts.Content(panel),
+	)
+	return combo
+}
+
+// newSizeCombo returns a select combo button whose panel offers sizes, the
+// one clicked chosen and shown on the button, all in the theme's look.
+func newSizeCombo() *widget.SelectComboButton {
+	var combo *widget.SelectComboButton
+	panel := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(8)),
+		widget.RowLayoutOpts.Spacing(6),
+	)))
+	for _, s := range []string{"Small", "Medium", "Large"} {
+		panel.AddChild(widget.NewButton(widget.ButtonOpts.TextLabel(s),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+				combo.SetSelectedEntry(s)
+				combo.SetContentVisible(false)
+			})))
+	}
+	combo = widget.NewSelectComboButton(
+		widget.SelectComboButtonOpts.ComboButtonOpts(
+			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("")),
+			widget.ComboButtonOpts.Content(panel),
+		),
+		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Size: " + e.(string) }),
+	)
+	combo.SetSelectedEntry("Medium")
+	return combo
 }

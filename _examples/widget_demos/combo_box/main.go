@@ -2,13 +2,12 @@ package main
 
 import (
 	"bytes"
-	"fmt"
-	i "image"
 	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -21,18 +20,35 @@ type game struct {
 	ui *ebitenui.UI
 }
 
-// Struct used as data for combobox. You could just use strings instead of a struct.
-type ListEntry struct {
-	id   int
-	name string
-}
-
+// Combo buttons, a tab each. List: list combo buttons, each under a label
+// telling how wide its list opens. Content: a combo button opening content
+// of the game's own, check boxes. Choice: a select combo button, whose
+// content offers choices and whose button shows the one chosen.
 func main() {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
 
 	// load button text font
 	face, _ := loadFont(20)
+
+	tabs := []struct {
+		label string
+		page  func(*widget.ButtonImage, *text.Face) *widget.Container
+	}{
+		{"List", listPage},
+		{"Content", contentPage},
+		{"Choice", choicePage},
+	}
+	pageTabs := make([]*widget.TabBookTab, len(tabs))
+	for i, t := range tabs {
+		pageTabs[i] = page(t.label, t.page(buttonImage, &face))
+	}
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(pageTabs...),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -42,52 +58,19 @@ func main() {
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
+	rootContainer.AddChild(book)
 
-	// The combo boxes, one under the other, each under a label telling how
-	// wide its list opens.
-	column := widget.NewContainer(
-		widget.ContainerOpts.Layout(widget.NewRowLayout(
-			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
-			widget.RowLayoutOpts.Spacing(8),
-		)),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
-			HorizontalPosition: widget.AnchorCenter,
-			VerticalPosition:   widget.AnchorStart,
-			Padding:            widget.NewInsetsSimple(30),
-		})),
-	)
-	rootContainer.AddChild(column)
-
-	numEntries := 20
-	entries := make([]any, 0, numEntries)
-	for i := 1; i <= numEntries; i++ {
-		entries = append(entries, ListEntry{i, fmt.Sprintf("Entry %d", i)})
-	}
-	for _, c := range []struct {
-		label string
-		width widget.ComboWidth
-	}{
-		{"As wide as its button (the default)", widget.ComboWidthButton},
-		{"As wide as its entries (ComboWidthContent)", widget.ComboWidthContent},
-		{"A set width: 340 pixels", 340},
-	} {
-		column.AddChild(widget.NewText(widget.TextOpts.Text(c.label, &face, color.White)))
-		comboBox := newComboBox(entries, buttonImage, &face, c.width)
-		// Select the middle entry -- optional
-		comboBox.SetSelectedEntry(entries[numEntries/2-1])
-		column.AddChild(comboBox)
-	}
-
-	// construct the UI
+	// construct the UI, its tabs and the content's check boxes in the theme's look
 	ui := ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
 		Container:    rootContainer,
+		PrimaryTheme: themes.GetBasicDarkTheme(),
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(480, 520)
-	ebiten.SetWindowTitle("Ebiten UI - Combobox")
+	ebiten.SetWindowSize(480, 560)
+	ebiten.SetWindowTitle("Ebiten UI - Combo buttons")
 
 	game := game{
 		ui: &ui,
@@ -100,67 +83,25 @@ func main() {
 	}
 }
 
-// newComboBox returns a combo box of the entries, its button 260 pixels
-// wide, its list opening width wide.
-func newComboBox(entries []any, buttonImage *widget.ButtonImage, face *text.Face, width widget.ComboWidth) *widget.ListComboButton {
-	return widget.NewListComboButton(
-		widget.ListComboButtonOpts.Entries(entries),
-		widget.ListComboButtonOpts.MaxContentHeight(150),
-		widget.ListComboButtonOpts.ContentWidth(width),
-		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
-			Image:       buttonImage,
-			TextPadding: widget.NewInsetsSimple(5),
-			TextColor: &widget.ButtonTextColor{
-				Idle:     color.White,
-				Disabled: color.White,
-			},
-			TextFace: face,
-			MinSize:  &i.Point{260, 0},
-		}),
-		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: &widget.ScrollContainerImage{
-				Idle:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Disabled: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Mask:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-			},
-			Slider: &widget.SliderParams{
-				TrackImage: &widget.SliderTrackImage{
-					Idle:  image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-					Hover: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				},
-				HandleImage:   buttonImage,
-				MinHandleSize: new(5),
-				TrackPadding:  widget.NewInsetsSimple(2),
-			},
-			EntryFace: face,
-			EntryColor: &widget.ListEntryColor{
-				Selected:                   color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused selected entry
-				Unselected:                 color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused unselected entry
-				SelectedBackground:         color.NRGBA{R: 130, G: 130, B: 200, A: 255}, //Background color for the unfocused selected entry
-				SelectedFocusedBackground:  color.NRGBA{R: 130, G: 130, B: 170, A: 255}, //Background color for the focused selected entry
-				FocusedBackground:          color.NRGBA{R: 170, G: 170, B: 180, A: 255}, //Background color for the focused unselected entry
-				DisabledUnselected:         color.NRGBA{100, 100, 100, 255},             //Foreground color for the disabled unselected entry
-				DisabledSelected:           color.NRGBA{100, 100, 100, 255},             //Foreground color for the disabled selected entry
-				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             //Background color for the disabled selected entry
-			},
-			EntryTextPadding: widget.NewInsetsSimple(5),
-		}),
+// page is a tab labeled label showing contents at its top, centered.
+func page(label string, contents *widget.Container) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{
+		HorizontalPosition: widget.AnchorCenter,
+		VerticalPosition:   widget.AnchorStart,
+		Padding:            widget.NewInsetsSimple(30),
+	}
+	tab.AddChild(contents)
+	return tab
+}
 
-		//Define how the entry is displayed
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				//Button Label function
-				return "Button: " + e.(ListEntry).name
-			},
-			func(e any) string {
-				//List Label function
-				return e.(ListEntry).name
-			}),
-		//Callback when a new entry is selected
-		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
-			fmt.Println("Selected Entry: ", args.Entry)
-		}),
-	)
+// column is a page's widgets, one under the other.
+func column() *widget.Container {
+	return widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+		widget.RowLayoutOpts.Spacing(8),
+	)))
 }
 
 // Layout implements Game.
