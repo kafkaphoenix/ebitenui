@@ -146,7 +146,7 @@ A container's layout decides where its widgets go. Each widget can say how it wa
 - **`ScrollContainer`** is the view a scroll pane scrolls, without scrollbars: content bigger than its space, clipped to it, scrolled by its `ScrollTop` and `ScrollLeft`, `ScrollBy`, a finger, or dragging the mouse with `DragToScroll`. Demo: `scroll_container`.
 - **`FlipBook`** shows one page of several at a time; the game switches between them. Demo: `flip_book`.
 - **`TabBook`** shows pages behind a row of tabs, or a column beside them (`TabPosition`). A row wider than the tab book scrolls between two arrows, by them, the wheel, and to the tab chosen or focused. Demos: `tab_book`, `theming`.
-- **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
+- **`Carousel`** shows one page at a time with arrows, dots and swipes to move between them, sliding each new page in. Keys and gamepads reach its arrows, and while one holds the focus, Left and Right turn the pages. It can loop and move on by itself, like a loading screen, waiting while the game's window is unfocused or an arrow holds the focus so no page goes by unseen. In steps mode, each page opens only once the game marks the steps before it as done, like a tutorial. Demo: `carousel`.
 
 ## Windows and popups
 

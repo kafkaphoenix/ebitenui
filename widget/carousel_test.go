@@ -6,8 +6,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -282,16 +284,141 @@ func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
 	}
 }
 
-// The arrows and the focusable widgets of the page shown take the focus.
+// The arrows that can move it and the focusable widgets of the page shown
+// take the focus: on the first page the left arrow can't, nor the right
+// one on the last.
 func TestCarousel_Focusers(t *testing.T) {
 	is := is.New(t)
 
 	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}))
-	c := widget.NewCarousel(widget.CarouselOpts.Pages(b, newSimpleWidget(10, 10, nil)))
+	c := widget.NewCarousel(widget.CarouselOpts.Pages(b, newSimpleWidget(10, 10, nil)), widget.CarouselOpts.SlideTime(0))
 	c.Validate()
 	fs := c.GetFocusers()
-	is.Equal(len(fs), 3)
-	is.True(fs[0] == c.PrevButton() && fs[1] == c.NextButton() && fs[2] == b)
+	is.Equal(len(fs), 2)
+	is.True(fs[0] == c.NextButton() && fs[1] == b)
+	c.Next()
+	fs = c.GetFocusers()
+	is.Equal(len(fs), 1)
+	is.True(fs[0] == c.PrevButton())
+}
+
+// keyCarousel puts a carousel of three pages, the first two buttons side
+// by side, after a button of its own, in a UI that keys and gamepads
+// navigate, and draws a frame. Tab twice gives the carousel the focus.
+func keyCarousel(t *testing.T, opts ...widget.CarouselOpt) (*widget.Carousel, []*widget.Button, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	buttons := []*widget.Button{newButton(t), newButton(t)}
+	for _, b := range buttons {
+		b.GetWidget().MinWidth, b.GetWidget().MinHeight = 40, 20
+	}
+	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10))))
+	row.AddChild(buttons[0], buttons[1])
+	c := widget.NewCarousel(append([]widget.CarouselOpt{
+		widget.CarouselOpts.Pages(row, newSimpleWidget(200, 80, nil), newSimpleWidget(200, 80, nil)),
+		widget.CarouselOpts.SlideTime(0),
+	}, opts...)...)
+	before := newButton(t)
+	before.GetWidget().MinWidth, before.GetWidget().MinHeight = 40, 20
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10))))
+	root.AddChild(before, c)
+	ui := &ebitenui.UI{Container: root, KeyFocus: true, GamepadFocus: true}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(1)
+	return c, buttons, ui, drv
+}
+
+// Left and Right turn the pages while an arrow holds the focus, the focus
+// staying on the carousel: an arrow that can't move it any more, at the
+// first or last page, gives the focus to the other. Left on the first page
+// turns nothing, nor does Right on the last.
+func TestCarousel_KeysTurnPages(t *testing.T) {
+	is := is.New(t)
+	c, _, _, drv := keyCarousel(t)
+	drv.Key(ebiten.KeyTab)
+	drv.Key(ebiten.KeyTab)
+	is.True(c.NextButton().IsFocused()) // the left arrow can't move it yet
+	for _, step := range []struct {
+		key  ebiten.Key
+		page int
+		next bool // the right arrow holds the focus, else the left
+	}{
+		{ebiten.KeyRight, 1, true},
+		{ebiten.KeyRight, 2, false},
+		{ebiten.KeyRight, 2, false},
+		{ebiten.KeyLeft, 1, false},
+		{ebiten.KeyLeft, 0, true},
+		{ebiten.KeyLeft, 0, true},
+	} {
+		drv.Key(step.key)
+		is.Equal(c.Page(), step.page)                                                                             // the page
+		is.Equal([2]bool{c.PrevButton().IsFocused(), c.NextButton().IsFocused()}, [2]bool{!step.next, step.next}) // the arrow holding the focus
+	}
+}
+
+// A gamepad's D-pad turns the pages as the arrow keys do.
+func TestCarousel_GamepadTurnsPages(t *testing.T) {
+	is := is.New(t)
+	c, _, _, drv := keyCarousel(t)
+	drv.Pads = make([]uitest.Pad, 1)
+	press := func(b ebiten.StandardGamepadButton) {
+		drv.Pads[0].Buttons[b] = true
+		drv.Frames(1)
+		drv.Pads[0].Buttons[b] = false
+		drv.Frames(1)
+	}
+	drv.Key(ebiten.KeyTab)
+	drv.Key(ebiten.KeyTab)
+	is.True(c.NextButton().IsFocused())
+	press(ebiten.StandardGamepadButtonLeftRight)
+	is.Equal(c.Page(), 1)
+	press(ebiten.StandardGamepadButtonLeftLeft)
+	is.Equal(c.Page(), 0)
+}
+
+// Left and Right stay with the widgets of the page while one of them holds
+// the focus: a gamepad's move it between the page's buttons, the page
+// stays.
+func TestCarousel_PageKeepsItsKeys(t *testing.T) {
+	is := is.New(t)
+	c, buttons, ui, drv := keyCarousel(t)
+	ui.SetFocusedWidget(buttons[0])
+	drv.Pads = make([]uitest.Pad, 1)
+	drv.Frames(1)
+	drv.Pads[0].Buttons[ebiten.StandardGamepadButtonLeftRight] = true
+	drv.Frames(1)
+	is.True(buttons[1].IsFocused())
+	is.Equal(c.Page(), 0)
+}
+
+// A widget of a page that takes the focus by itself, a text input
+// clicked, has its UI follow it, as in a container.
+func TestCarousel_UIFollowsThePagesFocus(t *testing.T) {
+	is := is.New(t)
+	in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 30)))
+	c := widget.NewCarousel(widget.CarouselOpts.Pages(in, newSimpleWidget(200, 80, nil)))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(c)
+	ui := &ebitenui.UI{Container: root, KeyFocus: true, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.ClickIn(in.GetWidget().Rect)
+	is.True(in.IsFocused())
+	is.True(ui.GetFocusedWidget() == in)
+}
+
+// AutoAdvance waits while an arrow holds the focus, as it does while the
+// pointer is over the carousel.
+func TestCarousel_AutoAdvanceWaitsForTheFocus(t *testing.T) {
+	is := is.New(t)
+	c, _, ui, drv := keyCarousel(t, widget.CarouselOpts.AutoAdvance(time.Second))
+	drv.Cursor = img.Pt(600, 400)
+	drv.Key(ebiten.KeyTab)
+	drv.Key(ebiten.KeyTab)
+	drv.Frames(2 * ebiten.TPS())
+	is.Equal(c.Page(), 0)
+	ui.SetFocusedWidget(nil)
+	drv.Frames(ebiten.TPS() + 1)
+	is.Equal(c.Page(), 1)
 }
 
 // A theme gives a carousel its arrows' and dots' look.

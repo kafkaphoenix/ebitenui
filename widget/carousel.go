@@ -34,9 +34,12 @@ type CarouselParams struct {
 // loading screen, a tutorial's steps. Arrows at the sides of the page area
 // move it back and on, a row of dots under it, one a page, shows where it
 // is and jumps to the page clicked, and a swipe across the page moves it
-// as well. A move slides the new page in. It may loop round, move on by
-// itself every while (pausing while the pointer is over it), and in Steps
-// mode reach a page only once the game marks the steps before it done.
+// as well. Keys and gamepads reach it through its arrows: while one holds
+// the focus, Left and Right turn the pages, and Activate clicks it. A move
+// slides the new page in. It may loop round, move on by itself every while
+// (pausing while the pointer is over it or an arrow holds the focus), and
+// in Steps mode reach a page only once the game marks the steps before it
+// done.
 //
 // It counts its slides and its waits in updates, at Ebitengine's TPS, and
 // tells UI.Changed of each move and each update of a slide. It pauses
@@ -115,7 +118,21 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 		o(c)
 	}
 	c.done = make([]bool, len(c.pages))
+	for _, p := range c.pages {
+		c.passFocus(p.GetWidget())
+	}
 	return c
+}
+
+// passFocus passes the focus events of w, a page or an arrow, on to the
+// carousel's own widget, as a container does its children's, so its UI
+// follows the focus they take.
+func (c *Carousel) passFocus(w *Widget) {
+	w.FocusEvent.AddHandler(func(args any) {
+		if a, ok := args.(*FocusEventArgs); ok {
+			c.widget.FireFocusEvent(a.Widget, a.Focused, a.Location)
+		}
+	})
 }
 
 func (o CarouselOptions) WidgetOpts(opts ...WidgetOpt) CarouselOpt {
@@ -308,14 +325,28 @@ func (c *Carousel) move(to, dir int) {
 	c.PageChangedEvent.Fire(&CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
 }
 
-// updateArrows disables an arrow that can't move the carousel.
+// updateArrows disables an arrow that can't move the carousel. One that
+// holds the focus gives it to the other, so keys turning the pages to an
+// end keep the focus on the carousel.
 func (c *Carousel) updateArrows() {
 	if c.prev == nil {
 		return
 	}
 	few := len(c.pages) < 2
-	c.prev.GetWidget().Disabled = few || c.neighbor(-1) < 0
-	c.next.GetWidget().Disabled = few || !c.canGo(c.neighbor(1))
+	prev, next := c.prev.GetWidget(), c.next.GetWidget()
+	prev.Disabled = few || c.neighbor(-1) < 0
+	next.Disabled = few || !c.canGo(c.neighbor(1))
+	switch {
+	case prev.Disabled && c.prev.IsFocused() && !next.Disabled:
+		c.next.Focus(true)
+	case next.Disabled && c.next.IsFocused() && !prev.Disabled:
+		c.prev.Focus(true)
+	}
+}
+
+// arrowFocused reports whether one of its arrows holds the focus.
+func (c *Carousel) arrowFocused() bool {
+	return c.prev != nil && (c.prev.IsFocused() || c.next.IsFocused())
 }
 
 // Sliding reports whether a page is sliding in.
@@ -388,6 +419,7 @@ func (c *Carousel) arrowButton(move func()) *Button {
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { move() }),
 	)
 	b.GetWidget().parent = c.widget
+	c.passFocus(b.GetWidget())
 	return b
 }
 
@@ -535,6 +567,14 @@ func (c *Carousel) Update(updObj *UpdateObject) {
 		c.prev.Update(updObj)
 		c.next.Update(updObj)
 	}
+	if c.arrowFocused() { // Left and Right turn the pages
+		if updObj.Actions.Take(ActionLeft) {
+			c.Previous()
+		}
+		if updObj.Actions.Take(ActionRight) {
+			c.Next()
+		}
+	}
 	if u, ok := c.pages[c.current].(Updater); ok {
 		u.Update(updObj)
 	}
@@ -550,12 +590,12 @@ func (c *Carousel) Update(updObj *UpdateObject) {
 }
 
 // autoAdvance moves on every AutoAdvance while, counting only while the
-// pointer is off it and nothing moves.
+// pointer is off it, its arrows don't hold the focus and nothing moves.
 func (c *Carousel) autoAdvance() {
 	if c.autoEvery <= 0 {
 		return
 	}
-	if c.hovering || c.swipe.down || c.from >= 0 {
+	if c.hovering || c.arrowFocused() || c.swipe.down || c.from >= 0 {
 		c.idle = 0
 		return
 	}
@@ -760,13 +800,15 @@ func (c *Carousel) SetupInputLayer(layers *input.Layers) {
 	}
 }
 
-// GetFocusers returns the arrows and what the page shown holds that takes
-// the focus, so keys and gamepads reach them.
+// GetFocusers returns the arrows that can move it and what the page shown
+// holds that takes the focus, so keys and gamepads reach them.
 func (c *Carousel) GetFocusers() []Focuser {
 	c.init.Do()
 	var fs []Focuser
-	if c.prev != nil {
-		fs = append(fs, c.prev, c.next)
+	for _, a := range [...]*Button{c.prev, c.next} {
+		if a != nil && !a.GetWidget().Disabled {
+			fs = append(fs, a)
+		}
 	}
 	if len(c.pages) == 0 {
 		return fs
