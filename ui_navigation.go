@@ -37,6 +37,8 @@ var presses = [...]struct {
 	{widget.ActionActivate, input.CommandActivate},
 	{widget.ActionBack, input.CommandBack},
 	{widget.ActionMenu, input.CommandMenu},
+	{widget.ActionPreviousTab, input.CommandPreviousTab},
+	{widget.ActionNextTab, input.CommandNextTab},
 }
 
 // A stick bound to the directions points a way once pushed past stickPress
@@ -64,7 +66,8 @@ type navigation struct {
 // giveActions gives the update's actions from the commands the UI's
 // bindings hold (Bindings), a gamepad's with GamepadFocus on only: the
 // directions, a stick's the way it is pushed furthest, and the pages,
-// repeating while held, and Activate, Back and Menu as they go down.
+// repeating while held, and Activate, Back, Menu and the tabs as they go
+// down.
 // The input package merges the gamepads, so a button pressed on two at once
 // gives one action.
 func (u *UI) giveActions() {

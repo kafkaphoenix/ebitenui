@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image"
+	"slices"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -288,9 +289,50 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 		b.GetWidget().Disabled = d || tab.Disabled
 	}
 	t.container.Update(updObj)
+	if updObj != nil && t.GetWidget().holdsFocus() { // after what it holds, so a tab book inside it turns first
+		if updObj.Actions.Take(ActionPreviousTab) {
+			t.turn(-1)
+		}
+		if updObj.Actions.Take(ActionNextTab) {
+			t.turn(1)
+		}
+	}
 	if t.fitStrip() && updObj != nil {
 		updObj.RelayoutRequested = true // the arrows showed or hid: laid out again before it draws
 	}
+}
+
+// turn shows the tab dir from the one shown, round, past disabled ones,
+// keeping the focus in the tab book: on the new tab's button if a tab's
+// button had it, else on the first widget in its page that takes the
+// focus, or its button when none does.
+func (t *TabBook) turn(dir int) {
+	n := len(t.tabs)
+	at := slices.Index(t.tabs, t.tab)
+	for step := 1; step < n; step++ {
+		tab := t.tabs[((at+dir*step)%n+n)%n]
+		if tab.Disabled {
+			continue
+		}
+		onButtons := t.buttonFocused()
+		t.SetTab(tab)
+		var f Focuser = t.tabToButton[tab]
+		if fs := tab.GetFocusers(); !onButtons && len(fs) > 0 {
+			f = fs[0]
+		}
+		f.Focus(true)
+		return
+	}
+}
+
+// buttonFocused reports whether one of the tabs' buttons has the focus.
+func (t *TabBook) buttonFocused() bool {
+	for _, b := range t.tabToButton {
+		if b.IsFocused() {
+			return true
+		}
+	}
+	return false
 }
 
 // createWidget lays the buttons and the pages out in a grid: one column

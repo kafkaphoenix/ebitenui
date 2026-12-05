@@ -36,6 +36,11 @@ const (
 	// Tab moves the focus on, Shift+Tab back.
 	CommandFocusNext
 	CommandFocusPrevious
+	// Ctrl+Shift+Tab, Ctrl+PageUp and a gamepad's left shoulder button turn
+	// the tab book holding the focus to the tab before; Ctrl+Tab,
+	// Ctrl+PageDown and the right shoulder button to the tab after.
+	CommandPreviousTab
+	CommandNextTab
 	// A gamepad's bottom face button clicks, toggles or submits the focused
 	// widget.
 	CommandActivate
@@ -78,7 +83,7 @@ var commandNames = [commandCount]string{
 	"up", "down", "left", "right",
 	"page_up", "page_down",
 	"scroll_up", "scroll_down", "scroll_left", "scroll_right",
-	"focus_next", "focus_previous",
+	"focus_next", "focus_previous", "previous_tab", "next_tab",
 	"activate", "back", "menu", "press", "open", "add_sort_key",
 	"text_left", "text_right", "text_up", "text_down", "text_start", "text_end",
 	"text_backspace", "text_delete", "text_submit", "text_deselect", "text_select",
@@ -183,6 +188,8 @@ func DefaultBindings() Bindings {
 		CommandScrollRight:   {Stick(ebiten.StandardGamepadAxisRightStickHorizontal, false)},
 		CommandFocusNext:     {key(ebiten.KeyTab)},
 		CommandFocusPrevious: {key(ebiten.KeyTab).With(ModShift)},
+		CommandPreviousTab:   {key(ebiten.KeyTab).With(ModCtrl | ModShift), key(ebiten.KeyPageUp).With(ModCtrl), pad(ebiten.StandardGamepadButtonFrontTopLeft)},
+		CommandNextTab:       {key(ebiten.KeyTab).With(ModCtrl), key(ebiten.KeyPageDown).With(ModCtrl), pad(ebiten.StandardGamepadButtonFrontTopRight)},
 		CommandActivate:      {pad(ebiten.StandardGamepadButtonRightBottom)},
 		CommandBack:          {key(ebiten.KeyEscape), pad(ebiten.StandardGamepadButtonRightRight)},
 		CommandMenu:          {key(ebiten.KeyContextMenu), key(ebiten.KeyF10).With(ModShift), pad(ebiten.StandardGamepadButtonCenterRight)},
