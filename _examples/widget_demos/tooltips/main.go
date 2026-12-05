@@ -102,6 +102,15 @@ func main() {
 			println("button clicked")
 		}),
 	)
+	// How to show a tooltip: by the pointer, a finger or the focus.
+	hintFace, _ := loadFont(14)
+	rootContainer.AddChild(widget.NewText(
+		widget.TextOpts.Text("Rest the pointer on a button or press it long with a finger. "+
+			"Tab, the arrow keys or a gamepad's D-pad move the focus: the focused button shows its tooltip by itself.",
+			&hintFace, color.White),
+		widget.TextOpts.MaxWidth(340),
+	))
+
 	// add the button as a child of the container
 	rootContainer.AddChild(button)
 
@@ -318,12 +327,13 @@ func main() {
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    rootContainer,
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(400, 520)
 	ebiten.SetWindowTitle("Ebiten UI - Tooltips")
 
 	game := game{

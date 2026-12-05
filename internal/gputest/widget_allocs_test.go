@@ -88,6 +88,9 @@ func caseAllocs(t *testing.T, c widgetCase, s caseState, cached bool) (upd, drw 
 	if s.moves && !w.moved {
 		t.Error("the picture stays the same: the state does nothing")
 	}
+	if s.inUse != nil && !s.inUse(e) {
+		t.Error("the state does nothing: not in use after its frames")
+	}
 	slices.Sort(upds[:])
 	return upds[measuredFrames/2], slices.Min(drws[:])
 }
