@@ -19,7 +19,7 @@ func fillOf(n *image.NineSlice) color.RGBA {
 	gputest.Frame(func(*ebiten.Image) {
 		dst := ebiten.NewImage(40, 24)
 		n.Draw(dst, 40, 24, nil)
-		c = dst.At(20, 12).(color.RGBA) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+		c = dst.At(20, 12).(color.RGBA)
 		dst.Deallocate()
 	})
 	return c
@@ -100,7 +100,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 			if wt := th.WindowTheme; wt != nil && wt.CloseIcon != nil {
 				var got color.RGBA
 				gputest.Frame(func(*ebiten.Image) {
-					got = wt.CloseIcon.Idle.At(7, 7).(color.RGBA) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+					got = wt.CloseIcon.Idle.At(7, 7).(color.RGBA)
 				})
 				if got != c.ink {
 					t.Errorf("close icon: %v, want %v", got, c.ink)
@@ -109,7 +109,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 			if wt := th.WindowTheme; wt != nil && wt.GripIcon != nil {
 				var got color.NRGBA
 				gputest.Frame(func(*ebiten.Image) {
-					got = color.NRGBAModel.Convert(wt.GripIcon.At(5, 6)).(color.NRGBA) //nolint:forcetypeassert // the model's own
+					got = color.NRGBAModel.Convert(wt.GripIcon.At(5, 6)).(color.NRGBA)
 				})
 				if d := int(got.R) - int(c.dim); got.A == 0 || d < -2 || d > 2 || got.R != got.G || got.G != got.B {
 					t.Errorf("grip: %v, want grey %d", got, c.dim)

@@ -49,7 +49,7 @@ Testing
 ------
 Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen and the window's focus, and runs the interface frame by frame, so a test presses where a player would. Each interface's input is its own, so a new one starts as a new window does, nothing held, hovered or just let go; give it `KeyFocus` for it to take the keys.
 
-The library's own tests are external packages (`package widget_test`); what they reach inside a package is in its `export_test.go`. Tests that read drawn pixels back need Ebitengine's game loop and a display: they sit in `internal/gputest`, which runs them inside the loop, built with the `gpu` tag (`go test -tags gpu ./internal/gputest/`).
+The library's own tests are external packages (`package widget_test`); what they reach inside a package is in its `export_test.go`. Tests that read drawn pixels back need Ebitengine's game loop and a display: they sit in `internal/gputest`, which runs them inside the loop, built with the `gpu` tag (`go test -tags gpu ./internal/gputest/`). Among them, every widget has a case in `widget_cases_test.go`, idle and in use, whose frames allocate nothing unless the case says why; a widget without a case fails the table's coverage test.
 
 ```go
 ui := &ebitenui.UI{Container: root, KeyFocus: true}
@@ -65,7 +65,7 @@ Development
 The tools are pinned in `tools/go.mod`, a module of their own, and run through [Task](https://taskfile.dev):
 
 * `go tool -modfile=tools/go.mod task --list` lists the tasks.
-* `... task ci` runs what CI checks: lint, every test shuffled and with the race detector, the examples built for the desktop and the browser, and the vulnerability scan.
+* `... task ci` runs what CI checks: lint, every test shuffled and with the race detector, the GPU tests, the examples built for the desktop and the browser, and the vulnerability scan.
 
 CI lints every pull request and push; the tests run on every push to master, and on a pull request when it has the label `test` or when the Tests workflow is run by hand.
 

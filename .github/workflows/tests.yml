@@ -14,8 +14,9 @@ concurrency:
   group: tests-${{ github.ref }}
   cancel-in-progress: true
 
-# Two jobs in parallel: linux (the tests in a random order, then the
-# examples) and windows (the build and the tests), on every push to
+# Two jobs in parallel: linux (the tests in a random order, the GPU tests,
+# then the examples) and windows (the build, the tests and the GPU tests),
+# on every push to
 # master, and on a pull request only when asked, to spare CI minutes: add
 # the label "test" to the pull request (they run again on each push while
 # the label stays), or run this workflow on the branch from the Actions
@@ -56,6 +57,11 @@ jobs:
       - name: Test in a random order
         run: xvfb-run -a go test -count=1 -shuffle=on ./...
 
+      # The tests that draw in Ebitengine's game loop and read the pixels
+      # back.
+      - name: GPU tests in a random order
+        run: xvfb-run -a go test -count=1 -shuffle=on -tags gpu ./internal/gputest/
+
       - name: Vet and build the examples, for the desktop and the browser
         working-directory: _examples
         run: |
@@ -85,3 +91,6 @@ jobs:
       # developer's machine.
       - name: Test in a random order
         run: go test -count=1 -shuffle=on ./...
+
+      - name: GPU tests in a random order
+        run: go test -count=1 -shuffle=on -tags gpu ./internal/gputest/

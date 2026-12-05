@@ -10,6 +10,11 @@ version: "2"
 # gocognit's limit when it was set, so new code meets it, and each goes as
 # its code is reworked.
 
+# The GPU tests (internal/gputest) are built with the tag gpu.
+run:
+  build-tags:
+    - gpu
+
 linters:
   default: standard
   enable:
@@ -116,6 +121,15 @@ linters:
       - linters: [gocognit]
         path: widget.window\.go$
         text: '`\(\*Window\)\.createWidget`'
+      - linters: [gocognit]
+        path: internal.gputest.prompt_test\.go$
+        text: '`TestPrompt_DrawsItsRing`'
+      - linters: [gocognit]
+        path: internal.gputest.text_overflow_test\.go$
+        text: '`overflowDrawn`'
+      - linters: [gocognit]
+        path: internal.gputest.themes_test\.go$
+        text: '`TestThemes_LooksInTheirPalettes`'
 
 formatters:
   enable:

@@ -43,7 +43,7 @@ func TestPrompt_DrawsItsRing(t *testing.T) {
 			}
 			for y := range 50 {
 				for x := range 200 {
-					pixels[y*200+x] = screen.At(20+x, 20+y).(color.RGBA) //nolint:forcetypeassert // an ebiten.Image's colors are color.RGBA
+					pixels[y*200+x] = screen.At(20+x, 20+y).(color.RGBA)
 				}
 			}
 		})

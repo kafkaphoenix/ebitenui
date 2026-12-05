@@ -1,0 +1,501 @@
+package gputest_test
+
+import (
+	"fmt"
+	"go/ast"
+	"go/parser"
+	"go/token"
+	"image"
+	"image/color"
+	"math"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// A widgetCase is a widget shown alone, for the allocation test: make
+// builds it into the case's interface and returns it, and each state puts
+// it in a use of its own. A widget made by NewX has at least one case of
+// widget X, with its states idle and in use: hovered, pressed, focused,
+// moving or changing, as fits it.
+type widgetCase struct {
+	widget string // X, for NewX
+	name   string // the case, when the widget has more than one
+	make   func(e *caseEnv) widget.HasWidget
+	states []caseState
+}
+
+// A caseState puts a case's widget in a use: set once it is laid out,
+// before the measured frames, and step before each frame's update. A
+// state that points has the pointer on the widget, and one that moves
+// changes the picture from frame to frame; both are checked, so no state
+// measures a widget doing nothing. A state in use changes something on
+// most frames. allocs and drawAllocs are how many allocations an update
+// and a draw may make, none unless the case says why (allowing). An
+// event fired costs two: its deferred call and its args.
+type caseState struct {
+	name               string
+	set                func(e *caseEnv)
+	step               func(e *caseEnv, frame int)
+	points, moves      bool
+	allocs, drawAllocs int
+}
+
+// allowing returns s allowing upd allocations an update and drw a draw.
+func (s caseState) allowing(upd, drw int) caseState {
+	s.allocs, s.drawAllocs = upd, drw
+	return s
+}
+
+// A caseEnv is a case's interface while it runs: its UI and root, the
+// stand-in devices, and the widget measured.
+type caseEnv struct {
+	ui      *ebitenui.UI
+	root    *widget.Container
+	devices *uitest.Devices
+	shown   widget.HasWidget
+}
+
+// add puts w in the root, at its preferred size.
+func (e *caseEnv) add(w widget.PreferredSizeLocateableWidget) widget.HasWidget {
+	e.root.AddChild(w)
+	return w
+}
+
+// center is the middle of the widget measured.
+func (e *caseEnv) center() image.Point {
+	r := e.shown.GetWidget().Rect
+	return image.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+}
+
+// addHigh puts a widget as tall as all it holds in the root, up to h
+// pixels high, so it scrolls.
+func (e *caseEnv) addHigh(w widget.PreferredSizeLocateableWidget, h int) widget.HasWidget {
+	w.GetWidget().LayoutData = widget.RowLayoutData{MaxHeight: h}
+	return e.add(w)
+}
+
+// offset is a frame's distance from where a drag starts: 4 pixels a frame
+// to 20, back to -20 and to 0 again.
+func offset(frame int) int {
+	t := frame * 4 % 80
+	switch {
+	case t <= 20:
+		return t
+	case t <= 60:
+		return 40 - t
+	}
+	return t - 80
+}
+
+// The states most widgets share.
+var (
+	idle = caseState{name: "idle"}
+	// animating is a widget moving by itself.
+	animating = caseState{name: "animating", moves: true}
+	hovered   = caseState{name: "hovered", points: true, set: func(e *caseEnv) { e.devices.Cursor = e.center() }}
+	pressed   = caseState{name: "pressed", points: true, set: func(e *caseEnv) {
+		e.devices.Cursor = e.center()
+		e.devices.Mouse[ebiten.MouseButtonLeft] = true
+	}}
+	// focused gives the focus to the first of the UI's widgets that keys
+	// and gamepads reach, as moving the focus would.
+	focused = caseState{name: "focused", set: func(e *caseEnv) {
+		if fs := e.root.GetFocusers(); len(fs) > 0 {
+			e.ui.SetFocusedWidget(fs[0])
+		}
+	}}
+	// dragged holds the button down on the widget's middle and moves the
+	// pointer back and forth from there, diagonally.
+	dragged = caseState{name: "dragged", points: true, moves: true,
+		set: func(e *caseEnv) {
+			e.devices.Cursor = e.center()
+			e.devices.Mouse[ebiten.MouseButtonLeft] = true
+		},
+		step: func(e *caseEnv, frame int) {
+			e.devices.Cursor = e.center().Add(image.Pt(offset(frame), offset(frame)))
+		}}
+	// wheeled turns the wheel over the widget a notch a frame, 40 pixels,
+	// down five times then up five. A notch fires the ScrolledEvent of
+	// each widget under the pointer, the view's ScrollMovedEvent and the
+	// slider's ChangedEvent.
+	wheeled = caseState{name: "wheeled", points: true, moves: true,
+		set: func(e *caseEnv) { e.devices.Cursor = e.center() },
+		step: func(e *caseEnv, frame int) {
+			e.devices.WheelY, e.devices.ScrollY = -1, -40
+			if frame%10 >= 5 {
+				e.devices.WheelY, e.devices.ScrollY = 1, 40
+			}
+		}}
+	// circled holds the button down on the widget's top and swings the
+	// pointer round its middle, a quarter turn each way.
+	circled = caseState{name: "circled", points: true, moves: true,
+		set: func(e *caseEnv) {
+			e.devices.Cursor = e.center().Add(image.Pt(0, -15))
+			e.devices.Mouse[ebiten.MouseButtonLeft] = true
+		},
+		step: func(e *caseEnv, frame int) {
+			a := float64(offset(frame)) / 20 * math.Pi / 2
+			e.devices.Cursor = e.center().Add(image.Pt(int(15*math.Sin(a)), -int(15*math.Cos(a))))
+		}}
+)
+
+func minSize(w, h int) widget.WidgetOpt { return widget.WidgetOpts.MinSize(w, h) }
+
+func entries(n int) []any {
+	out := make([]any, n)
+	for i := range out {
+		out[i] = fmt.Sprintf("Entry %d", i)
+	}
+	return out
+}
+
+func label(e any) string { return e.(string) }
+
+func line(s string) *widget.Text { return widget.NewText(widget.TextOpts.TextLabel(s)) }
+
+func pages(n int) []widget.PreferredSizeLocateableWidget {
+	out := make([]widget.PreferredSizeLocateableWidget, n)
+	for i := range out {
+		out[i] = widget.NewText(widget.TextOpts.TextLabel(fmt.Sprintf("Page %d", i)), widget.TextOpts.WidgetOpts(minSize(200, 60)))
+	}
+	return out
+}
+
+// column holds children one under the other.
+func column(children ...widget.PreferredSizeLocateableWidget) *widget.Container {
+	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	c.AddChild(children...)
+	return c
+}
+
+// dragContents gives the same contents to every drag.
+type dragContents struct{ c *widget.Container }
+
+func (d *dragContents) Create(widget.HasWidget) (*widget.Container, any) { return d.c, nil }
+
+var widgetCases = []widgetCase{
+	{widget: "Button", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewButton(widget.ButtonOpts.TextLabel("Play"), widget.ButtonOpts.WidgetOpts(minSize(120, 30))))
+	}, states: []caseState{idle, hovered, pressed, focused}},
+	{widget: "Button", name: "attention", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewButton(widget.ButtonOpts.TextLabel("Play"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)),
+			widget.ButtonOpts.Attention(widget.ButtonAttentionPulse)))
+	}, states: []caseState{animating}},
+	{widget: "Canvas", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewCanvas(widget.CanvasOpts.WidgetOpts(minSize(100, 100)),
+			widget.CanvasOpts.DrawFunc(func(*ebiten.Image, image.Rectangle) {})))
+	}, states: []caseState{idle, hovered, {name: "redrawn", step: func(e *caseEnv, _ int) {
+		e.shown.(*widget.Canvas).MarkChanged()
+	}}}},
+	{widget: "Carousel", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewCarousel(widget.CarouselOpts.Pages(pages(3)...)))
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "Carousel", name: "sliding", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewCarousel(widget.CarouselOpts.Pages(pages(3)...), widget.CarouselOpts.Loop(),
+			widget.CarouselOpts.AutoAdvance(200*time.Millisecond), widget.CarouselOpts.SlideTime(100*time.Millisecond)))
+	}, states: []caseState{animating}},
+	{widget: "Checkbox", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Music")))
+	}, states: []caseState{idle, hovered, pressed, focused}},
+	{widget: "Checklist", make: func(e *caseEnv) widget.HasWidget {
+		items := make([]widget.ChecklistItem, 5)
+		for i := range items {
+			items[i] = widget.ChecklistItem{Label: fmt.Sprintf("Step %d", i), Tickable: true}
+		}
+		return e.add(widget.NewChecklist(widget.ChecklistOpts.Items(items...), widget.ChecklistOpts.Title("Steps")))
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "ColorPicker", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewColorPicker())
+	}, states: []caseState{idle, hovered, dragged.allowing(7, 1)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads
+	{widget: "ColorPicker", name: "square", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Square()))
+	}, states: []caseState{idle, dragged.allowing(2, 0)}}, // a pick: its event
+	{widget: "ComboButton", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewComboButton(widget.ComboButtonOpts.Content(column(line("One"), line("Two"))),
+			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)))))
+	}, states: []caseState{idle, hovered}}, // the focus doesn't reach a combo button yet
+	{widget: "Container", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(column(line("One"), line("Two")))
+	}, states: []caseState{idle, hovered}},
+	{widget: "FlipBook", make: func(e *caseEnv) widget.HasWidget {
+		f := widget.NewFlipBook()
+		f.SetPage(line("A page"))
+		return e.add(f)
+	}, states: []caseState{idle}},
+	{widget: "Graphic", make: func(e *caseEnv) widget.HasWidget {
+		img := ebiten.NewImage(32, 32)
+		img.Fill(color.White)
+		return e.add(widget.NewGraphic(widget.GraphicOpts.Image(img)))
+	}, states: []caseState{idle, hovered}},
+	{widget: "Knob", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewKnob(widget.KnobOpts.InitialCurrent(50)))
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(2, 0)}}, // a turn: its event
+	{widget: "Knob", name: "circular", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewKnob(widget.KnobOpts.Drag(widget.KnobDragCircular), widget.KnobOpts.InitialCurrent(50)))
+	}, states: []caseState{circled.allowing(2, 0)}}, // a turn: its event
+	{widget: "Label", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewLabel(widget.LabelOpts.LabelText("Volume")))
+	}, states: []caseState{idle}},
+	{widget: "List", make: func(e *caseEnv) widget.HasWidget {
+		return e.addHigh(widget.NewList(widget.ListOpts.Entries(entries(50)), widget.ListOpts.EntryLabelFunc(label),
+			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(10, 0)}}, // a notch: five events
+	{widget: "ListComboButton", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(entries(20)),
+			widget.ListComboButtonOpts.EntryLabelFunc(label, label)))
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "Loading", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewLoading(widget.LoadingOpts.WidgetOpts(minSize(200, 8))))
+	}, states: []caseState{animating}},
+	{widget: "Loading", name: "spinner", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewLoading(widget.LoadingOpts.Spinner()))
+	}, states: []caseState{animating}},
+	{widget: "Notifications", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewNotifications())
+	}, states: []caseState{idle, {name: "showing", set: func(e *caseEnv) {
+		e.shown.(*widget.Notifications).PushText("Saved")
+	}}}},
+	{widget: "Panel", make: func(e *caseEnv) widget.HasWidget {
+		p := widget.NewPanel(widget.ContainerOpts.WidgetOpts(minSize(100, 60)))
+		p.AddChild(line("Inside"))
+		return e.add(p)
+	}, states: []caseState{idle}},
+	{widget: "ProgressBar", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), widget.ProgressBarOpts.Marks(25, 50),
+			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(minSize(200, 20))))
+	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 36, step: func(e *caseEnv, frame int) { // its label rewritten, measured again (F24); 10 with the text cache
+		e.shown.(*widget.ProgressBar).SetCurrent(frame % 100)
+	}}}},
+	{widget: "Prompt", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
+			widget.PromptOpts.Hold(time.Second)))
+	}, states: []caseState{idle, {name: "held", moves: true, set: func(e *caseEnv) { e.devices.Keys[ebiten.KeyF] = true }}}},
+	{widget: "ScrollContainer", make: func(e *caseEnv) widget.HasWidget {
+		c := column()
+		for i := range 30 {
+			c.AddChild(line(fmt.Sprintf("Line %d", i)))
+		}
+		return e.addHigh(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(c), widget.ScrollContainerOpts.DragToScroll(),
+			widget.ScrollContainerOpts.WidgetOpts(minSize(200, 150))), 150)
+	}, states: []caseState{idle, hovered, dragged.allowing(2, 0)}}, // a drag: ScrollMovedEvent
+	{widget: "ScrollPane", make: func(e *caseEnv) widget.HasWidget {
+		c := column()
+		for i := range 30 {
+			c.AddChild(line(fmt.Sprintf("Line %d", i)))
+		}
+		return e.add(widget.NewScrollPane(widget.ScrollPaneOpts.Content(c), widget.ScrollPaneOpts.MaxHeight(150)))
+	}, states: []caseState{idle, hovered, wheeled.allowing(12, 0)}}, // a notch: six events
+	{widget: "SearchBar", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(minSize(200, 30))))
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "SelectComboButton", make: func(e *caseEnv) widget.HasWidget {
+		list := widget.NewList(widget.ListOpts.Entries(entries(10)), widget.ListOpts.EntryLabelFunc(label),
+			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(150, 150))))
+		return e.add(widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(label),
+			widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.Content(list),
+				widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick"), widget.ButtonOpts.WidgetOpts(minSize(120, 30))))))
+	}, states: []caseState{idle, hovered}}, // the focus doesn't reach a combo button yet
+	{widget: "Slider", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.WidgetOpts(minSize(200, 20))))
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(2, 0)}}, // a move: its event
+	{widget: "Slider", name: "marks", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(minSize(200, 20)),
+			widget.SliderOpts.Marks(widget.SliderMark{Value: 0, Label: "Off"}, widget.SliderMark{Value: 100, Label: "Max"})))
+	}, states: []caseState{idle, hovered}},
+	{widget: "TabBook", make: func(e *caseEnv) widget.HasWidget {
+		tab := func(name string) *widget.TabBookTab {
+			t := widget.NewTabBookTab(widget.TabBookTabOpts.Label(name))
+			t.AddChild(line(name + "'s page"))
+			return t
+		}
+		return e.add(widget.NewTabBook(widget.TabBookOpts.Tabs(tab("One"), tab("Two"), tab("Three"))))
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "Table", make: func(e *caseEnv) widget.HasWidget {
+		rows := make([]any, 50)
+		for i := range rows {
+			rows[i] = i
+		}
+		col := func(h string, f func(int) string) widget.TableColumn {
+			return widget.TableColumn{Header: h, Text: func(r any) string { return f(r.(int)) },
+				Compare: func(a, b any) int { return a.(int) - b.(int) }}
+		}
+		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
+			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
+				col("Rank", strconv.Itoa))), 200)
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(12, 19)}}, // a notch: six events; the rows coming into view lay out their texts
+	{widget: "Text", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(line("Hello"))
+	}, states: []caseState{idle}},
+	{widget: "Text", name: "ellipsis", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
+			widget.TextOpts.Overflow(widget.TextOverflowEllipsis)))
+	}, states: []caseState{idle}},
+	{widget: "Text", name: "marquee", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
+			widget.TextOpts.Overflow(widget.TextOverflowMarquee), widget.TextOpts.Marquee(60, 0)))
+	}, states: []caseState{animating}},
+	{widget: "Text", name: "links", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewText(widget.TextOpts.TextLabel("See [link=a]the map[/link] or [link=b]the log[/link]"),
+			widget.TextOpts.ProcessBBCode(true)))
+	}, states: []caseState{idle, hovered}},
+	{widget: "TextArea", make: func(e *caseEnv) widget.HasWidget {
+		var s strings.Builder
+		for i := range 30 {
+			fmt.Fprintf(&s, "Line %d\n", i)
+		}
+		return e.addHigh(widget.NewTextArea(widget.TextAreaOpts.Text(s.String()), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 150)))), 150)
+	}, states: []caseState{idle, hovered, wheeled.allowing(10, 0)}}, // a notch: five events
+	{widget: "TextInput", make: func(e *caseEnv) widget.HasWidget {
+		in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(minSize(200, 30)))
+		in.SetText("Some text")
+		return e.add(in)
+	}, states: []caseState{idle, hovered, focused}},
+	{widget: "TextInput", name: "multiline", make: func(e *caseEnv) widget.HasWidget {
+		in := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.WidgetOpts(minSize(200, 100)))
+		in.SetText("One\nTwo\nThree\nFour\nFive\nSix\nSeven")
+		return e.add(in)
+	}, states: []caseState{idle, focused}},
+	{widget: "Toast", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewToast(widget.ToastOpts.Duration(time.Hour)))
+	}, states: []caseState{idle, {name: "showing", set: func(e *caseEnv) {
+		e.shown.(*widget.Toast).Show("Saved")
+	}}}},
+	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
+			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(column(line("A tip"))), widget.ToolTipOpts.Delay(0))))))
+	}, states: []caseState{hovered}},
+	{widget: "Window", make: func(e *caseEnv) widget.HasWidget {
+		contents := column(line("Inside"))
+		e.ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Inventory"),
+			widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+			widget.WindowOpts.Draggable(), widget.WindowOpts.Location(image.Rect(300, 20, 500, 160))))
+		return contents
+	}, states: []caseState{idle, hovered}},
+	{widget: "Dialog", make: func(e *caseEnv) widget.HasWidget {
+		d := widget.NewDialog(widget.DialogOpts.Title("Quit?"), widget.DialogOpts.Message("Unsaved progress is lost."),
+			widget.DialogOpts.Choices("Quit", "Stay"))
+		e.ui.AddWindow(d.Window())
+		return d.Window().Contents
+	}, states: []caseState{idle, hovered}},
+	{widget: "OnScreenKeyboard", make: func(e *caseEnv) widget.HasWidget {
+		in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(minSize(200, 30)))
+		k := widget.NewOnScreenKeyboard()
+		e.root.AddChild(column(in, k.GetContainer()))
+		k.Open(in, nil)
+		return k.GetContainer()
+	}, states: []caseState{idle, hovered}},
+	{widget: "RadioGroup", make: func(e *caseEnv) widget.HasWidget {
+		a := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Easy"))
+		b := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Hard"))
+		widget.NewRadioGroup(widget.RadioGroupOpts.Elements(a, b))
+		return e.add(column(a, b))
+	}, states: []caseState{idle, hovered, pressed}},
+	{widget: "DragAndDrop", make: func(e *caseEnv) widget.HasWidget {
+		contents := column(line("Dragged"))
+		return e.add(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
+			widget.WidgetOpts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&dragContents{contents}))))))
+	}, states: []caseState{idle, dragged.allowing(3, 0)}}, // the drag's next state, a closure made anew each update, and the two variables it changes
+}
+
+// notWidgets are the types made by a New function that need no case of
+// their own, and why.
+var notWidgets = map[string]string{
+	"AnchorLayout":  "a layout: every case's root lays out with one",
+	"GridLayout":    "a layout, measured where widgets use it",
+	"RowLayout":     "a layout, measured through the cases' columns",
+	"StackedLayout": "a layout, measured where widgets use it",
+	"Insets":        "a value",
+	"Widget":        "the part of every widget that each case measures",
+	"Caret":         "a text input's part, measured in its focused state",
+	"TabBookTab":    "a tab book's part, measured with it",
+}
+
+// madeBy reports the exported type of the package that d makes, when d is
+// a function NewX returning one pointer to it.
+func madeBy(d ast.Decl) (string, bool) {
+	fn, ok := d.(*ast.FuncDecl)
+	if !ok || fn.Recv != nil || !strings.HasPrefix(fn.Name.Name, "New") || fn.Type.Results == nil || len(fn.Type.Results.List) != 1 {
+		return "", false
+	}
+	star, ok := fn.Type.Results.List[0].Type.(*ast.StarExpr)
+	if !ok {
+		return "", false
+	}
+	id, ok := star.X.(*ast.Ident)
+	if !ok || !id.IsExported() {
+		return "", false
+	}
+	return id.Name, true
+}
+
+// madeTypes returns the exported types that the New functions of the
+// package in dir make.
+func madeTypes(t *testing.T, dir string) map[string]bool {
+	t.Helper()
+	made := map[string]bool{}
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fset := token.NewFileSet()
+	for _, fi := range files {
+		if !strings.HasSuffix(fi.Name(), ".go") || strings.HasSuffix(fi.Name(), "_test.go") {
+			continue
+		}
+		f, err := parser.ParseFile(fset, filepath.Join(dir, fi.Name()), nil, 0)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, d := range f.Decls {
+			if name, ok := madeBy(d); ok {
+				made[name] = true
+			}
+		}
+	}
+	return made
+}
+
+// Every type a New function of the widget package makes has a case or a
+// reason in notWidgets, so a widget added without a case fails here; and
+// both name only types that are made.
+func TestWidgetCases_CoverEveryWidget(t *testing.T) {
+	made := madeTypes(t, "../../widget")
+	covered := map[string]bool{}
+	for _, c := range widgetCases {
+		covered[c.widget] = true
+	}
+	var missing, stale []string
+	for name := range made {
+		if !covered[name] && notWidgets[name] == "" {
+			missing = append(missing, name)
+		}
+	}
+	for name := range covered {
+		if !made[name] {
+			stale = append(stale, name)
+		}
+	}
+	for name := range notWidgets {
+		if !made[name] || covered[name] {
+			stale = append(stale, name)
+		}
+	}
+	slices.Sort(missing)
+	slices.Sort(stale)
+	if len(missing) > 0 {
+		t.Errorf("no allocation case for %v: add one to widgetCases", missing)
+	}
+	if len(stale) > 0 {
+		t.Errorf("%v: no New function makes them, or they have both a case and a reason", stale)
+	}
+}
