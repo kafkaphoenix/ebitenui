@@ -518,6 +518,10 @@ func progressBarPage(res *uiResources) *page {
 
 	var text *widget.Label
 
+	// told shows the last thing the bars' events told.
+	told := widget.NewLabel(widget.LabelOpts.Text("Press + or - to move the bars", res.label.face, res.label.text))
+	tell := func(s string) { told.Label = s }
+
 	progressBar := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(
 			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
@@ -532,6 +536,8 @@ func progressBarPage(res *uiResources) *page {
 			Right:  2,
 		}),
 		widget.ProgressBarOpts.Images(res.progressBar.trackImage, res.progressBar.fillImage),
+		widget.ProgressBarOpts.FilledHandler(func(*widget.ProgressBarFilledEventArgs) { tell("The bar is full") }),
+		widget.ProgressBarOpts.EmptiedHandler(func(*widget.ProgressBarEmptiedEventArgs) { tell("The bar is empty") }),
 	)
 
 	text = widget.NewLabel(
@@ -546,7 +552,8 @@ func progressBarPage(res *uiResources) *page {
 	sc.AddChild(stackedLayout)
 
 	// An XP bar: it shows the progress through its level, its label on
-	// it, marks at its milestones, the + and - buttons moving it 25.
+	// it, marks at its milestones, the + and - buttons moving it 25. Its
+	// events tell of each mark passed and each level reached.
 	xp := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(260, 30)),
 		widget.ProgressBarOpts.TrackPadding(&widget.Insets{Top: 3, Bottom: 3, Left: 2, Right: 2}),
@@ -562,8 +569,19 @@ func progressBarPage(res *uiResources) *page {
 			Pending: eimage.NewNineSliceColor(res.separatorColor),
 			Reached: eimage.NewNineSliceColor(res.label.text.Idle),
 		}),
+		widget.ProgressBarOpts.LevelChangedHandler(func(a *widget.ProgressBarLevelChangedEventArgs) {
+			tell(fmt.Sprintf("XP: level %d", a.Level+1))
+		}),
+		widget.ProgressBarOpts.MarkPassedHandler(func(a *widget.ProgressBarMarkPassedEventArgs) {
+			if a.Reached {
+				tell(fmt.Sprintf("XP: passed %d", a.Mark))
+			} else {
+				tell(fmt.Sprintf("XP: back under %d", a.Mark))
+			}
+		}),
 	)
 	c.AddChild(xp)
+	c.AddChild(told)
 	c.AddChild(newSeparator(res, widget.RowLayoutData{
 		Stretch: true,
 	}))

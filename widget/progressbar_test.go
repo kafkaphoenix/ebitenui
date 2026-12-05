@@ -3,6 +3,7 @@ package widget_test
 import (
 	"image"
 	"image/color"
+	"strconv"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -47,6 +48,94 @@ func TestProgressBar_Levels(t *testing.T) {
 	lowest, highest := unsorted.LevelRange()
 	is.Equal([3]int{unsorted.Level(), lowest, highest}, [3]int{1, 100, 250})
 	is.Equal([2]int{unsorted.Min, unsorted.Max}, [2]int{0, 500})
+}
+
+// toldBar returns a bar with marks, from 0 to 100 at value, and what its
+// events tell, in order, once the UI's update ends: "filled", "emptied",
+// "level 1", "reached 25", "left 25".
+func toldBar(value int, opts ...widget.ProgressBarOpt) (*widget.ProgressBar, func() []string) {
+	var told []string
+	p := widget.NewProgressBar(append([]widget.ProgressBarOpt{
+		widget.ProgressBarOpts.Values(0, 100, value),
+		widget.ProgressBarOpts.FilledHandler(func(*widget.ProgressBarFilledEventArgs) { told = append(told, "filled") }),
+		widget.ProgressBarOpts.EmptiedHandler(func(*widget.ProgressBarEmptiedEventArgs) { told = append(told, "emptied") }),
+		widget.ProgressBarOpts.LevelChangedHandler(func(a *widget.ProgressBarLevelChangedEventArgs) {
+			told = append(told, "level "+strconv.Itoa(a.Level))
+		}),
+		widget.ProgressBarOpts.MarkPassedHandler(func(a *widget.ProgressBarMarkPassedEventArgs) {
+			if a.Reached {
+				told = append(told, "reached "+strconv.Itoa(a.Mark))
+			} else {
+				told = append(told, "left "+strconv.Itoa(a.Mark))
+			}
+		}),
+	}, opts...)...)
+	return p, func() []string {
+		event.ExecuteDeferred() // events tell as the UI's update ends
+		t := told
+		told = nil
+		return t
+	}
+}
+
+// A bar tells of its value reaching Max and reaching Min, each time it
+// comes to one from inside the range, a value set past it included; not
+// as it stays there, nor as it is made there.
+func TestProgressBar_TellsOfItsEnds(t *testing.T) {
+	is := is.New(t)
+	p, told := toldBar(100)
+	is.Equal(told(), []string(nil)) // made full
+	for _, c := range []struct {
+		set  int
+		told []string
+	}{
+		{50, nil},
+		{100, []string{"filled"}},
+		{120, nil}, // still full
+		{99, nil},
+		{150, []string{"filled"}},
+		{0, []string{"emptied"}},
+		{-5, nil},
+		{1, nil},
+		{-1, []string{"emptied"}},
+	} {
+		p.SetCurrent(c.set)
+		is.Equal(told(), c.told) // after setting c.set
+	}
+}
+
+// A bar tells of its value passing each of its marks, in the order
+// passed: reached as it comes to the mark or past it, left as it goes
+// back under it. Marks given in any order, or twice, tell once each.
+func TestProgressBar_TellsOfMarksPassed(t *testing.T) {
+	is := is.New(t)
+	p, told := toldBar(0, widget.ProgressBarOpts.Marks(75, 25, 50, 25))
+	for _, c := range []struct {
+		set  int
+		told []string
+	}{
+		{24, nil},
+		{25, []string{"reached 25"}},
+		{60, []string{"reached 50"}},
+		{50, nil}, // at the mark: still reached
+		{49, []string{"left 50"}},
+		{100, []string{"reached 50", "reached 75", "filled"}},
+		{10, []string{"left 75", "left 50", "left 25"}},
+	} {
+		p.SetCurrent(c.set)
+		is.Equal(told(), c.told) // after setting c.set
+	}
+}
+
+// A change that does several things tells of the marks it passes, then of
+// the level it reaches, then of the end.
+func TestProgressBar_TellsInOrder(t *testing.T) {
+	is := is.New(t)
+	p, told := toldBar(0, widget.ProgressBarOpts.Levels(0, 100, 200), widget.ProgressBarOpts.Marks(150))
+	p.SetCurrent(200)
+	is.Equal(told(), []string{"reached 150", "level 2", "filled"})
+	p.SetCurrent(0)
+	is.Equal(told(), []string{"left 150", "level 0", "emptied"})
 }
 
 // Without levels a bar's range is its Min and Max, its level 0.

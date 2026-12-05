@@ -2,10 +2,10 @@ package main
 
 import (
 	"bytes"
-	"fmt"
 	"image/color"
 	"log"
 	"strconv"
+	"strings"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -134,6 +134,16 @@ func main() {
 	track := widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{0, 120, 255, 255}))
 	size := widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20))
 
+	// Lines under the bars show the last three things their events told,
+	// the newest first.
+	told := widget.NewText(widget.TextOpts.Text("The bars' events show here", &face, color.White),
+		widget.TextOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60)))
+	var events []string
+	tell := func(s string) {
+		events = append([]string{s}, events[:min(len(events), 2)]...)
+		told.Label = strings.Join(events, "\n")
+	}
+
 	// An XP bar: its levels start at these values, and it shows the progress
 	// through the current one, telling as another is reached.
 	xp := widget.NewProgressBar(append(label(func(p *widget.ProgressBar) string {
@@ -141,13 +151,15 @@ func main() {
 	}), size, track,
 		widget.ProgressBarOpts.Levels(0, 100, 250, 500, 1000),
 		widget.ProgressBarOpts.LevelChangedHandler(func(args *widget.ProgressBarLevelChangedEventArgs) {
-			fmt.Println("Level", args.Level+1)
+			tell("XP: level " + strconv.Itoa(args.Level+1))
 		}),
 	)...)
 
 	// A health bar: all of it red at 25 or under, yellow at 50 or under,
-	// green above.
+	// green above, telling as it empties and as it is full again.
 	health := widget.NewProgressBar(append(label(widget.ProgressBarPercent), size,
+		widget.ProgressBarOpts.EmptiedHandler(func(*widget.ProgressBarEmptiedEventArgs) { tell("Health: empty") }),
+		widget.ProgressBarOpts.FilledHandler(func(*widget.ProgressBarFilledEventArgs) { tell("Health: full again") }),
 		widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{40, 180, 60, 255})),
 		widget.ProgressBarOpts.Values(0, 100, 100),
 		widget.ProgressBarOpts.Zones(
@@ -158,8 +170,15 @@ func main() {
 	)...)
 
 	// A gauge: each zone in its own color, its red zone at the end, with
-	// marks at each quarter, light once reached.
+	// marks at each quarter, light once reached, telling as it passes each
+	// and as it is full.
 	gauge := widget.NewProgressBar(size,
+		widget.ProgressBarOpts.MarkPassedHandler(func(args *widget.ProgressBarMarkPassedEventArgs) {
+			if args.Reached {
+				tell("Gauge: passed " + strconv.Itoa(args.Mark))
+			}
+		}),
+		widget.ProgressBarOpts.FilledHandler(func(*widget.ProgressBarFilledEventArgs) { tell("Gauge: full") }),
 		widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{200, 40, 40, 255})),
 		widget.ProgressBarOpts.Values(0, 100, 0),
 		widget.ProgressBarOpts.Zones(
@@ -186,6 +205,7 @@ func main() {
 	progressBarsContainer.AddChild(xp)
 	progressBarsContainer.AddChild(health)
 	progressBarsContainer.AddChild(gauge)
+	progressBarsContainer.AddChild(told)
 	// Add the progress bars container as a child of the root container.
 	rootContainer.AddChild(progressBarsContainer)
 
@@ -197,7 +217,7 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 480)
+	ebiten.SetWindowSize(400, 520)
 	ebiten.SetWindowTitle("Ebiten UI - ProgressBar")
 
 	game := game{
