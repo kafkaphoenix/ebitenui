@@ -405,6 +405,11 @@ func (st *State) PointerAway() {
 	st.cursor = image.Pt(-1, -1)
 }
 
+// PointerIsAway reports whether the pointer is sent away (PointerAway):
+// keys or a gamepad navigate, and only the focus shows where the player
+// is.
+func (st *State) PointerIsAway() bool { return st != nil && st.away }
+
 // held reports whether any of the mouse buttons is down.
 func held(mouse *[ebiten.MouseButtonMax + 1]bool) bool {
 	for _, down := range mouse {

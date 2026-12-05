@@ -30,6 +30,10 @@ const (
 
 type ToolTipDirection int
 
+// ToolTip shows its content over the interface for the widget it is given
+// to (WidgetOpts.ToolTip): while the pointer rests on the widget, after
+// Delay; on a finger's long press; or while keys or a gamepad have moved
+// the focus onto the widget or a widget inside it, after Delay too.
 type ToolTip struct {
 	Position ToolTipPosition
 	// WidgetOriginVertical was renamed to AnchorOriginVertical to make the it more generic and reuse it for ToolTipPositionScreen
@@ -237,6 +241,22 @@ func (t *ToolTip) hidden(parent *Widget, press, over bool) {
 	}
 }
 
+// forFocus reports whether parent's tooltip shows for the focus: keys or a
+// gamepad navigate, so the pointer is sent away and only the focus shows
+// where the player is, and the focus is on parent or a widget inside it.
+func forFocus(parent *Widget) bool {
+	return parent.Input().PointerIsAway() && parent.holdsFocus()
+}
+
+// pointerOn reports whether the pointer at p is on parent, where no other
+// window's widgets take it.
+func pointerOn(parent *Widget, p image.Point) bool {
+	return p.In(parent.Rect) && parent.EffectiveInputLayer().ActiveFor(p.X, p.Y, input.LayerEventTypeAny)
+}
+
+// The tooltip shows for the pointer resting on its widget, or for the focus
+// on it while keys or a gamepad navigate (forFocus): idle, then armed for
+// the delay, then showing, until what it shows for goes.
 func (t *ToolTip) idleState() toolTipState {
 	return func(parent *Widget) toolTipState {
 		x, y := parent.Input().CursorPosition()
@@ -249,54 +269,63 @@ func (t *ToolTip) idleState() toolTipState {
 			t.hidden(parent, press, over)
 			return nil
 		}
-		if !over || t.waitOut {
+		focus := forFocus(parent)
+		if !focus && (t.waitOut || !pointerOn(parent, p)) {
 			return nil
 		}
-		if !parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
-			return nil
-		}
-
 		if t.Delay <= 0 {
-			return t.showingState(p)
+			return t.showingState(p, focus)
 		}
-
 		t.armedUpdates = 0
-		return t.armedState()
+		return t.armedState(focus)
 	}
 }
 
-// armedState waits for the pointer to rest on the widget for the delay,
-// counted in updates, then shows the tooltip from the next update on.
-func (t *ToolTip) armedState() toolTipState {
+// gone reports whether what the tooltip shows for has gone, hiding it
+// then: for the focus, the focus leaving its widget or keys and gamepads
+// no longer navigating; for the pointer, a press or the pointer leaving
+// the widget, unless KeepOnHover keeps it while on the tooltip.
+func (t *ToolTip) gone(parent *Widget, focus bool, cp image.Point) bool {
+	press := pressed(parent.Input())
+	switch {
+	case focus && forFocus(parent):
+	case !focus && !press && pointerOn(parent, cp):
+	case !focus && t.KeepOnHover && cp.In(t.content.GetWidget().Rect):
+	default:
+		t.hidden(parent, press, cp.In(parent.Rect))
+		return true
+	}
+	return false
+}
+
+// armedState waits for the delay, counted in updates, the pointer resting
+// on the widget or the focus staying, then shows the tooltip from the next
+// update on.
+func (t *ToolTip) armedState(focus bool) toolTipState {
 	return func(parent *Widget) toolTipState {
 		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
-
-		if press := pressed(parent.Input()); press || !cp.In(parent.Rect) ||
-			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
-			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
-				t.hidden(parent, press, cp.In(parent.Rect))
-				return t.idleState()
-			}
+		if t.gone(parent, focus, cp) {
+			return t.idleState()
 		}
 		t.armedUpdates++
 		if t.armedUpdates >= updatesIn(t.Delay) {
-			return t.showingState(cp)
+			return t.showingState(cp, focus)
 		}
 		return nil
 	}
 }
 
-func (t *ToolTip) showingState(p image.Point) toolTipState {
+// showingState shows the tooltip where its Position puts it, from p, where
+// the pointer was as it armed. For the focus no pointer shows where the
+// player is, so a tooltip placed by the pointer is placed as if the
+// pointer rested at the middle of its widget's bottom edge.
+func (t *ToolTip) showingState(p image.Point, focus bool) toolTipState {
 	return func(parent *Widget) toolTipState {
 		x, y := parent.Input().CursorPosition()
 		cp := image.Point{x, y}
-		if press := pressed(parent.Input()); press || !cp.In(parent.Rect) ||
-			!parent.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
-			if !t.KeepOnHover || !cp.In(t.content.GetWidget().Rect) {
-				t.hidden(parent, press, cp.In(parent.Rect))
-				return t.idleState()
-			}
+		if t.gone(parent, focus, cp) {
+			return t.idleState()
 		}
 		if w := t.window.GetContainer().GetWidget(); w.GetTheme() == nil {
 			w.SetUITheme(parent.GetTheme()) // its widget's, until its window joins the UI and takes the UI's
@@ -315,6 +344,9 @@ func (t *ToolTip) showingState(p image.Point) toolTipState {
 			position = image.Point{}
 		case ToolTipPositionScreen:
 			position = t.processScreenPosition(parent.Input().Size())
+		}
+		if focus && (t.Position == ToolTipPositionCursorFollow || t.Position == ToolTipPositionCursorSticky) {
+			position = image.Pt((parent.Rect.Min.X+parent.Rect.Max.X)/2, parent.Rect.Max.Y)
 		}
 		position = position.Add(t.Offset)
 		position = t.processContentPosition(position, sx, sy, parent.Rect, parent.Input().Size())

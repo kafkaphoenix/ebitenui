@@ -253,6 +253,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.focusedWidget != nil && (u.focusedWidget.GetWidget().Disabled || !u.focusedWidget.GetWidget().IsVisible()) {
 		u.ChangeFocus(widget.FocusNext)
 	}
+	u.state.SetFocused(u.focusedWidget)
 	resortFocusedWindow := false
 	index := 0
 	for ; index < len(u.windows) && u.windows[index].DrawLayer < 0; index++ { // the windows under the container

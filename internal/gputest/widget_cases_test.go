@@ -36,8 +36,9 @@ type widgetCase struct {
 
 // A caseState puts a case's widget in a use: set once it is laid out,
 // before the measured frames, and step before each frame's update. A
-// state that points has the pointer on the widget, and one that moves
-// changes the picture from frame to frame; both are checked, so no state
+// state that points has the pointer on the widget, one that moves
+// changes the picture from frame to frame, and one with inUse says how it
+// is in use, checked after its frames; all are checked, so no state
 // measures a widget doing nothing. A state in use changes something on
 // most frames. allocs and drawAllocs are how many allocations an update
 // and a draw may make, none unless the case says why (allowing). An
@@ -46,6 +47,7 @@ type caseState struct {
 	name               string
 	set                func(e *caseEnv)
 	step               func(e *caseEnv, frame int)
+	inUse              func(e *caseEnv) bool
 	points, moves      bool
 	allocs, drawAllocs int
 }
@@ -57,12 +59,14 @@ func (s caseState) allowing(upd, drw int) caseState {
 }
 
 // A caseEnv is a case's interface while it runs: its UI and root, the
-// stand-in devices, and the widget measured.
+// stand-in devices, the widget measured, and a window it opened, for its
+// states to check.
 type caseEnv struct {
 	ui      *ebitenui.UI
 	root    *widget.Container
 	devices *uitest.Devices
 	shown   widget.HasWidget
+	window  *widget.Window
 }
 
 // add puts w in the root, at its preferred size.
@@ -371,9 +375,13 @@ var widgetCases = []widgetCase{
 		e.shown.(*widget.Toast).Show("Saved")
 	}}}},
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
-			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(column(line("A tip"))), widget.ToolTipOpts.Delay(0))))))
-	}, states: []caseState{hovered}},
+		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
+			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(column(line("A tip"))), widget.ToolTipOpts.Delay(0)))))
+		b.GetWidget().ToolTipEvent.AddHandler(func(a any) { e.window = a.(*widget.ToolTipEventArgs).Window })
+		return e.add(b)
+	}, states: []caseState{hovered, {name: "tabbed", // shown for the focus Tab gives it
+		step:  func(e *caseEnv, frame int) { e.devices.Keys[ebiten.KeyTab] = frame == 0 },
+		inUse: func(e *caseEnv) bool { return e.window != nil && e.ui.IsWindowOpen(e.window) }}}},
 	{widget: "Window", make: func(e *caseEnv) widget.HasWidget {
 		contents := column(line("Inside"))
 		e.ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Inventory"),
