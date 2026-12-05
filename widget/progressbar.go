@@ -62,11 +62,35 @@ type ProgressBarLevelChangedEventArgs struct {
 	Level, Previous int
 }
 
+// ProgressBarFilledEventArgs tell of a bar's value reaching its Max.
+type ProgressBarFilledEventArgs struct {
+	ProgressBar *ProgressBar
+}
+
+// ProgressBarEmptiedEventArgs tell of a bar's value reaching its Min.
+type ProgressBarEmptiedEventArgs struct {
+	ProgressBar *ProgressBar
+}
+
+// ProgressBarMarkPassedEventArgs tell of a bar's value passing one of its
+// marks (Marks): Reached as it comes to the mark or past it, not as it
+// goes back under it.
+type ProgressBarMarkPassedEventArgs struct {
+	ProgressBar *ProgressBar
+	Mark        int
+	Reached     bool
+}
+
 // ProgressBar shows progress that is known: its value's place between Min
 // and Max, or with Levels its place in its level, as an XP bar does. It can
 // show a label over it (Label), milestones along it (Marks), and parts of
 // its values in their own fills (Zones). It draws what it holds each frame
 // and works out its label only as its value or range changes.
+//
+// Its events tell what SetCurrent does: the value passing a mark, reaching
+// another level, reaching Max or Min. A change that does several tells of
+// the marks passed, in the order passed, then of the level, then of the
+// end.
 type ProgressBar struct {
 	definedParams  ProgressBarParams
 	computedParams ProgressBarParams
@@ -74,6 +98,15 @@ type ProgressBar struct {
 	// LevelChangedEvent tells of the value reaching another level (Levels),
 	// with ProgressBarLevelChangedEventArgs.
 	LevelChangedEvent *event.Event
+	// FilledEvent tells of the value reaching Max, with
+	// ProgressBarFilledEventArgs.
+	FilledEvent *event.Event
+	// EmptiedEvent tells of the value reaching Min, with
+	// ProgressBarEmptiedEventArgs.
+	EmptiedEvent *event.Event
+	// MarkPassedEvent tells of the value passing one of its marks (Marks),
+	// either way, with ProgressBarMarkPassedEventArgs.
+	MarkPassedEvent *event.Event
 
 	Min     int
 	Max     int
@@ -83,7 +116,7 @@ type ProgressBar struct {
 	direction  Direction
 	inverted   bool
 
-	marks      []int
+	marks      []int // in order, each once
 	zones      []ProgressBarZone
 	fillByZone bool
 	thresholds []int
@@ -118,6 +151,9 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 		current: 1,
 
 		LevelChangedEvent: &event.Event{},
+		FilledEvent:       &event.Event{},
+		EmptiedEvent:      &event.Event{},
+		MarkPassedEvent:   &event.Event{},
 		init:              &MultiOnce{},
 	}
 
@@ -234,9 +270,24 @@ func (o ProgressBarOptions) LabelColor(c color.Color) ProgressBarOpt {
 // Marks shows a mark at each of values along the bar, its milestones, in
 // the look's MarkImage: Reached once the value is at or past one, Pending
 // before. A mark at an end of the range shown, as at a level's start,
-// shows nothing.
+// shows nothing. MarkPassedEvent tells of the value passing one.
 func (o ProgressBarOptions) Marks(values ...int) ProgressBarOpt {
-	return func(p *ProgressBar) { p.marks = slices.Clone(values) }
+	return func(p *ProgressBar) { p.marks = slices.Compact(slices.Sorted(slices.Values(values))) }
+}
+
+// MarkPassedHandler is told as the value passes one of the bar's marks.
+func (o ProgressBarOptions) MarkPassedHandler(f func(args *ProgressBarMarkPassedEventArgs)) ProgressBarOpt {
+	return func(p *ProgressBar) { p.MarkPassedEvent.AddHandler(handle(f)) }
+}
+
+// FilledHandler is told as the value reaches Max.
+func (o ProgressBarOptions) FilledHandler(f func(args *ProgressBarFilledEventArgs)) ProgressBarOpt {
+	return func(p *ProgressBar) { p.FilledEvent.AddHandler(handle(f)) }
+}
+
+// EmptiedHandler is told as the value reaches Min.
+func (o ProgressBarOptions) EmptiedHandler(f func(args *ProgressBarEmptiedEventArgs)) ProgressBarOpt {
+	return func(p *ProgressBar) { p.EmptiedEvent.AddHandler(handle(f)) }
 }
 
 // MarkImage sets the marks' images over the theme's.
@@ -465,8 +516,11 @@ func (i *ProgressBarImage) state(disabled bool) *image.NineSlice {
 	}
 }
 
+// SetCurrent sets the bar's value, kept between Min and Max, and reports
+// whether it changed. Its events tell what the change does: a mark passed,
+// another level, an end reached.
 func (p *ProgressBar) SetCurrent(value int) bool {
-	oldValue := p.current
+	old := p.current
 	switch {
 	case value < p.Min:
 		p.current = p.Min
@@ -475,12 +529,37 @@ func (p *ProgressBar) SetCurrent(value int) bool {
 	default:
 		p.current = value
 	}
+	p.tellMarksPassed(old)
 	if level := p.levelOf(p.current); level != p.level {
 		previous := p.level
 		p.level = level
 		p.LevelChangedEvent.Fire(&ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
 	}
-	return oldValue != p.current
+	switch {
+	case old < p.Max && p.current == p.Max:
+		p.FilledEvent.Fire(&ProgressBarFilledEventArgs{ProgressBar: p})
+	case old > p.Min && p.current == p.Min:
+		p.EmptiedEvent.Fire(&ProgressBarEmptiedEventArgs{ProgressBar: p})
+	}
+	return old != p.current
+}
+
+// tellMarksPassed tells of each mark the value passed coming from old, in
+// the order passed: reached rising to it or past it, left falling under it.
+func (p *ProgressBar) tellMarksPassed(old int) {
+	if p.current > old {
+		for _, m := range p.marks {
+			if old < m && m <= p.current {
+				p.MarkPassedEvent.Fire(&ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m, Reached: true})
+			}
+		}
+		return
+	}
+	for _, m := range slices.Backward(p.marks) {
+		if p.current < m && m <= old {
+			p.MarkPassedEvent.Fire(&ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m})
+		}
+	}
 }
 
 func (p *ProgressBar) GetCurrent() int {
