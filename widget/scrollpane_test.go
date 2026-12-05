@@ -87,7 +87,7 @@ func TestScrollPane_WheelAndScrollbar(t *testing.T) {
 	pane, drv := showPane(t, long)
 	view := pane.View().ViewRect()
 
-	drv.Cursor = view.Min.Add(view.Size().Div(2))
+	drv.Cursor = center(view)
 	drv.WheelY, drv.ScrollY = -1, -40 // a notch down, 40 pixels
 	drv.Frames(2)
 	is.Equal(pane.View().ScrollTop, 40.0/400)      // 40 of the 400 pixels below the view

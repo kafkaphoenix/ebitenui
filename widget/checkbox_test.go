@@ -163,11 +163,7 @@ func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 		{ebiten.KeySpace, true, widget.Unchecked},
 	} {
 		d.Keys[s.key] = s.down
-		in := inputOf(c)
-		in.update()
-		c.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(c, &widget.UpdateObject{})
 		is.Equal([]any{i, c.State()}, []any{i, s.state})
 	}
 }

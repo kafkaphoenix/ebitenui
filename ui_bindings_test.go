@@ -2,12 +2,10 @@ package ebitenui_test
 
 import (
 	"image"
-	"image/color"
 	"math"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -47,12 +45,7 @@ func TestUI_NavigatesByItsBindings(t *testing.T) {
 	right := focusButton(image.Rect(120, 0, 160, 20), widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
 		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
 	below := focusButton(image.Rect(0, 40, 100, 60))
-	img := eimage.NewNineSliceColor(color.White)
-	v := widget.NewSlider(widget.SliderOpts.Orientation(widget.DirectionVertical),
-		widget.SliderOpts.Images(&widget.SliderTrackImage{Idle: img}, &widget.ButtonImage{Idle: img, Pressed: img}),
-		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50),
-		widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
-	v.GetWidget().Rect = image.Rect(200, 0, 220, 100)
+	v := focusSlider(image.Rect(200, 0, 220, 100), widget.SliderOpts.Orientation(widget.DirectionVertical))
 	ui, _, press := navigationUI(t, s, right, below, v)
 	ui.Bindings = navBindings()
 	backs := 0

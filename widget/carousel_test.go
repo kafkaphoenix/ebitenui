@@ -36,11 +36,7 @@ func newCarousel(t *testing.T, n int, opts ...widget.CarouselOpt) (*widget.Carou
 // updateCarousel runs n updates of c, the input's too, and draws it.
 func updateCarousel(c *widget.Carousel, n int) {
 	for range n {
-		in := inputOf(c)
-		in.update()
-		c.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(c, &widget.UpdateObject{})
 	}
 	c.Render(ebiten.NewImage(300, 200))
 }
@@ -183,7 +179,6 @@ func TestCarousel_ArrowsAndDots(t *testing.T) {
 	next, prev := c.NextButton().GetWidget().Rect, c.PrevButton().GetWidget().Rect
 	is.Equal(next, img.Rect(300-4-24, 90-16, 300-4, 90+16))
 	is.Equal(prev, img.Rect(4, 90-16, 4+24, 90+16))
-	center := func(r img.Rectangle) img.Point { return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
 
 	is.True(c.PrevButton().GetWidget().Disabled) // nothing before the first page
 	p := center(next)
@@ -273,13 +268,7 @@ func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
 	uitest.Use(t)
 	c, _ := newCarousel(t, 3)
 	updateCarousel(c, 1)
-	u := &widget.UpdateObject{}
-	in := inputOf(c)
-	if n := testing.AllocsPerRun(100, func() {
-		in.update()
-		c.Update(u)
-		in.after()
-	}); n != 0 {
+	if n := updateAllocs(c); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
 }

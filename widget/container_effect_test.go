@@ -13,15 +13,17 @@ import (
 // recordingWidget remembers the image it was last drawn onto, and calls
 // drew, when set, as it draws.
 type recordingWidget struct {
-	widget  *widget.Widget
+	*simpleWidget
 	drawnOn *ebiten.Image
 	drew    func()
 }
 
-func (r *recordingWidget) GetWidget() *widget.Widget      { return r.widget }
-func (r *recordingWidget) PreferredSize() (int, int)      { return 10, 10 }
-func (r *recordingWidget) SetLocation(rect img.Rectangle) { r.widget.Rect = rect }
-func (r *recordingWidget) Validate()                      {}
+// newRecordingWidget returns a recording widget 10 by 10, calling drew, if
+// not nil, as it draws.
+func newRecordingWidget(drew func()) *recordingWidget {
+	return &recordingWidget{simpleWidget: newSimpleWidget(10, 10, nil), drew: drew}
+}
+
 func (r *recordingWidget) Render(screen *ebiten.Image) {
 	r.drawnOn = screen
 	if r.drew != nil {
@@ -31,7 +33,7 @@ func (r *recordingWidget) Render(screen *ebiten.Image) {
 
 func newRecordingContainer(t *testing.T) (*widget.Container, *recordingWidget) {
 	t.Helper()
-	child := &recordingWidget{widget: widget.NewWidget()}
+	child := newRecordingWidget(nil)
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	c.AddChild(child)
 	c.Validate()
@@ -144,7 +146,7 @@ func TestContainer_EmbeddedDrawsDirectly(t *testing.T) {
 		widget.NewPanel(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.BackgroundImage(ns)),
 		widget.NewTabBookTab(widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))),
 	} {
-		child := &recordingWidget{widget: widget.NewWidget()}
+		child := newRecordingWidget(nil)
 		c.AddChild(child)
 		c.Validate()
 		c.SetLocation(img.Rect(10, 10, 60, 40))
@@ -168,7 +170,7 @@ func Fragment(dst vec4, src vec2, color vec4) vec4 {
 	is.NoErr(err)
 	p := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
 		widget.ContainerOpts.Shader(&widget.ContainerShader{Shader: s}))
-	child := &recordingWidget{widget: widget.NewWidget()}
+	child := newRecordingWidget(nil)
 	p.AddChild(child)
 	p.Validate()
 	p.SetLocation(img.Rect(10, 10, 60, 40))
@@ -181,7 +183,7 @@ func Fragment(dst vec4, src vec2, color vec4) vec4 {
 func TestContainer_OpacityOptionDrawsOffScreen(t *testing.T) {
 	is := is.New(t)
 
-	child := &recordingWidget{widget: widget.NewWidget()}
+	child := newRecordingWidget(nil)
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.Opacity(0.5))
 	c.AddChild(child)
 	c.Validate()

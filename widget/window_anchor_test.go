@@ -6,11 +6,27 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
+
+// placedWindow opens a window over contents of size, at at, in the dark
+// theme's UI on a 640 by 480 screen, and draws two frames.
+func placedWindow(t *testing.T, at, size image.Point, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(size.X, size.Y)))
+	w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(contents)}, opts...)...)
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(w)
+	_, h := w.GetContainer().PreferredSize()
+	w.SetLocation(image.Rect(at.X, at.Y, at.X+size.X, at.Y+h))
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(2)
+	return w, ui, drv
+}
 
 // openWindow opens w in a UI on a 640 by 480 screen and draws a frame.
 func openWindow(t *testing.T, w *widget.Window) (*ebitenui.UI, *uitest.Driver) {

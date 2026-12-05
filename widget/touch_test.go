@@ -29,11 +29,7 @@ func touchButton(t *testing.T, touchscreen bool, opts ...widget.WidgetOpt) (b *w
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
 	step = func(fingers ...img.Point) {
 		d.Touches = fingers
-		in := inputOf(b)
-		in.update()
-		b.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(b, &widget.UpdateObject{})
 	}
 	return b, clicks, menus, step
 }
@@ -135,11 +131,7 @@ func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 	b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	update := func() {
-		in := inputOf(b)
-		in.update()
-		b.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(b, &widget.UpdateObject{})
 	}
 	d.Touches = []img.Point{{200, 200}, {300, 200}} // a pan, away from the button
 	update()

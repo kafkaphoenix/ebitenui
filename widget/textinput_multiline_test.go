@@ -141,11 +141,7 @@ func TestTextInput_MultilineClick(t *testing.T) {
 func pointAtXY(ti *widget.TextInput, d *uitest.Devices, x, y int, down bool) {
 	d.Cursor = image.Pt(x, y)
 	d.Mouse[ebiten.MouseButtonLeft] = down
-	in := inputOf(ti)
-	in.update()
-	ti.Update(&widget.UpdateObject{})
-	in.after()
-	event.ExecuteDeferred()
+	updateOnce(ti, &widget.UpdateObject{})
 }
 
 // A multiline input scrolls to keep the caret in view, and its caret is

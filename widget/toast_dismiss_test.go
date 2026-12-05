@@ -71,8 +71,7 @@ func (d *dismissing) swipe(from image.Point, dx int, finger bool) {
 
 // middle returns the middle of w's rectangle.
 func middle(w widget.HasWidget) image.Point {
-	r := w.GetWidget().Rect
-	return r.Min.Add(r.Size().Div(2))
+	return center(w.GetWidget().Rect)
 }
 
 // Back dismisses the newest dismissible toast showing, the toast shown last

@@ -12,12 +12,20 @@ import (
 
 var transitionPlace = image.Rect(100, 100, 200, 150)
 
+// rising is a transition of 4 updates, in from 40 below and out to there,
+// fading.
+var rising = widget.WindowTransition{
+	Duration: 4,
+	In:       widget.WindowMotion{Offset: image.Pt(0, 40), Fade: true},
+	Out:      widget.WindowMotion{Offset: image.Pt(0, 40), Fade: true},
+}
+
 // A window with a transition comes in from its offset, fading in, and
 // shows at its place once the transition is over, wherever it is placed.
 func TestWindow_TransitionIn(t *testing.T) {
 	is := is.New(t)
 
-	w := newTransitionWindow(t)
+	w := newTransitionWindow(t, rising)
 	w.SetCloseFunction(func() {}) // as a UI does when adding it
 
 	is.Equal(shownRect(w), transitionPlace.Add(image.Pt(0, 40))) // at its offset
@@ -42,7 +50,7 @@ func TestWindow_TransitionIn(t *testing.T) {
 func TestWindow_TransitionOut(t *testing.T) {
 	is := is.New(t)
 
-	w := newTransitionWindow(t)
+	w := newTransitionWindow(t, rising)
 	removed, closed := 0, 0
 	w.ClosedEvent.AddHandler(func(any) { closed++ })
 	w.SetCloseFunction(func() { removed++ })
@@ -66,7 +74,7 @@ func TestWindow_TransitionOut(t *testing.T) {
 func TestWindow_TransitionReopen(t *testing.T) {
 	is := is.New(t)
 
-	w := newTransitionWindow(t)
+	w := newTransitionWindow(t, rising)
 	removed := 0
 	w.SetCloseFunction(func() { removed++ })
 	stepWindow(w, 4)
@@ -86,15 +94,7 @@ func TestWindow_TransitionReopen(t *testing.T) {
 func TestWindow_TransitionMotions(t *testing.T) {
 	is := is.New(t)
 
-	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Transition(widget.WindowTransition{
-			Duration: 4,
-			In:       widget.WindowMotion{Offset: image.Pt(0, 40), Fade: true},
-			Out:      widget.WindowMotion{Offset: image.Pt(-60, 0)},
-		}),
-	)
-	w.SetLocation(transitionPlace)
+	w := newTransitionWindow(t, widget.WindowTransition{Duration: 4, In: rising.In, Out: widget.WindowMotion{Offset: image.Pt(-60, 0)}})
 	w.SetCloseFunction(func() {})
 
 	stepWindow(w, 2)
@@ -114,23 +114,17 @@ func TestWindow_TransitionMotions(t *testing.T) {
 func TestWindow_TransitionStill(t *testing.T) {
 	is := is.New(t)
 
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4}))
-	w.SetLocation(transitionPlace)
+	w := newTransitionWindow(t, widget.WindowTransition{Duration: 4})
 	w.SetCloseFunction(func() {})
 	is.Equal(shownRect(w), transitionPlace)
 	is.Equal(shownOpacity(w), float32(1))
 }
 
-func newTransitionWindow(t *testing.T) *widget.Window {
+// newTransitionWindow returns a window with transition tr, placed at
+// transitionPlace.
+func newTransitionWindow(t *testing.T, tr widget.WindowTransition) *widget.Window {
 	t.Helper()
-	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Transition(widget.WindowTransition{
-			Duration: 4,
-			In:       widget.WindowMotion{Offset: image.Pt(0, 40), Fade: true},
-			Out:      widget.WindowMotion{Offset: image.Pt(0, 40), Fade: true},
-		}),
-	)
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Transition(tr))
 	w.SetLocation(transitionPlace)
 	return w
 }

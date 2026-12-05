@@ -24,7 +24,7 @@ func TestComboButton_ContentWidth(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
-			content := &recordingWidget{widget: widget.NewWidget()} // 10 by 10
+			content := newRecordingWidget(nil) // 10 by 10
 			b := widget.NewComboButton(append(c.width,
 				widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)})),
 				widget.ComboButtonOpts.Content(content),

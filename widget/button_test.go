@@ -172,16 +172,12 @@ func TestButton_ContentUnderTheButton(t *testing.T) {
 
 // placedWidget counts the times a layout places it.
 type placedWidget struct {
-	widget *widget.Widget
+	*simpleWidget
 	placed int
 }
 
-func (p *placedWidget) GetWidget() *widget.Widget { return p.widget }
-func (p *placedWidget) PreferredSize() (int, int) { return 10, 10 }
-func (p *placedWidget) Validate()                 {}
-
 func (p *placedWidget) SetLocation(rect img.Rectangle) {
-	p.widget.Rect = rect
+	p.simpleWidget.SetLocation(rect)
 	p.placed++
 }
 
@@ -190,7 +186,7 @@ func (p *placedWidget) SetLocation(rect img.Rectangle) {
 func TestButton_ContentLaidOutWhenNeeded(t *testing.T) {
 	is := is.New(t)
 
-	content := &placedWidget{widget: widget.NewWidget()}
+	content := &placedWidget{simpleWidget: newSimpleWidget(10, 10, nil)}
 	b := newButton(t, widget.ButtonOpts.Content(content))
 	screen := ebiten.NewImage(100, 100)
 	b.SetLocation(img.Rect(0, 0, 40, 20))

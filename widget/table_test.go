@@ -9,7 +9,6 @@ import (
 	"testing"
 	"unicode/utf8"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -55,12 +54,9 @@ func newTable(t *testing.T, w int, rows []any, opts ...widget.TableOpt) *widget.
 		widget.TableOpts.Face(loadFont(t)),
 		widget.TableOpts.HeaderImage(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}),
 		widget.TableOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: &widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)},
-			Slider:               &widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}},
-			EntryColor: &widget.ListEntryColor{
-				Unselected: color.Transparent, Selected: color.Transparent, DisabledUnselected: color.Transparent,
-				DisabledSelected: color.Transparent, SelectedBackground: color.Transparent, DisabledSelectedBackground: color.Transparent,
-			},
+			ScrollContainerImage: emptyView(t),
+			Slider:               emptySlider(t),
+			EntryColor:           clearColors(),
 		}),
 	}, opts...)...)
 	tb.Validate()
@@ -103,16 +99,11 @@ func TestTable_ShowsColumns(t *testing.T) {
 // clickHeader presses and lets go in column i's header cell, with Shift
 // held or not.
 func clickHeader(tb *widget.Table, d *uitest.Devices, i int, shift bool) {
-	r := tb.Header().CellRect(i)
-	d.Cursor = img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+	d.Cursor = center(tb.Header().CellRect(i))
 	d.Keys[ebiten.KeyShift] = shift
 	for _, down := range []bool{true, false} {
 		d.Mouse[ebiten.MouseButtonLeft] = down
-		in := inputOf(tb)
-		in.update()
-		tb.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(tb, &widget.UpdateObject{})
 		drawTable(tb)
 	}
 	d.Keys[ebiten.KeyShift] = false
@@ -192,11 +183,7 @@ func TestTable_ResizesColumns(t *testing.T) {
 		}{{from, true}, {to, true}, {to, false}} {
 			d.Cursor = img.Pt(s.x, 5)
 			d.Mouse[ebiten.MouseButtonLeft] = s.down
-			in := inputOf(tb)
-			in.update()
-			tb.Update(&widget.UpdateObject{})
-			in.after()
-			event.ExecuteDeferred()
+			updateOnce(tb, &widget.UpdateObject{})
 			drawTable(tb)
 		}
 	}
@@ -242,11 +229,7 @@ func TestTable_ChoosesAndActivates(t *testing.T) {
 	for range 2 {
 		for _, down := range []bool{true, false} {
 			d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(100, y), down
-			in := inputOf(tb)
-			in.update()
-			tb.Update(&widget.UpdateObject{})
-			in.after()
-			event.ExecuteDeferred()
+			updateOnce(tb, &widget.UpdateObject{})
 			drawTable(tb)
 		}
 	}
@@ -302,13 +285,7 @@ func TestTable_Theme(t *testing.T) {
 func TestTable_IdleUpdateAllocatesNothing(t *testing.T) {
 	uitest.Use(t)
 	tb := newTable(t, 500, bodies())
-	u := &widget.UpdateObject{}
-	in := inputOf(tb)
-	if n := testing.AllocsPerRun(100, func() {
-		in.update()
-		tb.Update(u)
-		in.after()
-	}); n != 0 {
+	if n := updateAllocs(tb); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
 }
@@ -319,20 +296,13 @@ func TestTable_APressMovedOffSortsNothing(t *testing.T) {
 
 	d := uitest.Use(t)
 	tb := newTable(t, 500, bodies())
-	center := func(i int) img.Point {
-		r := tb.Header().CellRect(i)
-		return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
-	}
+	cell := func(i int) img.Point { return center(tb.Header().CellRect(i)) }
 	for _, s := range []struct {
 		at   img.Point
 		down bool
-	}{{center(0), true}, {center(2), true}, {center(2), false}} {
+	}{{cell(0), true}, {cell(2), true}, {cell(2), false}} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = s.at, s.down
-		in := inputOf(tb)
-		in.update()
-		tb.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(tb, &widget.UpdateObject{})
 	}
 	is.Equal(tb.SortedBy(), []widget.TableSort(nil))
 }

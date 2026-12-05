@@ -100,7 +100,7 @@ func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 func TestScrollContainer_FittingContentAtItsStart(t *testing.T) {
 	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 50)))
 	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}))
+		widget.ScrollContainerOpts.Image(emptyView(t)))
 	sc.SetLocation(img.Rect(0, 0, 200, 150))
 	sc.ScrollTop, sc.ScrollLeft = 0.5, 0.5
 	render(sc, t)

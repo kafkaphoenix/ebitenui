@@ -1,7 +1,6 @@
 package widget_test
 
 import (
-	img "image"
 	"image/color"
 	"testing"
 
@@ -92,7 +91,7 @@ func TestSearchBar_Toggles(t *testing.T) {
 	typeAndWait(s, d, "ice", 0, nil)
 	click := func(b *widget.Button) {
 		r := b.GetWidget().Rect
-		d.Cursor = img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+		d.Cursor = center(r)
 		for _, down := range []bool{true, false} {
 			d.Mouse[ebiten.MouseButtonLeft] = down
 			typeAndWait(s, d, "", 1, nil)
@@ -155,13 +154,7 @@ func TestSearchBar_IdleTogglesAllocateNothing(t *testing.T) {
 	uitest.Use(t)
 	s, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle())
 	s.SetQuery("ice")
-	u := &widget.UpdateObject{}
-	in := inputOf(s)
-	if n := testing.AllocsPerRun(100, func() {
-		in.update()
-		s.Update(u)
-		in.after()
-	}); n != 0 {
+	if n := updateAllocs(s); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
 }

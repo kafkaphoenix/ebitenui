@@ -34,11 +34,7 @@ func newSearchBar(t *testing.T, opts ...widget.SearchBarOpt) (*widget.SearchBar,
 // typed, as a player pausing.
 func typeAndWait(s *widget.SearchBar, d *uitest.Devices, chars string, n int, actions *widget.Actions) {
 	step := func() {
-		in := inputOf(s)
-		in.update()
-		s.Update(&widget.UpdateObject{Actions: actions})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(s, &widget.UpdateObject{Actions: actions})
 		s.Render(ebiten.NewImage(200, 30))
 	}
 	for _, r := range chars {
@@ -90,7 +86,7 @@ func TestSearchBar_Clears(t *testing.T) {
 	is.True(s.ClearButton().GetWidget().IsVisible())
 
 	r := s.ClearButton().GetWidget().Rect
-	d.Cursor = img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+	d.Cursor = center(r)
 	for _, down := range []bool{true, false} {
 		d.Mouse[ebiten.MouseButtonLeft] = down
 		typeAndWait(s, d, "", 1, nil)
@@ -149,13 +145,7 @@ func TestSearchBar_IdleUpdateAllocatesNothing(t *testing.T) {
 	uitest.Use(t)
 	s, _ := newSearchBar(t)
 	s.SetQuery("ice")
-	u := &widget.UpdateObject{}
-	in := inputOf(s)
-	if n := testing.AllocsPerRun(100, func() {
-		in.update()
-		s.Update(u)
-		in.after()
-	}); n != 0 {
+	if n := updateAllocs(s); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
 }

@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"image/color"
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -49,9 +48,9 @@ func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*bo
 			},
 			func(row widget.PreferredSizeLocateableWidget, e any) { row.(*boundRow).entry = e },
 		),
-		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.ListOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		clearEntryColor(),
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.EntryColor(clearColors()),
 	)...)
 	l.SetLocation(img.Rect(0, 0, 200, 300))
 	l.Validate()
@@ -61,14 +60,6 @@ func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*bo
 		l.Render(screen)
 	}
 	return l, rows, screen
-}
-
-// clearEntryColor gives a list's entries clear colors.
-func clearEntryColor() widget.ListOpt {
-	return widget.ListOpts.EntryColor(&widget.ListEntryColor{
-		Unselected: color.Transparent, Selected: color.Transparent, DisabledUnselected: color.Transparent,
-		DisabledSelected: color.Transparent, SelectedBackground: color.Transparent, DisabledSelectedBackground: color.Transparent,
-	})
 }
 
 // shownIn returns the entries the rows in view show, by row top.
@@ -151,9 +142,9 @@ func TestList_EntryRowsUpdateEntry(t *testing.T) {
 			func() widget.PreferredSizeLocateableWidget { return newSimpleWidget(60, 20, nil) },
 			func(widget.PreferredSizeLocateableWidget, any) { binds++ },
 		),
-		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.ListOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		clearEntryColor(),
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 200, 300))
 	l.Validate()

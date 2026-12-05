@@ -47,25 +47,14 @@ func TestList_NoSliderOpts(t *testing.T) {
 
 		widget.ListOpts.EntrySelectedHandler(func(_ *widget.ListEntrySelectedEventArgs) {
 		}),
-		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{
-			Idle:     newNineSliceEmpty(t),
-			Disabled: newNineSliceEmpty(t),
-			Mask:     newNineSliceEmpty(t),
-		}),
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
 
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.VerticalScrollbar(widget.ScrollbarNever),
 
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 
-		widget.ListOpts.EntryColor(&widget.ListEntryColor{
-			Unselected:                 color.Transparent,
-			Selected:                   color.Transparent,
-			DisabledUnselected:         color.Transparent,
-			DisabledSelected:           color.Transparent,
-			SelectedBackground:         color.Transparent,
-			DisabledSelectedBackground: color.Transparent,
-		}),
+		widget.ListOpts.EntryColor(clearColors()),
 	)
 }
 
@@ -287,29 +276,13 @@ func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	t.Helper()
 
 	l := widget.NewList(append(opts, []widget.ListOpt{
-		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{
-			Idle:     newNineSliceEmpty(t),
-			Disabled: newNineSliceEmpty(t),
-			Mask:     newNineSliceEmpty(t),
-		}),
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
 
-		widget.ListOpts.SliderParams(&widget.SliderParams{
-			TrackImage: &widget.SliderTrackImage{},
-			HandleImage: &widget.ButtonImage{
-				Idle:    newNineSliceEmpty(t),
-				Pressed: newNineSliceEmpty(t),
-			}}),
+		widget.ListOpts.SliderParams(emptySlider(t)),
 
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 
-		widget.ListOpts.EntryColor(&widget.ListEntryColor{
-			Unselected:                 color.Transparent,
-			Selected:                   color.Transparent,
-			DisabledUnselected:         color.Transparent,
-			DisabledSelected:           color.Transparent,
-			SelectedBackground:         color.Transparent,
-			DisabledSelectedBackground: color.Transparent,
-		}),
+		widget.ListOpts.EntryColor(clearColors()),
 	}...)...)
 
 	l.SetLocation(img.Rect(0, 0, 200, 300))
@@ -360,12 +333,9 @@ func TestList_EntryWidgets(t *testing.T) {
 			return widgets[e]
 		}),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) { selected = args.Entry }),
-		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.ListOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		widget.ListOpts.EntryColor(&widget.ListEntryColor{
-			Unselected: color.Transparent, Selected: color.Transparent, DisabledUnselected: color.Transparent,
-			DisabledSelected: color.Transparent, SelectedBackground: color.Transparent, DisabledSelectedBackground: color.Transparent,
-		}),
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 100, 100))
 	event.ExecuteDeferred()
@@ -635,11 +605,7 @@ func TestList_EnterAndSpaceChooseTheFocusedEntry(t *testing.T) {
 			l.Focus(true)
 			l.Update(&widget.UpdateObject{Actions: given(widget.ActionDown)})
 			d.Keys[key] = true
-			in := inputOf(l)
-			in.update()
-			l.Update(&widget.UpdateObject{Actions: given()})
-			in.after()
-			event.ExecuteDeferred()
+			updateOnce(l, &widget.UpdateObject{Actions: given()})
 			if len(chosen) != 1 || chosen[0] != "b" {
 				t.Errorf("%v on the focused entry b chose %v", key, chosen)
 			}

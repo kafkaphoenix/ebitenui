@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -18,19 +17,6 @@ import (
 // when a frame runs late and as a game drawing only frames that show
 // something new does: what widgets do with the player's input, and the
 // events they fire, happen in updates.
-
-// updatedUI puts widgets one above the other in the dark theme's UI, with
-// the key focus, on a 640 by 480 screen, drawn once to lay them out.
-func updatedUI(t *testing.T, widgets ...widget.PreferredSizeLocateableWidget) (*ebitenui.UI, *uitest.Driver) {
-	t.Helper()
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
-		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))))
-	root.AddChild(widgets...)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(1)
-	return ui, drv
-}
 
 // clickUpdating presses at p and lets go, an update each.
 func clickUpdating(ui *ebitenui.UI, drv *uitest.Driver, p image.Point) {
@@ -53,21 +39,14 @@ func TestSlider_ChangesInUpdates(t *testing.T) {
 				told = append(told, a.Current)
 			}
 		}))
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	told = nil
 	s.Current = 140
 	ui.Update()
-	is.Equal(s.Current, 100)   // clamped
-	is.Equal(told, []int{100}) // told, without a draw
-	drv.Frames(2)              // the handle drawn at the end, its input layer with it
-	drv.Cursor = center(s.Handle().GetWidget().Rect)
-	ui.Update() // over the handle
-	drv.Mouse[ebiten.MouseButtonLeft] = true
-	ui.Update()
-	drv.Cursor = drv.Cursor.Sub(image.Pt(95, 0)) // half the track
-	ui.Update()
-	ui.Update()
-	is.Equal(s.Current, 50) // followed the pointer
+	is.Equal(s.Current, 100)    // clamped
+	is.Equal(told, []int{100})  // told, without a draw
+	dragHandle(ui, drv, s, -95) // half the track back
+	is.Equal(s.Current, 50)     // followed the pointer
 	drv.Mouse[ebiten.MouseButtonLeft] = false
 	ui.Update()
 	ui.Update()
@@ -86,7 +65,7 @@ func TestWindow_DragsInUpdates(t *testing.T) {
 		widget.WindowOpts.TitleBar(title, 20), widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)),
 		widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
-	ui, drv := updatedUI(t)
+	ui, drv := column(t)
 	ui.AddWindow(w)
 	drv.Frames(1)
 	from := center(title.GetWidget().Rect)
@@ -144,7 +123,7 @@ func TestDisabled_HandedDownInTheUpdate(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
 			w, at, acted := c.build()
-			ui, drv := updatedUI(t, w)
+			ui, drv := column(t, w)
 			p := at()
 			w.GetWidget().Disabled = true
 			clickUpdating(ui, drv, p)
@@ -166,7 +145,7 @@ func TestList_SelectFocusInTheUpdate(t *testing.T) {
 		widget.ListOpts.SelectFocus(),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120))),
 		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))
-	ui, drv := updatedUI(t, l)
+	ui, drv := column(t, l)
 	ui.SetFocusedWidget(l)
 	drv.Frames(1)
 	chosen = nil
@@ -184,7 +163,7 @@ func TestScrolling_DisabledHandedDownInTheUpdate(t *testing.T) {
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
 	ta := widget.NewTextArea(widget.TextAreaOpts.Text("text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways))
-	ui, _ := updatedUI(t, l, ta)
+	ui, _ := column(t, l, ta)
 	l.GetWidget().Disabled, ta.GetWidget().Disabled = true, true
 	ui.Update()
 	is.True(l.ScrollContainer().GetWidget().Disabled)
@@ -197,7 +176,7 @@ func TestScrolling_DisabledHandedDownInTheUpdate(t *testing.T) {
 func TestButton_DisabledTextInTheUpdate(t *testing.T) {
 	is := is.New(t)
 	b := widget.NewButton(widget.ButtonOpts.Text("OK", nil, nil))
-	ui, _ := updatedUI(t, b)
+	ui, _ := column(t, b)
 	b.GetWidget().Disabled = true
 	ui.Update()
 	is.True(b.Text().GetWidget().Disabled)
@@ -222,7 +201,7 @@ func TestSlider_HandleFollowsTheDragBetweenValues(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 2), widget.SliderOpts.FixedHandleSize(16),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, 50) // a quarter of the track
 	ui.Draw(ebiten.NewImage(640, 480))
 	is.Equal(s.Handle().GetWidget().Rect.Min.X, 50) // where dragged
@@ -233,7 +212,7 @@ func TestSlider_HandleFollowsTheDragBetweenValues(t *testing.T) {
 func TestSlider_DisabledHandleInTheUpdate(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	s.GetWidget().Disabled = true
 	dragHandle(ui, drv, s, 100)
 	is.Equal(s.Current, 0)
@@ -246,7 +225,7 @@ func TestSlider_HandleEndsWithTheTrack(t *testing.T) {
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(100),
 		widget.SliderOpts.FixedHandleSize(6), widget.SliderOpts.MinHandleSize(16),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
-	_, drv := updatedUI(t, s)
+	_, drv := column(t, s)
 	drv.Frames(1)
 	h := s.Handle().GetWidget().Rect
 	is.Equal([]int{h.Max.X, h.Dx()}, []int{s.GetWidget().Rect.Max.X, 16})
@@ -258,7 +237,7 @@ func TestSlider_HandleStaysAsPressed(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(100),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	drv.Frames(2)
 	at := s.Handle().GetWidget().Rect
 	drv.Cursor = center(at)
@@ -281,7 +260,7 @@ func resizeable(x, y int) *widget.Window {
 func TestWindow_ResizesByItsEdges(t *testing.T) {
 	is := is.New(t)
 	w := resizeable(100, 100)
-	ui, drv := updatedUI(t)
+	ui, drv := column(t)
 	ui.AddWindow(w)
 	drv.Frames(2)
 	for _, c := range []struct {
@@ -325,7 +304,7 @@ func TestSlider_HeldTrackPagesToThePointer(t *testing.T) {
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 		widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20))) // 2 pixels a value
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond} // 6 updates, then 3
 	drv.Frames(2)
 	drv.Cursor = image.Pt(150, 10) // the value 71, right of the handle
@@ -363,7 +342,7 @@ func TestSlider_HeldTrackStops(t *testing.T) {
 		s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 			widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
 			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
-		ui, drv := updatedUI(t, s)
+		ui, drv := column(t, s)
 		ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond}
 		drv.Frames(2)
 		drv.Cursor = image.Pt(150, 10)

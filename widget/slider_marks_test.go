@@ -21,7 +21,7 @@ func markedSlider(t *testing.T, marks []widget.SliderMark, opts ...widget.Slider
 		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Marks(marks...),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
 	}, opts...)...)
-	_, drv := updatedUI(t, s)
+	_, drv := column(t, s)
 	drv.Frames(1)
 	return s, drv
 }
@@ -53,7 +53,7 @@ func TestSlider_Marks(t *testing.T) {
 		}
 		bare := widget.NewSlider(append([]widget.SliderOpt{widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20))}, opts...)...)
-		updatedUI(t, bare)
+		column(t, bare)
 		bw, bh := bare.PreferredSize()
 		w, h := s.PreferredSize()
 		is.Equal([2]int{w, h}, [2]int{bw, bh}) // no room of their own
@@ -115,7 +115,7 @@ func TestSlider_SnapsWhenDragged(t *testing.T) {
 		widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(0),
 		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
 		widget.SliderOpts.ChangedHandler(func(a *widget.SliderChangedEventArgs) { told = append(told, a.Current) }))
-	ui, drv := updatedUI(t, s)
+	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, 60) // past a quarter of the 200 the handle runs: nearer the middle
 	ui.Draw(ebiten.NewImage(640, 480))
 	is.Equal(s.Current, 50)
@@ -139,7 +139,7 @@ func TestSlider_SnapsToTheNearer(t *testing.T) {
 	for _, c := range []struct{ dx, want int }{{40, 0}, {50, 0}, {52, 50}} { // 20, 25 (as near either), 26
 		s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Marks(thirds...),
 			widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(0), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
-		ui, drv := updatedUI(t, s)
+		ui, drv := column(t, s)
 		dragHandle(ui, drv, s, c.dx)
 		is.Equal([2]int{c.dx, s.Current}, [2]int{c.dx, c.want})
 	}

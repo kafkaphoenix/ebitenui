@@ -170,27 +170,10 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 			}},
 		),
 		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: &widget.ScrollContainerImage{
-				Idle:     newNineSliceEmpty(t),
-				Disabled: newNineSliceEmpty(t),
-				Mask:     newNineSliceEmpty(t),
-			},
-			Slider: &widget.SliderParams{
-				TrackImage: &widget.SliderTrackImage{},
-				HandleImage: &widget.ButtonImage{
-					Idle:    newNineSliceEmpty(t),
-					Pressed: newNineSliceEmpty(t),
-				},
-			},
-			EntryColor: &widget.ListEntryColor{
-				Unselected:                 color.Transparent,
-				Selected:                   color.Transparent,
-				DisabledUnselected:         color.Transparent,
-				DisabledSelected:           color.Transparent,
-				SelectedBackground:         color.Transparent,
-				DisabledSelectedBackground: color.Transparent,
-			},
-			EntryFace: loadFont(t),
+			ScrollContainerImage: emptyView(t),
+			Slider:               emptySlider(t),
+			EntryColor:           clearColors(),
+			EntryFace:            loadFont(t),
 		}),
 		widget.ListComboButtonOpts.Text(loadFont(t), &widget.GraphicImage{
 			Idle:     newImageEmpty(t),

@@ -158,10 +158,7 @@ func TestTextInput_TypingWithControlHeld(t *testing.T) {
 	} {
 		d.Keys[ebiten.KeyControl] = s.control
 		d.Chars = []rune("a")
-		in := inputOf(ti)
-		in.update()
-		ti.Update(&widget.UpdateObject{})
-		in.after()
+		updateOnce(ti, &widget.UpdateObject{})
 		is.Equal([]any{i, ti.GetText()}, []any{i, s.text})
 	}
 }

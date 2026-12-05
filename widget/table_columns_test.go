@@ -27,7 +27,7 @@ func rankedTable(opts ...widget.TableOpt) *widget.Table {
 func themedTable(t *testing.T, opts ...widget.TableOpt) (*widget.Table, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
 	tb := rankedTable(opts...)
-	ui, drv := updatedUI(t, tb)
+	ui, drv := column(t, tb)
 	drv.Frames(1)
 	return tb, ui, drv
 }

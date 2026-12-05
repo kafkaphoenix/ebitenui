@@ -38,11 +38,7 @@ func newChecklist(t *testing.T, w int, opts ...widget.ChecklistOpt) *widget.Chec
 // updateChecklist runs n updates of c, the input's too, and draws it.
 func updateChecklist(c *widget.Checklist, n int, u *widget.UpdateObject) {
 	for range n {
-		in := inputOf(c)
-		in.update()
-		c.Update(u)
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(c, u)
 	}
 	r := c.GetWidget().Rect
 	c.Render(ebiten.NewImage(max(r.Dx(), 1), max(r.Dy(), 1)))
@@ -206,9 +202,6 @@ func TestChecklist_WrapAndStrike(t *testing.T) {
 	w, _ = word.PreferredSize()
 	is.Equal(w, 60) // a word too long to wrap: no wider
 }
-
-// center returns r's middle.
-func center(r img.Rectangle) img.Point { return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
 
 // clickChecklist presses the left button at p for an update and lets go
 // at q for another.
@@ -402,13 +395,7 @@ func TestChecklist_Changes(t *testing.T) {
 	c.SetState(0, c.Item(0).State)
 	is.Equal(count(), from) // no change
 
-	u := &widget.UpdateObject{}
-	in := inputOf(c)
-	if n := testing.AllocsPerRun(100, func() {
-		in.update()
-		c.Update(u)
-		in.after()
-	}); n != 0 {
+	if n := updateAllocs(c); n != 0 {
 		t.Errorf("an update allocated %v times", n)
 	}
 

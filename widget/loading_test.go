@@ -168,10 +168,7 @@ func TestLoading_TipsWaitWhileUnfocused(t *testing.T) {
 	is.True(steps > 0)     // turning all the while
 	d.Unfocused = false
 	for range ebiten.TPS() {
-		in := inputOf(l)
-		in.update()
-		l.Update(&widget.UpdateObject{})
-		in.after()
+		updateOnce(l, &widget.UpdateObject{})
 	}
 	is.Equal(l.Tip(), "b") // its own second: the next tip, not the one three seconds would give
 }

@@ -118,11 +118,7 @@ func TestGraphic_PressedByATouch(t *testing.T) {
 		if on {
 			d.Touches = append(d.Touches, img.Pt(10, 10))
 		}
-		in := inputOf(g)
-		in.update()
-		g.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(g, &widget.UpdateObject{})
 		return g.ImageForTest()
 	}
 	is.Equal(touch(true), pressed)

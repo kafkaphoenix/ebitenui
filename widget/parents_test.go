@@ -26,7 +26,7 @@ func TestSlider_HandleDragsInAUI(t *testing.T) {
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 	drv.Frames(2)
 	h := s.Handle().GetWidget().Rect
-	drv.Cursor = h.Min.Add(h.Size().Div(2))
+	drv.Cursor = center(h)
 	drv.Frames(1)
 	drv.Mouse[ebiten.MouseButtonLeft] = true
 	drv.Frames(1)

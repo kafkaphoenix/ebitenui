@@ -16,14 +16,20 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-func textTheme(t *testing.T, c color.Color) *widget.Theme {
+// goFace returns the Go Regular face at size.
+func goFace(t *testing.T, size float64) *text.Face {
 	t.Helper()
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 16}
-	return &widget.Theme{TextTheme: &widget.TextParams{Face: &face, Color: c}}
+	var face text.Face = &text.GoTextFace{Source: src, Size: size}
+	return &face
+}
+
+func textTheme(t *testing.T, c color.Color) *widget.Theme {
+	t.Helper()
+	return &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(t, 16), Color: c}}
 }
 
 func newThemedUI(t *testing.T, theme *widget.Theme) *ebitenui.UI {

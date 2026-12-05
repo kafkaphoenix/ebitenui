@@ -17,14 +17,15 @@ import (
 	"github.com/matryer/is"
 )
 
-// focusSlider returns a horizontal slider placed at rect, from 0 to 100 at
-// 50, moving 10 a page.
-func focusSlider(rect image.Rectangle) *widget.Slider {
+// focusSlider returns a slider placed at rect, from 0 to 100 at 50, moving
+// 10 a page, horizontal unless opts say.
+func focusSlider(rect image.Rectangle, opts ...widget.SliderOpt) *widget.Slider {
 	img := eimage.NewNineSliceColor(color.White)
-	s := widget.NewSlider(
+	s := widget.NewSlider(append([]widget.SliderOpt{
 		widget.SliderOpts.Images(&widget.SliderTrackImage{Idle: img}, &widget.ButtonImage{Idle: img, Pressed: img}),
 		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50),
-		widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
+		widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
+	}, opts...)...)
 	s.GetWidget().Rect = rect
 	return s
 }

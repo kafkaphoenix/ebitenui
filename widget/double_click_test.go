@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -36,11 +35,7 @@ func newClicker(t *testing.T) *clicker {
 
 // update runs one update of the input and the widget.
 func (c *clicker) update() {
-	in := inputOf(c.w)
-	in.update()
-	c.w.Update(&widget.UpdateObject{DoubleClick: c.settings})
-	in.after()
-	event.ExecuteDeferred()
+	updateOnce(c.w, &widget.UpdateObject{DoubleClick: c.settings})
 }
 
 // wait runs n updates with nothing pressed.

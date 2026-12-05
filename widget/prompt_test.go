@@ -21,7 +21,7 @@ const xButton = ebiten.StandardGamepadButtonRightLeft
 func promptUI(t *testing.T, opts ...widget.PromptOpt) (*widget.Prompt, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
 	p := widget.NewPrompt(append([]widget.PromptOpt{widget.PromptOpts.Text("Pay respects")}, opts...)...)
-	ui, drv := updatedUI(t, p)
+	ui, drv := column(t, p)
 	drv.Pads = make([]uitest.Pad, 1)
 	drv.Frames(1)
 	return p, ui, drv

@@ -161,7 +161,7 @@ func TestTable_HiddenForgetsAPress(t *testing.T) {
 		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 150)))
 	_, drv, hide := inBox(t, tb)
 	r := tb.Header().CellRect(0)
-	drv.Cursor = image.Pt(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2)
+	drv.Cursor = center(r)
 	drv.Mouse[ebiten.MouseButtonLeft] = true
 	drv.Frames(1)
 	hide(true)

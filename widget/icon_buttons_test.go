@@ -50,7 +50,7 @@ func TestButton_TextRoomFollowsItsLabel(t *testing.T) {
 	is := is.New(t)
 	b := widget.NewButton(widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: ebiten.NewImage(12, 12)}),
 		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)))
-	_, drv := updatedUI(t, b)
+	_, drv := column(t, b)
 	drv.Frames(1)
 	is.True(iconCentered(b))
 	b.Text().Label = "Go"
@@ -65,7 +65,7 @@ func TestCarousel_ArrowsFollowTheTheme(t *testing.T) {
 	is := is.New(t)
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil)),
 		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
-	ui, drv := updatedUI(t, c)
+	ui, drv := column(t, c)
 	drv.Frames(1)
 	dot, arrow := c.Dot(), c.PrevButton().GraphicImage()
 	c.Validate() // as on any validation

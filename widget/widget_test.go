@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	img "image"
+	"image/color"
 	"log"
 	"sync"
 	"testing"
@@ -92,6 +93,24 @@ func newImageEmptySize(width int, height int, t *testing.T) *ebiten.Image {
 func newNineSliceEmpty(t *testing.T) *image.NineSlice {
 	t.Helper()
 	return image.NewNineSliceSimple(newImageEmpty(t), 0, 0)
+}
+
+// emptyView returns a scroll container's images, all empty.
+func emptyView(t *testing.T) *widget.ScrollContainerImage {
+	t.Helper()
+	return &widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}
+}
+
+// emptySlider returns a scroll bar's images, all empty.
+func emptySlider(t *testing.T) *widget.SliderParams {
+	t.Helper()
+	return &widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}
+}
+
+// clearColors returns a list's entry colors, all clear.
+func clearColors() *widget.ListEntryColor {
+	c := color.Transparent
+	return &widget.ListEntryColor{Unselected: c, Selected: c, DisabledUnselected: c, DisabledSelected: c, SelectedBackground: c, DisabledSelectedBackground: c}
 }
 
 func leftMouseButtonClick(w widget.HasWidget, t *testing.T) {
@@ -190,6 +209,33 @@ func inputOf(w any) *testInput {
 	in := stateOf(w).Input()
 	in.KeyFocus = true
 	return &testInput{State: in}
+}
+
+// center returns r's middle.
+func center(r img.Rectangle) img.Point { return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
+
+// updateOnce runs an update of w as its UI does: its input reads the
+// stand-in devices, w updates with u, the input ends its frame and the
+// deferred events run.
+func updateOnce(w widget.Updater, u *widget.UpdateObject) {
+	in := inputOf(w)
+	in.update()
+	w.Update(u)
+	in.after()
+	event.ExecuteDeferred()
+}
+
+// updateAllocs returns the allocations of an update of w, as its UI runs
+// it (its input's frame around it, one UpdateObject for every update), on
+// average over 100.
+func updateAllocs(w widget.Updater) float64 {
+	u := &widget.UpdateObject{}
+	in := inputOf(w)
+	return testing.AllocsPerRun(100, func() {
+		in.update()
+		w.Update(u)
+		in.after()
+	})
 }
 
 // update starts a frame of the input, reading the stand-in devices, as a

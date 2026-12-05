@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"image/color"
 	"strconv"
 	"strings"
 	"testing"
@@ -52,11 +51,7 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(100, 150)
 	d.WheelY, d.ScrollY = -1, -7
-	in := inputOf(l)
-	in.update()
-	l.Update(&widget.UpdateObject{})
-	in.after()
-	event.ExecuteDeferred()
+	updateOnce(l, &widget.UpdateObject{})
 	for range 2 {
 		l.Render(screen)
 	}
@@ -102,11 +97,7 @@ func TestSlider_HalfNotchesAddUp(t *testing.T) {
 
 // The platform's pixels scroll a text area as many pixels.
 func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
-	a := widget.NewTextArea(
-		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		widget.TextAreaOpts.FontFace(loadFont(t)),
-		widget.TextAreaOpts.FontColor(color.White),
+	a := newTextArea(t,
 		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
