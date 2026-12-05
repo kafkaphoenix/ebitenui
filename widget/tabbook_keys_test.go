@@ -55,14 +55,6 @@ func (k *keyBook) focus(f widget.Focuser) {
 	k.drv.Frames(1)
 }
 
-// shoulder presses a gamepad's button b for a frame and lets go for another.
-func (k *keyBook) shoulder(b ebiten.StandardGamepadButton) {
-	k.drv.Pads[0].Buttons[b] = true
-	k.drv.Frames(1)
-	k.drv.Pads[0].Buttons[b] = false
-	k.drv.Frames(1)
-}
-
 // chord presses key with mods held.
 func (k *keyBook) chord(key ebiten.Key, mods ...ebiten.Key) {
 	for _, m := range mods {
@@ -90,16 +82,16 @@ func TestTabBook_ShouldersTurnTabs(t *testing.T) {
 	k.focus(k.inside[0])
 	lb, rb := ebiten.StandardGamepadButtonFrontTopLeft, ebiten.StandardGamepadButtonFrontTopRight
 
-	k.shoulder(rb)
+	k.drv.Button(rb)
 	is.Equal(k.shown(), 1)
 	is.True(k.focused(k.inside[1]))
-	k.shoulder(lb)
+	k.drv.Button(lb)
 	is.Equal(k.shown(), 0)
 	is.True(k.focused(k.inside[0]))
-	k.shoulder(lb) // round to C, nothing in it to focus
+	k.drv.Button(lb) // round to C, nothing in it to focus
 	is.Equal(k.shown(), 2)
 	is.True(k.focused(k.GetTabButton(k.tabs[2])))
-	k.shoulder(rb) // round to A, from a tab's button
+	k.drv.Button(rb) // round to A, from a tab's button
 	is.Equal(k.shown(), 0)
 	is.True(k.focused(k.GetTabButton(k.tabs[0])))
 }
@@ -133,13 +125,13 @@ func TestTabBook_TurnsOnlyHoldingTheFocus(t *testing.T) {
 	k := newKeyBook(t)
 	k.focus(k.before)
 	k.chord(ebiten.KeyTab, ebiten.KeyControl)
-	k.shoulder(ebiten.StandardGamepadButtonFrontTopRight)
+	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
 	is.True(k.focused(k.before))
 
 	k.ui.GamepadFocus = false
 	k.focus(k.inside[0])
-	k.shoulder(ebiten.StandardGamepadButtonFrontTopRight)
+	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
 	k.chord(ebiten.KeyTab, ebiten.KeyControl)
 	is.Equal(k.shown(), 1)
@@ -151,9 +143,9 @@ func TestTabBook_TurnSkipsDisabledTabs(t *testing.T) {
 	k := newKeyBook(t)
 	k.tabs[1].Disabled = true
 	k.focus(k.inside[0])
-	k.shoulder(ebiten.StandardGamepadButtonFrontTopRight)
+	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 2)
-	k.shoulder(ebiten.StandardGamepadButtonFrontTopRight)
+	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
 }
 
@@ -187,7 +179,7 @@ func TestTabBook_TabsRebound(t *testing.T) {
 	k.focus(k.inside[0])
 	k.chord(ebiten.KeyTab, ebiten.KeyControl)
 	k.focus(k.inside[0])
-	k.shoulder(ebiten.StandardGamepadButtonFrontTopRight)
+	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
 	k.chord(ebiten.KeyN)
 	is.Equal(k.shown(), 1)

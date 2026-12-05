@@ -179,6 +179,28 @@ func TestDriverTypeAndKey(t *testing.T) {
 	is.True(!drv.Keys[ebiten.KeyBackspace]) // let go
 }
 
+// A gamepad's button pressed acts as the player's: A clicks the focused
+// button, on a gamepad connected for it, and is let go after.
+func TestDriverButton(t *testing.T) {
+	is := is.New(t)
+
+	clicks := 0
+	look := eimage.NewNineSliceColor(color.White)
+	button := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: look, Pressed: look}),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(button)
+	ui := &ebitenui.UI{Container: root, KeyFocus: true, GamepadFocus: true}
+	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv.Frames(1)
+	ui.SetFocusedWidget(button)
+	drv.Button(ebiten.StandardGamepadButtonRightBottom)
+	is.Equal(clicks, 1)
+	is.Equal(len(drv.Pads), 1)
+	is.True(!drv.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom]) // let go
+}
+
 // Frames runs the interface's update and draw, as many times as asked.
 func TestDriverFrames(t *testing.T) {
 	is := is.New(t)

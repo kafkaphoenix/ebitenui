@@ -33,6 +33,7 @@ type palette struct {
 	button        stateLooks // buttons, the list combo button; tabs filled with their fills
 	field         boxLook    // inputs, text areas, lists, progress and loading tracks
 	fieldDisabled boxLook
+	fieldFocused  boxLook // a text area or scroll pane holding the focus itself
 	track         boxLook // sliders' and scrollbars' tracks
 	trackDisabled boxLook
 	trackPadding  int
@@ -68,7 +69,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	small := s.upTo(smallRadius)
 	box := func(sh shape, b boxLook) *image.NineSlice { return sh.box(b.fill, b.border, b.width) }
 	buttonIdle, buttonHover, buttonPressed := box(s, p.button.idle), box(s, p.button.hover), box(s, p.button.pressed)
-	field, fieldDisabled := box(s, p.field), box(s, p.fieldDisabled)
+	field, fieldDisabled, fieldFocused := box(s, p.field), box(s, p.fieldDisabled), box(s, p.fieldFocused)
 	smallField, smallFieldDisabled := box(small, p.field), box(small, p.fieldDisabled)
 	track, trackDisabled := box(small, p.track), box(small, p.trackDisabled)
 	handle := func(h stateLooks) *widget.ButtonImage {
@@ -84,7 +85,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		}
 	}
 	scrollView := func() *widget.ScrollContainerImage {
-		return &widget.ScrollContainerImage{Idle: field, Disabled: fieldDisabled, Mask: field}
+		return &widget.ScrollContainerImage{Idle: field, Disabled: fieldDisabled, Mask: field, Focused: fieldFocused}
 	}
 	entryColor := p.entry
 	entryImage := s.entries(&entryColor)

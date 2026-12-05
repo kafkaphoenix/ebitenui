@@ -19,6 +19,11 @@ type game struct {
 	ui *ebitenui.UI
 }
 
+// A text area over more text than it shows. The wheel, the scrollbar and a
+// finger scroll it; Tab, or a gamepad's D-pad, gives it the focus, and it
+// shows a yellow edge: then the arrows and the D-pad scroll it a notch,
+// PageUp and PageDown a view, and a gamepad's right stick as far as it is
+// pushed.
 func main() {
 	face, _ := loadFont(14)
 	// construct a new container that serves as the root of the UI hierarchy
@@ -72,8 +77,12 @@ func main() {
 		// This sets the background images for the scroll container
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{
 			Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-			Mask: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
+			// drawn while the text area holds the focus
+			Focused: image.NewBorderedNineSliceColor(color.NRGBA{100, 100, 100, 255}, color.NRGBA{255, 220, 0, 255}, 2),
+			Mask:    image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 		}),
+		// Keep the text off the edge, so the focused one shows whole
+		widget.TextAreaOpts.ScrollContainerPadding(widget.NewInsetsSimple(2)),
 		// This sets the images to use for the sliders
 		widget.TextAreaOpts.SliderParams(&widget.SliderParams{
 			// Set the track images
@@ -116,6 +125,7 @@ func main() {
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    rootContainer,
 	}

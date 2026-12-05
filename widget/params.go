@@ -106,6 +106,7 @@ func (g *SliderTrackImage) over(base *SliderTrackImage) *SliderTrackImage {
 func (g *ScrollContainerImage) over(base *ScrollContainerImage) *ScrollContainerImage {
 	return overlay(g, base, func(m, g *ScrollContainerImage) {
 		m.Idle, m.Disabled, m.Mask = first(g.Idle, m.Idle), first(g.Disabled, m.Disabled), first(g.Mask, m.Mask)
+		m.Focused = first(g.Focused, m.Focused)
 	})
 }
 

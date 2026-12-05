@@ -15,8 +15,9 @@ type ScrollContainer struct {
 	ScrollLeft float64
 	ScrollTop  float64
 
-	// ScrollMovedEvent fires when a drag, or the motion left after one,
-	// scrolls the content, with ScrollContainerScrollMovedEventArgs.
+	// ScrollMovedEvent fires when a drag, the motion left after one, or
+	// ScrollBy, as the keys and a gamepad's do, scrolls the content, with
+	// ScrollContainerScrollMovedEventArgs.
 	ScrollMovedEvent *event.Event
 
 	widgetOpts          []WidgetOpt
@@ -30,6 +31,9 @@ type ScrollContainer struct {
 	dragToScroll        bool
 	drag                scrollDrag
 	placed              placedScroll // the scroll and the spans as the content was last placed
+	tabOrder            int
+	focus               scrollFocus // the view as a focus stop, while nothing in its content takes the focus
+	wheelStep           func() int  // the pixels a notch of the wheel scrolls; nil for a third of the view
 
 	init      *MultiOnce
 	widget    *Widget
@@ -86,6 +90,9 @@ type ScrollContainerImage struct {
 	Idle     *image.NineSlice
 	Disabled *image.NineSlice
 	Mask     *image.NineSlice
+	// Focused draws while the view itself holds the focus (Focus); nil
+	// draws Idle.
+	Focused *image.NineSlice
 }
 
 type ScrollContainerOptions struct {
@@ -101,6 +108,7 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 
 		renderBuf: image.NewMaskedRenderBuffer(),
 	}
+	s.focus.s = s
 
 	s.init.Append(s.createWidget)
 
@@ -210,6 +218,14 @@ func (o ScrollContainerOptions) DragToScroll() ScrollContainerOpt {
 	}
 }
 
+// TabOrder sets where the view comes in the focus order while it takes the
+// focus itself (GetFocusers); below 0, it never does.
+func (o ScrollContainerOptions) TabOrder(tabOrder int) ScrollContainerOpt {
+	return func(s *ScrollContainer) {
+		s.tabOrder = tabOrder
+	}
+}
+
 func (o ScrollContainerOptions) StretchContentWidth() ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.stretchContentWidth = true
@@ -286,6 +302,9 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 		return
 	}
 	s.updateDrag()
+	if s.focus.focused && updObj != nil {
+		s.takeDirections(updObj.Actions)
+	}
 
 	s.content.GetWidget().Disabled = s.widget.Disabled
 	r, ok := s.content.(Updater)
@@ -295,7 +314,10 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 	r.Update(updObj)
 }
 
+// GetFocusers returns the widgets in the content that take the focus; with
+// none, the view itself while the content overflows it (Focus).
 func (s *ScrollContainer) GetFocusers() []Focuser {
+	s.init.Do()
 	result := []Focuser{}
 	switch v := s.content.(type) {
 	case Focuser:
@@ -317,6 +339,9 @@ func (s *ScrollContainer) GetFocusers() []Focuser {
 	case *TextArea:
 		result = append(result, v.GetFocusers()...)
 	}
+	if len(result) == 0 && s.takesFocus() {
+		result = append(result, &s.focus)
+	}
 	return result
 }
 
@@ -335,10 +360,13 @@ func (s *ScrollContainer) GetDropTargets() []HasWidget {
 
 func (s *ScrollContainer) draw(screen *ebiten.Image) {
 	i := s.image.Idle
-	if s.widget.Disabled {
+	switch {
+	case s.widget.Disabled:
 		if s.image.Disabled != nil {
 			i = s.image.Disabled
 		}
+	case s.focus.focused && s.image.Focused != nil:
+		i = s.image.Focused
 	}
 
 	if i != nil {
@@ -556,12 +584,16 @@ func (s *ScrollContainer) ScrollBy(dx, dy float64) {
 	}
 }
 
-// ScrollContainerHolding returns the nearest scroll container w is in,
-// nil for none: the one page keys and a gamepad's right stick scroll for
-// the focused widget.
+// ScrollContainerHolding returns the nearest scroll container w is in, or,
+// for a view holding the focus itself (Focus), that view; nil for none:
+// the one page keys and a gamepad's right stick scroll for the focused
+// widget.
 func ScrollContainerHolding(w HasWidget) *ScrollContainer {
 	if w == nil {
 		return nil
+	}
+	if f, ok := w.(*scrollFocus); ok {
+		return f.s
 	}
 	for p := w.GetWidget().parent; p != nil; p = p.parent {
 		if s, ok := p.self.(*ScrollContainer); ok {

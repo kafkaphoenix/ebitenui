@@ -140,6 +140,20 @@ var (
 				e.devices.WheelY, e.devices.ScrollY = 1, 40
 			}
 		}}
+	// keyedScroll gives the focus to the first widget keys reach, a view
+	// with nothing inside that takes it taking it itself, and taps Down
+	// every other frame, five times, then Up five: a tap scrolls the view a
+	// notch.
+	keyedScroll = caseState{name: "keyed", moves: true, set: focused.set,
+		step: func(e *caseEnv, frame int) {
+			tap := frame%2 == 0
+			e.devices.Keys[ebiten.KeyDown] = tap && frame%20 < 10
+			e.devices.Keys[ebiten.KeyUp] = tap && frame%20 >= 10
+		},
+		inUse: func(e *caseEnv) bool {
+			s := widget.ScrollContainerHolding(e.ui.GetFocusedWidget())
+			return s != nil && s.IsFocused()
+		}}
 	// circled holds the button down on the widget's top and swings the
 	// pointer round its middle, a quarter turn each way.
 	circled = caseState{name: "circled", points: true, moves: true,
@@ -294,14 +308,14 @@ var widgetCases = []widgetCase{
 		}
 		return e.addHigh(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(c), widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.WidgetOpts(minSize(200, 150))), 150)
-	}, states: []caseState{idle, hovered, dragged.allowing(2, 0)}}, // a drag: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, dragged.allowing(2, 0), keyedScroll.allowing(2, 0)}}, // a drag or a tap: ScrollMovedEvent
 	{widget: "ScrollPane", make: func(e *caseEnv) widget.HasWidget {
 		c := column()
 		for i := range 30 {
 			c.AddChild(line(fmt.Sprintf("Line %d", i)))
 		}
 		return e.add(widget.NewScrollPane(widget.ScrollPaneOpts.Content(c), widget.ScrollPaneOpts.MaxHeight(150)))
-	}, states: []caseState{idle, hovered, wheeled.allowing(12, 0)}}, // a notch: six events
+	}, states: []caseState{idle, hovered, wheeled.allowing(12, 0), keyedScroll.allowing(2, 0)}}, // a notch: six events; a tap: ScrollMovedEvent
 	{widget: "SearchBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(minSize(200, 30))))
 	}, states: []caseState{idle, hovered, focused}},
@@ -369,7 +383,7 @@ var widgetCases = []widgetCase{
 			fmt.Fprintf(&s, "Line %d\n", i)
 		}
 		return e.addHigh(widget.NewTextArea(widget.TextAreaOpts.Text(s.String()), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 150)))), 150)
-	}, states: []caseState{idle, hovered, wheeled.allowing(10, 0)}}, // a notch: five events
+	}, states: []caseState{idle, hovered, wheeled.allowing(10, 0), keyedScroll.allowing(2, 0)}}, // a notch: five events; a tap: ScrollMovedEvent
 	{widget: "TextInput", make: func(e *caseEnv) widget.HasWidget {
 		in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(minSize(200, 30)))
 		in.SetText("Some text")

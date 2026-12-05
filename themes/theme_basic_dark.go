@@ -36,6 +36,7 @@ func darkPalette() palette {
 		},
 		field:         boxLook{grey(77), grey(177), 1},
 		fieldDisabled: boxLook{grey(47), grey(177), 1},
+		fieldFocused:  boxLook{grey(77), grey(235), 2},
 		track:         boxLook{grey(77), grey(177), 1},
 		trackDisabled: boxLook{grey(47), grey(177), 1},
 		trackPadding:  0,
