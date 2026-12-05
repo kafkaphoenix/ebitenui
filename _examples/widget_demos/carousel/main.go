@@ -18,7 +18,8 @@ import (
 // pointer is over them, with a loading bar under them. At the right, a
 // tutorial in steps: each step's page asks for its box to be ticked, as a
 // game would ask for something to be done, and the carousel moves on as it
-// is. Arrows, dots and a swipe across a page move them too.
+// is. Arrows, dots and a swipe across a page move them too, and Left and
+// Right while an arrow holds the focus, given by Tab or a gamepad's D-pad.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	face := theme.DefaultFace
@@ -80,7 +81,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)), widget.RowLayoutOpts.Spacing(30))))
 	root.AddChild(left, tutorial)
 
-	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(760, 360)
 	ebiten.SetWindowTitle("Ebiten UI - Carousel")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
