@@ -121,7 +121,7 @@ func (h *tableHeader) columnAt(x int) (int, bool) {
 }
 
 // Update follows the pointer: a press on a cell and its release there
-// sorts by the column, with Shift by one more; a press at a column's edge
+// sorts by the column, with the AddSortKey command held by one more; a press at a column's edge
 // drags its width. Hidden, it takes no pointer, and forgets a press.
 func (h *tableHeader) Update(updObj *UpdateObject) {
 	h.widget.Update(updObj)
@@ -157,7 +157,7 @@ func (h *tableHeader) Update(updObj *UpdateObject) {
 		h.resizing = -1
 	case h.pressed >= 0 && !h.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft):
 		if col == h.pressed && !edge {
-			t.sortClick(col, h.widget.Input().KeyPressed(ebiten.KeyShift))
+			t.sortClick(col, h.widget.Input().CommandPressed(input.CommandAddSortKey))
 		}
 		h.pressed = -1
 	}

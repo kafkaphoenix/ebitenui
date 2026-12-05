@@ -5,6 +5,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -15,7 +16,9 @@ import (
 // navigate the same way: the D-pad or the left stick moves through the
 // list and the slider while they have the focus, and a gamepad moves the
 // focus on past them; A activates, B or Escape goes back. A direction held
-// repeats. On the name, A opens a keyboard to type with the gamepad.
+// repeats. On the name, A opens a keyboard to type with the gamepad. A
+// checkbox adds I, J, K and L to the directions, as a game's controls
+// menu would rebind them (UI.Bindings).
 // Manual links: buttons each told by hand where the focus goes from them,
 // W, A, S, D, Q, E, Z and C moving it.
 func main() {
@@ -78,6 +81,27 @@ func main() {
 			status.Label = fmt.Sprintf("Subtitles %v", args.State == widget.Checked)
 		}),
 	)
+	// The directions on I, J, K and L too, by the UI's bindings; unticked,
+	// the defaults again.
+	var ui *ebitenui.UI
+	rebind := widget.NewCheckbox(
+		widget.CheckboxOpts.TextLabel("I, J, K and L as arrow keys"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			if args.State != widget.Checked {
+				ui.Bindings = nil
+				status.Label = "The arrow keys only"
+				return
+			}
+			b := input.DefaultBindings()
+			for c, k := range map[input.Command]ebiten.Key{
+				input.CommandUp: ebiten.KeyI, input.CommandLeft: ebiten.KeyJ, input.CommandDown: ebiten.KeyK, input.CommandRight: ebiten.KeyL,
+			} {
+				b[c] = append(b[c], input.Key(k))
+			}
+			ui.Bindings = &b
+			status.Label = "I, J, K and L as arrow keys too"
+		}),
+	)
 	buttons := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(12))))
 	for _, name := range []string{"Play", "Quit"} {
 		buttons.AddChild(widget.NewButton(
@@ -85,10 +109,10 @@ func main() {
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = name }),
 		))
 	}
-	root.AddChild(help, list, slider, combo, name, subtitles, buttons, status)
+	root.AddChild(help, list, slider, combo, name, subtitles, rebind, buttons, status)
 
 	backs := 0
-	ui := &ebitenui.UI{
+	ui = &ebitenui.UI{
 		KeyFocus:         true,
 		ManageCursor:     true,
 		Container:        tabsFor(g, root),

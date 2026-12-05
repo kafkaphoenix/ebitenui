@@ -760,16 +760,16 @@ func (b *Button) Release() {
 	}
 }
 
-// handleSubmit presses the focused button as Enter or Space goes down, and
-// lets go of it, clicking it, as the key comes up: a key held from before
-// the button had the focus presses nothing.
+// handleSubmit presses the focused button as the Press command goes down,
+// Enter or Space by default, and lets go of it, clicking it, as the command
+// comes up: one held from before the button had the focus presses nothing.
 func (b *Button) handleSubmit() {
 	in := b.widget.Input()
 	switch {
-	case !b.justSubmitted && b.focused && (in.KeyJustPressed(ebiten.KeyEnter) || in.KeyJustPressed(ebiten.KeySpace)):
+	case !b.justSubmitted && b.focused && in.CommandJustPressed(input.CommandPress):
 		b.justSubmitted = true
 		b.Press()
-	case b.justSubmitted && !in.KeyPressed(ebiten.KeyEnter) && !in.KeyPressed(ebiten.KeySpace):
+	case b.justSubmitted && !in.CommandPressed(input.CommandPress):
 		b.Release()
 		b.justSubmitted = false
 	}

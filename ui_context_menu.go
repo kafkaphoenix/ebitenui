@@ -3,8 +3,8 @@ package ebitenui
 import (
 	"image"
 
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
 )
 
 // contextMenu is the context menu open, from a right click, a long press or
@@ -13,7 +13,7 @@ type contextMenu struct {
 	window *widget.Window
 	// closeOnChoice is set for a menu the keys opened that closes on a
 	// click: it closes as a key chooses in it, as it would on a click.
-	// choosing is whether Enter or Space is held in it.
+	// choosing is whether the Press command is held in it.
 	closeOnChoice, choosing bool
 }
 
@@ -78,15 +78,15 @@ func (u *UI) closeContextMenu() bool {
 }
 
 // closeContextMenuOnChoice closes a menu the keys opened that closes on a
-// click, once a key chose in it: Enter or Space let go, which click a
-// button as they come up, or Activate, by which the UI activated the
+// click, once a key chose in it: the Press command let go, which clicks
+// a button as it comes up, or Activate, by which the UI activated the
 // focused widget this update.
 func (u *UI) closeContextMenuOnChoice(activated bool) {
 	c := &u.contextMenu
 	if !c.closeOnChoice {
 		return
 	}
-	held := u.state.Input().KeyPressed(ebiten.KeyEnter) || u.state.Input().KeyPressed(ebiten.KeySpace)
+	held := u.state.Input().CommandPressed(input.CommandPress)
 	chose := activated || c.choosing && !held
 	c.choosing = held
 	if chose {

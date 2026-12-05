@@ -18,19 +18,29 @@ import (
 type UI struct {
 	// Container is the root container of the UI hierarchy.
 	Container widget.Containerer
-	// If true the default tab/shift-tab to focus will be disabled
+	// DisableDefaultFocus, when true, has the FocusNext and FocusPrevious
+	// commands, Tab and Shift+Tab by default, move no focus.
 	DisableDefaultFocus bool
 
+	// Bindings are the keys, gamepad buttons and sticks that give each
+	// command the UI and its widgets act on (input.Command): nil, unset, for
+	// input.DefaultBindings. The UI only reads them, as each update begins,
+	// so a change to the table takes effect then: a game that lets the
+	// player rebind keeps its own bindings, saves them and checks them for
+	// clashes, and fills this table from them. Each UI has its own.
+	Bindings *input.Bindings
+
 	// GamepadFocus, when true, lets the gamepads with the standard layout
-	// navigate: their D-pad and left stick give the direction actions, as
-	// the arrow keys do, and their bottom face button, A on an Xbox pad or
-	// cross on a PlayStation one, the Activate action (widget.Action), and
-	// their Menu button, the right one in their middle, the Menu action, as
-	// the context-menu key does. The focused widget takes those it acts on:
+	// navigate, their bindings giving commands: by default their D-pad and
+	// left stick give the direction actions, as the arrow keys do, and their
+	// bottom face button, A on an Xbox pad or cross on a PlayStation one, the
+	// Activate action (widget.Action), and their Menu button, the right one
+	// in their middle, the Menu action, as the context-menu key does. The
+	// focused widget takes those it acts on:
 	// a list moves through its entries, a slider its handle. A gamepad's
 	// direction it leaves moves the focus (ChangeFocus), an Activate it
 	// leaves activates it (ActivateFocused), a Menu opens its context menu;
-	// the arrow keys never move the focus. A button pressed on two gamepads
+	// a key's direction never moves the focus. A button pressed on two gamepads
 	// at once acts once.
 	//
 	// A context menu the keys or a gamepad open has the focus on its first
@@ -105,8 +115,8 @@ type UI struct {
 	GamepadsHandler func(pads int, connected bool)
 
 	// BackHandler, when set, is called for a Back action no widget takes:
-	// Escape, or with GamepadFocus on a gamepad's right face button, B on an
-	// Xbox pad or circle on a PlayStation one. Closing a menu or a window is
+	// by default Escape, or with GamepadFocus on a gamepad's right face
+	// button, B on an Xbox pad or circle on a PlayStation one. Closing a menu or a window is
 	// the usual answer. An open list combo button takes Back and closes; an
 	// open context menu closes, and BackHandler is not called.
 	BackHandler func()
@@ -150,7 +160,6 @@ type UI struct {
 
 	previousContainer          widget.Containerer
 	previousRemoveHandlerFuncs []event.RemoveHandlerFunc
-	tabWasPressed              bool
 	navigation                 navigation
 	keyboardWindow             *widget.Window // the window OnScreenKeyboard opens in
 	contextMenu                contextMenu    // the context menu open
@@ -221,6 +230,8 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.state.SetTextCache(u.TextCache)
 	in := u.state.Input()
 	in.KeyFocus = u.KeyFocus
+	in.GamepadCommands = u.GamepadFocus
+	in.SetBindings(u.Bindings)
 	in.SetScreenTransform(u.ScreenTransform)
 	in.SetCursorUpdater(u.CursorUpdater)
 	in.Update(s)
@@ -487,22 +498,21 @@ func (u *UI) getDropTargets() []widget.HasWidget {
 	return dropTargets
 }
 
+// handleFocusChangeRequest moves the focus on or back as the FocusNext or
+// FocusPrevious command goes down, unless DisableDefaultFocus.
 func (u *UI) handleFocusChangeRequest() {
-	if !u.DisableDefaultFocus {
-		if u.state.Input().KeyPressed(ebiten.KeyTab) {
-			if !u.tabWasPressed {
-				u.tabWasPressed = true
-				if u.state.Input().KeyPressed(ebiten.KeyShift) {
-					u.ChangeFocus(widget.FocusPrevious)
-				} else {
-					u.ChangeFocus(widget.FocusNext)
-				}
-				u.navigation.tabbed = true
-			}
-		} else {
-			u.tabWasPressed = false
-		}
+	if u.DisableDefaultFocus {
+		return
 	}
+	switch in := u.state.Input(); {
+	case in.CommandJustPressed(input.CommandFocusNext):
+		u.ChangeFocus(widget.FocusNext)
+	case in.CommandJustPressed(input.CommandFocusPrevious):
+		u.ChangeFocus(widget.FocusPrevious)
+	default:
+		return
+	}
+	u.navigation.tabbed = true
 }
 
 // ChangeFocus moves the focus. FocusNext and FocusPrevious follow the tab

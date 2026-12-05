@@ -101,10 +101,18 @@ type State struct {
 	// gamepads' buttons this frame; without it they read as untouched. The
 	// pointer and the fingers it takes either way.
 	KeyFocus bool
+	// GamepadCommands is whether the gamepads' buttons and sticks give
+	// commands (CommandPressed), as the UI's GamepadFocus says; keys give
+	// them either way.
+	GamepadCommands bool
 
-	hadKeyFocus                                 bool                    // KeyFocus as of the last update
-	updated                                     bool                    // once updated
-	staleKeys                                   [ebiten.KeyMax + 1]bool // held as the key focus came, until let go
+	bindings, defaults                          *Bindings                  // set (SetBindings), and DefaultBindings made once
+	commands                                    [commandCount]commandState // what the bindings hold this update
+	commandsSet                                 bool                       // whether any of commands is set
+	anyButton, anyAxis                          bool                       // a gamepad's button held, a stick off its middle
+	hadKeyFocus                                 bool                       // KeyFocus as of the last update
+	updated                                     bool                       // once updated
+	staleKeys                                   [ebiten.KeyMax + 1]bool    // held as the key focus came, until let go
 	staleButtons                                [ebiten.StandardGamepadButtonMax + 1]bool
 	mouse, lastMouse, justPressed, justReleased [ebiten.MouseButtonMax + 1]bool
 	cursor                                      image.Point
@@ -169,6 +177,7 @@ func (st *State) Update(s *Snapshot) {
 		st.chars = append(st.chars, s.Chars...)
 	}
 	keyWent, padWent := st.updateKeys(s)
+	st.updateCommands()
 	pointerWent := st.cursor != was || s.WheelX != 0 || s.WheelY != 0
 	for b, p := range st.mouse {
 		st.justPressed[b] = p && !st.lastMouse[b]
@@ -209,6 +218,7 @@ func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 		st.anyKey = st.anyKey || p
 		keyWent = keyWent || st.keyJust[k]
 	}
+	st.anyButton = false
 	for b, p := range s.Buttons {
 		if gained {
 			st.staleButtons[b] = p
@@ -217,6 +227,7 @@ func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 		p = p && st.KeyFocus && !st.staleButtons[b]
 		st.buttonJust[b] = p && !st.buttons[b]
 		st.buttons[b] = p
+		st.anyButton = st.anyButton || p
 		padWent = padWent || st.buttonJust[b]
 	}
 	return keyWent, st.updateAxes(s) || padWent
@@ -225,11 +236,13 @@ func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 // updateAxes takes the gamepads' sticks, with the key focus, reporting
 // whether one was pushed past half.
 func (st *State) updateAxes(s *Snapshot) (pushedPast bool) {
+	st.anyAxis = false
 	for a, v := range s.Axes {
 		if !st.KeyFocus {
 			v = 0
 		}
 		st.axes[a] = v
+		st.anyAxis = st.anyAxis || v != 0
 		pushed := math.Abs(v) > 0.5
 		pushedPast = pushedPast || pushed && !st.axesPushed[a]
 		st.axesPushed[a] = pushed

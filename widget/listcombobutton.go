@@ -297,15 +297,15 @@ func (l *ListComboButton) Update(updObj *UpdateObject) {
 	l.handleActions(updObj.Actions)
 }
 
-// handleActions opens the focused combo with Activate, or the Down or Up
-// key. Open, it keeps the directions its list leaves, so the focus stays in
-// it, and closes with Back.
+// handleActions opens the focused combo with Activate, or the Open command,
+// the Down or Up key by default. Open, it keeps the directions its list
+// leaves, so the focus stays in it, and closes with Back.
 func (l *ListComboButton) handleActions(actions *Actions) {
 	if !l.button.button.button.focused || *l.computedParams.DisableDefaultKeys {
 		return
 	}
 	if !l.ContentVisible() {
-		if actions.Take(ActionActivate) || l.widget.Input().KeyJustPressed(ebiten.KeyArrowDown) || l.widget.Input().KeyJustPressed(ebiten.KeyArrowUp) {
+		if actions.Take(ActionActivate) || l.widget.Input().CommandJustPressed(input.CommandOpen) {
 			l.SetContentVisible(true)
 		}
 		return

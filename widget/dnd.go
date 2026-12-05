@@ -231,7 +231,7 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			droppable := false
 			var element HasWidget
 
-			if !parent.GetWidget().Input().KeyPressed(ebiten.KeyEscape) && !d.dndStopped {
+			if !parent.GetWidget().Input().CommandPressed(input.CommandBack) && !d.dndStopped {
 				args := &DragAndDropDroppedEventArgs{
 					Source:  parent,
 					SourceX: srcX,
@@ -260,7 +260,7 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			u.Update(droppable, element, dragData)
 		}
 
-		if parent.GetWidget().Input().KeyPressed(ebiten.KeyEscape) || d.dndStopped {
+		if parent.GetWidget().Input().CommandPressed(input.CommandBack) || d.dndStopped {
 			if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
 				e := &event.Event{}
 				event.AddEventHandlerOneShot(e, func(_ any) {

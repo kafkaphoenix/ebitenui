@@ -392,7 +392,7 @@ func (c *Checkbox) Update(updObj *UpdateObject) {
 
 func (c *Checkbox) handleDefaultInput() {
 	if !c.DisableDefaultKeys && c.focused &&
-		(c.widget.Input().KeyJustPressed(ebiten.KeyEnter) || c.widget.Input().KeyJustPressed(ebiten.KeySpace)) {
+		c.widget.Input().CommandJustPressed(input.CommandPress) {
 		c.Click()
 	}
 }
