@@ -186,6 +186,7 @@ func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSiz
 		knobPage(res),
 		promptPage(res),
 		textOverflowPage(res),
+		tablePage(res),
 	}
 
 	collator := collate.New(language.English)

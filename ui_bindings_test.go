@@ -270,9 +270,7 @@ func TestUI_EachUIHasItsBindings(t *testing.T) {
 func TestUI_CtrlPageKeysScrollNoPane(t *testing.T) {
 	is := is.New(t)
 	_, pane, _, drv := paneUI(t, false)
-	drv.Keys[ebiten.KeyControl] = true
-	drv.Key(ebiten.KeyPageDown)
-	drv.Keys[ebiten.KeyControl] = false
+	drv.Key(ebiten.KeyPageDown, ebiten.KeyControl)
 	is.Equal(scrolled(pane), 0.0)
 	drv.Key(ebiten.KeyPageDown)
 	is.Equal(scrolled(pane), 100.0)

@@ -154,6 +154,25 @@ var (
 			s := widget.ScrollContainerHolding(e.ui.GetFocusedWidget())
 			return s != nil && s.IsFocused()
 		}}
+	// headerKeys focuses a table, moves the keys to its header with Up,
+	// and taps Right every other frame, five times, then Left five,
+	// choosing its columns.
+	headerKeys = caseState{name: "header", moves: true, set: focused.set,
+		step: func(e *caseEnv, frame int) {
+			tap := frame%2 == 0
+			e.devices.Keys[ebiten.KeyUp] = frame == 0
+			e.devices.Keys[ebiten.KeyRight] = frame > 0 && tap && frame%20 < 10
+			e.devices.Keys[ebiten.KeyLeft] = frame > 0 && tap && frame%20 >= 10
+		},
+		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Table).HeaderFocus() >= 0 }}
+	// headerResized is headerKeys with Ctrl held: the taps widen the
+	// column, then narrow it.
+	headerResized = caseState{name: "resized", moves: true, set: focused.set,
+		step: func(e *caseEnv, frame int) {
+			headerKeys.step(e, frame)
+			e.devices.Keys[ebiten.KeyControl] = frame > 0
+		},
+		inUse: headerKeys.inUse}
 	// circled holds the button down on the widget's top and swings the
 	// pointer round its middle, a quarter turn each way.
 	circled = caseState{name: "circled", points: true, moves: true,
@@ -361,7 +380,7 @@ var widgetCases = []widgetCase{
 		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
 			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
 				col("Rank", strconv.Itoa))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(12, 19)}}, // a notch: six events; the rows coming into view lay out their texts
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(12, 19), headerKeys, headerResized}}, // a notch: six events; the rows coming into view lay out their texts
 	{widget: "Text", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(line("Hello"))
 	}, states: []caseState{idle}},

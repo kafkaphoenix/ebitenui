@@ -19,7 +19,11 @@ import (
 // sort, and dragging a header's edge resizes its column; the masses are in
 // scientific notation, as the game formats them. At the right, a
 // leaderboard: a rank column, sorted by score, the player's row
-// highlighted.
+// highlighted. With the keys or a gamepad, Tab or the D-pad reaches a
+// table and Up from its first row its header: Left and Right choose a
+// column, Enter or A sorts by it, Shift+Enter or X adds it to the sort,
+// Ctrl+Left and Ctrl+Right or the shoulders resize it, Down goes back to
+// the rows.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -97,7 +101,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)), widget.RowLayoutOpts.Spacing(20))))
 	root.AddChild(left, board)
 
-	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
+	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(850, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Table")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
