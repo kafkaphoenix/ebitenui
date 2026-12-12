@@ -10,12 +10,16 @@ func (stack *Stack[K]) Push(value *K) {
 	stack.values = append(stack.values, value)
 }
 
+// Pop takes the value on top off the stack, holding it no longer, and
+// returns it; nil when the stack is empty.
 func (stack *Stack[K]) Pop() *K {
-	var result *K
-	if len(stack.values) > 0 {
-		result = stack.values[len(stack.values)-1]
-		stack.values = stack.values[:len(stack.values)-1]
+	n := len(stack.values)
+	if n == 0 {
+		return nil
 	}
+	result := stack.values[n-1]
+	stack.values[n-1] = nil
+	stack.values = stack.values[:n-1]
 	return result
 }
 func (stack *Stack[K]) Top() *K {
