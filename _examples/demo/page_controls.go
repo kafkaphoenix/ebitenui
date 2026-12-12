@@ -60,7 +60,7 @@ func tablePage(res *uiResources) *page {
 				MinHandleSize: res.list.handleSize, TrackPadding: res.list.trackPadding},
 			EntryColor: res.list.entry,
 		}),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 260})),
+		widget.TableOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 260})),
 	))
 	return &page{title: "Table", content: c}
 }
@@ -83,13 +83,13 @@ func knobPage(res *uiResources) *page {
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
 		value := widget.NewText(widget.TextOpts.Text(fmt.Sprintf("%s %d", k.name, k.at), res.text.face, res.text.idleColor),
-			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 		name := k.name
 		column.AddChild(widget.NewKnob(
 			widget.KnobOpts.MinMax(k.low, k.high), widget.KnobOpts.InitialCurrent(k.at), widget.KnobOpts.Step(k.step),
 			widget.KnobOpts.Drag(k.drag),
 			widget.KnobOpts.Params(&widget.KnobParams{FillColor: res.text.idleColor, IndicatorColor: res.text.idleColor}),
-			widget.KnobOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
 				value.Label = fmt.Sprintf("%s %d", name, args.Current)
 			}),
@@ -142,7 +142,7 @@ func promptPage(res *uiResources) *page {
 func textOverflowPage(res *uiResources) *page {
 	c := newPageContentContainer()
 	long := "The Galilean moons, Io, Europa, Ganymede and Callisto, seen in 1610"
-	narrow := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 260}))
+	narrow := widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 260}))
 	c.AddChild(
 		widget.NewText(widget.TextOpts.Text("Cut short, whole on hover:", res.text.smallFace, res.text.disabledColor)),
 		widget.NewText(widget.TextOpts.Text(long, res.text.face, res.text.idleColor), widget.TextOpts.Overflow(widget.TextOverflowEllipsis), narrow),
@@ -152,7 +152,7 @@ func textOverflowPage(res *uiResources) *page {
 		widget.NewButton(widget.ButtonOpts.Image(res.button.image), widget.ButtonOpts.TextPadding(res.button.padding),
 			widget.ButtonOpts.Text("Continue the long campaign", res.button.face, res.button.text),
 			widget.ButtonOpts.TextOverflow(widget.TextOverflowEllipsis),
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 180}))),
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 180}))),
 	)
 	return &page{title: "Text Overflow", content: c}
 }
@@ -164,7 +164,7 @@ func openTitledWindow(res *uiResources, ui func() *ebitenui.UI) {
 	contents := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(res.panel.padding))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 140)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 140)),
 	)
 	contents.AddChild(widget.NewText(widget.TextOpts.Text("Drag me by the title, resize me by the corner.", res.text.face, res.text.idleColor),
 		widget.TextOpts.MaxWidth(260)))

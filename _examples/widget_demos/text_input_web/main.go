@@ -55,7 +55,7 @@ func main() {
 	game.standardTextInput = widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent.
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -66,7 +66,7 @@ func main() {
 
 		// Set the Idle and Disabled background image for the text input.
 		// If the NineSlice image has a minimum size, the widget will use that or
-		// widget.WidgetOpts.MinSize; whichever is greater
+		// widget.Opts.MinSize; whichever is greater
 		widget.TextInputOpts.Image(&widget.TextInputImage{
 			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
 			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),

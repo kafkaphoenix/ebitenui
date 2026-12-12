@@ -86,14 +86,14 @@ func main() {
 			widget.ContainerOpts.WidgetOpts(
 				// Set the layout data for the textarea
 				//including a max height to ensure the scroll bar is visible
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 					// MaxWidth:  300,
 					MaxHeight: 100,
 					Stretch:   true,
 				}),
 				// Set the minimum size for the widget
-				widget.WidgetOpts.MinSize(300, 100),
+				widget.Opts.MinSize(300, 100),
 			),
 		),
 		// Tell the textarea to display bbcodes
@@ -136,8 +136,8 @@ func main() {
 	// one dropped.
 	logArea := widget.NewTextArea(append(look,
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true}),
-			widget.WidgetOpts.MinSize(300, 100),
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true}),
+			widget.Opts.MinSize(300, 100),
 		)),
 		widget.TextAreaOpts.MaxLines(5),
 	)...)

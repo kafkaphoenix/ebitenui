@@ -36,11 +36,11 @@ func main() {
 	swatch := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x40, 0xa0, 0xff, 0xff})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorEnd,
 			}),
-			widget.WidgetOpts.MinSize(200, 40),
+			widget.Opts.MinSize(200, 40),
 		),
 	)
 
@@ -62,7 +62,7 @@ func main() {
 		}, 12),
 		widget.ColorPickerOpts.WidgetOpts(
 			// Set the picker to layout in the center on the screen
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),

@@ -223,7 +223,7 @@ func TestTextInput_Placeholder(t *testing.T) {
 func TestTextInput_CaretKeptInView(t *testing.T) {
 	is := is.New(t)
 	ti := widget.NewTextInput(widget.TextInputOpts.Padding(widget.NewInsetsSimple(5)),
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 0)))
+		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 0)))
 	ui, drv := column(t, ti)
 	ui.SetFocusedWidget(ti)
 	ti.SetText(strings.Repeat("w", 40))
@@ -251,7 +251,7 @@ func TestTextInput_DragScrollsNearAnEdge(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			is := is.New(t)
-			ti := widget.NewTextInput(append(tc.opts, widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 0)))...)
+			ti := widget.NewTextInput(append(tc.opts, widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 0)))...)
 			ui, drv := column(t, ti)
 			ui.SetFocusedWidget(ti)
 			ti.SetText(strings.Repeat("w", 40))

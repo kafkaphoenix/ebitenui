@@ -207,7 +207,7 @@ func TestListComboButton_EntryWidgetsShowTheirToolTips(t *testing.T) {
 	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
 		widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, nil),
 		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget {
-			entry = widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30), widget.WidgetOpts.ToolTip(tip)))
+			entry = widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 30), widget.Opts.ToolTip(tip)))
 			return entry
 		}))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

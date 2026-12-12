@@ -105,7 +105,7 @@ Demos: `demo`, `focus`, `touch`.
 
 ## Layouts
 
-A container's layout decides where its widgets go. Each widget can say how it wants to be placed with `WidgetOpts.LayoutData`.
+A container's layout decides where its widgets go. Each widget can say how it wants to be placed with `widget.Opts.LayoutData`.
 
 - **`RowLayout`** puts widgets in a row or a column, with spacing between them, each at its preferred size along it: widgets that need more room than the row has run past its end. A widget can stretch across, fill the room the others leave along the row, shrinking to it or growing, as a scroll container does to scroll its content, or be held to a maximum size. Demo: `layouts`.
 - **`GridLayout`** puts widgets in columns and rows. Each column or row can keep its size, stretch, or take a share of the space by weight; one that stretches or has a weight gets no less than its widgets need while the space holds every one's. Demo: `layouts`.

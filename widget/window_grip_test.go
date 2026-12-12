@@ -122,7 +122,7 @@ func filledBy(child widget.PreferredSizeLocateableWidget) widget.WindowOpt {
 func TestWindow_ResizesOverWhatItHolds(t *testing.T) {
 	is := is.New(t)
 	resized := 0
-	w, ui, drv := gripWindow(t, filledBy(scrollView(t, widget.WidgetOpts.MinSize(200, 120))),
+	w, ui, drv := gripWindow(t, filledBy(scrollView(t, widget.Opts.MinSize(200, 120))),
 		widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
 	for _, c := range []struct {
 		at     func(r image.Rectangle) image.Point
@@ -156,8 +156,8 @@ func TestWindow_EdgeTakesThePressAlone(t *testing.T) {
 	is := is.New(t)
 	clicks, wheeled, resized := 0, 0, 0
 	b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120),
-			widget.WidgetOpts.ScrolledHandler(func(*widget.ScrolledEventArgs) { wheeled++ })))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(200, 120),
+			widget.Opts.ScrolledHandler(func(*widget.ScrolledEventArgs) { wheeled++ })))
 	w, _, drv := gripWindow(t, filledBy(b), widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
 	r := rectOf(w)
 	drv.Click(image.Pt(r.Max.X-20, r.Min.Y+50))
@@ -205,7 +205,7 @@ func TestWindow_ResizesWithinItsMinAndMaxSize(t *testing.T) {
 // nothing and takes no room.
 func TestWindow_GripWithoutALook(t *testing.T) {
 	is := is.New(t)
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120)))
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120)))
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{}}

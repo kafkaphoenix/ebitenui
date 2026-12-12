@@ -170,7 +170,7 @@ func labeledBar(t *testing.T, opts ...widget.ProgressBarOpt) (*widget.ProgressBa
 	calls := new(int)
 	p := widget.NewProgressBar(append([]widget.ProgressBarOpt{
 		widget.ProgressBarOpts.Values(0, 10, 3),
-		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20)),
+		widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(200, 20)),
 		widget.ProgressBarOpts.Label(func(p *widget.ProgressBar) string { *calls++; return widget.ProgressBarFraction(p) }),
 	}, opts...)...)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

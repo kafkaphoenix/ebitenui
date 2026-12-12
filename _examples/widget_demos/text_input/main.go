@@ -58,7 +58,7 @@ func main() {
 	game.standardTextInput = widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -69,7 +69,7 @@ func main() {
 
 		// Set the Idle and Disabled background image for the text input.
 		// If the NineSlice image has a minimum size, the widget will use that or
-		// widget.WidgetOpts.MinSize; whichever is greater.
+		// widget.Opts.MinSize; whichever is greater.
 		widget.TextInputOpts.Image(&widget.TextInputImage{
 			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
 			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
@@ -110,14 +110,14 @@ func main() {
 	disabledTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
 		),
 		// Set the Idle and Disabled background image for the text input.
 		// If the NineSlice image has a minimum size, the widget will use that or
-		// widget.WidgetOpts.MinSize; whichever is greater.
+		// widget.Opts.MinSize; whichever is greater.
 		widget.TextInputOpts.Image(&widget.TextInputImage{
 			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
 			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
@@ -157,7 +157,7 @@ func main() {
 	// construct a secure textinput widget
 	secureTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -191,7 +191,7 @@ func main() {
 	// construct a textinput widget taking its text through the platform's text input
 	imeTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -223,7 +223,7 @@ func main() {
 
 	maxLenTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -267,7 +267,7 @@ func main() {
 
 	allCapsTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
@@ -310,12 +310,12 @@ func main() {
 	// construct a multiline textinput widget
 	multilineTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 			}),
 			// Set a taller minimum height so multiple lines are visible
-			widget.WidgetOpts.MinSize(0, 80),
+			widget.Opts.MinSize(0, 80),
 		),
 		widget.TextInputOpts.Image(&widget.TextInputImage{
 			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
@@ -347,7 +347,7 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
@@ -390,7 +390,7 @@ func main() {
 	// The inputs as a tab, the clipboard's another, in the theme's look.
 	book := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(page("Inputs", rootContainer), page("Cut, copy, paste", clipboardPage(&game))),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)

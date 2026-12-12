@@ -59,7 +59,7 @@ func createUI() (*ebitenui.UI, error) {
 
 	//This creates the root container for this UI.
 	rootContainer := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.TrackHover(false)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)),
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			// It is using a GridLayout with a single column
 			widget.GridLayoutOpts.Columns(1),
@@ -112,7 +112,7 @@ func headerContainer(res *uiResources) widget.PreferredSizeLocateableWidget {
 	)
 
 	c.AddChild(header("Ebiten UI Demo", res,
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 	))
@@ -136,13 +136,13 @@ func headerContainer(res *uiResources) widget.PreferredSizeLocateableWidget {
 
 func header(label string, res *uiResources, opts ...widget.ContainerOpt) widget.PreferredSizeLocateableWidget {
 	c := widget.NewContainer(append(opts, []widget.ContainerOpt{
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.TrackHover(false)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)),
 		widget.ContainerOpts.BackgroundImage(res.header.background),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(widget.AnchorLayoutOpts.Padding(res.header.padding))),
 	}...)...)
 
 	c.AddChild(widget.NewText(
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorStart,
 			VerticalPosition:   widget.AnchorCenter,
 		})),
@@ -230,7 +230,7 @@ func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSiz
 
 func newPageContainer(res *uiResources) *pageContainer {
 	c := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.TrackHover(false)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)),
 		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
@@ -239,14 +239,14 @@ func newPageContainer(res *uiResources) *pageContainer {
 	)
 
 	titleText := widget.NewText(
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.TextOpts.Text("", res.text.titleFace, res.text.idleColor))
 	c.AddChild(titleText)
 
 	flipBook := widget.NewFlipBook(
-		widget.FlipBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.FlipBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 			Fill:    true,
 		}))),
@@ -280,7 +280,7 @@ func newCheckbox(label string, changedHandler widget.CheckboxChangedHandlerFunc,
 
 func newPageContentContainer() *widget.Container {
 	return widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true,
 		})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -315,7 +315,7 @@ func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntry
 		widget.ListComboButtonOpts.EntrySelectedHandler(entrySelectedHandler))
 }
 
-func newList(entries []any, res *uiResources, widgetOpts ...widget.WidgetOpt) *widget.List {
+func newList(entries []any, res *uiResources, widgetOpts ...widget.Opt) *widget.List {
 	return widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widgetOpts...)),
 		widget.ListOpts.ScrollContainerImage(res.list.image),
@@ -335,7 +335,7 @@ func newList(entries []any, res *uiResources, widgetOpts ...widget.WidgetOpt) *w
 		widget.ListOpts.EntryTextPadding(res.list.entryPadding),
 	)
 }
-func newTextArea(text string, res *uiResources, widgetOpts ...widget.WidgetOpt) *widget.TextArea {
+func newTextArea(text string, res *uiResources, widgetOpts ...widget.Opt) *widget.TextArea {
 	return widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widgetOpts...)),
 		widget.TextAreaOpts.ScrollContainerImage(res.textArea.image),
@@ -362,10 +362,10 @@ func newSeparator(res *uiResources, ld any) widget.PreferredSizeLocateableWidget
 				Top:    20,
 				Bottom: 20,
 			}))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(ld)))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(ld)))
 
 	c.AddChild(widget.NewGraphic(
-		widget.GraphicOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.GraphicOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch:   true,
 			MaxHeight: 2,
 		})),

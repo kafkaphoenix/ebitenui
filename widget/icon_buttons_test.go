@@ -24,8 +24,8 @@ func iconCentered(b *widget.Button) bool {
 func TestIconButtons_IconsCentered(t *testing.T) {
 	is := is.New(t)
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil)),
-		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
-	s := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 30)))
+		widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(320, 240)))
+	s := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.Opts.MinSize(200, 30)))
 	theme := themes.GetBasicDarkTheme()
 	theme.ButtonTheme.TextPadding = &widget.Insets{Left: 30, Right: 4, Top: 5, Bottom: 5}
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
@@ -49,7 +49,7 @@ func TestIconButtons_IconsCentered(t *testing.T) {
 func TestButton_TextRoomFollowsItsLabel(t *testing.T) {
 	is := is.New(t)
 	b := widget.NewButton(widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: ebiten.NewImage(12, 12)}),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)))
 	_, drv := column(t, b)
 	drv.Frames(1)
 	is.True(iconCentered(b))
@@ -64,7 +64,7 @@ func TestButton_TextRoomFollowsItsLabel(t *testing.T) {
 func TestCarousel_ArrowsFollowTheTheme(t *testing.T) {
 	is := is.New(t)
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil)),
-		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
+		widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(320, 240)))
 	ui, drv := column(t, c)
 	drv.Frames(1)
 	dot, arrow := c.Dot(), c.PrevButton().GraphicImage()

@@ -81,11 +81,6 @@ linters:
       - path: _test\.go
         linters:
           - goconst
-      # Every widget's options are named XOpt, XOptions and XOpts, the
-      # Widget's too.
-      - linters:
-          - revive
-        text: "exported: type name will be used as widget\\.(WidgetOpt|WidgetOptions) by other packages, and that stutters"
 
 formatters:
   enable:

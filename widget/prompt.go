@@ -79,7 +79,7 @@ type Prompt struct {
 	held          int  // updates the input has been held
 	activated     bool // told of, until let go
 	device        input.Device
-	widgetOpts    []WidgetOpt
+	widgetOpts    []Opt
 	init          *MultiOnce
 	widget        *Widget
 	capText, text *Text
@@ -161,7 +161,7 @@ func (o PromptOptions) ActivatedHandler(f func(args *PromptActivatedEventArgs)) 
 }
 
 // WidgetOpts sets the options of the prompt's widget.
-func (o PromptOptions) WidgetOpts(opts ...WidgetOpt) PromptOpt {
+func (o PromptOptions) WidgetOpts(opts ...Opt) PromptOpt {
 	return func(p *Prompt) { p.widgetOpts = append(p.widgetOpts, opts...) }
 }
 

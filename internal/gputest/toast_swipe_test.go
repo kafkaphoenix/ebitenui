@@ -26,7 +26,7 @@ func TestToast_DrawsWhereSwiped(t *testing.T) {
 	red := color.RGBA{255, 0, 0, 255}
 	toast := widget.NewToast(widget.ToastOpts.Dismissible(), widget.ToastOpts.Duration(time.Hour),
 		widget.ToastOpts.ContainerOpts(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(red)),
-			widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 40))))
+			widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 40))))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(toast)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

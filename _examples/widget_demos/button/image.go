@@ -32,7 +32,7 @@ func imagePage() (*widget.Container, *widget.Button) {
 		// instruct the container's anchor layout to center the button both horizontally and vertically;
 		// since our button is a 2-widget object, we add the anchor info to the wrapping container
 		// instead of the button
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})),

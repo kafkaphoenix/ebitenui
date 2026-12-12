@@ -181,7 +181,7 @@ func newTabContainerOpts() []widget.ContainerOpt {
 func newPlacedTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 	t.Helper()
 	page := func(label string, w, h int) *widget.TabBookTab {
-		return widget.NewTabBookTab(widget.TabBookTabOpts.Label(label), widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(w, h))))
+		return widget.NewTabBookTab(widget.TabBookTabOpts.Label(label), widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(w, h))))
 	}
 	tb := newTabBook(t, append([]widget.TabBookOpt{widget.TabBookOpts.Tabs(page("A", 60, 80), page("Longer", 100, 120)), widget.TabBookOpts.ContentSpacing(5)}, opts...)...)
 	tb.SetLocation(img.Rect(0, 0, 300, 200))
@@ -272,7 +272,7 @@ func TestTabBook_StripShowsTheFirstTab(t *testing.T) {
 		tabs[i] = widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab " + strconv.Itoa(i+1)))
 	}
 	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...), widget.TabBookOpts.InitialTab(tabs[7]), widget.TabBookOpts.ContainerOpts(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
 	_, drv := column(t, tb)
 	drv.Frames(2)
 	is.True(tb.GetTabButton(tabs[7]).GetWidget().Rect.In(tb.TabView().ViewRect())) // scrolled into view

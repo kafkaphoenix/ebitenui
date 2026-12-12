@@ -26,7 +26,7 @@ type ScrollContainer struct {
 	// ScrollContainerScrollMovedEventArgs.
 	ScrollMovedEvent *event.Event
 
-	widgetOpts          []WidgetOpt
+	widgetOpts          []Opt
 	definedImage        *ScrollContainerImage // given; image is it or the theme's
 	image               *ScrollContainerImage
 	content             PreferredSizeLocateableWidget
@@ -178,7 +178,7 @@ func (s *ScrollContainer) Validate() {
 }
 
 // WidgetOpts sets the options of the scroll container's widget.
-func (o ScrollContainerOptions) WidgetOpts(opts ...WidgetOpt) ScrollContainerOpt {
+func (o ScrollContainerOptions) WidgetOpts(opts ...Opt) ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
 	}
@@ -675,7 +675,7 @@ func (s *ScrollContainer) clampScroll() {
 }
 
 func (s *ScrollContainer) createWidget() {
-	s.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, s.widgetOpts...)...)
+	s.widget = NewWidget(append([]Opt{Opts.TrackHover(true)}, s.widgetOpts...)...)
 	s.widgetOpts = nil
 	s.widget.self = s
 	if s.content == nil { // required: Validate says so

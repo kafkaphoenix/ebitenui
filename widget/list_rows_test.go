@@ -250,7 +250,7 @@ func TestList_EntryAddedValidated(t *testing.T) {
 	made := map[any]*countedValidations{}
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
-			made[e] = &countedValidations{Container: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(40, 20)))}
+			made[e] = &countedValidations{Container: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))}
 			return made[e]
 		}))
 	_, drv := column(t, l)

@@ -70,7 +70,7 @@ type TextInput struct {
 	placeholderText string
 	mobileInputMode mobile.InputMode
 
-	widgetOpts     []WidgetOpt
+	widgetOpts     []Opt
 	init           *MultiOnce
 	commandToFunc  map[textInputControlCommand]textInputCommandFunc
 	widget         *Widget
@@ -310,7 +310,7 @@ func (t *TextInput) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the input's widget.
-func (o TextInputOptions) WidgetOpts(opts ...WidgetOpt) TextInputOpt {
+func (o TextInputOptions) WidgetOpts(opts ...Opt) TextInputOpt {
 	return func(t *TextInput) {
 		t.widgetOpts = append(t.widgetOpts, opts...)
 	}
@@ -1192,7 +1192,7 @@ func (t *TextInput) AddFocus(direction FocusDirection, focus Focuser) {
 /** Focuser Interface - End **/
 
 func (t *TextInput) createWidget() {
-	t.widget = NewWidget(append(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, t.pointerOpts()...), t.widgetOpts...)...)
+	t.widget = NewWidget(append(append([]Opt{Opts.TrackHover(true)}, t.pointerOpts()...), t.widgetOpts...)...)
 	t.widget.focusable = t
 	t.caret = NewCaret()
 	t.caret.GetWidget().parent = t.widget // it marks its blinks in the input's UI

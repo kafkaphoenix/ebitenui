@@ -44,7 +44,7 @@ func main() {
 
 	tabBook := widget.NewTabBook(
 		widget.TabBookOpts.ContainerOpts(
-			widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 				StretchHorizontal:  true,
 				StretchVertical:    true,
 				HorizontalPosition: widget.AnchorCenter,

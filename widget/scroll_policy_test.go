@@ -17,7 +17,7 @@ import (
 type block struct{ *widget.Container }
 
 func newBlock(w, h int) block {
-	return block{widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(w, h)))}
+	return block{widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(w, h)))}
 }
 
 // resize gives the block a new size, laid out from the next draw.
@@ -169,7 +169,7 @@ func TestTextArea_StartsAtItsEnd(t *testing.T) {
 	is := is.New(t)
 	a := widget.NewTextArea(widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 		widget.TextAreaOpts.VerticalScrollMode(widget.PositionAtEnd),
-		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100))))
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100))))
 	root := widget.NewContainer()
 	root.AddChild(a)
 	a.SetLocation(image.Rect(0, 0, 200, 100))
@@ -266,7 +266,7 @@ func TestScrollPane_FollowsTheFocusSideways(t *testing.T) {
 	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	var last *widget.Button
 	for range 6 {
-		last = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+		last = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 		row.AddChild(last)
 	}
 	pane, drv := sizedPane(t, row)
@@ -287,9 +287,9 @@ func TestScrollPane_InListsAndTextAreas(t *testing.T) {
 	}
 	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.VerticalScrollbar(widget.ScrollbarNever),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 150))))
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 150))))
 	a := widget.NewTextArea(widget.TextAreaOpts.Text(strings.Repeat("words that wrap at the width of the area ", 30)),
-		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100))))
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100))))
 	root := widget.NewContainer()
 	root.AddChild(l, a)
 	l.SetLocation(image.Rect(0, 0, 200, 150))

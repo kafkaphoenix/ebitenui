@@ -18,12 +18,12 @@ func NewSliderTab() *widget.TabBookTab {
 	slider := widget.NewSlider(
 		widget.SliderOpts.WidgetOpts(
 			// Set the Widget to layout in the center on the screen
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
 			// Set the widget's dimensions
-			widget.WidgetOpts.MinSize(6, 200),
+			widget.Opts.MinSize(6, 200),
 		),
 		// Set the slider orientation - n/s vs e/w
 		widget.SliderOpts.Orientation(widget.DirectionVertical),
@@ -44,12 +44,12 @@ func NewSliderTab() *widget.TabBookTab {
 	// them.
 	result.AddChild(widget.NewSlider(
 		widget.SliderOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorStart,
 				VerticalPosition:   widget.AnchorCenter,
 				Padding:            widget.NewInsetsSimple(60),
 			}),
-			widget.WidgetOpts.MinSize(240, 20),
+			widget.Opts.MinSize(240, 20),
 		),
 		widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(50),

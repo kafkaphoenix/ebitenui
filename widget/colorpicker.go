@@ -27,7 +27,7 @@ import (
 type ColorPicker struct {
 	ChangedEvent *event.Event
 
-	widgetOpts  []WidgetOpt
+	widgetOpts  []Opt
 	wheelSize   int
 	squared     bool
 	spacing     int
@@ -113,7 +113,7 @@ func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 }
 
 // WidgetOpts sets the options of the color picker's widget.
-func (o ColorPickerOptions) WidgetOpts(opts ...WidgetOpt) ColorPickerOpt {
+func (o ColorPickerOptions) WidgetOpts(opts ...Opt) ColorPickerOpt {
 	return func(p *ColorPicker) {
 		p.widgetOpts = append(p.widgetOpts, opts...)
 	}
@@ -310,7 +310,7 @@ func (p *ColorPicker) Update(updObj *UpdateObject) {
 
 func (p *ColorPicker) createWidget() {
 	p.container = NewContainer(
-		ContainerOpts.WidgetOpts(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, p.widgetOpts...)...),
+		ContainerOpts.WidgetOpts(append([]Opt{Opts.TrackHover(true)}, p.widgetOpts...)...),
 		ContainerOpts.Layout(NewRowLayout(RowLayoutOpts.Direction(DirectionVertical), RowLayoutOpts.Spacing(p.spacing))),
 	)
 	p.widgetOpts = nil
@@ -337,7 +337,7 @@ func (p *ColorPicker) createWidget() {
 		SliderOpts.MinMax(0, sliderMax),
 		SliderOpts.InitialCurrent(p.sliderValue()),
 		SliderOpts.TrackImage(&SliderTrackImage{Idle: track, Hover: track}),
-		SliderOpts.WidgetOpts(WidgetOpts.LayoutData(RowLayoutData{Stretch: true})),
+		SliderOpts.WidgetOpts(Opts.LayoutData(RowLayoutData{Stretch: true})),
 		SliderOpts.ChangedHandler(p.sliderChanged),
 		SliderOpts.TabOrder(p.tabOrder),
 	}

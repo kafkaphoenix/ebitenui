@@ -19,7 +19,7 @@ func NewLabelTab() *widget.TabBookTab {
 	// Text too long for its room, at most 200 pixels here: cut short with
 	// "…", whole in a tooltip on hover, or scrolling as a marquee.
 	long := "A label far too long for the room it has"
-	narrow := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+	narrow := widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 		Position: widget.RowLayoutPositionCenter, MaxWidth: 200,
 	}))
 
@@ -38,7 +38,7 @@ func NewLabelTab() *widget.TabBookTab {
 	label1 := widget.NewText(
 		widget.TextOpts.TextLabel("Label 1 (NewText)"),
 		widget.TextOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -53,7 +53,7 @@ func NewLabelTab() *widget.TabBookTab {
 		widget.LabelOpts.LabelText("Label 2 (NewLabel - Enabled)"),
 		widget.LabelOpts.TextOpts(
 			widget.TextOpts.WidgetOpts(
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 				}),
 			),
@@ -67,7 +67,7 @@ func NewLabelTab() *widget.TabBookTab {
 		widget.LabelOpts.LabelText("Label 3 (NewLabel - Disabled)"),
 		widget.LabelOpts.TextOpts(
 			widget.TextOpts.WidgetOpts(
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 				}),
 			),

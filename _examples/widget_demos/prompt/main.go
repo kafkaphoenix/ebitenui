@@ -25,14 +25,14 @@ func main() {
 	theme := themes.GetBasicDarkTheme()
 
 	said := widget.NewText(widget.TextOpts.TextLabel("Nothing yet"),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
 		})))
 	respects, words := 0, 0
 
 	prompts := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(40))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
 			Padding: widget.NewInsetsSimple(30),
 		})),
@@ -70,14 +70,14 @@ func main() {
 			Background: theme.PanelTheme.BackgroundImage,
 			Padding:    &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6},
 		}),
-		widget.PromptOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.PromptOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorEnd, VerticalPosition: widget.AnchorStart,
 			Padding: widget.NewInsetsSimple(20),
 		})),
 	)
 
 	device := widget.NewText(widget.TextOpts.TextLabel("On the keyboard and mouse"),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorStart,
 			Padding: &widget.Insets{Top: 120},
 		})))
@@ -104,7 +104,7 @@ func main() {
 	}
 	aligned := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorStart, VerticalPosition: widget.AnchorStart,
 			Padding: widget.NewInsetsSimple(20),
 		})),

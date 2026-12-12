@@ -24,7 +24,7 @@ func NewTextInputTab() *widget.TabBookTab {
 	standardTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 				MaxWidth: 400,
@@ -52,7 +52,7 @@ func NewTextInputTab() *widget.TabBookTab {
 	disabledTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 				MaxWidth: 400,
@@ -78,7 +78,7 @@ func NewTextInputTab() *widget.TabBookTab {
 	// construct a secure textinput widget
 	secureTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 				MaxWidth: 400,
@@ -101,7 +101,7 @@ func NewTextInputTab() *widget.TabBookTab {
 
 	maxLenTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 				MaxWidth: 400,
@@ -134,7 +134,7 @@ func NewTextInputTab() *widget.TabBookTab {
 
 	allCapsTextInput := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  true,
 				MaxWidth: 400,

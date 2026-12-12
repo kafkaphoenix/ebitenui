@@ -48,7 +48,7 @@ type Slider struct {
 	DrawTrackDisabled  bool
 	disableDefaultKeys bool
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 
 	ChangedEvent *event.Event
 
@@ -173,7 +173,7 @@ func (s *Slider) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the slider's widget.
-func (o SliderOptions) WidgetOpts(opts ...WidgetOpt) SliderOpt {
+func (o SliderOptions) WidgetOpts(opts ...Opt) SliderOpt {
 	return func(s *Slider) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
 	}
@@ -677,14 +677,14 @@ func (s *Slider) clampCurrentMinMax() {
 }
 
 func (s *Slider) createWidget() {
-	s.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { s.hovering = true }), // shown while enabled
+	s.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { s.hovering = true }), // shown while enabled
 
-		WidgetOpts.CursorExitHandler(func(_ *CursorExitEventArgs) {
+		Opts.CursorExitHandler(func(_ *CursorExitEventArgs) {
 			s.hovering = false
 		}),
-		WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
+		Opts.ScrolledHandler(func(args *ScrolledEventArgs) {
 			if !s.widget.IsDisabled() {
 				s.scroll(args.Y)
 			}
@@ -692,7 +692,7 @@ func (s *Slider) createWidget() {
 
 		// A press on the track pages toward the pointer, and held, pages on
 		// (pageWhileHeld).
-		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
+		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !s.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				if way := s.pointerWay(); way != 0 {
 					s.trackHeld, s.trackWay = 1, way
@@ -722,7 +722,7 @@ func (s *Slider) createWidget() {
 			s.fireEvents()
 		}),
 
-		ButtonOpts.WidgetOpts(WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
+		ButtonOpts.WidgetOpts(Opts.ScrolledHandler(func(args *ScrolledEventArgs) {
 			if !s.widget.IsDisabled() {
 				s.scroll(args.Y)
 			}

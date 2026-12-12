@@ -15,7 +15,7 @@ import (
 func attentionButton(t *testing.T, a widget.ButtonAttention, opts ...widget.ButtonOpt) (*widget.Button, func(int)) {
 	t.Helper()
 	b := widget.NewButton(append([]widget.ButtonOpt{widget.ButtonOpts.Attention(a), widget.ButtonOpts.TextLabel("Claim"),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30))}, opts...)...)
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(120, 30))}, opts...)...)
 	_, drv := column(t, b)
 	return b, drv.Frames
 }
@@ -45,7 +45,7 @@ func TestButton_AttentionWaitsWhileHidden(t *testing.T) {
 func TestButton_AttentionAsksForEveryFrame(t *testing.T) {
 	for _, a := range []widget.ButtonAttention{widget.ButtonAttentionPulse, widget.ButtonAttentionColor} {
 		b := widget.NewButton(widget.ButtonOpts.Attention(a), widget.ButtonOpts.TextLabel("Claim"),
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30)))
+			widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(120, 30)))
 		ui, drv := column(t, b)
 		drv.Cursor = image.Pt(600, 400) // away
 		for i := range 100 {
@@ -62,7 +62,7 @@ func TestButton_AttentionAsksForEveryFrame(t *testing.T) {
 func TestButton_SweepRestsUndrawn(t *testing.T) {
 	is := is.New(t)
 	b := widget.NewButton(widget.ButtonOpts.Attention(widget.ButtonAttentionSweep), widget.ButtonOpts.TextLabel("Claim"),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30)))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(120, 30)))
 	ui, drv := column(t, b)
 	drv.Cursor = image.Pt(600, 400) // away
 	for b.AttentionTick()%120 != 47 {

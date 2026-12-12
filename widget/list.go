@@ -710,7 +710,7 @@ func (l *List) resetFocusIndex() {
 func (l *List) createWidget() {
 	l.container = NewContainer(
 		append([]ContainerOpt{
-			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
+			ContainerOpts.WidgetOpts(Opts.TrackHover(true)),
 			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true})))},
 			l.containerOpts...)...,
 	)

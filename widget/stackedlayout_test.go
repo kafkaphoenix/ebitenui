@@ -15,7 +15,7 @@ import (
 func TestStackedLayout_StacksInsideItsPadding(t *testing.T) {
 	is := is.New(t)
 	sized := func(w, h int) *widget.Container {
-		return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(w, h)))
+		return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(w, h)))
 	}
 	pad := &widget.Insets{Left: 5, Top: 6, Right: 7, Bottom: 8}
 	stacked := func() *widget.Container {

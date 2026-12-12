@@ -37,7 +37,7 @@ func TestWidget_MaskedOutIsOff(t *testing.T) {
 	})
 	t.Run("focus", func(t *testing.T) {
 		is := is.New(t)
-		cb := widget.NewCheckbox(widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+		cb := widget.NewCheckbox(widget.CheckboxOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 		ui, drv := inTheme(t, cb)
 		r := cb.GetWidget().Rect
 		cb.GetWidget().SetMask(rightHalf(r.Dx(), r.Dy()))

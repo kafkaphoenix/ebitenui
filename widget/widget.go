@@ -100,7 +100,7 @@ type Widget struct {
 	// TrackHover makes the pointer on the widget count as on the UI
 	// (UI.Hovered), so a game leaves it to the UI. Widgets acting on the
 	// pointer, and containers drawing a background, count without it;
-	// WidgetOpts.TrackHover(false) stops them.
+	// Opts.TrackHover(false) stops them.
 	TrackHover bool
 
 	// This determines if the widget should use it's own layer.
@@ -153,8 +153,8 @@ type Widget struct {
 	pressedByTouch          bool // whether the left button's press on it is a touch
 }
 
-// WidgetOpt is a function that configures w.
-type WidgetOpt func(w *Widget)
+// Opt is an option of NewWidget: it configures the widget.
+type Opt func(w *Widget)
 
 // HasWidget must be implemented by concrete widget types to get their Widget.
 type HasWidget interface {
@@ -287,7 +287,7 @@ func keepRoom(buf *[]PreferredSizeLocateableWidget, room, widgets []PreferredSiz
 // Widget.DeferRender).
 type RenderFunc func(screen *ebiten.Image)
 
-// UpdateFunc is called with a widget each update (WidgetOpts.OnUpdate).
+// UpdateFunc is called with a widget each update (Opts.OnUpdate).
 type UpdateFunc func(w HasWidget)
 
 // PreferredSizer may be implemented by concrete widget types that can report a preferred size.
@@ -462,10 +462,10 @@ type DragAndDropDroppedEventArgs struct {
 }
 
 // CanDropFunc reports whether a drop target takes the drag args tells of
-// (WidgetOpts.CanDrop).
+// (Opts.CanDrop).
 type CanDropFunc func(args *DragAndDropDroppedEventArgs) bool
 
-// DropFunc takes a drag dropped on a drop target (WidgetOpts.Dropped).
+// DropFunc takes a drag dropped on a drop target (Opts.Dropped).
 type DropFunc func(args *DragAndDropDroppedEventArgs)
 
 // CursorEnterHandlerFunc is a function that handles cursor enter events.
@@ -492,16 +492,16 @@ type MouseButtonClickedHandlerFunc func(args *MouseButtonClickedEventArgs)
 // ScrolledHandlerFunc is a function that handles mouse wheel scroll events.
 type ScrolledHandlerFunc func(args *ScrolledEventArgs)
 
-// WidgetOptions is the type of WidgetOpts, whose methods are the options of
+// Options is the type of Opts, whose methods are the options of
 // NewWidget.
-type WidgetOptions struct {
+type Options struct {
 }
 
-// WidgetOpts contains functions that configure a Widget.
-var WidgetOpts WidgetOptions
+// Opts holds the options of NewWidget.
+var Opts Options
 
 // NewWidget constructs a new Widget configured with opts.
-func NewWidget(opts ...WidgetOpt) *Widget {
+func NewWidget(opts ...Opt) *Widget {
 	w := &Widget{
 		CursorEnterEvent:              &event.Event{},
 		CursorMoveEvent:               &event.Event{},
@@ -529,35 +529,35 @@ func NewWidget(opts ...WidgetOpt) *Widget {
 }
 
 // LayoutData configures a Widget with layout data ld.
-func (o WidgetOptions) LayoutData(ld any) WidgetOpt {
+func (o Options) LayoutData(ld any) Opt {
 	return func(w *Widget) {
 		w.LayoutData = ld
 	}
 }
 
 // CursorEnterHandler configures a Widget with cursor enter event handler f.
-func (o WidgetOptions) CursorEnterHandler(f CursorEnterHandlerFunc) WidgetOpt {
+func (o Options) CursorEnterHandler(f CursorEnterHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.CursorEnterEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // CursorMoveHandler configures a Widget with cursor move event handler f.
-func (o WidgetOptions) CursorMoveHandler(f CursorMoveHandlerFunc) WidgetOpt {
+func (o Options) CursorMoveHandler(f CursorMoveHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.CursorMoveEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // CursorExitHandler configures a Widget with cursor exit event handler f.
-func (o WidgetOptions) CursorExitHandler(f CursorExitHandlerFunc) WidgetOpt {
+func (o Options) CursorExitHandler(f CursorExitHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.CursorExitEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonPressedHandler configures a Widget with mouse button press event handler f.
-func (o WidgetOptions) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc) WidgetOpt {
+func (o Options) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.MouseButtonPressedEvent.AddHandler(event.WrapHandler(f))
 	}
@@ -565,35 +565,35 @@ func (o WidgetOptions) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc
 
 // MouseButtonLongPressedHandler configures a Widget with mouse button long press event handler f.
 // Triggered after holding down left or right mouse button 500ms.
-func (o WidgetOptions) MouseButtonLongPressedHandler(f MouseButtonLongPressedHandlerFunc) WidgetOpt {
+func (o Options) MouseButtonLongPressedHandler(f MouseButtonLongPressedHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.MouseButtonLongPressedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonReleasedHandler configures a Widget with mouse button release event handler f.
-func (o WidgetOptions) MouseButtonReleasedHandler(f MouseButtonReleasedHandlerFunc) WidgetOpt {
+func (o Options) MouseButtonReleasedHandler(f MouseButtonReleasedHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.MouseButtonReleasedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonClickedHandler configures a Widget with mouse button release event handler f.
-func (o WidgetOptions) MouseButtonClickedHandler(f MouseButtonClickedHandlerFunc) WidgetOpt {
+func (o Options) MouseButtonClickedHandler(f MouseButtonClickedHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.MouseButtonClickedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // ScrolledHandler configures a Widget with mouse wheel scroll event handler f.
-func (o WidgetOptions) ScrolledHandler(f ScrolledHandlerFunc) WidgetOpt {
+func (o Options) ScrolledHandler(f ScrolledHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.ScrolledEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // CustomData configures a Widget with custom data cd.
-func (o WidgetOptions) CustomData(cd any) WidgetOpt {
+func (o Options) CustomData(cd any) Opt {
 	return func(w *Widget) {
 		w.CustomData = cd
 	}
@@ -601,7 +601,7 @@ func (o WidgetOptions) CustomData(cd any) WidgetOpt {
 
 // MinSize sets the widget's least preferred width and height (MinWidth,
 // MinHeight).
-func (o WidgetOptions) MinSize(minWidth int, minHeight int) WidgetOpt {
+func (o Options) MinSize(minWidth int, minHeight int) Opt {
 	return func(w *Widget) {
 		w.MinWidth = minWidth
 		w.MinHeight = minHeight
@@ -610,7 +610,7 @@ func (o WidgetOptions) MinSize(minWidth int, minHeight int) WidgetOpt {
 
 // ContextMenu sets the container shown as the widget's menu at the pointer,
 // opened by a right click or a long touch.
-func (o WidgetOptions) ContextMenu(contextMenu *Container) WidgetOpt {
+func (o Options) ContextMenu(contextMenu *Container) Opt {
 	return func(w *Widget) {
 		w.ContextMenu = contextMenu
 	}
@@ -618,7 +618,7 @@ func (o WidgetOptions) ContextMenu(contextMenu *Container) WidgetOpt {
 
 // ContextMenuCloseMode sets whether a click closes the widget's context
 // menu: anywhere, the default, outside it, or none.
-func (o WidgetOptions) ContextMenuCloseMode(contextMenuCloseMode WindowCloseMode) WidgetOpt {
+func (o Options) ContextMenuCloseMode(contextMenuCloseMode WindowCloseMode) Opt {
 	return func(w *Widget) {
 		w.ContextMenuCloseMode = contextMenuCloseMode
 	}
@@ -626,7 +626,7 @@ func (o WidgetOptions) ContextMenuCloseMode(contextMenuCloseMode WindowCloseMode
 
 // ToolTip adds tooltips to the widget, shown as the pointer rests on it;
 // nil ones are left out.
-func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
+func (o Options) ToolTip(toolTips ...*ToolTip) Opt {
 	return func(w *Widget) {
 		for _, tt := range toolTips {
 			if w.ToolTips == nil {
@@ -640,7 +640,7 @@ func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
 }
 
 // EnableDragAndDrop makes the widget the source of d's drags.
-func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
+func (o Options) EnableDragAndDrop(d *DragAndDrop) Opt {
 	return func(w *Widget) {
 		w.DragAndDrop = d
 		if !w.hoverSaid { // a drag starts on it: the pointer there is the UI's
@@ -651,7 +651,7 @@ func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
 
 // CanDrop sets the function telling whether the widget, a drop target,
 // takes a drag: true to take it. Without one, it takes every drag.
-func (o WidgetOptions) CanDrop(candropFunc CanDropFunc) WidgetOpt {
+func (o Options) CanDrop(candropFunc CanDropFunc) Opt {
 	return func(w *Widget) {
 		w.canDrop = candropFunc
 	}
@@ -659,7 +659,7 @@ func (o WidgetOptions) CanDrop(candropFunc CanDropFunc) WidgetOpt {
 
 // Dropped makes the widget a drop target: f takes a drag dropped on it, one
 // CanDrop takes, or any without CanDrop.
-func (o WidgetOptions) Dropped(dropFunc DropFunc) WidgetOpt {
+func (o Options) Dropped(dropFunc DropFunc) Opt {
 	return func(w *Widget) {
 		w.drop = dropFunc
 	}
@@ -667,7 +667,7 @@ func (o WidgetOptions) Dropped(dropFunc DropFunc) WidgetOpt {
 
 // CursorHovered is the cursor shape the widget asks for while the pointer
 // is over it, the button up; none while it is disabled.
-func (o WidgetOptions) CursorHovered(cursorHovered string) WidgetOpt {
+func (o Options) CursorHovered(cursorHovered string) Opt {
 	return func(w *Widget) {
 		w.CursorHovered = cursorHovered
 	}
@@ -676,7 +676,7 @@ func (o WidgetOptions) CursorHovered(cursorHovered string) WidgetOpt {
 // CursorPressed is the cursor shape the widget asks for while a press of
 // the left button that began on it is held over it; none while it is
 // disabled.
-func (o WidgetOptions) CursorPressed(cursorPressed string) WidgetOpt {
+func (o Options) CursorPressed(cursorPressed string) Opt {
 	return func(w *Widget) {
 		w.CursorPressed = cursorPressed
 	}
@@ -684,7 +684,7 @@ func (o WidgetOptions) CursorPressed(cursorPressed string) WidgetOpt {
 
 // TrackHover sets whether the pointer on the widget counts as on the UI
 // (Widget.TrackHover); false stops a widget that would count it.
-func (o WidgetOptions) TrackHover(trackHover bool) WidgetOpt {
+func (o Options) TrackHover(trackHover bool) Opt {
 	return func(w *Widget) {
 		w.TrackHover, w.hoverSaid = trackHover, true
 	}
@@ -693,7 +693,7 @@ func (o WidgetOptions) TrackHover(trackHover bool) WidgetOpt {
 // ElevateLayer gives a focusable widget an input layer of its own, above
 // the layers set up before it: of two such widgets, the one added last is
 // on top. Within its rect, it keeps the pointer from the widgets under it.
-func (o WidgetOptions) ElevateLayer(elevate bool) WidgetOpt {
+func (o Options) ElevateLayer(elevate bool) Opt {
 	return func(w *Widget) {
 		w.ElevateLayer = elevate
 	}
@@ -701,7 +701,7 @@ func (o WidgetOptions) ElevateLayer(elevate bool) WidgetOpt {
 
 // OnUpdate sets a function called with the widget each update, shown or
 // hidden, enabled or not.
-func (o WidgetOptions) OnUpdate(updateFunc UpdateFunc) WidgetOpt {
+func (o Options) OnUpdate(updateFunc UpdateFunc) Opt {
 	return func(w *Widget) {
 		w.OnUpdate = updateFunc
 	}
@@ -709,7 +709,7 @@ func (o WidgetOptions) OnUpdate(updateFunc UpdateFunc) WidgetOpt {
 
 // LongPressDuration sets how long a press is held to be a long press; by
 // default half a second. It must be positive.
-func (o WidgetOptions) LongPressDuration(d time.Duration) WidgetOpt {
+func (o Options) LongPressDuration(d time.Duration) Opt {
 	return func(w *Widget) {
 		if d <= 0 {
 			panic("Widget: LongPressDuration must be positive.")

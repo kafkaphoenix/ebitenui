@@ -626,8 +626,8 @@ func TestList_ScrollToIndexBeforeItIsLaidOut(t *testing.T) {
 		entries[i] = strconv.Itoa(i)
 	}
 	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 100),
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))))
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 100),
+			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))))
 	l.ScrollToIndex(30)
 	column(t, l)
 	is.True(l.ScrollContainer().ScrollTop > 0)

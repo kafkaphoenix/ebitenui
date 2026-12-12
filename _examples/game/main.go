@@ -104,14 +104,14 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 	headerContainer := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{R: 200, G: 200, B: 200, A: 100})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				VerticalPosition:   widget.AnchorStart,
 				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  true,
 				StretchVertical:    false,
 			}),
 			// Uncomment this to not track that you are hovering over this header
-			// widget.WidgetOpts.TrackHover(false),
+			// widget.Opts.TrackHover(false),
 		),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
@@ -120,14 +120,14 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 		widget.TextOpts.Text("Game Demo!", &face, color.White),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				VerticalPosition:   widget.AnchorStart,
 				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  false,
 				StretchVertical:    false,
 			}),
 			// Uncomment to force tracking hover of this element
-			// widget.WidgetOpts.TrackHover(true),
+			// widget.Opts.TrackHover(true),
 		),
 	)
 	headerContainer.AddChild(g.headerLbl)
@@ -135,7 +135,7 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 
 	hProgressbar := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				VerticalPosition:   widget.AnchorEnd,
 				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  true,
@@ -145,9 +145,9 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 			// This is necessary if you wish to have the progress bar be larger than
 			// the provided track image. In this exampe since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
-			widget.WidgetOpts.MinSize(200, 20),
+			widget.Opts.MinSize(200, 20),
 			// Set this parameter to indicate we want do not want to track that this ui element is being hovered over.
-			// widget.WidgetOpts.TrackHover(false),
+			// widget.Opts.TrackHover(false),
 		),
 		widget.ProgressBarOpts.Images(
 			// Set the track images (Idle, Disabled).
@@ -175,7 +175,7 @@ func (g *Game) getEbitenUI() *ebitenui.UI {
 		widget.TextOpts.Text("70%", &face, color.Black),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				VerticalPosition:   widget.AnchorEnd,
 				HorizontalPosition: widget.AnchorCenter,
 				StretchHorizontal:  false,

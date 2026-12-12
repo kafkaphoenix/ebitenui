@@ -216,7 +216,7 @@ var (
 		}}
 )
 
-func minSize(w, h int) widget.WidgetOpt { return widget.WidgetOpts.MinSize(w, h) }
+func minSize(w, h int) widget.Opt { return widget.Opts.MinSize(w, h) }
 
 func pages(n int) []widget.PreferredSizeLocateableWidget {
 	out := make([]widget.PreferredSizeLocateableWidget, n)
@@ -416,11 +416,11 @@ var widgetCases = []widgetCase{
 		return e.add(widgetcatalog.Line("Hello"))
 	}, states: []caseState{idle}},
 	{widget: "Text", name: "ellipsis", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
+		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
 			widget.TextOpts.Overflow(widget.TextOverflowEllipsis)))
 	}, states: []caseState{idle}},
 	{widget: "Text", name: "marquee", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
+		return e.add(widget.NewText(widget.TextOpts.TextLabel("A title far too long for its room"), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 100})),
 			widget.TextOpts.Overflow(widget.TextOverflowMarquee), widget.TextOpts.Marquee(60, 0)))
 	}, states: []caseState{animating}},
 	{widget: "Text", name: "links", make: func(e *caseEnv) widget.HasWidget {
@@ -465,7 +465,7 @@ var widgetCases = []widgetCase{
 			inUse: func(e *caseEnv) bool { return !shownAs[*widget.Toast](e).Showing() }}}},
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
 		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
-			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(widgetcatalog.Column(widgetcatalog.Line("A tip"))), widget.ToolTipOpts.Delay(0)))))
+			widget.Opts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(widgetcatalog.Column(widgetcatalog.Line("A tip"))), widget.ToolTipOpts.Delay(0)))))
 		b.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) { e.window = a.Window }))
 		return e.add(b)
 	}, states: []caseState{hovered, {name: "tabbed", // shown for the focus Tab gives it
@@ -503,7 +503,7 @@ var widgetCases = []widgetCase{
 	{widget: "DragAndDrop", make: func(e *caseEnv) widget.HasWidget {
 		contents := widgetcatalog.Column(widgetcatalog.Line("Dragged"))
 		return e.add(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
-			widget.WidgetOpts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents)))))))
+			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents)))))))
 	}, states: []caseState{idle, dragged.allowing(3, 0)}}, // the drag's next state, a closure made anew each update, and the two variables it changes
 }
 

@@ -36,7 +36,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically.
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -98,10 +98,10 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically.
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.MinSize(70, 70),
+			widget.Opts.MinSize(70, 70),
 		),
 		// specify the images to use.
 		widget.ButtonOpts.Image(buttonImage),
@@ -149,7 +149,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 
 	// An icon leading its label, as in many games' menus.
 	rootContainer.AddChild(widget.NewButton(
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
 		widget.ButtonOpts.Image(buttonImage),

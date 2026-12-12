@@ -28,7 +28,7 @@ func TestUI_ManagesTheCursor(t *testing.T) {
 		white = ebiten.NewImage(2, 2)
 		white.Fill(color.White)
 	})
-	box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.CursorHovered(input.CursorPointer)))
+	box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.CursorHovered(input.CursorPointer)))
 	root := widget.NewContainer() // no layout: the box stays where it is put
 	root.AddChild(box)
 	ui := &ebitenui.UI{Container: root}

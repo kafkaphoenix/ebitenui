@@ -53,7 +53,7 @@ func TestHiddenWidgets_TakeNoPointer(t *testing.T) {
 	}{
 		{"table sorts", func() (widget.PreferredSizeLocateableWidget, pointerAct) {
 			tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(bodies()),
-				widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 150)))
+				widget.TableOpts.WidgetOpts(widget.Opts.MinSize(400, 150)))
 			return tb, func(_ *ebitenui.UI, drv *uitest.Driver) bool {
 				drv.ClickIn(tb.Header().CellRect(0))
 				return len(tb.SortedBy()) > 0
@@ -61,7 +61,7 @@ func TestHiddenWidgets_TakeNoPointer(t *testing.T) {
 		}},
 		{"table edge cursor", func() (widget.PreferredSizeLocateableWidget, pointerAct) {
 			tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(bodies()),
-				widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 150)))
+				widget.TableOpts.WidgetOpts(widget.Opts.MinSize(400, 150)))
 			return tb, func(ui *ebitenui.UI, drv *uitest.Driver) bool {
 				r := tb.Header().CellRect(0)
 				drv.Cursor = image.Pt(r.Max.X-1, r.Min.Y+r.Dy()/2)
@@ -91,8 +91,8 @@ func TestHiddenWidgets_TakeNoPointer(t *testing.T) {
 				content.AddChild(widget.NewText(widget.TextOpts.Text(fmt.Sprint("Row ", i), nil, nil)))
 			}
 			sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.DragToScroll(),
-				widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100),
-					widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
+				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100),
+					widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
 			return sc, func(_ *ebitenui.UI, drv *uitest.Driver) bool {
 				sc.ScrollTop = 0
 				r := sc.ViewRect()
@@ -123,8 +123,8 @@ func TestScrollContainer_HiddenStopsGliding(t *testing.T) {
 		content.AddChild(widget.NewText(widget.TextOpts.Text(fmt.Sprint("Row ", i), nil, nil)))
 	}
 	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.DragToScroll(),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100),
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100),
+			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
 	ui, drv, hide := inBox(t, sc)
 	r := sc.ViewRect()
 	c := image.Pt(r.Min.X+r.Dx()/2, r.Max.Y-10)
@@ -145,7 +145,7 @@ func TestScrollContainer_HiddenStopsGliding(t *testing.T) {
 func TestTable_HiddenForgetsAPress(t *testing.T) {
 	is := is.New(t)
 	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(bodies()),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 150)))
+		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(400, 150)))
 	_, drv, hide := inBox(t, tb)
 	r := tb.Header().CellRect(0)
 	drv.Cursor = center(r)

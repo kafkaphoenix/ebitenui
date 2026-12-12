@@ -44,7 +44,7 @@ func main() {
 		widget.SliderOpts.InitialCurrent(8),
 		widget.SliderOpts.WidgetOpts(
 			// Set the widget's dimensions
-			widget.WidgetOpts.MinSize(6, 200),
+			widget.Opts.MinSize(6, 200),
 		),
 		widget.SliderOpts.Images(
 			// Set the track images
@@ -82,8 +82,8 @@ func main() {
 	marked := widget.NewSlider(
 		widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(50),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 16),
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(200, 16),
+			widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 		widget.SliderOpts.Images(
 			&widget.SliderTrackImage{Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})},
 			&widget.ButtonImage{

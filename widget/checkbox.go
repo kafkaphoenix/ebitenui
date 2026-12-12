@@ -38,7 +38,7 @@ type Checkbox struct {
 
 	init              *MultiOnce
 	widget            *Widget
-	widgetOpts        []WidgetOpt
+	widgetOpts        []Opt
 	triState          bool
 	StateChangedEvent *event.Event
 
@@ -163,7 +163,7 @@ func (c *Checkbox) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the checkbox's widget.
-func (o CheckboxOptions) WidgetOpts(opts ...WidgetOpt) CheckboxOpt {
+func (o CheckboxOptions) WidgetOpts(opts ...Opt) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.widgetOpts = append(c.widgetOpts, opts...)
 	}
@@ -461,15 +461,15 @@ func (c *Checkbox) Click() {
 }
 
 func (c *Checkbox) createWidget() {
-	c.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }), // shown while enabled
+	c.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }), // shown while enabled
 
-		WidgetOpts.CursorExitHandler(func(_ *CursorExitEventArgs) {
+		Opts.CursorExitHandler(func(_ *CursorExitEventArgs) {
 			c.hovering = false
 		}),
 
-		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
+		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft { // on the box or its label
 				c.Click()
 			}

@@ -139,7 +139,7 @@ func TestScrollContainer_DraggedPressClicksNothing(t *testing.T) {
 
 	d := uitest.Use(t)
 	clicks := 0
-	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 20)),
+	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(50, 20)),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	s := newDragScroll(t, []widget.PreferredSizeLocateableWidget{newSimpleWidget(50, 20, nil), b}, widget.ScrollContainerOpts.DragToScroll())
 

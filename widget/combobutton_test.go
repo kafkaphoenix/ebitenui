@@ -106,7 +106,7 @@ func (b bareContent) GetWidget() *widget.Widget { return b.w }
 // content with nothing to place or draw opens and draws nothing.
 func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
 	is := is.New(t)
-	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 300)))
+	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 300)))
 	b := newComboButton(t, widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
 	b.ContentVisible = true
 	render(b, t)

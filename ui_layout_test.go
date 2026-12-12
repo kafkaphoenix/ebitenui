@@ -16,7 +16,7 @@ import (
 
 // box is a leaf w by h pixels.
 func box(w, h int) *widget.Container {
-	return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(w, h)))
+	return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(w, h)))
 }
 
 // column returns a container laying widgets out one under the other.
@@ -51,7 +51,7 @@ func TestUI_Layout(t *testing.T) {
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(column(box(50, 30), inScroll)),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Black), Mask: eimage.NewNineSliceColor(color.White)}),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 40)),
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 40)),
 	)
 	inTab := box(40, 20)
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab"),
@@ -64,9 +64,9 @@ func TestUI_Layout(t *testing.T) {
 	entryWidget := box(80, 12)
 	list := widget.NewList(widget.ListOpts.Entries([]any{"a"}),
 		widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return entryWidget }),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 60))))
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 60))))
 	area := widget.NewTextArea(widget.TextAreaOpts.Text("some text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
-		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 40))))
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 40))))
 	own := &placed{Container: box(20, 20), child: box(10, 10)}
 
 	ui := &ebitenui.UI{KeyFocus: true, Container: column(box(60, 20), scroll, tabs, flip, list, area, own), PrimaryTheme: themes.GetBasicDarkTheme()}

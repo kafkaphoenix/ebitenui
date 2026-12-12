@@ -35,7 +35,7 @@ type ListComboButton struct {
 
 	init       *MultiOnce
 	widget     *Widget
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	entries    []any
 
 	button          *SelectComboButton
@@ -132,7 +132,7 @@ func (l *ListComboButton) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the combo button's widget.
-func (o ListComboButtonOptions) WidgetOpts(opts ...WidgetOpt) ListComboButtonOpt {
+func (o ListComboButtonOptions) WidgetOpts(opts ...Opt) ListComboButtonOpt {
 	return func(l *ListComboButton) {
 		l.widgetOpts = append(l.widgetOpts, opts...)
 	}

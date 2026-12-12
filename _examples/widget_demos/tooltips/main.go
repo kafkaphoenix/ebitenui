@@ -40,7 +40,7 @@ func main() {
 		Option1 := widget.NewText(
 			widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 			widget.TextOpts.Text(fmt.Sprint("Label: ", iter), &face, color.White),
-			widget.TextOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 0)),
+			widget.TextOpts.WidgetOpts(widget.Opts.MinSize(100, 0)),
 		)
 		tooltipContainer.AddChild(Option1)
 	}
@@ -62,10 +62,10 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.ToolTip(widget.NewToolTip(
+			widget.Opts.ToolTip(widget.NewToolTip(
 				widget.ToolTipOpts.Content(tooltipContainer),
 				// Shown once the pointer rests on the button half a second.
 				widget.ToolTipOpts.Delay(500*time.Millisecond),
@@ -127,10 +127,10 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.ToolTip(btn2ToolTip),
+			widget.Opts.ToolTip(btn2ToolTip),
 		),
 
 		// specify the images to use
@@ -176,10 +176,10 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.ToolTip(btn3ToolTip),
+			widget.Opts.ToolTip(btn3ToolTip),
 		),
 
 		// specify the images to use
@@ -227,10 +227,10 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.ToolTip(btn4ToolTip),
+			widget.Opts.ToolTip(btn4ToolTip),
 		),
 
 		// specify the images to use
@@ -288,11 +288,11 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
-			widget.WidgetOpts.ToolTip(btn5_1ToolTip, btn5_2ToolTip),
-			//widget.WidgetOpts.ToolTip(btn5_1ToolTip),
+			widget.Opts.ToolTip(btn5_1ToolTip, btn5_2ToolTip),
+			//widget.Opts.ToolTip(btn5_1ToolTip),
 		),
 
 		// specify the images to use

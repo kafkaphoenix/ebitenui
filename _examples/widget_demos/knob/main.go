@@ -19,7 +19,7 @@ func main() {
 
 	row := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(40))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
 		})),
 	)
@@ -34,14 +34,14 @@ func main() {
 		{"Dial", 0, 100, 50, 5, widget.KnobDragCircular}, // follows the pointer around it
 	} {
 		value := widget.NewText(widget.TextOpts.TextLabel(k.name+" "+strconv.Itoa(k.at)),
-			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 		name := k.name
 		knob := widget.NewKnob(
 			widget.KnobOpts.MinMax(k.low, k.high),
 			widget.KnobOpts.InitialCurrent(k.at),
 			widget.KnobOpts.Step(k.step),
 			widget.KnobOpts.Drag(k.drag),
-			widget.KnobOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
 				value.Label = name + " " + strconv.Itoa(args.Current)
 			}),

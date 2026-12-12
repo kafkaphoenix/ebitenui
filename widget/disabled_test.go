@@ -57,7 +57,7 @@ func TestWidget_DisabledWithWhatHoldsIt(t *testing.T) {
 func TestWidget_DisabledShowsNoCursorShape(t *testing.T) {
 	is := is.New(t)
 	b := widget.NewButton(widget.ButtonOpts.TextLabel("Play"), widget.ButtonOpts.WidgetOpts(
-		widget.WidgetOpts.CursorHovered(input.CursorPointer), widget.WidgetOpts.CursorPressed(input.CursorPointer)))
+		widget.Opts.CursorHovered(input.CursorPointer), widget.Opts.CursorPressed(input.CursorPointer)))
 	ui, drv := column(t, b)
 	shapes := func() (hovered, pressed string) {
 		drv.Cursor = center(b.GetWidget().Rect)

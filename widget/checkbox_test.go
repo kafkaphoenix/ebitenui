@@ -156,9 +156,9 @@ func TestCheckbox_PlacesItsBoxAndLabel(t *testing.T) {
 		{"box first", nil, false, 8},
 		{"label first", []widget.CheckboxOpt{widget.CheckboxOpts.LabelFirst()}, true, 8},
 		{"spaced", []widget.CheckboxOpt{widget.CheckboxOpts.Spacing(20)}, false, 20},
-		{"made larger", []widget.CheckboxOpt{widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60))}, false, 8},
+		{"made larger", []widget.CheckboxOpt{widget.CheckboxOpts.WidgetOpts(widget.Opts.MinSize(300, 60))}, false, 8},
 		{"made larger, label first", []widget.CheckboxOpt{widget.CheckboxOpts.LabelFirst(),
-			widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60))}, true, 8},
+			widget.CheckboxOpts.WidgetOpts(widget.Opts.MinSize(300, 60))}, true, 8},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			is := is.New(t)
@@ -201,7 +201,7 @@ func newCheckbox(t *testing.T, opts ...widget.CheckboxOpt) *widget.Checkbox {
 	t.Helper()
 
 	c := widget.NewCheckbox(append(opts, []widget.CheckboxOpt{
-		widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 20)),
+		widget.CheckboxOpts.WidgetOpts(widget.Opts.MinSize(20, 20)),
 		widget.CheckboxOpts.Image(&widget.CheckboxImage{
 			Unchecked: newNineSliceEmpty(t),
 			Checked:   newNineSliceEmpty(t),

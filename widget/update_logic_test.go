@@ -33,7 +33,7 @@ func TestSlider_ChangesInUpdates(t *testing.T) {
 	is := is.New(t)
 	var told []int
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(206, 20)),
 		widget.SliderOpts.ChangedHandler(func(a *widget.SliderChangedEventArgs) {
 			if !a.Dragging {
 				told = append(told, a.Current)
@@ -59,9 +59,9 @@ func TestSlider_ChangesInUpdates(t *testing.T) {
 func TestWindow_DragsInUpdates(t *testing.T) {
 	is := is.New(t)
 	moves := 0
-	title := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20)))
+	title := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 20)))
 	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100)))),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100)))),
 		widget.WindowOpts.TitleBar(title, 20), widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)),
 		widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
@@ -98,7 +98,7 @@ func TestDisabled_HandedDownInTheUpdate(t *testing.T) {
 	}{
 		{"container", func() (widget.PreferredSizeLocateableWidget, func() image.Point, func() bool) {
 			clicks := 0
-			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 				widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 			c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			c.AddChild(b)
@@ -113,10 +113,10 @@ func TestDisabled_HandedDownInTheUpdate(t *testing.T) {
 		}},
 		{"scroll container", func() (widget.PreferredSizeLocateableWidget, func() image.Point, func() bool) {
 			clicks := 0
-			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 				widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 			sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(b),
-				widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 50)))
+				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))
 			return sc, func() image.Point { return center(b.GetWidget().Rect) }, func() bool { return clicks > 0 }
 		}},
 	} {
@@ -143,7 +143,7 @@ func TestList_SelectFocusInTheUpdate(t *testing.T) {
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a", "b", "c"}),
 		widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.SelectFocus(),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120))),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120))),
 		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))
 	ui, drv := column(t, l)
 	ui.SetFocusedWidget(l)
@@ -174,7 +174,7 @@ func dragHandle(ui *ebitenui.UI, drv *uitest.Driver, s *widget.Slider, dx int) {
 func TestSlider_HandleFollowsTheDragBetweenValues(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 2), widget.SliderOpts.FixedHandleSize(16),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, 50) // a quarter of the track
 	ui.Draw(ebiten.NewImage(640, 480))
@@ -185,7 +185,7 @@ func TestSlider_HandleFollowsTheDragBetweenValues(t *testing.T) {
 // A disabled slider's handle takes no drag in the next update.
 func TestSlider_DisabledHandleInTheUpdate(t *testing.T) {
 	is := is.New(t)
-	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
+	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(206, 20)))
 	ui, drv := column(t, s)
 	s.GetWidget().Disabled = true
 	dragHandle(ui, drv, s, 100)
@@ -198,7 +198,7 @@ func TestSlider_HandleEndsWithTheTrack(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(100),
 		widget.SliderOpts.FixedHandleSize(6), widget.SliderOpts.MinHandleSize(16),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(206, 20)))
 	_, drv := column(t, s)
 	drv.Frames(1)
 	h := s.Handle().GetWidget().Rect
@@ -210,7 +210,7 @@ func TestSlider_HandleEndsWithTheTrack(t *testing.T) {
 func TestSlider_HandleStaysAsPressed(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(100),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(206, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(206, 20)))
 	ui, drv := column(t, s)
 	drv.Frames(2)
 	at := s.Handle().GetWidget().Rect
@@ -224,7 +224,7 @@ func TestSlider_HandleStaysAsPressed(t *testing.T) {
 // resizeable returns a resizeable window of 200 by 120 at x, y.
 func resizeable(x, y int) *widget.Window {
 	return widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120)))),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120)))),
 		widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(image.Rect(x, y, x+200, y+120)))
 }
 
@@ -277,7 +277,7 @@ func TestSlider_HeldTrackPagesToThePointer(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 		widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20))) // 2 pixels a value
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20))) // 2 pixels a value
 	ui, drv := column(t, s)
 	ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond} // 6 updates, then 3
 	drv.Frames(2)
@@ -315,7 +315,7 @@ func TestSlider_HeldTrackStops(t *testing.T) {
 		is := is.New(t)
 		s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 			widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
-			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+			widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 		ui, drv := column(t, s)
 		ui.Repeat = &widget.RepeatSettings{Delay: 100 * time.Millisecond, Interval: 50 * time.Millisecond}
 		drv.Frames(2)

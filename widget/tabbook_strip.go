@@ -57,7 +57,7 @@ func (t *TabBook) tabArrow(left bool) *Button {
 	b := NewButton(
 		ButtonOpts.Graphic(nil),
 		ButtonOpts.TabOrder(-1),
-		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(tabArrowWidth, 0)),
+		ButtonOpts.WidgetOpts(Opts.MinSize(tabArrowWidth, 0)),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) {
 			t.scrollTabs(step * float64(t.tabView.ViewRect().Dx()))
 		}),

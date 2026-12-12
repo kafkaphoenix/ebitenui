@@ -50,7 +50,7 @@ func TestText_WrapsAtMaxWidthFirst(t *testing.T) {
 func TestText_WrapTallensItsPlace(t *testing.T) {
 	is := is.New(t)
 	txt := widget.NewText(widget.TextOpts.TextLabel(longTitle), widget.TextOpts.Overflow(widget.TextOverflowWrap),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 100})))
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 100})))
 	column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	column.AddChild(txt)
 	ui := &ebitenui.UI{Container: column, PrimaryTheme: themes.GetBasicDarkTheme()}

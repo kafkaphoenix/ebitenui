@@ -56,7 +56,7 @@ func TestUIChangedAsAWindowComesIn(t *testing.T) {
 	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	d.Frames(1)
 	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 50)))),
+		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)))),
 		widget.WindowOpts.Location(image.Rect(10, 10, 60, 60)),
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 8}),
 	)
@@ -86,8 +86,8 @@ func TestUIChangedAsAGIFPlays(t *testing.T) {
 // A tooltip showing, the pointer resting on its widget, changes the
 // picture once, as it shows.
 func TestUIChangedAsATooltipShows(t *testing.T) {
-	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 10)))))
-	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 40), widget.WidgetOpts.ToolTip(tip)))
+	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(20, 10)))))
+	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 40), widget.Opts.ToolTip(tip)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(target)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}
@@ -104,14 +104,14 @@ func TestUIChangedAsATooltipShows(t *testing.T) {
 func TestUIChangedAsAListGlides(t *testing.T) {
 	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	for range 40 {
-		content.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 20))))
+		content.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 20))))
 	}
 	empty := eimage.NewNineSliceColor(color.Transparent)
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(content),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: empty, Mask: empty}),
 		widget.ScrollContainerOpts.DragToScroll(),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 100), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})),
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 100), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})),
 	)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(scroll)

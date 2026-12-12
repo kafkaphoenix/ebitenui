@@ -23,11 +23,11 @@ func NewCheckboxTab() *widget.TabBookTab {
 		// Set the labeled checkbox's position
 		widget.CheckboxOpts.WidgetOpts(
 			// Set the location of the checkbox
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  false,
 			}),
-			widget.WidgetOpts.MinSize(30, 30),
+			widget.Opts.MinSize(30, 30),
 		),
 
 		// Set the label
@@ -47,12 +47,12 @@ func NewCheckboxTab() *widget.TabBookTab {
 		// Set the labeled checkbox's position
 		widget.CheckboxOpts.WidgetOpts(
 			// Set the location of the checkbox
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  false,
 			}),
 			// Set the minimum size of the checkbox
-			widget.WidgetOpts.MinSize(30, 30),
+			widget.Opts.MinSize(30, 30),
 		),
 
 		// Set the label
@@ -78,12 +78,12 @@ func NewCheckboxTab() *widget.TabBookTab {
 		// Set the labeled checkbox's position
 		widget.CheckboxOpts.WidgetOpts(
 			// Set the location of the checkbox
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 				Stretch:  false,
 			}),
 			// Set the minimum size of the checkbox
-			widget.WidgetOpts.MinSize(30, 30),
+			widget.Opts.MinSize(30, 30),
 		),
 
 		// Set the label

@@ -39,14 +39,14 @@ func gridPage() *widget.Container {
 	innerContainer1 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 0, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 
 	innerContainer2 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 255, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 
@@ -56,20 +56,20 @@ func gridPage() *widget.Container {
 			//The widget in this cell has a MaxHeight and MaxWidth less than the
 			//Size of the grid cell so it will use the Position fields below to
 			//Determine where the widget should be displayed within that grid cell.
-			widget.WidgetOpts.LayoutData(widget.GridLayoutData{
+			widget.Opts.LayoutData(widget.GridLayoutData{
 				HorizontalPosition: widget.GridLayoutPositionCenter,
 				VerticalPosition:   widget.GridLayoutPositionCenter,
 				MaxWidth:           100,
 				MaxHeight:          100,
 			}),
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 
 	innerContainer4 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 255, 255, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 

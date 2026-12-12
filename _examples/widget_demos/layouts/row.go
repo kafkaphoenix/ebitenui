@@ -28,7 +28,7 @@ func rowPage() *widget.Container {
 	innerContainer1 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 0, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				//Specify where within the row or column this element should be positioned.
 				Position: widget.RowLayoutPositionStart,
 				//Should this widget be stretched across the row or column
@@ -38,7 +38,7 @@ func rowPage() *widget.Container {
 				//How tall can this element grow to (override preferred widget size)
 				MaxHeight: 100,
 			}),
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 	rootContainer.AddChild(innerContainer1)
@@ -46,7 +46,7 @@ func rowPage() *widget.Container {
 	innerContainer2 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 255, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				//Specify where within the row or column this element should be positioned.
 				Position: widget.RowLayoutPositionCenter,
 				//Should this widget be stretched across the row or column
@@ -56,7 +56,7 @@ func rowPage() *widget.Container {
 				//How tall can this element grow to (override preferred widget size)
 				MaxHeight: 100,
 			}),
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 	rootContainer.AddChild(innerContainer2)
@@ -64,7 +64,7 @@ func rowPage() *widget.Container {
 	innerContainer3 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 0, 255, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				//Specify where within the row or column this element should be positioned.
 				Position: widget.RowLayoutPositionEnd,
 				//Should this widget be stretched across the row or column
@@ -74,7 +74,7 @@ func rowPage() *widget.Container {
 				//How tall can this element grow to (override preferred widget size)
 				MaxHeight: 100,
 			}),
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 	rootContainer.AddChild(innerContainer3)
@@ -82,12 +82,12 @@ func rowPage() *widget.Container {
 	innerContainer4 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 200, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 				//Take the room the others leave in the column, less than the preferred size or more
 				Fill: true,
 			}),
-			widget.WidgetOpts.MinSize(50, 50),
+			widget.Opts.MinSize(50, 50),
 		),
 	)
 	rootContainer.AddChild(innerContainer4)

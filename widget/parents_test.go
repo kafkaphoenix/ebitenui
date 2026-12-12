@@ -19,7 +19,7 @@ import (
 func TestSlider_HandleDragsInAUI(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(200, 20)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(s)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

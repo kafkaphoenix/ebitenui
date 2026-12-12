@@ -91,14 +91,14 @@ func Entries() []Entry {
 		{Widget: "Label", Make: func() Built { return shown(widget.NewLabel(widget.LabelOpts.LabelText("Volume"))) }},
 		{Widget: "List", Make: func() Built {
 			return shown(widget.NewList(widget.ListOpts.Entries(Strings("Entry", 20)), widget.ListOpts.EntryLabelFunc(Label),
-				widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 100)))))
+				widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 100)))))
 		}},
 		{Widget: "ListComboButton", Make: func() Built {
 			return shown(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(Strings("Entry", 5)),
 				widget.ListComboButtonOpts.EntryLabelFunc(Label, Label)))
 		}},
 		{Widget: "Loading", Make: func() Built {
-			return shown(widget.NewLoading(widget.LoadingOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 8))))
+			return shown(widget.NewLoading(widget.LoadingOpts.WidgetOpts(widget.Opts.MinSize(150, 8))))
 		}},
 		{Widget: "Loading", Name: "spinner", Make: func() Built { return shown(widget.NewLoading(widget.LoadingOpts.Spinner())) }},
 		{Widget: "Notifications", Make: func() Built { return shown(widget.NewNotifications()) }},
@@ -109,7 +109,7 @@ func Entries() []Entry {
 		}},
 		{Widget: "ProgressBar", Make: func() Built {
 			return shown(widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), widget.ProgressBarOpts.Marks(25, 50),
-				widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 20))))
+				widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(150, 20))))
 		}},
 		{Widget: "Prompt", Make: func() Built {
 			return shown(widget.NewPrompt(widget.PromptOpts.Text("Open"), widget.PromptOpts.Key(ebiten.KeyF, ""),
@@ -117,7 +117,7 @@ func Entries() []Entry {
 		}},
 		{Widget: "ScrollContainer", Make: func() Built {
 			return shown(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(Column(Lines("Line", 20)...)),
-				widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 80))))
+				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80))))
 		}},
 		{Widget: "ScrollPane", Make: func() Built {
 			return shown(widget.NewScrollPane(widget.ScrollPaneOpts.Content(Column(Lines("Line", 20)...)), widget.ScrollPaneOpts.MaxHeight(80)))
@@ -130,7 +130,7 @@ func Entries() []Entry {
 		}},
 		{Widget: "Slider", Make: func() Built {
 			return shown(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50),
-				widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 20))))
+				widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(150, 20))))
 		}},
 		{Widget: "TabBook", Make: func() Built {
 			tab := func(name string) *widget.TabBookTab {
@@ -146,22 +146,22 @@ func Entries() []Entry {
 			for i := range rows {
 				rows[i] = i
 			}
-			return shown(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100)),
+			return shown(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(widget.Opts.MinSize(200, 100)),
 				widget.TableOpts.Columns(widget.TableColumn{Header: "Rank", Text: func(r any) string { return strconv.Itoa(rank(r)) },
 					Compare: func(a, b any) int { return rank(a) - rank(b) }})))
 		}},
 		{Widget: "Text", Make: func() Built { return shown(Line("Hello")) }},
 		{Widget: "TextArea", Make: func() Built {
 			return shown(widget.NewTextArea(widget.TextAreaOpts.Text(strings.Repeat("A line\n", 20)),
-				widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 80)))))
+				widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80)))))
 		}},
 		{Widget: "TextInput", Make: func() Built {
-			return shown(widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 30))))
+			return shown(widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(150, 30))))
 		}},
 		{Widget: "Toast", Make: func() Built { return shown(widget.NewToast(widget.ToastOpts.Dismissible())) }},
 		{Widget: "ToolTip", Make: func() Built {
 			tip := widget.NewToolTip(widget.ToolTipOpts.Content(Column(Line("A tip"))))
-			return Built{Made: tip, Shown: widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))}
+			return Built{Made: tip, Shown: widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))}
 		}},
 		{Widget: "Window", Make: func() Built {
 			w := widget.NewWindow(widget.WindowOpts.Contents(Column(widget.NewButton(widget.ButtonOpts.TextLabel("Inside")))),
@@ -184,8 +184,8 @@ func Entries() []Entry {
 		}},
 		{Widget: "DragAndDrop", Make: func() Built {
 			d := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(contents{Column(Line("Dragged"))}))
-			return Built{Made: d, Shown: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
-				widget.WidgetOpts.EnableDragAndDrop(d)))}
+			return Built{Made: d, Shown: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
+				widget.Opts.EnableDragAndDrop(d)))}
 		}},
 	}
 }

@@ -26,7 +26,7 @@ func anchorPage() *widget.Container {
 	innerContainer := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 0, 0, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 				StretchHorizontal:  true,
@@ -34,7 +34,7 @@ func anchorPage() *widget.Container {
 				//How wide it can stretch
 				MaxWidth: 400,
 			}),
-			widget.WidgetOpts.MinSize(100, 100),
+			widget.Opts.MinSize(100, 100),
 		),
 	)
 	rootContainer.AddChild(innerContainer)
@@ -42,13 +42,13 @@ func anchorPage() *widget.Container {
 	innerContainer2 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 200, 255, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 				StretchHorizontal:  false,
 				StretchVertical:    true,
 			}),
-			widget.WidgetOpts.MinSize(100, 100),
+			widget.Opts.MinSize(100, 100),
 		),
 	)
 	rootContainer.AddChild(innerContainer2)

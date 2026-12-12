@@ -21,9 +21,9 @@ func TestUI_NavigationHidesTheHover(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	for range 2 {
 		var b *widget.Button
-		b = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 30),
-			widget.WidgetOpts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { hovered[b] = true }),
-			widget.WidgetOpts.CursorExitHandler(func(*widget.CursorExitEventArgs) { hovered[b] = false })))
+		b = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 30),
+			widget.Opts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { hovered[b] = true }),
+			widget.Opts.CursorExitHandler(func(*widget.CursorExitEventArgs) { hovered[b] = false })))
 		buttons = append(buttons, b)
 		root.AddChild(b)
 	}

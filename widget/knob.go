@@ -139,7 +139,7 @@ type Knob struct {
 	fill     arcDraw
 	op       ebiten.DrawImageOptions
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	init       *MultiOnce
 	widget     *Widget
 }
@@ -213,7 +213,7 @@ func (o KnobOptions) ChangedHandler(f func(args *KnobChangedEventArgs)) KnobOpt 
 }
 
 // WidgetOpts sets the options of the knob's widget.
-func (o KnobOptions) WidgetOpts(opts ...WidgetOpt) KnobOpt {
+func (o KnobOptions) WidgetOpts(opts ...Opt) KnobOpt {
 	return func(k *Knob) { k.widgetOpts = append(k.widgetOpts, opts...) }
 }
 
@@ -426,17 +426,17 @@ func (k *Knob) Render(screen *ebiten.Image) {
 }
 
 func (k *Knob) createWidget() {
-	k.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { k.hovering = true }),
-		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { k.hovering = false }),
-		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
+	k.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { k.hovering = true }),
+		Opts.CursorExitHandler(func(*CursorExitEventArgs) { k.hovering = false }),
+		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft { // disabled, the update ends it
 				x, y := k.widget.Input().CursorPosition()
 				k.dragging, k.pressAt, k.pressedAt, k.pressed = true, img.Pt(x, y), k.across(), true
 			}
 		}),
-		WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
+		Opts.ScrolledHandler(func(args *ScrolledEventArgs) {
 			if !k.widget.IsDisabled() {
 				k.Current = min(max(k.Current+k.wheel.take(args.Y)*k.step, k.Min), k.Max)
 			}

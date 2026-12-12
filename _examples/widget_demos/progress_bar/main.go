@@ -45,7 +45,7 @@ func main() {
 		// Set the required anchor layout data to determine where in the root
 		// container to place the progress bars.
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
@@ -59,7 +59,7 @@ func main() {
 			// This is necessary if you wish to have the progress bar be larger than
 			// the provided track image. In this exampe since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
-			widget.WidgetOpts.MinSize(200, 20),
+			widget.Opts.MinSize(200, 20),
 		),
 		widget.ProgressBarOpts.Images(
 			// Set the track images (Idle, Disabled).
@@ -91,10 +91,10 @@ func main() {
 			// This is necessary if you wish to have the progress bar be larger than
 			// the provided track image. In this example since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
-			widget.WidgetOpts.MinSize(20, 200),
+			widget.Opts.MinSize(20, 200),
 
 			// Set the progress bar in the middle of the row container cell
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -132,12 +132,12 @@ func main() {
 		return &widget.ProgressBarImage{Idle: image.NewNineSliceColor(c)}
 	}
 	track := widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{0, 120, 255, 255}))
-	size := widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 20))
+	size := widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(200, 20))
 
 	// Lines under the bars show the last three things their events told,
 	// the newest first.
 	told := widget.NewText(widget.TextOpts.Text("The bars' events show here", &face, color.White),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60)))
+		widget.TextOpts.WidgetOpts(widget.Opts.MinSize(300, 60)))
 	var events []string
 	tell := func(s string) {
 		events = append([]string{s}, events[:min(len(events), 2)]...)

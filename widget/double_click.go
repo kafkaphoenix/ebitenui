@@ -53,7 +53,7 @@ type MouseButtonDoubleClickedHandlerFunc func(args *MouseButtonDoubleClickedEven
 // MouseButtonDoubleClickedHandler configures a widget with a double click
 // handler f: two clicks of a button, or two taps, close in time and place
 // (DoubleClick). A third click starts a new pair.
-func (o WidgetOptions) MouseButtonDoubleClickedHandler(f MouseButtonDoubleClickedHandlerFunc) WidgetOpt {
+func (o Options) MouseButtonDoubleClickedHandler(f MouseButtonDoubleClickedHandlerFunc) Opt {
 	return func(w *Widget) {
 		w.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(f))
 	}

@@ -105,7 +105,7 @@ func TestPrompt_HiddenWhileHeld(t *testing.T) {
 // at least as wide as it is tall, wider for a longer name.
 func TestPrompt_Layout(t *testing.T) {
 	is := is.New(t)
-	p, ui, _ := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.WidgetOpts(widget.WidgetOpts.MinSize(0, 80)))
+	p, ui, _ := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.WidgetOpts(widget.Opts.MinSize(0, 80)))
 	r, capRect, text := p.GetWidget().Rect, p.CapRect(), p.ActionText().GetWidget().Rect
 	is.True(capRect.Min.X >= r.Min.X && capRect.Max.X <= text.Min.X)
 	is.True(text.Min.X-capRect.Max.X >= *ui.PrimaryTheme.PromptTheme.Spacing)

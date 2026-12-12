@@ -208,7 +208,7 @@ func TestTable_HiddenHeaderLetsGo(t *testing.T) {
 // body, and the header with it, sideways as little as shows it.
 func TestTable_HeaderKeysScrollToTheColumn(t *testing.T) {
 	is := is.New(t)
-	tb, v := keyTable(t, widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 200, MaxWidth: 200})))
+	tb, v := keyTable(t, widget.TableOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 200, MaxWidth: 200})))
 	h := tb.Header()
 	view := tb.List().ScrollContainer()
 	v.drv.Key(ebiten.KeyArrowUp)

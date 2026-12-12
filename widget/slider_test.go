@@ -108,7 +108,7 @@ func wheeledSlider(t *testing.T, opts ...widget.SliderOpt) (*widget.Slider, *uit
 	t.Helper()
 	s := widget.NewSlider(append([]widget.SliderOpt{
 		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)),
 	}, opts...)...)
 	_, drv := column(t, s)
 	drv.Frames(1)
@@ -119,7 +119,7 @@ func wheeledSlider(t *testing.T, opts ...widget.SliderOpt) (*widget.Slider, *uit
 // up, a page each.
 func TestSlider_WheelUpMovesItsHandle(t *testing.T) {
 	is := is.New(t)
-	vertical := []widget.SliderOpt{widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 216))}
+	vertical := []widget.SliderOpt{widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(20, 216))}
 	for _, c := range []struct {
 		opts  []widget.SliderOpt
 		moved func(from, to img.Point) bool
@@ -161,7 +161,7 @@ func TestSlider_WheelOnItsHandle(t *testing.T) {
 func TestSlider_InvertedDragged(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Inverted(),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, -300)
 	is.Equal(s.Current, 100)

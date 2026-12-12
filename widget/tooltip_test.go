@@ -56,7 +56,7 @@ func TestListComboButton_ToolTip(t *testing.T) {
 	d := uitest.Use(t)
 	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer()))
 	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
+		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
 	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
@@ -81,7 +81,7 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 	d := uitest.Use(t)
 	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer()), widget.ToolTipOpts.Delay(500*time.Millisecond))
 	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
+		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
 	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
@@ -119,10 +119,10 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
 	for name, add := range map[string]func(*widget.ToolTip) *widget.Container{
 		"option": func(tip *widget.ToolTip) *widget.Container {
-			return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40), widget.WidgetOpts.ToolTip(tip)))
+			return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40), widget.Opts.ToolTip(tip)))
 		},
 		"added": func(tip *widget.ToolTip) *widget.Container {
-			c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+			c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 			c.GetWidget().ToolTips = append(c.GetWidget().ToolTips, tip)
 			return c
 		},
@@ -163,7 +163,7 @@ func textTip(label string, opts ...widget.ToolTipOpt) *widget.ToolTip {
 // 240 screen, and draws a frame.
 func tipUI(t *testing.T, tip *widget.ToolTip, area img.Rectangle) (*ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
+	c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	root := widget.NewContainer()
 	root.AddChild(c)
 	c.SetLocation(area)
@@ -205,7 +205,7 @@ func TestToolTip_Placed(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
-			box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(40, 20)))
+			box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
 			tip := widget.NewToolTip(widget.ToolTipOpts.Content(box), widget.ToolTipOpts.Delay(0),
 				widget.ToolTipOpts.Position(tc.position), widget.ToolTipOpts.Offset(tc.offset),
 				widget.ToolTipOpts.AnchorOriginHorizontal(tc.anchor.h), widget.ToolTipOpts.AnchorOriginVertical(tc.anchor.v),
@@ -304,16 +304,16 @@ func focusTips(t *testing.T) (tips []*widget.ToolTip, buttons []*widget.Button, 
 		tips = append(tips, tt)
 		return tt
 	}
-	button := func(opts ...widget.WidgetOpt) *widget.Button {
-		b := widget.NewButton(widget.ButtonOpts.TextLabel("Button"), widget.ButtonOpts.WidgetOpts(append(opts, widget.WidgetOpts.MinSize(80, 30))...))
+	button := func(opts ...widget.Opt) *widget.Button {
+		b := widget.NewButton(widget.ButtonOpts.TextLabel("Button"), widget.ButtonOpts.WidgetOpts(append(opts, widget.Opts.MinSize(80, 30))...))
 		buttons = append(buttons, b)
 		return b
 	}
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10),
 		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
-	root.AddChild(button(widget.WidgetOpts.ToolTip(tip("First"))), button(widget.WidgetOpts.ToolTip(tip("Second"))))
+	root.AddChild(button(widget.Opts.ToolTip(tip("First"))), button(widget.Opts.ToolTip(tip("Second"))))
 	holder := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip("Around the third"))))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.ToolTip(tip("Around the third"))))
 	holder.AddChild(button())
 	root.AddChild(holder)
 	ui = &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: true}
@@ -394,7 +394,7 @@ func TestToolTip_NoneForAClicksFocus(t *testing.T) {
 	is := is.New(t)
 	tip := widget.NewTextToolTip("Name", nil, nil, nil)
 	tip.Delay = 0
-	in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 30), widget.WidgetOpts.ToolTip(tip)))
+	in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(200, 30), widget.Opts.ToolTip(tip)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
 	root.AddChild(in)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}

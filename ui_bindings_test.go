@@ -43,7 +43,7 @@ func TestUI_NavigatesByItsBindings(t *testing.T) {
 	s := focusSlider(image.Rect(0, 0, 100, 20))
 	menu, _, _ := newMenu()
 	right := focusButton(image.Rect(120, 0, 160, 20), widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(menu)))
 	below := focusButton(image.Rect(0, 40, 100, 60))
 	v := focusSlider(image.Rect(200, 0, 220, 100), widget.SliderOpts.Orientation(widget.DirectionVertical))
 	ui, _, press := navigationUI(t, s, right, below, v)
@@ -155,14 +155,14 @@ func TestUI_ScrollsByItsBindings(t *testing.T) {
 	column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	var first *widget.Button
 	for range 30 {
-		b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(1000, 20)))
+		b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(1000, 20)))
 		if first == nil {
 			first = b
 		}
 		column.AddChild(b)
 	}
 	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(column), widget.ScrollPaneOpts.MaxHeight(100),
-		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 200}))))
+		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200}))))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(pane)
 	b := input.DefaultBindings()
@@ -212,7 +212,7 @@ func TestUI_AMenuClosesOnTheBoundPress(t *testing.T) {
 	is := is.New(t)
 	menu, _, clicks := newMenu()
 	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(
-		widget.WidgetOpts.ContextMenu(menu), widget.WidgetOpts.ContextMenuCloseMode(widget.WindowCloseClick)))
+		widget.Opts.ContextMenu(menu), widget.Opts.ContextMenuCloseMode(widget.WindowCloseClick)))
 	ui := focusUI(b)
 	bindings := input.DefaultBindings()
 	bindings[input.CommandPress] = []input.Binding{input.Key(ebiten.KeyE)}

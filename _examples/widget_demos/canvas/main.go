@@ -54,7 +54,7 @@ func smoothMap() *widget.Canvas {
 		canvas.MarkChanged()
 	}
 	canvas = widget.NewCanvas(
-		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.WidgetOpts.MinSize(200, 200))...),
+		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.Opts.MinSize(200, 200))...),
 		widget.CanvasOpts.DrawFunc(func(screen *ebiten.Image, rect image.Rectangle) {
 			sx := float64(rect.Dx()) / float64(world.Bounds().Dx())
 			sy := float64(rect.Dy()) / float64(world.Bounds().Dy())
@@ -88,7 +88,7 @@ func pixelMap() *widget.Canvas {
 	canvas = widget.NewCanvas(
 		widget.CanvasOpts.Size(64, 48),
 		widget.CanvasOpts.Scale(widget.CanvasScaleInteger),
-		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.WidgetOpts.MinSize(128, 96))...),
+		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.Opts.MinSize(128, 96))...),
 		widget.CanvasOpts.DrawFunc(func(screen *ebiten.Image, _ image.Rectangle) {
 			screen.DrawImage(world, op) // at the picture's size: the canvas scales it
 			vector.StrokeRect(screen, float32(view.Min.X)+0.5, float32(view.Min.Y)+0.5, float32(view.Dx()-1), float32(view.Dy()-1), 1, color.White, false)
@@ -101,21 +101,21 @@ func pixelMap() *widget.Canvas {
 // to a press on it with the left button, then to the pointer as it moves
 // while the button stays down. The pointer moving tells a widget of moves
 // only with the button up, so the drag is followed as the widget updates.
-func followDrag(moveView func(p image.Point)) []widget.WidgetOpt {
+func followDrag(moveView func(p image.Point)) []widget.Opt {
 	dragging, last := false, image.Point{}
-	return []widget.WidgetOpt{
-		widget.WidgetOpts.MouseButtonPressedHandler(func(a *widget.MouseButtonPressedEventArgs) {
+	return []widget.Opt{
+		widget.Opts.MouseButtonPressedHandler(func(a *widget.MouseButtonPressedEventArgs) {
 			if a.Button == ebiten.MouseButtonLeft {
 				dragging, last = true, a.Widget.Rect.Min.Add(image.Pt(a.OffsetX, a.OffsetY))
 				moveView(last)
 			}
 		}),
-		widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) {
+		widget.Opts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) {
 			if a.Button == ebiten.MouseButtonLeft {
 				dragging = false
 			}
 		}),
-		widget.WidgetOpts.OnUpdate(func(w widget.HasWidget) {
+		widget.Opts.OnUpdate(func(w widget.HasWidget) {
 			if !dragging {
 				return
 			}

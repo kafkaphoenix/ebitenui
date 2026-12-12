@@ -30,11 +30,11 @@ func maskPage() (*widget.Container, *widget.Button) {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
-			widget.WidgetOpts.MinSize(100, 100),
+			widget.Opts.MinSize(100, 100),
 		),
 
 		// specify the images to use

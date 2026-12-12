@@ -27,7 +27,7 @@ import (
 // and pan the numbers at the bottom, and click nothing.
 func main() {
 	face := loadFace(18)
-	stretch := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true})
+	stretch := widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})
 	// A panel: the theme's background.
 	root := widget.NewPanel(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -47,7 +47,7 @@ func main() {
 		menu.AddChild(widget.NewButton(widget.ButtonOpts.TextLabel(name),
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = name + " from the menu" })))
 	}
-	withMenu := widget.NewButton(widget.ButtonOpts.WidgetOpts(stretch, widget.WidgetOpts.ContextMenu(menu)),
+	withMenu := widget.NewButton(widget.ButtonOpts.WidgetOpts(stretch, widget.Opts.ContextMenu(menu)),
 		widget.ButtonOpts.TextLabel("Long-press me for a menu"),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = "Tapped the menu button" }))
 
@@ -55,7 +55,7 @@ func main() {
 	tip := widget.NewTextToolTip("From a long press", &face, color.White,
 		image.NewNineSliceColor(color.NRGBA{0x30, 0x3a, 0x46, 0xff}))
 	withTip := widget.NewButton(widget.ButtonOpts.TextLabel("Long-press me for a tooltip"),
-		widget.ButtonOpts.WidgetOpts(stretch, widget.WidgetOpts.ToolTip(tip)),
+		widget.ButtonOpts.WidgetOpts(stretch, widget.Opts.ToolTip(tip)),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = "Tapped the tooltip button" }))
 
 	entries := make([]any, 50)
@@ -64,7 +64,7 @@ func main() {
 	}
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 220}))),
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 220}))),
 		widget.ListOpts.Entries(entries),
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),

@@ -19,7 +19,7 @@ func markedSlider(t *testing.T, marks []widget.SliderMark, opts ...widget.Slider
 	t.Helper()
 	s := widget.NewSlider(append([]widget.SliderOpt{
 		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Marks(marks...),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)),
 	}, opts...)...)
 	_, drv := column(t, s)
 	drv.Frames(1)
@@ -41,7 +41,7 @@ func TestSlider_Marks(t *testing.T) {
 	is := is.New(t)
 	plain := []widget.SliderMark{{Value: 0}, {Value: 25}, {Value: 100}}
 	for _, opts := range [][]widget.SliderOpt{nil, {widget.SliderOpts.Inverted()}, {widget.SliderOpts.Orientation(widget.DirectionVertical),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 216))}} {
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(20, 216))}} {
 		s, drv := markedSlider(t, plain, opts...)
 		ticks := s.MarkRects()
 		is.Equal(len(ticks), 3)
@@ -52,7 +52,7 @@ func TestSlider_Marks(t *testing.T) {
 			is.True(d >= -1 && d <= 1) // the mark where the handle shows its value
 		}
 		bare := widget.NewSlider(append([]widget.SliderOpt{widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
-			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20))}, opts...)...)
+			widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20))}, opts...)...)
 		column(t, bare)
 		bw, bh := bare.PreferredSize()
 		w, h := s.PreferredSize()
@@ -88,7 +88,7 @@ func TestSlider_MarkLabels(t *testing.T) {
 // with its mark, the slider wider by their room.
 func TestSlider_MarkLabelsVertical(t *testing.T) {
 	is := is.New(t)
-	vertical := []widget.SliderOpt{widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 216))}
+	vertical := []widget.SliderOpt{widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(20, 216))}
 	s, _ := markedSlider(t, thirds, vertical...)
 	bare, _ := markedSlider(t, nil, vertical...)
 	w, _ := s.PreferredSize()
@@ -113,7 +113,7 @@ func TestSlider_SnapsWhenDragged(t *testing.T) {
 	var told []int
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Marks(thirds...),
 		widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(0),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)),
 		widget.SliderOpts.ChangedHandler(func(a *widget.SliderChangedEventArgs) { told = append(told, a.Current) }))
 	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, 60) // past a quarter of the 200 the handle runs: nearer the middle
@@ -138,7 +138,7 @@ func TestSlider_SnapsToTheNearer(t *testing.T) {
 	is := is.New(t)
 	for _, c := range []struct{ dx, want int }{{40, 0}, {50, 0}, {52, 50}} { // 20, 25 (as near either), 26
 		s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Marks(thirds...),
-			widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(0), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+			widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(0), widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 		ui, drv := column(t, s)
 		dragHandle(ui, drv, s, c.dx)
 		is.Equal([2]int{c.dx, s.Current}, [2]int{c.dx, c.want})
@@ -180,7 +180,7 @@ func TestSlider_SnapsWithinItsEndMarks(t *testing.T) {
 	is := is.New(t)
 	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
 		widget.SliderOpts.Marks(widget.SliderMark{Value: 20}, widget.SliderMark{Value: 50}, widget.SliderMark{Value: 80}),
-		widget.SliderOpts.SnapToMarks(), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+		widget.SliderOpts.SnapToMarks(), widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 	ui, drv := column(t, s)
 	dragHandle(ui, drv, s, 300)
 	is.Equal(s.Current, 80)

@@ -37,7 +37,7 @@ func main() {
 
 	tabs := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(page("Labels", labelsPage(&face)), page("Text cache", cachePage(g))),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)
@@ -101,7 +101,7 @@ func labelsPage(face *text.Face) *widget.Container {
 		widget.TextOpts.Text("Label 1 (NewText)", face, color.White),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -120,7 +120,7 @@ func labelsPage(face *text.Face) *widget.Container {
 			widget.LabelOpts.TextOpts(
 				widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 				widget.TextOpts.WidgetOpts(
-					widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+					widget.Opts.LayoutData(widget.RowLayoutData{
 						Position: widget.RowLayoutPositionCenter,
 					}),
 				),
@@ -136,7 +136,7 @@ func labelsPage(face *text.Face) *widget.Container {
 
 	// BBCode colors a word and makes a link, as a game's dialogue might;
 	// a click on the link is told to the game, here shown under it.
-	center := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+	center := widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 		Position: widget.RowLayoutPositionCenter,
 	}))
 	opened := widget.NewText(widget.TextOpts.Text("", face, color.White), center)
@@ -154,7 +154,7 @@ func labelsPage(face *text.Face) *widget.Container {
 	panel := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{210, 180, 120, 255})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
 	)
@@ -171,7 +171,7 @@ func labelsPage(face *text.Face) *widget.Container {
 	rootContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text(long, face, color.White),
 		widget.TextOpts.Overflow(widget.TextOverflowEllipsis),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 			MaxWidth: 200,
 		})),
@@ -182,7 +182,7 @@ func labelsPage(face *text.Face) *widget.Container {
 		widget.TextOpts.Text(long, face, color.White),
 		widget.TextOpts.Overflow(widget.TextOverflowMarquee),
 		widget.TextOpts.Marquee(40, time.Second),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 			MaxWidth: 200,
 		})),

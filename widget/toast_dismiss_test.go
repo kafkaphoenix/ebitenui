@@ -36,7 +36,7 @@ func (d *dismissing) start(t *testing.T, widgets ...widget.PreferredSizeLocateab
 // opts, its dismissals told to d.
 func (d *dismissing) toast(opts ...widget.ToastOpt) *widget.Toast {
 	return widget.NewToast(append([]widget.ToastOpt{widget.ToastOpts.Duration(time.Hour),
-		widget.ToastOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 40))),
+		widget.ToastOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 40))),
 		widget.ToastOpts.DismissedHandler(func(a *widget.ToastDismissedEventArgs) { d.dismissed = append(d.dismissed, a.Message) }),
 	}, opts...)...)
 }
@@ -205,7 +205,7 @@ func TestToast_TimeWaitsWhilePressed(t *testing.T) {
 func TestToast_SwipeTakesTheClick(t *testing.T) {
 	is := is.New(t)
 	clicks := 0
-	button := widget.NewButton(widget.ButtonOpts.TextLabel("Undo"), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+	button := widget.NewButton(widget.ButtonOpts.TextLabel("Undo"), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	d := &dismissing{}
 	toast := d.toast(widget.ToastOpts.Dismissible())

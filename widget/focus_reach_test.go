@@ -119,10 +119,10 @@ func newEntryList(t *testing.T, opts ...widget.ListOpt) *entryList {
 	e := &entryList{buttons: make([]*widget.Button, 12), before: smallButton("before"), after: smallButton("after")}
 	entries := make([]any, len(e.buttons))
 	for i := range entries {
-		entries[i], e.buttons[i] = i, widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 20)))
+		entries[i], e.buttons[i] = i, widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 20)))
 	}
 	e.list = widget.NewList(append([]widget.ListOpt{widget.ListOpts.Entries(entries),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))),
 		widget.ListOpts.ScrollContainerImage(emptyView(t)), widget.ListOpts.SliderParams(emptySlider(t)), widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.ScrollContainerPadding(widget.NewInsetsSimple(0)), widget.ListOpts.EntryTextPadding(widget.NewInsetsSimple(0)),
 		widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
@@ -243,7 +243,7 @@ func TestScrollContainer_NestedViewsScrollToTheFocusedWidget(t *testing.T) {
 	is := is.New(t)
 	rowsContent, rows := paneRows(10)
 	inner := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(rowsContent),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100})))
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100})))
 	tail := smallButton("tail")
 	outer := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	outer.AddChild(newBlock(200, 150), inner, tail) // 270 tall in a view of 100
@@ -307,7 +307,7 @@ func TestScrollContainer_AFocusedViewInAViewKeepsItsScroll(t *testing.T) {
 	is := is.New(t)
 	inner := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(newBlock(200, 300)),
 		widget.ScrollContainerOpts.Padding(widget.NewInsetsSimple(5)),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 80})))
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 80})))
 	outer := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	outer.AddChild(newBlock(200, 150), inner)
 	v := newViewUI(t, outer)

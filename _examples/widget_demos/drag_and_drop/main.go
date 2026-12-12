@@ -43,7 +43,7 @@ func (dnd *dndWidget) Create(parent widget.HasWidget) (*widget.Container, any) {
 			widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 200, 100, 255})),
 		)
 
-		dnd.text = widget.NewText(widget.TextOpts.Text("Cannot Drop", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		dnd.text = widget.NewText(widget.TextOpts.Text("Cannot Drop", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})))
@@ -112,7 +112,7 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
 			//This command indicates this widget is the source of Drag and Drop.
-			widget.WidgetOpts.EnableDragAndDrop(
+			widget.Opts.EnableDragAndDrop(
 				widget.NewDragAndDrop(
 					//The object which will create/update the dragged element. Required.
 					widget.DragAndDropOpts.ContentsCreator(&dndWidget{}),
@@ -130,7 +130,7 @@ func main() {
 					//widget.DragAndDropOpts.DisableDrag(),
 				),
 			),
-			widget.WidgetOpts.MouseButtonReleasedHandler(func(args *widget.MouseButtonReleasedEventArgs) {
+			widget.Opts.MouseButtonReleasedHandler(func(args *widget.MouseButtonReleasedEventArgs) {
 				if args.Inside && args.Button == ebiten.MouseButtonLeft && ebiten.IsKeyPressed(ebiten.KeyControl) {
 					args.Widget.DragAndDrop.StartDrag()
 				}
@@ -141,7 +141,7 @@ func main() {
 		),
 	)
 
-	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	}))))
@@ -160,19 +160,19 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
 			//This function is called to determine if the currently dragged element can be dropped on this widget
-			widget.WidgetOpts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
+			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
 				//This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
 				return args.Data.(string) == "Hello World"
 			}),
 			//This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
-			widget.WidgetOpts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
 				rightTop.SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}))
 				count = count + 1
 				rightTopText.Label = fmt.Sprintf("Drag to here\n(allowed)\n%d", count)
 			}),
 		),
 	)
-	rightTopText = widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Drag to here\n(allowed)\n%d", count), &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+	rightTopText = widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Drag to here\n(allowed)\n%d", count), &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	})))
@@ -186,19 +186,19 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
 			//This function is called to determine if the currently dragged element can be dropped on this widget
-			widget.WidgetOpts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
+			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
 				//This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
 				// In this example args.Data will always be "Hello World" so this will never match.
 				return args.Data.(string) == "Does not match"
 			}),
 			//This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
-			widget.WidgetOpts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
 				rightBottom.SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}))
 			}),
 		),
 	)
 
-	rightBottom.AddChild(widget.NewText(widget.TextOpts.Text("Drag to here\n(not allowed)", &face, color.Black), widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+	rightBottom.AddChild(widget.NewText(widget.TextOpts.Text("Drag to here\n(not allowed)", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	}))))

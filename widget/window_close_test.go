@@ -47,7 +47,7 @@ func TestWindow_ClosesOnAClick(t *testing.T) {
 // as it is open, does not close it.
 func TestWindow_APressFromBeforeItOpenedKeepsItOpen(t *testing.T) {
 	is := is.New(t)
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100)))
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100)))
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.CloseMode(widget.WindowCloseClick))
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)

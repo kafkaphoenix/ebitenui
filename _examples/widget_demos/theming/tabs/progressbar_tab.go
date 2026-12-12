@@ -26,7 +26,7 @@ func NewProgressBarTab() *widget.TabBookTab {
 		// Set the required anchor layout data to determine where in the root
 		// container to place the progress bars.
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
@@ -40,7 +40,7 @@ func NewProgressBarTab() *widget.TabBookTab {
 			// This is necessary if you wish to have the progress bar be larger than
 			// the provided track image. In this exampe since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
-			widget.WidgetOpts.MinSize(200, 20),
+			widget.Opts.MinSize(200, 20),
 		),
 		widget.ProgressBarOpts.FillImage(
 			// Set the progress images (Idle, Disabled).
@@ -63,10 +63,10 @@ func NewProgressBarTab() *widget.TabBookTab {
 			// This is necessary if you wish to have the progress bar be larger than
 			// the provided track image. In this example since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
-			widget.WidgetOpts.MinSize(20, 200),
+			widget.Opts.MinSize(20, 200),
 
 			// Set the progress bar in the middle of the row container cell
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -82,7 +82,7 @@ func NewProgressBarTab() *widget.TabBookTab {
 
 	// A bar in the theme's own fill, its label and marks the theme's too.
 	themed := widget.NewProgressBar(
-		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 26)),
+		widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(240, 26)),
 		widget.ProgressBarOpts.Values(0, 5, 3),
 		widget.ProgressBarOpts.Label(widget.ProgressBarFraction),
 		widget.ProgressBarOpts.Marks(1, 2, 3, 4),

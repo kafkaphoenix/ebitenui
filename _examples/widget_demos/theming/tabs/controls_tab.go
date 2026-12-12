@@ -34,7 +34,7 @@ func NewTableTab() *widget.TabBookTab {
 		widget.TableOpts.Rows([]any{&score{"Ada", 9120}, &score{"You", 7450}, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 1, Descending: true}),
 		widget.TableOpts.Highlight(func(r any) bool { return s(r).name == "You" }),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
+		widget.TableOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
 	))
 	return result
 }
@@ -52,9 +52,9 @@ func NewKnobTab() *widget.TabBookTab {
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
 		value := widget.NewText(widget.TextOpts.TextLabel(strconv.Itoa(at)),
-			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 		column.AddChild(widget.NewKnob(widget.KnobOpts.InitialCurrent(at), widget.KnobOpts.Step(5),
-			widget.KnobOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
+			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) { value.Label = strconv.Itoa(args.Current) })),
 			value)
 		result.AddChild(column)

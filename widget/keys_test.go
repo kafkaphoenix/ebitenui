@@ -34,7 +34,7 @@ func TestButton_KeyHeldAsItIsFocused(t *testing.T) {
 			presses, clicks := 0, 0
 			b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
 				widget.ButtonOpts.PressedHandler(func(*widget.ButtonPressedEventArgs) { presses++ }),
-				widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)))
+				widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)))
 			ui, drv := column(t, b)
 			drv.Keys[k] = true
 			drv.Frames(2)

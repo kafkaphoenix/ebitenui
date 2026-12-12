@@ -14,9 +14,9 @@ import (
 func TestLook_MinSizeIsAFloorOfItsOwn(t *testing.T) {
 	tall := themes.GetBasicDarkTheme()
 	tall.ButtonTheme.MinSize = &img.Point{98, 60}
-	b := widget.NewButton(widget.ButtonOpts.TextLabel("b"), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 20)))
+	b := widget.NewButton(widget.ButtonOpts.TextLabel("b"), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(150, 20)))
 	list := widget.NewList(widget.ListOpts.EntryLabelFunc(label),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 45))))
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 45))))
 	ui, drv := column(t, b, list)
 	ui.PrimaryTheme = tall
 	drv.Frames(1)

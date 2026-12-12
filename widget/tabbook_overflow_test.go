@@ -19,7 +19,7 @@ func tabsBook(t *testing.T, n int) (*widget.TabBook, []*widget.TabBookTab, *ebit
 		tabs[i] = widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab " + strconv.Itoa(i+1)))
 	}
 	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...), widget.TabBookOpts.ContainerOpts(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
 	ui, drv := column(t, tb)
 	drv.Frames(2)
 	return tb, tabs, ui, drv

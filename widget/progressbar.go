@@ -112,7 +112,7 @@ type ProgressBar struct {
 	Max     int
 	current int
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	direction  Direction
 	inverted   bool
 
@@ -211,7 +211,7 @@ func (p *ProgressBar) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the progress bar's widget.
-func (o ProgressBarOptions) WidgetOpts(opts ...WidgetOpt) ProgressBarOpt {
+func (o ProgressBarOptions) WidgetOpts(opts ...Opt) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
 	}
@@ -641,10 +641,10 @@ func ProgressBarFraction(p *ProgressBar) string {
 }
 
 func (p *ProgressBar) createWidget() {
-	p.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { p.hovering = true }),
-		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { p.hovering = false }),
+	p.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { p.hovering = true }),
+		Opts.CursorExitHandler(func(*CursorExitEventArgs) { p.hovering = false }),
 	}, p.widgetOpts...)...)
 	if p.labelFunc != nil {
 		p.label = NewText(TextOpts.Position(TextPositionCenter, TextPositionCenter))

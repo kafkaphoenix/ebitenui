@@ -49,7 +49,7 @@ func newToolbar(ui *ebitenui.UI, res *resources) *toolbar {
 
 		widget.ContainerOpts.WidgetOpts(
 			// Make the toolbar fill the whole horizontal space of the screen.
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true}),
+			widget.Opts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true}),
 		),
 	)
 
@@ -150,7 +150,7 @@ func newToolbarMenuEntry(res *resources, label string) *widget.Button {
 		widget.ButtonOpts.TextPosition(widget.TextPositionStart, widget.TextPositionCenter),
 		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 16, Right: 64}),
 		widget.ButtonOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			}),
 		),
@@ -172,7 +172,7 @@ func openToolbarMenu(opener *widget.Widget, ui *ebitenui.UI, entries ...*widget.
 		),
 
 		// Set the minimum size for the menu.
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(64, 0)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(64, 0)),
 	)
 
 	for _, entry := range entries {

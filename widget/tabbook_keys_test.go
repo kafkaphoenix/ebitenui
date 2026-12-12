@@ -34,7 +34,7 @@ func keyTab(name string, w widget.PreferredSizeLocateableWidget) *widget.TabBook
 
 // smallButton returns a button labeled label, 60 by 20.
 func smallButton(label string) *widget.Button {
-	return widget.NewButton(widget.ButtonOpts.TextLabel(label), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 20)))
+	return widget.NewButton(widget.ButtonOpts.TextLabel(label), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 20)))
 }
 
 func newKeyBook(t *testing.T) *keyBook {

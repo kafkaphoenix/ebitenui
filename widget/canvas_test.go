@@ -46,7 +46,7 @@ func TestCanvas_PreferredSize(t *testing.T) {
 
 	w, h := widget.NewCanvas().PreferredSize()
 	is.Equal([]int{w, h}, []int{64, 64})
-	w, h = widget.NewCanvas(widget.CanvasOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 90))).PreferredSize()
+	w, h = widget.NewCanvas(widget.CanvasOpts.WidgetOpts(widget.Opts.MinSize(160, 90))).PreferredSize()
 	is.Equal([]int{w, h}, []int{160, 90})
 }
 
@@ -57,7 +57,7 @@ func TestCanvas_InputAndChanges(t *testing.T) {
 	is := is.New(t)
 
 	var clicked img.Point
-	c := widget.NewCanvas(widget.CanvasOpts.WidgetOpts(widget.WidgetOpts.MouseButtonClickedHandler(func(a *widget.MouseButtonClickedEventArgs) {
+	c := widget.NewCanvas(widget.CanvasOpts.WidgetOpts(widget.Opts.MouseButtonClickedHandler(func(a *widget.MouseButtonClickedEventArgs) {
 		clicked = img.Pt(a.OffsetX, a.OffsetY)
 	})))
 	c.Validate()
