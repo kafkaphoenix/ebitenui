@@ -131,7 +131,7 @@ func (f *FlipBook) GetFocusers() []Focuser {
 // and hold.
 func (f *FlipBook) GetDropTargets() []HasWidget {
 	f.init.Do()
-	return f.container.GetDropTargets()
+	return f.container.appendChildDropTargets(appendDropTarget(nil, f))
 }
 
 func (f *FlipBook) createWidget() {

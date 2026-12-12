@@ -68,6 +68,18 @@ func newListRows(l *List) *listRows {
 
 func (r *listRows) GetWidget() *Widget { return r.widget }
 
+// GetDropTargets returns the drop targets the widgets of the entries in
+// view are and hold: entry widgets or rows of EntryRows.
+func (r *listRows) GetDropTargets() []HasWidget {
+	var ts []HasWidget
+	for i := r.first; i < min(r.last, len(r.list.entries)); i++ {
+		if w := r.shownWidget(i); w != nil {
+			ts = appendDropTargets(ts, w)
+		}
+	}
+	return ts
+}
+
 // Validate validates each entry's widget, in the list's UI.
 func (r *listRows) Validate() {
 	for _, w := range r.widgets {

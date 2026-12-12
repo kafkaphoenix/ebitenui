@@ -557,6 +557,22 @@ func (b *Button) GetWidget() *Widget {
 	return b.widget
 }
 
+// GetDropTargets returns the drop targets the button is and its content
+// holds.
+func (b *Button) GetDropTargets() []HasWidget {
+	b.init.Do()
+	return b.appendContentDropTargets(appendDropTarget(nil, b))
+}
+
+// appendContentDropTargets appends to to the drop targets the button's
+// content is and holds.
+func (b *Button) appendContentDropTargets(to []HasWidget) []HasWidget {
+	if b.content != nil {
+		to = appendDropTargets(to, b.content)
+	}
+	return to
+}
+
 // PreferredSize is the size of the button's text and graphic, or content,
 // 50 by 50 with none: at least its widget's minimum size and its idle
 // image's.

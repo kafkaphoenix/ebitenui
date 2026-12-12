@@ -125,6 +125,13 @@ func (n *Notifications) GetFocusers() []Focuser {
 	return n.container.GetFocusers()
 }
 
+// GetDropTargets returns the drop targets the notices are and the toasts
+// showing hold.
+func (n *Notifications) GetDropTargets() []HasWidget {
+	n.init.Do()
+	return n.container.appendChildDropTargets(appendDropTarget(nil, n))
+}
+
 // GetWidget implements HasWidget.
 func (n *Notifications) GetWidget() *Widget {
 	n.init.Do()

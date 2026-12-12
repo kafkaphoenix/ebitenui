@@ -503,22 +503,34 @@ func appendFocusers(to []Focuser, w any) []Focuser {
 // GetDropTargets returns the drop targets the container and its children
 // are and hold.
 func (c *Container) GetDropTargets() []HasWidget {
-	var result []HasWidget
-	if c.GetWidget().drop != nil {
-		result = append(result, c)
-	}
-	for _, child := range c.children {
-		if v, ok := child.(Dropper); ok {
-			result = append(result, v.GetDropTargets()...)
-		} else if child.GetWidget().drop != nil {
-			// If the Widget has 'drop' implemented then
-			// we have to push them to the 'result' as
-			// it means it has a handler for it
-			result = append(result, child)
-		}
-	}
+	return c.appendChildDropTargets(appendDropTarget(nil, c))
+}
 
-	return result
+// appendChildDropTargets appends to to the drop targets the container's
+// children are and hold. A widget built on a container gives its own drop
+// targets so, after itself: the drops on it name it, not its container.
+func (c *Container) appendChildDropTargets(to []HasWidget) []HasWidget {
+	for _, child := range c.children {
+		to = appendDropTargets(to, child)
+	}
+	return to
+}
+
+// appendDropTargets appends to to the drop targets w is and holds: a
+// widget holding others first, those it holds after, as they draw over it.
+func appendDropTargets(to []HasWidget, w HasWidget) []HasWidget {
+	if d, ok := w.(Dropper); ok {
+		return append(to, d.GetDropTargets()...)
+	}
+	return appendDropTarget(to, w)
+}
+
+// appendDropTarget appends w to to if it takes drops (WidgetOpts.Dropped).
+func appendDropTarget(to []HasWidget, w HasWidget) []HasWidget {
+	if w.GetWidget().drop != nil {
+		to = append(to, w)
+	}
+	return to
 }
 
 // WidgetAt returns the widget shown at x, y: the topmost of its children

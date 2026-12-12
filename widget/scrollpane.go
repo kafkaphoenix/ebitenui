@@ -261,7 +261,7 @@ func (p *ScrollPane) GetFocusers() []Focuser {
 // hold.
 func (p *ScrollPane) GetDropTargets() []HasWidget {
 	p.init.Do()
-	return p.container.GetDropTargets()
+	return p.container.appendChildDropTargets(appendDropTarget(nil, p))
 }
 
 // fit fits each scrollbar to the content as last laid out, reporting

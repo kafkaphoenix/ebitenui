@@ -364,6 +364,17 @@ func (c *Carousel) GetWidget() *Widget {
 	return c.widget
 }
 
+// GetDropTargets returns the drop targets the carousel is and its page
+// shown holds.
+func (c *Carousel) GetDropTargets() []HasWidget {
+	c.init.Do()
+	ts := appendDropTarget(nil, c)
+	if len(c.pages) > 0 {
+		ts = appendDropTargets(ts, c.pages[c.current])
+	}
+	return ts
+}
+
 // SetLocation places the carousel in rect.
 func (c *Carousel) SetLocation(rect img.Rectangle) {
 	c.init.Do()

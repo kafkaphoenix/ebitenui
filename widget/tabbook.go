@@ -336,11 +336,11 @@ func (t *TabBook) SetupInputLayer(layers *input.Layers) {
 	t.container.SetupInputLayer(layers)
 }
 
-// GetDropTargets returns the drop targets the tab book's buttons and the
-// page shown are and hold.
+// GetDropTargets returns the drop targets the tab book, its buttons and
+// the page shown are and hold.
 func (t *TabBook) GetDropTargets() []HasWidget {
 	t.init.Do()
-	return t.container.GetDropTargets()
+	return t.container.appendChildDropTargets(appendDropTarget(nil, t))
 }
 
 // GetFocusers returns the tabs' buttons and what the open tab holds that

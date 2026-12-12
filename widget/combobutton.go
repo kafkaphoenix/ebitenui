@@ -229,6 +229,23 @@ func (c *ComboButton) GetFocusers() []Focuser {
 	return fs
 }
 
+// GetDropTargets returns the drop targets the combo button is and its
+// button's content and, while it shows, its content hold.
+func (c *ComboButton) GetDropTargets() []HasWidget {
+	return c.appendHeldDropTargets(appendDropTarget(nil, c))
+}
+
+// appendHeldDropTargets appends to to the drop targets the button's content
+// and, while it shows, the content are and hold.
+func (c *ComboButton) appendHeldDropTargets(to []HasWidget) []HasWidget {
+	c.init.Do()
+	to = c.button.appendContentDropTargets(to)
+	if c.content != nil && c.ContentVisible {
+		to = appendDropTargets(to, c.content)
+	}
+	return to
+}
+
 // handleKeys opens the content with the Open command while the button has
 // the focus, and closes it with Back, which the content's widgets leave,
 // while the focus is on the button or in the content. The focus in content

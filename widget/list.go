@@ -530,6 +530,13 @@ func (l *List) GetWidget() *Widget {
 	return l.container.GetWidget()
 }
 
+// GetDropTargets returns the drop targets the list is and the widgets of
+// its entries in view hold: entry widgets or rows of EntryRows.
+func (l *List) GetDropTargets() []HasWidget {
+	l.init.Do()
+	return l.container.appendChildDropTargets(appendDropTarget(nil, l))
+}
+
 // PreferredSize is the preferred size of the list's container: its view of
 // the entries and its scrollbars.
 func (l *List) PreferredSize() (int, int) {
