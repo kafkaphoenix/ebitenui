@@ -85,6 +85,7 @@ type List struct {
 	focusIndex     int
 	keysAway       bool // the keys on another part of the widget holding the list, a table's header: the list takes none and shows no focused entry
 	prevFocusIndex int
+	rechosen       func(entry any) // told of the keys choosing the entry already selected: a table activates its row
 
 	focusMap map[FocusDirection]Focuser
 }
@@ -658,7 +659,11 @@ func (l *List) handleInput(actions *Actions) {
 		}
 		// The player chooses the focused entry, as a click on it would.
 		if actions.Take(ActionActivate) || l.container.GetWidget().Input().CommandJustPressed(input.CommandPress) {
-			l.setSelectedEntry(l.entries[l.focusIndex], true)
+			e := l.entries[l.focusIndex]
+			if e == l.selectedEntry && l.rechosen != nil {
+				l.rechosen(e)
+			}
+			l.setSelectedEntry(e, true)
 		}
 	}
 }
