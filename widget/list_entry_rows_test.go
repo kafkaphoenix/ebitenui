@@ -12,11 +12,16 @@ import (
 )
 
 // boundRow is a row of a list of recycled rows: the entry it shows, its
-// updates and draws.
+// updates, draws and placements.
 type boundRow struct {
 	simpleWidget
-	entry            any
-	updates, renders int
+	entry                    any
+	updates, renders, places int
+}
+
+func (b *boundRow) SetLocation(rect img.Rectangle) {
+	b.places++
+	b.simpleWidget.SetLocation(rect)
 }
 
 // PreferredSize is 60 by 20 pixels once bound, 5 high before: a row as
@@ -72,6 +77,20 @@ func shownIn(rows []*boundRow) map[int]any {
 		}
 	}
 	return shown
+}
+
+// A list's rows in view are placed once a frame, as its view draws them.
+func TestList_RowsPlacedOnceAFrame(t *testing.T) {
+	is := is.New(t)
+	l, rows, screen := rowsList(t, 3)
+	is.Equal(len(*rows), 3)
+	for _, r := range *rows {
+		r.places = 0
+	}
+	l.Render(screen)
+	for _, r := range *rows {
+		is.Equal(r.places, 1)
+	}
 }
 
 // EntryRows shows entries in rows of one height the list makes and binds
