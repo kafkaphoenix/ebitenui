@@ -67,12 +67,12 @@ func (w *Window) FocusStop() Focuser {
 	return w.stop
 }
 
-// drawFocus frames the window's focus stop while it holds the focus: with
-// its look's FocusFrame, taken again as its theme changes, else white over
-// black, 3 pixels wide.
+// drawFocus frames the window's focus stop while it holds the focus and
+// shows, faded as the window is: with its look's FocusFrame, taken again
+// as its theme changes, else white over black, 3 pixels wide.
 func (w *Window) drawFocus(screen *ebiten.Image) {
 	s := w.stop
-	if s == nil || !s.focused {
+	if s == nil || !s.focused || !s.GetWidget().IsVisible() {
 		return
 	}
 	if t := w.container.GetWidget().GetTheme(); t != s.theme || s.frame == nil {
@@ -84,5 +84,9 @@ func (w *Window) drawFocus(screen *ebiten.Image) {
 			s.frame = s.edge
 		}
 	}
-	drawAt(screen, s.frame, s.GetWidget().Rect)
+	alpha := float32(1)
+	if c, ok := w.container.(*Container); ok {
+		alpha = c.Opacity()
+	}
+	drawFaded(screen, s.frame, s.GetWidget().Rect, alpha)
 }

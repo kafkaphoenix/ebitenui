@@ -52,20 +52,7 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160))}, c.opts...)...)
 			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 			ui.AddWindow(w)
-			// pixels draws a frame and returns the pixels at at.
-			pixels := func() []color.RGBA {
-				got := make([]color.RGBA, len(at))
-				gputest.Frame(func(screen *ebiten.Image) {
-					screen.Clear()
-					ui.Update()
-					ui.Draw(screen)
-					origin := w.TitleBar.GetWidget().Rect.Min
-					for i, p := range at {
-						got[i] = gputest.RGBA(screen, origin.X+p.X, origin.Y+p.Y)
-					}
-				})
-				return got
-			}
+			pixels := func() []color.RGBA { return titlePixels(ui, w, at) }
 			check := func(state string, want []color.RGBA) {
 				t.Helper()
 				for i, got := range pixels()[:len(want)] {
@@ -84,6 +71,60 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 			}
 			ui.SetFocusedWidget(nil)
 			check("unfocused", unfocused)
+		})
+	}
+}
+
+// titlePixels runs a frame of ui, an update and a draw on a cleared screen,
+// and returns the pixels at at, from the top left of w's title bar.
+func titlePixels(ui *ebitenui.UI, w *widget.Window, at []image.Point) []color.RGBA {
+	got := make([]color.RGBA, len(at))
+	gputest.Frame(func(screen *ebiten.Image) {
+		screen.Clear()
+		ui.Update()
+		ui.Draw(screen)
+		origin := w.TitleBar.GetWidget().Rect.Min
+		for i, p := range at {
+			got[i] = gputest.RGBA(screen, origin.X+p.X, origin.Y+p.Y)
+		}
+	})
+	return got
+}
+
+// A window's own focus stop holding the focus fades with the window as it
+// fades out closing, halfway out its frame's white seen through; hidden,
+// the window draws no frame.
+func TestWindow_FocusFrameFadesAndHides(t *testing.T) {
+	uitest.Use(t)
+	fading := widget.WindowTransition{Duration: 4, Out: widget.WindowMotion{Fade: true}, Ease: func(t float64) float64 { return t }}
+	at := []image.Point{{1, 8}} // the frame's white
+	for _, c := range []struct {
+		name  string
+		after func(w *widget.Window)
+		alpha func(a uint8) bool
+	}{
+		{"closing", func(w *widget.Window) { w.Close() }, func(a uint8) bool { return a > 30 && a < 225 }},
+		{"hidden", func(w *widget.Window) { w.GetContainer().GetWidget().SetVisibility(widget.VisibilityHide) },
+			func(a uint8) bool { return a == 0 }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Map"),
+				widget.WindowOpts.Draggable(), widget.WindowOpts.Transition(fading),
+				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160)))
+			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+			ui.AddWindow(w)
+			for range 5 { // in
+				titlePixels(ui, w, at)
+			}
+			ui.SetFocusedWidget(w.FocusStop())
+			if got := titlePixels(ui, w, at)[0]; !nearRGBA(got, color.RGBA{255, 255, 255, 255}) {
+				t.Fatalf("focused: %v, want white", got)
+			}
+			c.after(w)
+			titlePixels(ui, w, at)
+			if got := titlePixels(ui, w, at)[0]; !c.alpha(got.A) {
+				t.Errorf("%s: %v", c.name, got)
+			}
 		})
 	}
 }

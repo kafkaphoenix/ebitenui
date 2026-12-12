@@ -480,9 +480,13 @@ func (p *ProgressBar) drawMarks(screen *ebiten.Image, area img.Rectangle) {
 }
 
 // drawAt draws n over r.
-func drawAt(screen *ebiten.Image, n *image.NineSlice, r img.Rectangle) {
+func drawAt(screen *ebiten.Image, n *image.NineSlice, r img.Rectangle) { drawFaded(screen, n, r, 1) }
+
+// drawFaded draws n over r at alpha, from 0, unseen, to 1, as it is.
+func drawFaded(screen *ebiten.Image, n *image.NineSlice, r img.Rectangle, alpha float32) {
 	n.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
 		opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
+		opts.ColorScale.ScaleAlpha(alpha)
 	})
 }
 
