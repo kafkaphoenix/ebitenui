@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -89,7 +90,7 @@ func TestTextInput_ValidatesEveryEdit(t *testing.T) {
 			}
 			drv.Frames(1)
 			var told []string
-			ti.ChangedEvent.AddHandler(func(a any) { told = append(told, a.(*widget.TextInputChangedEventArgs).InputText) })
+			ti.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.TextInputChangedEventArgs) { told = append(told, a.InputText) }))
 			drv.Frames(1)
 			tc.edit(drv, ti)
 			drv.Frames(2)

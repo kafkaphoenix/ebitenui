@@ -110,7 +110,7 @@ func TestSelectComboButton_EntryLabelKept(t *testing.T) {
 	b := widget.NewSelectComboButton(
 		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Choose")),
 			widget.ComboButtonOpts.Content(widget.NewContainer())),
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Color: " + e.(string) }))
+		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Color: " + label(e) }))
 	b.SetSelectedEntry("Teal") // before its first frame
 	is.Equal(b.Label(), "Color: Teal")
 	ui, drv := column(t, b)

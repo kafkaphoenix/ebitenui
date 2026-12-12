@@ -18,7 +18,7 @@ func TestListComboButton_SelectedEntry_Initial(t *testing.T) {
 	is := is.New(t)
 
 	entries := []any{"first", "second", "third"}
-	labels := widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return "label " + e.(string) }, label)
+	labels := widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return "label " + label(e) }, label)
 	for _, c := range []struct {
 		opts []widget.ListComboButtonOpt
 		want string
@@ -177,7 +177,7 @@ func TestListComboButton_EntryWidgets(t *testing.T) {
 	var built []any
 	l := newListComboButton(t,
 		widget.ListComboButtonOpts.Entries([]any{"a", "b"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return e.(string) }, nil),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, nil),
 		widget.ListComboButtonOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			built = append(built, e)
 			return newSimpleWidget(30, 15, nil)

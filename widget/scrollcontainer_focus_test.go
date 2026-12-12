@@ -105,7 +105,7 @@ func TestScrollContainer_TakesTheFocusWithNothingInside(t *testing.T) {
 			want = []*widget.Widget{v.before.GetWidget(), c.middle(v).GetWidget(), v.after.GetWidget()}
 		}
 		var got []*widget.Widget
-		for _, f := range v.ui.Container.(*widget.Container).GetFocusers() {
+		for _, f := range as[*widget.Container](t, v.ui.Container).GetFocusers() {
 			got = append(got, f.GetWidget())
 		}
 		is.Equal([]any{c.name, got}, []any{c.name, want})
@@ -327,10 +327,10 @@ func TestTabBook_StripTakesNoFocus(t *testing.T) {
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...),
 		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 300}))))
 	ui, drv := column(t, book)
-	is.True(len(ui.Container.(*widget.Container).GetFocusers()) > 0) // its tab buttons
+	is.True(len(as[*widget.Container](t, ui.Container).GetFocusers()) > 0) // its tab buttons
 	book.GetWidget().Disabled = true
 	drv.Frames(2)
-	is.Equal(len(ui.Container.(*widget.Container).GetFocusers()), 0)
+	is.Equal(len(as[*widget.Container](t, ui.Container).GetFocusers()), 0)
 }
 
 // With the focus on nothing, the page keys scroll nothing.

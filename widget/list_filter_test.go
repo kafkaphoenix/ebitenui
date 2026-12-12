@@ -22,7 +22,7 @@ func numbers(n int) []any {
 }
 
 func containing(s string) func(any) bool {
-	return func(e any) bool { return strings.Contains(e.(string), s) }
+	return func(e any) bool { return strings.Contains(label(e), s) }
 }
 
 // A filter shows only the entries it keeps, as a search does; Entries

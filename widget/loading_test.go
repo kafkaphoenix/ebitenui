@@ -30,7 +30,7 @@ func marks(l *widget.Loading, n int) int {
 	for range n {
 		l.Update(&widget.UpdateObject{})
 	}
-	return int(count() - before)
+	return changesSince(count, before)
 }
 
 // A spinner turns a dot a step, Period over its dots, and marks a change

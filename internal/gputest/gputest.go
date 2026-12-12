@@ -9,6 +9,8 @@ package gputest
 
 import (
 	"errors"
+	"image"
+	"image/color"
 	"os"
 	"testing"
 
@@ -55,6 +57,13 @@ func Frame(draw func(screen *ebiten.Image)) {
 	f := frame{draw: draw, done: make(chan struct{})}
 	frames <- f
 	<-f.done
+}
+
+// RGBA returns img's pixel at x, y as a color.RGBA, alpha premultiplied:
+// as an Ebitengine image gives it.
+func RGBA(img image.Image, x, y int) color.RGBA {
+	c, _ := color.RGBAModel.Convert(img.At(x, y)).(color.RGBA)
+	return c
 }
 
 // game takes each frame's work from Frame and stops when the tests finish.

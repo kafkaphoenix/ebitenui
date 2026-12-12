@@ -72,7 +72,7 @@ func TestColorPicker_OwnImages(t *testing.T) {
 	f := p.SwatchFrames()
 	is.True(f[0][0] == plain && f[1][0] == chosen && f[0][1] == nil && f[1][1] == nil)
 
-	sw := p.Container().Children()[2].(*widget.Container).Children()[0].(*widget.ColorSwatch)
+	sw := as[*widget.ColorSwatch](t, as[*widget.Container](t, p.Container().Children()[2]).Children()[0])
 	is.True(sw.Fill() != nil) // the color drawn inside the frame
 	sw.Widget().Rect = img.Rect(0, 0, 20, 20)
 	sw.Render(ebiten.NewImage(20, 20))

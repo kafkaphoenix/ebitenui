@@ -47,7 +47,7 @@ func TestListComboButton_ContentWidth(t *testing.T) {
 	open := func(opts ...widget.ListComboButtonOpt) (*widget.ListComboButton, *widget.List) {
 		l := newListComboButton(t, append(opts,
 			widget.ListComboButtonOpts.Entries([]any{"Alpha Centauri", "Barnard"}),
-			widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return e.(string) }, func(e any) string { return e.(string) }),
+			widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 		)...)
 		openAt300(l)
 		return l, listComboButtonContentList(l)

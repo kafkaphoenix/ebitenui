@@ -38,7 +38,7 @@ func TestToast_DrawsWhereSwiped(t *testing.T) {
 			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
-			left, right = screen.At(30, 20).(color.RGBA), screen.At(230, 20).(color.RGBA)
+			left, right = gputest.RGBA(screen, 30, 20), gputest.RGBA(screen, 230, 20)
 		})
 	}
 	if left.R != 0 {

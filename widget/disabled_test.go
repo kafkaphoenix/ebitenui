@@ -19,7 +19,7 @@ func TestWidget_DisabledWithWhatHoldsIt(t *testing.T) {
 	m := newControl()
 	c := widget.NewContainer()
 	c.AddChild(m)
-	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label))
 	ta := widget.NewTextArea(widget.TextAreaOpts.Text("text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways))
 	b := widget.NewButton(widget.ButtonOpts.Text("OK", nil, nil))

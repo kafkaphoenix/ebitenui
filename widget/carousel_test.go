@@ -93,7 +93,7 @@ func TestCarousel_Slides(t *testing.T) {
 	from = count()
 	updateCarousel(c, ebiten.TPS()/2)
 	is.True(!c.Sliding())
-	is.True(count()-from >= uint64(ebiten.TPS()/2))
+	is.True(changesSince(count, from) >= ebiten.TPS()/2)
 	from = count()
 	updateCarousel(c, 10)
 	is.Equal(count(), from) // still again

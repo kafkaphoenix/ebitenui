@@ -3,6 +3,7 @@ package widget_test
 import (
 	img "image"
 	"image/color"
+	"strconv"
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -127,7 +128,7 @@ func TestChecklist_Layout(t *testing.T) {
 	is := is.New(t)
 
 	c := newChecklist(t, 300, widget.ChecklistOpts.Items(objectives()...), widget.ChecklistOpts.Title("Jupiter"),
-		widget.ChecklistOpts.Progress(func(done, total int) string { return itoa(done) + " of " + itoa(total) }))
+		widget.ChecklistOpts.Progress(func(done, total int) string { return strconv.Itoa(done) + " of " + strconv.Itoa(total) }))
 	p := c.ComputedParams()
 	rp := p.RowPadding
 	_, th := c.TitleText().PreferredSize()
@@ -164,8 +165,6 @@ func TestChecklist_Layout(t *testing.T) {
 	c.SetItems(nil)
 	is.Equal(c.Len(), 0)
 }
-
-func itoa(n int) string { return string(rune('0' + n)) }
 
 // With MaxWidth the labels wrap, their rows growing taller; the checklist
 // is no wider. A done item's label is struck through, each line of it,

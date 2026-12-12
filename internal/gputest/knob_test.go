@@ -35,7 +35,7 @@ func TestKnob_Draws(t *testing.T) {
 				}
 				got = got[:0]
 				for _, p := range points {
-					got = append(got, screen.At(p.X, p.Y).(color.RGBA))
+					got = append(got, gputest.RGBA(screen, p.X, p.Y))
 				}
 			})
 		}

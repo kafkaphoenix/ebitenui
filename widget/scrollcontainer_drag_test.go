@@ -51,9 +51,9 @@ func TestScrollContainer_DragToScroll(t *testing.T) {
 	d := uitest.Use(t)
 	s := newDragScroll(t, nil, widget.ScrollContainerOpts.DragToScroll())
 	var moves []float64
-	s.ScrollMovedEvent.AddHandler(func(args any) {
-		moves = append(moves, args.(*widget.ScrollContainerScrollMovedEventArgs).Top)
-	})
+	s.ScrollMovedEvent.AddHandler(event.WrapHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
+		moves = append(moves, a.Top)
+	}))
 
 	pointerAt(t, s, s, d, 60, true) // below the view
 	pointerAt(t, s, s, d, 20, true)
@@ -175,7 +175,7 @@ func TestList_DragToScroll(t *testing.T) {
 	for i := range entries {
 		entries[i] = fmt.Sprint("entry ", i)
 	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
+	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.DragToScroll())
 	l.SetLocation(img.Rect(0, 0, 200, 100))
 	render(l, t)

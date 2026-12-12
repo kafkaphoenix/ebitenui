@@ -19,7 +19,7 @@ func fillOf(n *image.NineSlice) color.RGBA {
 	gputest.Frame(func(*ebiten.Image) {
 		dst := ebiten.NewImage(40, 24)
 		n.Draw(dst, 40, 24, nil)
-		c = dst.At(20, 12).(color.RGBA)
+		c = gputest.RGBA(dst, 20, 12)
 		dst.Deallocate()
 	})
 	return c
@@ -63,31 +63,7 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			th := c.theme
-			looks := map[string]*image.NineSlice{
-				"button": th.ButtonTheme.Image.Idle, "button hover": th.ButtonTheme.Image.Hover, "button pressed": th.ButtonTheme.Image.Pressed,
-				"tab": th.TabbookTheme.TabButton.Image.Idle, "tab pressed": th.TabbookTheme.TabButton.Image.Pressed,
-				"input": th.TextInputTheme.Image.Idle, "input disabled": th.TextInputTheme.Image.Disabled,
-				"list view": th.ListTheme.ScrollContainerImage.Idle, "slider track": th.SliderTheme.TrackImage.Idle,
-				"slider handle": th.SliderTheme.HandleImage.Idle, "scrollbar handle": th.ListTheme.Slider.HandleImage.Idle,
-				"scrollbar handle hover": th.TextAreaTheme.Slider.HandleImage.Hover,
-				"panel":                  th.PanelTheme.BackgroundImage, "tab page": th.TabTheme.BackgroundImage, "loading fill": th.LoadingTheme.FillImage,
-				"check box": th.CheckboxTheme.Image.Unchecked, "check box hover": th.CheckboxTheme.Image.UncheckedHovered,
-			}
-			looks["slider mark"] = th.SliderTheme.MarkImage
-			if h := th.SliderTheme.HandleImage; h != nil {
-				looks["slider handle pressed hover"] = h.PressedHover
-			}
-			if th.TableTheme != nil {
-				looks["table highlight"] = th.TableTheme.HighlightImage
-			}
-			if pb := th.ProgressBarTheme; pb.FillImage != nil && pb.MarkImage != nil {
-				looks["progress fill"] = pb.FillImage.Idle
-				looks["progress mark"], looks["progress mark reached"] = pb.MarkImage.Pending, pb.MarkImage.Reached
-			}
-			if wt := th.WindowTheme; wt != nil && wt.ButtonImage != nil {
-				looks["window title"], looks["window button"] = wt.TitleBackground, wt.ButtonImage.Idle
-				looks["window button hover"] = wt.ButtonImage.Hover
-			}
+			looks := looksOf(th)
 			for name, want := range c.want {
 				if looks[name] == nil {
 					t.Errorf("%s: none", name)
@@ -97,26 +73,66 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 					t.Errorf("%s: %v, want %v", name, got, want)
 				}
 			}
-			if wt := th.WindowTheme; wt != nil && wt.CloseIcon != nil {
-				var got color.RGBA
-				gputest.Frame(func(*ebiten.Image) {
-					got = wt.CloseIcon.Idle.At(7, 7).(color.RGBA)
-				})
-				if got != c.ink {
-					t.Errorf("close icon: %v, want %v", got, c.ink)
-				}
-			}
-			if wt := th.WindowTheme; wt != nil && wt.GripIcon != nil {
-				var got color.NRGBA
-				gputest.Frame(func(*ebiten.Image) {
-					got = color.NRGBAModel.Convert(wt.GripIcon.At(5, 6)).(color.NRGBA)
-				})
-				if d := int(got.R) - int(c.dim); got.A == 0 || d < -2 || d > 2 || got.R != got.G || got.G != got.B {
-					t.Errorf("grip: %v, want grey %d", got, c.dim)
-				}
+			if wt := th.WindowTheme; wt != nil {
+				checkWindowIcons(t, wt, c.ink, c.dim)
 			}
 		})
 	}
+}
+
+// checkWindowIcons checks a theme's window title icons are in ink, its
+// text's color, and its grip in dim, its disabled label's grey.
+func checkWindowIcons(t *testing.T, wt *widget.WindowParams, ink color.RGBA, dim uint8) {
+	t.Helper()
+	if wt.CloseIcon != nil {
+		var got color.RGBA
+		gputest.Frame(func(*ebiten.Image) {
+			got = gputest.RGBA(wt.CloseIcon.Idle, 7, 7)
+		})
+		if got != ink {
+			t.Errorf("close icon: %v, want %v", got, ink)
+		}
+	}
+	if wt.GripIcon != nil {
+		var got color.NRGBA
+		gputest.Frame(func(*ebiten.Image) {
+			got, _ = color.NRGBAModel.Convert(wt.GripIcon.At(5, 6)).(color.NRGBA)
+		})
+		if d := int(got.R) - int(dim); got.A == 0 || d < -2 || d > 2 || got.R != got.G || got.G != got.B {
+			t.Errorf("grip: %v, want grey %d", got, dim)
+		}
+	}
+}
+
+// looksOf returns the theme's looks that TestThemes_LooksInTheirPalettes
+// checks, by name; a look the theme lacks is nil or missing.
+func looksOf(th *widget.Theme) map[string]*image.NineSlice {
+	looks := map[string]*image.NineSlice{
+		"button": th.ButtonTheme.Image.Idle, "button hover": th.ButtonTheme.Image.Hover, "button pressed": th.ButtonTheme.Image.Pressed,
+		"tab": th.TabbookTheme.TabButton.Image.Idle, "tab pressed": th.TabbookTheme.TabButton.Image.Pressed,
+		"input": th.TextInputTheme.Image.Idle, "input disabled": th.TextInputTheme.Image.Disabled,
+		"list view": th.ListTheme.ScrollContainerImage.Idle, "slider track": th.SliderTheme.TrackImage.Idle,
+		"slider handle": th.SliderTheme.HandleImage.Idle, "scrollbar handle": th.ListTheme.Slider.HandleImage.Idle,
+		"scrollbar handle hover": th.TextAreaTheme.Slider.HandleImage.Hover,
+		"panel":                  th.PanelTheme.BackgroundImage, "tab page": th.TabTheme.BackgroundImage, "loading fill": th.LoadingTheme.FillImage,
+		"check box": th.CheckboxTheme.Image.Unchecked, "check box hover": th.CheckboxTheme.Image.UncheckedHovered,
+	}
+	looks["slider mark"] = th.SliderTheme.MarkImage
+	if h := th.SliderTheme.HandleImage; h != nil {
+		looks["slider handle pressed hover"] = h.PressedHover
+	}
+	if th.TableTheme != nil {
+		looks["table highlight"] = th.TableTheme.HighlightImage
+	}
+	if pb := th.ProgressBarTheme; pb.FillImage != nil && pb.MarkImage != nil {
+		looks["progress fill"] = pb.FillImage.Idle
+		looks["progress mark"], looks["progress mark reached"] = pb.MarkImage.Pending, pb.MarkImage.Reached
+	}
+	if wt := th.WindowTheme; wt != nil && wt.ButtonImage != nil {
+		looks["window title"], looks["window button"] = wt.TitleBackground, wt.ButtonImage.Idle
+		looks["window button hover"] = wt.ButtonImage.Hover
+	}
+	return looks
 }
 
 // Each basic theme's view holding the focus itself, a text area's or a
@@ -137,7 +153,7 @@ func TestThemes_FocusedViewEdges(t *testing.T) {
 			gputest.Frame(func(*ebiten.Image) {
 				dst := ebiten.NewImage(40, 24)
 				i.Focused.Draw(dst, 40, 24, nil)
-				got = [3]color.RGBA{dst.At(0, 12).(color.RGBA), dst.At(1, 12).(color.RGBA), dst.At(20, 12).(color.RGBA)}
+				got = [3]color.RGBA{gputest.RGBA(dst, 0, 12), gputest.RGBA(dst, 1, 12), gputest.RGBA(dst, 20, 12)}
 				dst.Deallocate()
 			})
 			if want := [3]color.RGBA{c.edge, c.edge, c.fill}; got != want {

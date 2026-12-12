@@ -246,11 +246,11 @@ func fillValue(ft reflect.Type, seed *int) reflect.Value {
 	n := *seed
 	switch {
 	case ft == reflect.TypeFor[*eimage.NineSlice]():
-		return reflect.ValueOf(eimage.NewNineSliceColor(color.NRGBA{uint8(n), 0, 0, 255}))
+		return reflect.ValueOf(eimage.NewNineSliceColor(color.NRGBA{uint8(n & 0xff), 0, 0, 255}))
 	case ft == reflect.TypeFor[*ebiten.Image]():
 		return reflect.ValueOf(ebiten.NewImage(1+n%7, 1))
 	case ft == reflect.TypeFor[color.Color]():
-		return reflect.ValueOf(color.Color(color.NRGBA{0, uint8(n), 0, 255}))
+		return reflect.ValueOf(color.Color(color.NRGBA{0, uint8(n & 0xff), 0, 255}))
 	case ft.Kind() == reflect.Func:
 		f := reflect.MakeFunc(ft, func([]reflect.Value) []reflect.Value { return []reflect.Value{reflect.ValueOf(n).Convert(ft.Out(0))} })
 		return f

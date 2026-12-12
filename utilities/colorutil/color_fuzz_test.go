@@ -20,9 +20,9 @@ func FuzzHexToColor(f *testing.F) {
 		if err != nil {
 			return
 		}
-		n := c.(color.NRGBA)
-		if n.A != 255 {
-			t.Errorf("%q gave %v, not opaque", s, n)
+		n, ok := c.(color.NRGBA)
+		if !ok || n.A != 255 {
+			t.Errorf("%q gave %#v, want an opaque color.NRGBA", s, c)
 		}
 		if h := strings.TrimPrefix(s, "#"); len(h) == 6 {
 			if got := fmt.Sprintf("%02x%02x%02x", n.R, n.G, n.B); got != strings.ToLower(h) {

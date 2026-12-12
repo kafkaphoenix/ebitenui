@@ -33,7 +33,7 @@ func outOfUI(ui *ebitenui.UI, w widget.PreferredSizeLocateableWidget, lose bool)
 	if !lose {
 		return nil, nil
 	}
-	root := ui.Container.(*widget.Container)
+	root, _ := ui.Container.(*widget.Container)
 	return func() { root.RemoveChild(w) }, func() { root.AddChild(w) }
 }
 

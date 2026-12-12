@@ -54,12 +54,12 @@ func checkStateAllocs(t *testing.T, c widgetCase, s caseState) {
 		t.Run(name, func(t *testing.T) {
 			upd, drw := caseAllocs(t, c, s, cached)
 			ran, mostUpd, mostDrw = ran+1, max(mostUpd, upd), max(mostDrw, drw)
-			if upd > uint64(s.allocs) || drw > uint64(s.drawAllocs) {
+			if upd > s.allocs || drw > s.drawAllocs {
 				t.Errorf("%v allocations an update, %v a draw; allowed %v and %v", upd, drw, s.allocs, s.drawAllocs)
 			}
 		})
 	}
-	if ran == 2 && (mostUpd < uint64(s.allocs) || mostDrw < uint64(s.drawAllocs)) {
+	if ran == 2 && (mostUpd < s.allocs || mostDrw < s.drawAllocs) {
 		t.Errorf("%s: at most %v allocations an update, %v a draw, cached or not; allowed %v and %v: lower them",
 			state, mostUpd, mostDrw, s.allocs, s.drawAllocs)
 	}

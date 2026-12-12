@@ -60,7 +60,7 @@ func TestText_Ellipsis(t *testing.T) {
 	tip := txt.CutTip()
 	is.True(tip != nil)
 	is.True(ui.IsWindowOpen(tip.Window()))
-	tipText := func() string { return tip.Content().Children()[0].(*widget.Text).Label }
+	tipText := func() string { return as[*widget.Text](t, tip.Content().Children()[0]).Label }
 	is.Equal(tipText(), longTitle)
 	txt.Label = longTitle + " still"
 	drv.Frames(1)
@@ -94,7 +94,7 @@ func TestText_EllipsisInNoTheme(t *testing.T) {
 	drv.Frames(60)
 	tip := txt.CutTip()
 	is.True(tip != nil && ui.IsWindowOpen(tip.Window()))
-	shown := tip.Content().Children()[0].(*widget.Text)
+	shown := as[*widget.Text](t, tip.Content().Children()[0])
 	is.True(shown.ComputedParams().Face == face)
 	is.Equal(shown.ComputedParams().Color, color.Color(red))
 }

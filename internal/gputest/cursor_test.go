@@ -76,7 +76,7 @@ func TestUI_ManagesTheCursor(t *testing.T) {
 				if got := ebiten.CursorShape(); got != c.shape {
 					t.Errorf("shape %v, want %v", got, c.shape)
 				}
-				if got := dst.At(drawnAt.X, drawnAt.Y).(color.RGBA).A == 255; got != c.drawn {
+				if got := gputest.RGBA(dst, drawnAt.X, drawnAt.Y).A == 255; got != c.drawn {
 					t.Errorf("drawn %v, want %v", got, c.drawn)
 				}
 			})

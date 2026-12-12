@@ -117,7 +117,8 @@ func (x *Table) CellText(i, col int) string {
 	r := x.list.rows
 	for _, lr := range r.labels {
 		if lr.entry == i {
-			return lr.row.(*tableRow).cells[col].Label
+			row, _ := lr.row.(*tableRow)
+			return row.cells[col].Label
 		}
 	}
 	return ""
@@ -128,7 +129,8 @@ func (x *Table) List() *List                  { return x.list }
 func (x *Table) RowHighlighted(i int) bool {
 	for _, lr := range x.list.rows.labels {
 		if lr.entry == i {
-			return lr.row.(*tableRow).highlighted
+			row, _ := lr.row.(*tableRow)
+			return row.highlighted
 		}
 	}
 	return false
@@ -332,31 +334,41 @@ func (x *TabBook) ComputedParams() *TabBookParams                 { return &x.co
 func (x *TextArea) ComputedParams() *TextAreaParams               { return &x.computedParams }
 func (x *ListComboButton) ComputedParams() *ListComboButtonParams { return &x.computedParams }
 
+// merger is a look or params merged over a base of its kind.
+type merger[P any] interface{ over(base P) P }
+
+// merge merges given over base, both a P.
+func merge[P merger[P]](given, base any) any {
+	g, _ := given.(P)
+	b, _ := base.(P)
+	return g.over(b)
+}
+
 // Overs are the looks' merges, by type, to test them alike: given over base.
 var Overs = map[reflect.Type]func(given, base any) any{
-	reflect.TypeFor[ButtonImage]():          func(g, b any) any { return g.(*ButtonImage).over(b.(*ButtonImage)) },
-	reflect.TypeFor[ButtonTextColor]():      func(g, b any) any { return g.(*ButtonTextColor).over(b.(*ButtonTextColor)) },
-	reflect.TypeFor[GraphicImage]():         func(g, b any) any { return g.(*GraphicImage).over(b.(*GraphicImage)) },
-	reflect.TypeFor[LabelColor]():           func(g, b any) any { return g.(*LabelColor).over(b.(*LabelColor)) },
-	reflect.TypeFor[CheckboxImage]():        func(g, b any) any { return g.(*CheckboxImage).over(b.(*CheckboxImage)) },
-	reflect.TypeFor[ListEntryColor]():       func(g, b any) any { return g.(*ListEntryColor).over(b.(*ListEntryColor)) },
-	reflect.TypeFor[ListEntryImage]():       func(g, b any) any { return g.(*ListEntryImage).over(b.(*ListEntryImage)) },
-	reflect.TypeFor[ProgressBarImage]():     func(g, b any) any { return g.(*ProgressBarImage).over(b.(*ProgressBarImage)) },
-	reflect.TypeFor[SliderTrackImage]():     func(g, b any) any { return g.(*SliderTrackImage).over(b.(*SliderTrackImage)) },
-	reflect.TypeFor[ScrollContainerImage](): func(g, b any) any { return g.(*ScrollContainerImage).over(b.(*ScrollContainerImage)) },
-	reflect.TypeFor[TextInputImage]():       func(g, b any) any { return g.(*TextInputImage).over(b.(*TextInputImage)) },
-	reflect.TypeFor[TextInputColor]():       func(g, b any) any { return g.(*TextInputColor).over(b.(*TextInputColor)) },
-	reflect.TypeFor[TextLinkColor]():        func(g, b any) any { return g.(*TextLinkColor).over(b.(*TextLinkColor)) },
-	reflect.TypeFor[SliderParams]():         func(g, b any) any { return g.(*SliderParams).over(b.(*SliderParams)) },
-	reflect.TypeFor[LabelParams]():          func(g, b any) any { return g.(*LabelParams).over(b.(*LabelParams)) },
-	reflect.TypeFor[ButtonParams]():         func(g, b any) any { return g.(*ButtonParams).over(b.(*ButtonParams)) },
-	reflect.TypeFor[ListParams]():           func(g, b any) any { return g.(*ListParams).over(b.(*ListParams)) },
-	reflect.TypeFor[WindowParams]():         func(g, b any) any { return g.(*WindowParams).over(b.(*WindowParams)) },
-	reflect.TypeFor[ProgressBarParams]():    func(g, b any) any { return g.(*ProgressBarParams).over(b.(*ProgressBarParams)) },
-	reflect.TypeFor[PromptParams]():         func(g, b any) any { return g.(*PromptParams).over(b.(*PromptParams)) },
-	reflect.TypeFor[KnobParams]():           func(g, b any) any { return g.(*KnobParams).over(b.(*KnobParams)) },
-	reflect.TypeFor[KnobImage]():            func(g, b any) any { return g.(*KnobImage).over(b.(*KnobImage)) },
-	reflect.TypeFor[ProgressBarMarkImage](): func(g, b any) any { return g.(*ProgressBarMarkImage).over(b.(*ProgressBarMarkImage)) },
+	reflect.TypeFor[ButtonImage]():          merge[*ButtonImage],
+	reflect.TypeFor[ButtonTextColor]():      merge[*ButtonTextColor],
+	reflect.TypeFor[GraphicImage]():         merge[*GraphicImage],
+	reflect.TypeFor[LabelColor]():           merge[*LabelColor],
+	reflect.TypeFor[CheckboxImage]():        merge[*CheckboxImage],
+	reflect.TypeFor[ListEntryColor]():       merge[*ListEntryColor],
+	reflect.TypeFor[ListEntryImage]():       merge[*ListEntryImage],
+	reflect.TypeFor[ProgressBarImage]():     merge[*ProgressBarImage],
+	reflect.TypeFor[SliderTrackImage]():     merge[*SliderTrackImage],
+	reflect.TypeFor[ScrollContainerImage](): merge[*ScrollContainerImage],
+	reflect.TypeFor[TextInputImage]():       merge[*TextInputImage],
+	reflect.TypeFor[TextInputColor]():       merge[*TextInputColor],
+	reflect.TypeFor[TextLinkColor]():        merge[*TextLinkColor],
+	reflect.TypeFor[SliderParams]():         merge[*SliderParams],
+	reflect.TypeFor[LabelParams]():          merge[*LabelParams],
+	reflect.TypeFor[ButtonParams]():         merge[*ButtonParams],
+	reflect.TypeFor[ListParams]():           merge[*ListParams],
+	reflect.TypeFor[WindowParams]():         merge[*WindowParams],
+	reflect.TypeFor[ProgressBarParams]():    merge[*ProgressBarParams],
+	reflect.TypeFor[PromptParams]():         merge[*PromptParams],
+	reflect.TypeFor[KnobParams]():           merge[*KnobParams],
+	reflect.TypeFor[KnobImage]():            merge[*KnobImage],
+	reflect.TypeFor[ProgressBarMarkImage](): merge[*ProgressBarMarkImage],
 }
 
 // TitleText and TitleButtons are a window's title bar's text and buttons, as Title builds them.

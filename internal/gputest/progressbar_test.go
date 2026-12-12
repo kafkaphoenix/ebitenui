@@ -48,7 +48,7 @@ func barPixels(rect image.Rectangle, disabled bool, points []image.Point, opts .
 		defer dst.Deallocate()
 		p.Render(dst)
 		for i, pt := range points {
-			got[i] = dst.At(pt.X, pt.Y).(color.RGBA)
+			got[i] = gputest.RGBA(dst, pt.X, pt.Y)
 		}
 	})
 	return got
@@ -189,7 +189,7 @@ func TestProgressBar_HoverLook(t *testing.T) {
 				ui.Update()
 				ui.Draw(screen)
 				for i, pt := range points {
-					got[i] = screen.At(pt.X, pt.Y).(color.RGBA)
+					got[i] = gputest.RGBA(screen, pt.X, pt.Y)
 				}
 			})
 		}

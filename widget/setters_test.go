@@ -21,6 +21,11 @@ type setterCase struct {
 	build func() (w widget.PreferredSizeLocateableWidget, set func(any), a, b any, told *int)
 }
 
+// setter takes f, a setter of a T, as a setterCase's setter of any value.
+func setter[T any](f func(T)) func(any) {
+	return func(v any) { f(entryOf[T](v)) }
+}
+
 // focusable is a widget that takes the focus.
 type focusable interface {
 	widget.PreferredSizeLocateableWidget
@@ -34,7 +39,7 @@ func focusCase(name string, build func() focusable) setterCase {
 		n := new(int)
 		w := build()
 		w.GetWidget().FocusEvent.AddHandler(func(any) { *n++ })
-		return w, func(v any) { w.Focus(v.(bool)) }, true, false, n
+		return w, setter(w.Focus), true, false, n
 	}}
 }
 
@@ -45,7 +50,7 @@ func setterCases() []setterCase {
 			n := new(int)
 			b := widget.NewButton(widget.ButtonOpts.ToggleMode(),
 				widget.ButtonOpts.StateChangedHandler(func(*widget.ButtonChangedEventArgs) { *n++ }))
-			return b, func(v any) { b.SetState(v.(widget.CheckState)) }, widget.Checked, widget.Unchecked, n
+			return b, setter(b.SetState), widget.Checked, widget.Unchecked, n
 		}},
 		focusCase("Button.Focus", func() focusable { return widget.NewButton() }),
 		focusCase("Checkbox.Focus", func() focusable { return widget.NewCheckbox(widget.CheckboxOpts.Text("c", nil, nil)) }),
@@ -64,13 +69,13 @@ func setterCases() []setterCase {
 			n := new(int)
 			c := widget.NewCheckbox(widget.CheckboxOpts.Text("c", nil, nil),
 				widget.CheckboxOpts.StateChangedHandler(func(*widget.CheckboxChangedEventArgs) { *n++ }))
-			return c, func(v any) { c.SetState(v.(widget.CheckState)) }, widget.Checked, widget.Unchecked, n
+			return c, setter(c.SetState), widget.Checked, widget.Unchecked, n
 		}},
 		{"Checklist.SetState", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			c := widget.NewChecklist(widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "x"}),
 				widget.ChecklistOpts.ItemChangedHandler(func(*widget.ChecklistItemChangedEventArgs) { *n++ }))
-			return c, func(v any) { c.SetState(0, v.(widget.ChecklistState)) }, widget.ChecklistDone, widget.ChecklistFailed, n
+			return c, setter(func(s widget.ChecklistState) { c.SetState(0, s) }), widget.ChecklistDone, widget.ChecklistFailed, n
 		}},
 		{"List.SetSelectedEntry", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
@@ -92,7 +97,7 @@ func setterCases() []setterCase {
 				widget.RadioGroupOpts.ChangedHandler(func(*widget.RadioGroupChangedEventArgs) { *n++ }))
 			box := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			box.AddChild(one, two)
-			return box, func(v any) { r.SetActive(v.(*widget.Checkbox)) }, two, one, n
+			return box, setter(r.SetActive), two, one, n
 		}},
 		{"TabBook.SetTab", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
@@ -100,34 +105,34 @@ func setterCases() []setterCase {
 				widget.NewTabBookTab(widget.TabBookTabOpts.Label("2")), widget.NewTabBookTab(widget.TabBookTabOpts.Label("3"))
 			tb := widget.NewTabBook(widget.TabBookOpts.Tabs(one, two, three),
 				widget.TabBookOpts.TabSelectedHandler(func(*widget.TabBookTabSelectedEventArgs) { *n++ }))
-			return tb, func(v any) { tb.SetTab(v.(*widget.TabBookTab)) }, two, three, n
+			return tb, setter(tb.SetTab), two, three, n
 		}},
 		{"TextInput.SetText", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			in := widget.NewTextInput(widget.TextInputOpts.ChangedHandler(func(*widget.TextInputChangedEventArgs) { *n++ }))
-			return in, func(v any) { in.SetText(v.(string)) }, "a", "b", n
+			return in, setter(in.SetText), "a", "b", n
 		}},
 		{"Slider.Current", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			s := widget.NewSlider(widget.SliderOpts.MinMax(0, 10),
 				widget.SliderOpts.ChangedHandler(func(*widget.SliderChangedEventArgs) { *n++ }))
-			return s, func(v any) { s.Current = v.(int) }, 3, 7, n
+			return s, setter(func(v int) { s.Current = v }), 3, 7, n
 		}},
 		{"Carousel.SetPage", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			c := widget.NewCarousel(widget.CarouselOpts.Pages(widget.NewContainer(), widget.NewContainer(), widget.NewContainer()),
 				widget.CarouselOpts.PageChangedHandler(func(*widget.CarouselPageChangedEventArgs) { *n++ }))
-			return c, func(v any) { c.SetPage(v.(int)) }, 1, 2, n
+			return c, setter(c.SetPage), 1, 2, n
 		}},
 		{"ColorPicker.SetColor", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			p := widget.NewColorPicker(widget.ColorPickerOpts.ChangedHandler(func(*widget.ColorPickerChangedEventArgs) { *n++ }))
-			return p, func(v any) { p.SetColor(v.(color.NRGBA)) }, color.NRGBA{200, 0, 0, 255}, color.NRGBA{0, 0, 200, 255}, n
+			return p, setter(p.SetColor), color.NRGBA{200, 0, 0, 255}, color.NRGBA{0, 0, 200, 255}, n
 		}},
 		{"SearchBar.SetQuery", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
 			s := widget.NewSearchBar(widget.SearchBarOpts.ChangedHandler(func(*widget.SearchBarChangedEventArgs) { *n++ }))
-			return s, func(v any) { s.SetQuery(v.(string)) }, "a", "b", n
+			return s, setter(s.SetQuery), "a", "b", n
 		}},
 	}
 }
@@ -221,7 +226,7 @@ func TestFocus_TabOrderOfEachWidget(t *testing.T) {
 				drv.Key(ebiten.KeyTab)
 				got = append(got, ui.GetFocusedWidget())
 			}
-			is.Equal(got, []widget.Focuser{b, later.(widget.Focuser), b})
+			is.Equal(got, []widget.Focuser{b, as[widget.Focuser](t, later), b})
 		})
 	}
 }

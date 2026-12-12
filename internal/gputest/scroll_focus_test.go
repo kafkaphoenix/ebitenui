@@ -41,7 +41,7 @@ func TestScrollContainer_DrawsItsFocusedImage(t *testing.T) {
 			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
-			c = screen.At(2, 50).(color.RGBA)
+			c = gputest.RGBA(screen, 2, 50)
 		})
 		return c
 	}
@@ -82,7 +82,7 @@ func TestScrollContainer_DisabledFades(t *testing.T) {
 			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
-			got = screen.At(2, 50).(color.RGBA)
+			got = gputest.RGBA(screen, 2, 50)
 		})
 	}
 	if want := uint8(89); got.A < want-2 || got.A > want+2 || got.B != got.A {
