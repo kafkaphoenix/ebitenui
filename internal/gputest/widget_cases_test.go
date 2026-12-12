@@ -169,6 +169,18 @@ var (
 			e.devices.Keys[ebiten.KeyControl] = frame > 0
 		},
 		inUse: headerKeys.inUse}
+	// keyedMarker focuses a color picker's wheel or square and taps Right
+	// every other frame, five times, then Left five, moving its marker.
+	keyedMarker = caseState{name: "keyed", moves: true, set: focused.set,
+		step: func(e *caseEnv, frame int) {
+			tap := frame%2 == 0
+			e.devices.Keys[ebiten.KeyRight] = tap && frame%20 < 10
+			e.devices.Keys[ebiten.KeyLeft] = tap && frame%20 >= 10
+		},
+		inUse: func(e *caseEnv) bool {
+			fs := e.shown.(*widget.ColorPicker).GetFocusers()
+			return len(fs) > 0 && e.ui.GetFocusedWidget() == fs[0]
+		}}
 	// circled holds the button down on the widget's top and swings the
 	// pointer round its middle, a quarter turn each way.
 	circled = caseState{name: "circled", points: true, moves: true,
@@ -236,10 +248,16 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "ColorPicker", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker())
-	}, states: []caseState{idle, hovered, dragged.allowing(7, 1)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(7, 1), keyedMarker.allowing(7, 0)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads; keyed, the fewest a draw makes is between taps
 	{widget: "ColorPicker", name: "square", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Square()))
-	}, states: []caseState{idle, dragged.allowing(2, 0)}}, // a pick: its event
+	}, states: []caseState{idle, focused, dragged.allowing(2, 0), keyedMarker.allowing(2, 0)}}, // a pick: its event
+	{widget: "ColorPicker", name: "swatches", make: func(e *caseEnv) widget.HasWidget {
+		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Swatches(24, color.Black, color.White), widget.ColorPickerOpts.SwatchRadius(6)))
+	}, states: []caseState{idle, {name: "swatch focused", set: func(e *caseEnv) {
+		fs := e.shown.(*widget.ColorPicker).GetFocusers()
+		e.ui.SetFocusedWidget(fs[len(fs)-1])
+	}}}},
 	{widget: "ComboButton", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewComboButton(widget.ComboButtonOpts.Content(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two"))),
 			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)))))
