@@ -1,3 +1,4 @@
+// Package colorutil reads colors from text.
 package colorutil
 
 import (
@@ -7,6 +8,8 @@ import (
 	"strings"
 )
 
+// HexToColor returns the opaque color of h, six hex digits RRGGBB after an
+// optional #, as "#ff8800"; an error if h is no hex number.
 func HexToColor(h string) (color.Color, error) {
 	h, _ = strings.CutPrefix(h, "#")
 	u, err := strconv.ParseUint(h, 16, 0)
