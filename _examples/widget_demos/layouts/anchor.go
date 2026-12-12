@@ -31,6 +31,8 @@ func anchorPage() *widget.Container {
 				VerticalPosition:   widget.AnchorCenter,
 				StretchHorizontal:  true,
 				StretchVertical:    false,
+				//How wide it can stretch
+				MaxWidth: 400,
 			}),
 			widget.WidgetOpts.MinSize(100, 100),
 		),

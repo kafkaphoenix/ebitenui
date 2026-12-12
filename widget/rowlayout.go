@@ -144,7 +144,7 @@ func (r *RowLayout) applyLayoutData(ld RowLayoutData, wx int, wy int, ww int, wh
 		ww, wh = r.applyStretch(ld, ww, wh, rect)
 	}
 
-	ww, wh = r.applyMaxSize(ld, ww, wh)
+	ww, wh = capped(ww, wh, ld.MaxWidth, ld.MaxHeight)
 
 	if usePosition {
 		wx, wy = r.applyPosition(ld, wx, wy, ww, wh, rect, x, y)
@@ -162,18 +162,6 @@ func (r *RowLayout) applyStretch(ld RowLayoutData, ww int, wh int, rect image.Re
 		wh = rect.Dy()
 	} else {
 		ww = rect.Dx()
-	}
-
-	return ww, wh
-}
-
-func (r *RowLayout) applyMaxSize(ld RowLayoutData, ww int, wh int) (int, int) {
-	if ld.MaxWidth > 0 && ww > ld.MaxWidth {
-		ww = ld.MaxWidth
-	}
-
-	if ld.MaxHeight > 0 && wh > ld.MaxHeight {
-		wh = ld.MaxHeight
 	}
 
 	return ww, wh

@@ -345,7 +345,7 @@ func (g *GridLayout) preferredColumnWidthsAndRowHeights(widgets []PreferredSizeL
 
 		ld := w.GetWidget().LayoutData
 		if gld, ok := ld.(GridLayoutData); ok {
-			ww, wh = g.applyMaxSize(gld, ww, wh)
+			ww, wh = capped(ww, wh, gld.MaxWidth, gld.MaxHeight)
 		}
 
 		if ww > colWidths[c] {
@@ -386,7 +386,7 @@ func (g *GridLayout) keep(colWidths, rowHeights []int) {
 }
 
 func (g *GridLayout) applyLayoutData(ld GridLayoutData, wx int, wy int, ww int, wh int, x int, y int, cw int, ch int) (int, int, int, int) {
-	ww, wh = g.applyMaxSize(ld, ww, wh)
+	ww, wh = capped(ww, wh, ld.MaxWidth, ld.MaxHeight)
 
 	switch ld.HorizontalPosition {
 	case GridLayoutPositionStart:
@@ -407,18 +407,6 @@ func (g *GridLayout) applyLayoutData(ld GridLayoutData, wx int, wy int, ww int, 
 	}
 
 	return wx, wy, ww, wh
-}
-
-func (g *GridLayout) applyMaxSize(ld GridLayoutData, ww int, wh int) (int, int) {
-	if ld.MaxWidth > 0 && ww > ld.MaxWidth {
-		ww = ld.MaxWidth
-	}
-
-	if ld.MaxHeight > 0 && wh > ld.MaxHeight {
-		wh = ld.MaxHeight
-	}
-
-	return ww, wh
 }
 
 func sumInts(ints []int) int {

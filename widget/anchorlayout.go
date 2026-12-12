@@ -40,6 +40,12 @@ type AnchorLayoutData struct {
 
 	// Sets the padding for the child.
 	Padding *Insets
+
+	// MaxWidth specifies the maximum width, stretched or not.
+	MaxWidth int
+
+	// MaxHeight specifies the maximum height, stretched or not.
+	MaxHeight int
 }
 
 const (
@@ -113,8 +119,11 @@ func (a *AnchorLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (i
 	for _, widget := range widgets {
 		if takesRoom(widget) {
 			ww, wh := widget.PreferredSize()
-			if ald, ok := widget.GetWidget().LayoutData.(AnchorLayoutData); ok && ald.Padding != nil {
-				ww, wh = ww+ald.Padding.Dx(), wh+ald.Padding.Dy()
+			if ald, ok := widget.GetWidget().LayoutData.(AnchorLayoutData); ok {
+				ww, wh = capped(ww, wh, ald.MaxWidth, ald.MaxHeight)
+				if ald.Padding != nil {
+					ww, wh = ww+ald.Padding.Dx(), wh+ald.Padding.Dy()
+				}
 			}
 			w, h = max(w, ww), max(h, wh)
 		}
@@ -161,6 +170,7 @@ func (a *AnchorLayout) applyLayoutData(ld AnchorLayoutData, wx int, wy int, ww i
 	if ld.StretchVertical {
 		wh = rect.Dy()
 	}
+	ww, wh = capped(ww, wh, ld.MaxWidth, ld.MaxHeight)
 
 	wx += anchoredAt(0, rect.Dx(), ww, ld.HorizontalPosition)
 	wy += anchoredAt(0, rect.Dy(), wh, ld.VerticalPosition)
