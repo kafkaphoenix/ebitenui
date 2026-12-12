@@ -5,7 +5,8 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/input"
-
+	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -138,4 +139,49 @@ func TestLayer_GoneBlocksNothing(t *testing.T) {
 	is.True(!ls.Default().ActiveFor(10, 10, input.LayerEventTypeMouseButton)) // blocked while it is up
 	ls.Setup(nil)                                                             // the next frame, without it
 	is.True(ls.Default().ActiveFor(10, 10, input.LayerEventTypeMouseButton))
+}
+
+// The left button and the wheel read on a layer only with the pointer
+// where it takes them: held, gone down, let go, and the wheel turned.
+func TestState_ReadsOnTheLayerTakingThePointer(t *testing.T) {
+	is := is.New(t)
+
+	d := uitest.Use(t)
+	u := newUI()
+	var ls input.Layers
+	lower := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
+	upper := input.Layer{EventTypes: input.LayerEventTypeAll, BlockLower: true, RectFunc: func() image.Rectangle { return image.Rect(10, 10, 20, 20) }}
+	ls.Add(&lower)
+	ls.Add(&upper)
+	left := ebiten.MouseButtonLeft
+	read := func(l *input.Layer) [4]bool {
+		_, wheel := u.WheelLayer(l)
+		return [4]bool{u.MouseButtonPressedLayer(left, l), u.MouseButtonJustPressedLayer(left, l), u.MouseButtonJustReleasedLayer(left, l), wheel != 0}
+	}
+	for _, at := range []image.Point{{15, 15}, {100, 100}} { // on the upper layer; off it
+		on, off := &upper, &lower
+		if !at.In(image.Rect(10, 10, 20, 20)) {
+			on, off = off, on
+		}
+		d.Cursor, d.Mouse[left], d.WheelY = at, true, 1
+		u.update()
+		is.Equal([2][4]bool{read(on), read(off)}, [2][4]bool{{true, true, false, true}, {}}) // gone down, the wheel turned
+		u.AfterUpdate()
+		d.Mouse[left] = false
+		u.update()
+		is.Equal([2][4]bool{read(on), read(off)}, [2][4]bool{{false, false, true, false}, {}}) // let go
+		u.AfterUpdate()
+	}
+}
+
+// A layer for LayerEventTypeAny, which only asks whether a layer takes any
+// event, is no layer to add: adding it panics.
+func TestLayers_AddAnyPanics(t *testing.T) {
+	defer func() {
+		if recover() == nil {
+			t.Error("added without a panic")
+		}
+	}()
+	var ls input.Layers
+	ls.Add(&input.Layer{EventTypes: input.LayerEventTypeAny, FullScreen: true})
 }

@@ -196,42 +196,18 @@ func TestUI_KeepsItsScreenSize(t *testing.T) {
 	is.Equal(ui.Input().Size(), image.Pt(320, 240))
 }
 
-// pointerAt is a cursor updater with the left button held at a point.
-type pointerAt struct {
-	at   image.Point
-	down bool
-	last bool
-}
-
-func (p *pointerAt) Update()                    {}
-func (p *pointerAt) AfterUpdate()               { p.last = p.down }
-func (p *pointerAt) Draw(*ebiten.Image)         {}
-func (p *pointerAt) AfterDraw(*ebiten.Image)    {}
-func (p *pointerAt) CursorPosition() (int, int) { return p.at.X, p.at.Y }
-func (p *pointerAt) MouseButtonPressed(b ebiten.MouseButton) bool {
-	return b == ebiten.MouseButtonLeft && p.down
-}
-func (p *pointerAt) MouseButtonJustPressed(b ebiten.MouseButton) bool {
-	return b == ebiten.MouseButtonLeft && p.down && !p.last
-}
-func (p *pointerAt) MouseButtonJustReleased(b ebiten.MouseButton) bool {
-	return b == ebiten.MouseButtonLeft && !p.down && p.last
-}
-func (p *pointerAt) GetCursorImage(string) *ebiten.Image { return nil }
-func (p *pointerAt) GetCursorOffset(string) image.Point  { return image.Point{} }
-
 // A UI's cursor updater gives its pointer in place of the devices: its
 // press clicks the button under it, the devices holding nothing.
 func TestUI_CursorUpdaterGivesThePointer(t *testing.T) {
 	is := is.New(t)
 	ui, clicks := buttonUI(image.Rect(0, 0, 100, 50))
-	p := &pointerAt{at: image.Pt(50, 25)}
+	p := &uitest.Pointer{At: image.Pt(50, 25)}
 	ui.CursorUpdater = p
 	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	drv.Frames(1)
-	p.down = true
+	p.Down = true
 	drv.Frames(1)
-	p.down = false
+	p.Down = false
 	drv.Frames(1)
 	is.Equal(*clicks, 1)
 }

@@ -60,6 +60,27 @@ func TestMouse(t *testing.T) {
 	}
 }
 
+// The devices read nothing of a gamepad or a finger they don't have, as
+// Ebitengine reads none.
+func TestNothingOfWhatIsNotThere(t *testing.T) {
+	is := is.New(t)
+
+	d := uitest.Use(t)
+	d.Pads = make([]uitest.Pad, 1)
+	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true
+	d.Pads[0].Axes[ebiten.StandardGamepadAxisLeftStickHorizontal] = 1
+	d.Touches, d.FirstTouchID = []image.Point{{5, 6}}, 10
+	x, y := d.TouchPosition(10)
+	is.Equal([]any{d.IsStandardGamepadButtonPressed(0, ebiten.StandardGamepadButtonRightBottom), d.StandardGamepadAxisValue(0, ebiten.StandardGamepadAxisLeftStickHorizontal), x, y},
+		[]any{true, 1.0, 5, 6}) // the ones there
+	for _, id := range []ebiten.TouchID{9, 11} {
+		x, y = d.TouchPosition(id)
+		is.Equal([]int{x, y}, []int{0, 0})
+	}
+	is.True(!d.IsStandardGamepadButtonPressed(1, ebiten.StandardGamepadButtonRightBottom))
+	is.Equal(d.StandardGamepadAxisValue(1, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
+}
+
 // The wheel turns, the pixels they scroll and the text typed count in the
 // next read only, as Ebitengine reports each frame's.
 func TestWheelAndTextOnce(t *testing.T) {
