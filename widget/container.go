@@ -15,11 +15,6 @@ import (
 type Container struct {
 	definedParams  PanelParams
 	computedParams PanelParams
-	// AutoDisableChildren is not read: a container's children are disabled
-	// with it (Widget.IsDisabled).
-	//
-	// Deprecated: children are disabled with their container.
-	AutoDisableChildren bool
 
 	widgetOpts       []WidgetOpt
 	themedBackground func(*Theme) *image.NineSlice // the theme's background it takes without its own: a panel's, a tab's
@@ -90,16 +85,6 @@ func (o ContainerOptions) WidgetOpts(opts ...WidgetOpt) ContainerOpt {
 func (o ContainerOptions) BackgroundImage(i *image.NineSlice) ContainerOpt {
 	return func(c *Container) {
 		c.definedParams.BackgroundImage = i
-	}
-}
-
-// AutoDisableChildren does nothing: a container's children are disabled
-// with it (Widget.IsDisabled).
-//
-// Deprecated: children are disabled with their container.
-func (o ContainerOptions) AutoDisableChildren() ContainerOpt {
-	return func(c *Container) {
-		c.AutoDisableChildren = true
 	}
 }
 

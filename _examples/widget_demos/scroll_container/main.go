@@ -111,7 +111,7 @@ func main() {
 	}
 	// Create a vertical Slider bar to control the ScrollableContainer
 	vSlider := widget.NewSlider(
-		widget.SliderOpts.Direction(widget.DirectionVertical),
+		widget.SliderOpts.Orientation(widget.DirectionVertical),
 		widget.SliderOpts.MinMax(0, 1000),
 		widget.SliderOpts.PageSizeFunc(pageSizeFunc),
 		// On change update scroll location based on the Slider's value

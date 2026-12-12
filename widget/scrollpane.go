@@ -369,7 +369,7 @@ func (p *ScrollPane) newBar(a int) *Slider {
 		return max(1, p.view.ViewRect().Dy())
 	}
 	bar := NewSlider(append(p.sliderOpts,
-		SliderOpts.Direction(dir),
+		SliderOpts.Orientation(dir),
 		SliderOpts.MinMax(0, 1),
 		// A page is a view: a press on the track scrolls a view.
 		SliderOpts.PageSizeFunc(view),

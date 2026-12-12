@@ -28,8 +28,6 @@ const (
 	ToolTipPositionScreen
 )
 
-type ToolTipDirection int
-
 // ToolTip shows its content over the interface for the widget it is given
 // to (WidgetOpts.ToolTip): while the pointer rests on the widget, after
 // Delay; on a finger's long press; or while keys or a gamepad have moved

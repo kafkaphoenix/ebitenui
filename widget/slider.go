@@ -162,7 +162,6 @@ func (o SliderOptions) Orientation(d Direction) SliderOpt {
 	}
 }
 
-// Deprecated: Use Orientation(o *Direction) instead.
 // Inverted puts the slider's Max at the start of its track, its top or
 // left, and Min at the end: a vertical volume control, its largest values
 // at the top. Up and Left, the wheel and clicks on the track move it the
@@ -170,12 +169,6 @@ func (o SliderOptions) Orientation(d Direction) SliderOpt {
 func (o SliderOptions) Inverted() SliderOpt {
 	return func(s *Slider) {
 		s.inverted = true
-	}
-}
-
-func (o SliderOptions) Direction(d Direction) SliderOpt {
-	return func(s *Slider) {
-		s.definedParams.Orientation = &d
 	}
 }
 

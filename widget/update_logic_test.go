@@ -100,7 +100,7 @@ func TestDisabled_HandedDownInTheUpdate(t *testing.T) {
 			clicks := 0
 			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
 				widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
-			c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()), widget.ContainerOpts.AutoDisableChildren())
+			c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			c.AddChild(b)
 			return c, func() image.Point { return center(b.GetWidget().Rect) }, func() bool { return clicks > 0 }
 		}},

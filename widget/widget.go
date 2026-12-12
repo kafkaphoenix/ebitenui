@@ -427,8 +427,6 @@ type DragAndDropDroppedEventArgs struct {
 type CanDropFunc func(args *DragAndDropDroppedEventArgs) bool
 type DropFunc func(args *DragAndDropDroppedEventArgs)
 
-type DragAndDropDroppedHandlerFunc func(args *DragAndDropDroppedEventArgs)
-
 // CursorEnterHandlerFunc is a function that handles cursor enter events.
 type CursorEnterHandlerFunc func(args *CursorEnterEventArgs)
 
