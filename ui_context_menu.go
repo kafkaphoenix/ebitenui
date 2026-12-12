@@ -40,18 +40,18 @@ func (u *UI) openContextMenu(owner *widget.Widget, location image.Point) *widget
 // openFocusedContextMenu opens, for ActionMenu, the context menu of the
 // focused widget, or of its nearest parent with one, below the focused
 // widget, and focuses the menu's first widget that takes the focus; as the
-// menu closes, the focus goes back.
-func (u *UI) openFocusedContextMenu() {
+// menu closes, the focus goes back. It reports whether a menu opened.
+func (u *UI) openFocusedContextMenu() bool {
 	focused := u.focusedWidget
 	if focused == nil {
-		return
+		return false
 	}
 	owner := focused.GetWidget()
 	for owner != nil && owner.ContextMenu == nil {
 		owner = owner.Parent()
 	}
 	if owner == nil {
-		return
+		return false
 	}
 	r := focused.GetWidget().Rect
 	window := u.openContextMenu(owner, image.Pt(r.Min.X, r.Max.Y))
@@ -62,6 +62,7 @@ func (u *UI) openFocusedContextMenu() {
 	if f := owner.ContextMenu.GetFocusers(); len(f) > 0 {
 		u.SetFocusedWidget(f[0])
 	}
+	return true
 }
 
 // closeContextMenu closes the context menu open, and reports whether one

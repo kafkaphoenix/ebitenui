@@ -145,6 +145,18 @@ var (
 			e.devices.Cursor = e.pressAt.Add(image.Pt(offset(frame), offset(frame)))
 		},
 		inUse: func(e *caseEnv) bool { return e.window.GetContainer().GetWidget().Rect.Min != image.Pt(300, 20) }}
+	// windowKeyed focuses the window's first button, has the keys move the
+	// window by the Menu key, and taps Right every other frame, five times,
+	// then Left five, moving it a step a tap.
+	windowKeyed = caseState{name: "keyed", moves: true,
+		set: func(e *caseEnv) { e.ui.SetFocusedWidget(e.window.GetContainer().GetFocusers()[0]) },
+		step: func(e *caseEnv, frame int) {
+			tap := frame%2 == 0
+			e.devices.Keys[ebiten.KeyContextMenu] = frame == 0
+			e.devices.Keys[ebiten.KeyRight] = frame > 0 && tap && frame%20 < 10
+			e.devices.Keys[ebiten.KeyLeft] = frame > 0 && tap && frame%20 >= 10
+		},
+		inUse: func(e *caseEnv) bool { return e.ui.MovingWindow() == e.window }}
 	// wheeled turns the wheel over the widget a notch a frame, 40 pixels,
 	// down five times then up five. A notch fires the ScrolledEvent of
 	// each widget under the pointer, the view's ScrollMovedEvent and the
@@ -479,7 +491,7 @@ var widgetCases = []widgetCase{
 		return contents
 	}, states: []caseState{idle, hovered, {name: "minimizing", moves: true, step: func(e *caseEnv, frame int) { // minimized and shown again in turn
 		e.window.SetMinimized(frame%2 == 1)
-	}}, windowDragged.allowing(1, 0)}}, // a move: its DragEvent
+	}}, windowDragged.allowing(1, 0), windowKeyed.allowing(1, 0)}}, // a move: its DragEvent
 	{widget: "Dialog", make: func(e *caseEnv) widget.HasWidget {
 		d := widget.NewDialog(widget.DialogOpts.Title("Quit?"), widget.DialogOpts.Message("Unsaved progress is lost."),
 			widget.DialogOpts.Choices("Quit", "Stay"))

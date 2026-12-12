@@ -187,7 +187,7 @@ func TestBindings_DefaultsPinned(t *testing.T) {
 		input.CommandPress:         {key(ebiten.KeyEnter), key(ebiten.KeySpace)},
 		input.CommandOpen:          {key(ebiten.KeyArrowDown), key(ebiten.KeyArrowUp)},
 		input.CommandAddSortKey:    {key(ebiten.KeyShift), pad(ebiten.StandardGamepadButtonRightLeft)},
-		input.CommandResizeColumn:  {key(ebiten.KeyControl)},
+		input.CommandResize:        {key(ebiten.KeyControl)},
 		input.CommandTextLeft:      {key(ebiten.KeyArrowLeft)},
 		input.CommandTextRight:     {key(ebiten.KeyArrowRight)},
 		input.CommandTextUp:        {key(ebiten.KeyArrowUp)},

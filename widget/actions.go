@@ -26,12 +26,14 @@ const (
 	// ActionBack comes from input.CommandBack, Escape and a gamepad's right
 	// face button. An open list combo button takes it and closes; left, the
 	// UI closes the open context menu, dismisses the newest dismissible
-	// toast showing (ToastOpts.Dismissible), or calls its BackHandler.
+	// toast showing (ToastOpts.Dismissible), closes the window holding the
+	// focus if the player can (Window.Closable), or calls its BackHandler.
 	ActionBack
 	// ActionMenu comes from input.CommandMenu, the context-menu key, Shift+F10 and a
 	// gamepad's Menu button, the right one in its middle. Left by the
 	// focused widget, the UI opens the context menu of that widget, or of
-	// its nearest parent with one, below it.
+	// its nearest parent with one, below it; with none, it has the keys
+	// move the window holding the focus (ebitenui.UI.MoveWindowByKeys).
 	ActionMenu
 	// ActionPageUp and ActionPageDown come from input.CommandPageUp and
 	// input.CommandPageDown, PageUp and PageDown,

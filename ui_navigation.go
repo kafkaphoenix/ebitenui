@@ -1,23 +1,26 @@
 package ebitenui
 
 import (
+	"image"
 	"math"
 
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 )
 
-// directions are the direction actions: the command that gives each, and
-// where a gamepad's moves the focus when the focused widget leaves it.
+// directions are the direction actions: the command that gives each, where
+// a gamepad's moves the focus when the focused widget leaves it, and the
+// way it points on the screen, a pixel long.
 var directions = [...]struct {
 	action  widget.Action
 	command input.Command
 	focus   widget.FocusDirection
+	way     image.Point
 }{
-	{widget.ActionUp, input.CommandUp, widget.FocusNorth},
-	{widget.ActionDown, input.CommandDown, widget.FocusSouth},
-	{widget.ActionLeft, input.CommandLeft, widget.FocusWest},
-	{widget.ActionRight, input.CommandRight, widget.FocusEast},
+	{widget.ActionUp, input.CommandUp, widget.FocusNorth, image.Pt(0, -1)},
+	{widget.ActionDown, input.CommandDown, widget.FocusSouth, image.Pt(0, 1)},
+	{widget.ActionLeft, input.CommandLeft, widget.FocusWest, image.Pt(-1, 0)},
+	{widget.ActionRight, input.CommandRight, widget.FocusEast, image.Pt(1, 0)},
 }
 
 // pages are the page actions and the commands that give them.
@@ -142,10 +145,13 @@ func stickDirection(pushed [len(directions)]float64, last int) int {
 }
 
 // actOnActionsLeft acts on the actions no widget took: a direction from a
-// gamepad moves the focus, Activate opens the on-screen keyboard for a text
-// input or activates the focused widget, Back closes the open keyboard or
-// context menu, dismisses the newest dismissible toast or calls
-// BackHandler, Menu opens the focused widget's context menu.
+// gamepad moves the focus, Activate, or Press, on a window's own focus stop
+// has the keys move the window, Activate opens the on-screen keyboard for a
+// text input or activates the focused widget, Back closes the open keyboard or
+// context menu, dismisses the newest dismissible toast, closes the window
+// holding the focus if the player can, or calls BackHandler, Menu opens the
+// focused widget's context menu, or else has the keys move the window
+// holding the focus.
 func (u *UI) actOnActionsLeft() {
 	n := &u.navigation
 	for i, d := range directions {
@@ -153,17 +159,20 @@ func (u *UI) actOnActionsLeft() {
 			u.ChangeFocus(d.focus)
 		}
 	}
+	if n.actions.Left(widget.ActionActivate) || u.state.Input().CommandJustPressed(input.CommandPress) {
+		u.moveFromStop()
+	}
 	activated := n.actions.Left(widget.ActionActivate) && !u.openKeyboard() && u.ActivateFocused()
 	u.closeContextMenuOnChoice(activated)
 	if n.actions.Left(widget.ActionBack) {
 		if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
 			k.Close()
-		} else if !u.closeContextMenu() && !u.state.TakeBack() && u.BackHandler != nil {
+		} else if !u.closeContextMenu() && !u.state.TakeBack() && !u.closeFocusedWindow() && u.BackHandler != nil {
 			u.BackHandler()
 		}
 	}
-	if n.actions.Left(widget.ActionMenu) {
-		u.openFocusedContextMenu()
+	if n.actions.Left(widget.ActionMenu) && !u.openFocusedContextMenu() {
+		u.moveFocusedWindow()
 	}
 	u.scrollFocusedPane()
 }

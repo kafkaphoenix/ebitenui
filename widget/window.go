@@ -111,7 +111,8 @@ type Window struct {
 	minimized      bool
 	restoreHeight  int // the height to show again at, once minimized
 	showGrip       bool
-	grip           *windowGrip // the grip ResizeGrip shows, of a resizeable window
+	grip           *windowGrip  // the grip ResizeGrip shows, of a resizeable window
+	stop           *windowFocus // the window's own focus stop (FocusStop), once given
 
 	startingPoint  image.Point // where the press dragging or resizing the window began
 	draggedTo      image.Point // where the pointer dragging the window last moved it
@@ -411,6 +412,18 @@ func (w *Window) SetLocation(rect image.Rectangle) {
 	}
 }
 
+// Location returns the window's size and place on the screen, as
+// SetLocation set it: during a transition, where it shows less the
+// transition's offset.
+func (w *Window) Location() image.Rectangle { return w.placeRect() }
+
+// Closable reports whether the player can close the window: by its title's
+// close button (CloseButton) or by a click (CloseMode). The UI closes such
+// a window holding the focus on Back.
+func (w *Window) Closable() bool {
+	return w.titleButtons.close || w.closeMode == WindowCloseClick || w.closeMode == WindowCloseClickOut
+}
+
 // GetContainer returns the container holding the window's title bar and
 // contents.
 func (w *Window) GetContainer() Containerer {
@@ -535,11 +548,13 @@ func (w *Window) raiseEdges(layers *input.Layers) {
 }
 
 // Render draws the window: sized to its contents first when Dynamic, and
-// placed at its anchor when it has one.
+// placed at its anchor when it has one, its own focus stop framed while it
+// holds the focus (FocusStop).
 func (w *Window) Render(screen *ebiten.Image) {
 	w.fitContents()
 	w.anchor(screen.Bounds())
 	w.container.Render(screen)
+	w.drawFocus(screen)
 }
 
 // followPointer moves the window dragged by its title bar and resizes it

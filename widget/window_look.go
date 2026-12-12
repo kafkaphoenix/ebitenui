@@ -27,6 +27,11 @@ type WindowParams struct {
 	// title's color.
 	CloseIcon, MinimizeIcon, RestoreIcon *GraphicImage
 	GripIcon                             *ebiten.Image
+	// FocusFrame is drawn over the window's own focus stop, its title bar
+	// or the window without one, while it holds the focus
+	// (Window.FocusStop); without it, a frame white over black, 3 pixels
+	// wide.
+	FocusFrame *eimage.NineSlice
 }
 
 func (p *WindowParams) over(base *WindowParams) *WindowParams {
@@ -36,6 +41,7 @@ func (p *WindowParams) over(base *WindowParams) *WindowParams {
 		m.ButtonImage = p.ButtonImage.over(m.ButtonImage)
 		m.CloseIcon, m.MinimizeIcon = p.CloseIcon.over(m.CloseIcon), p.MinimizeIcon.over(m.MinimizeIcon)
 		m.RestoreIcon, m.GripIcon = p.RestoreIcon.over(m.RestoreIcon), first(p.GripIcon, m.GripIcon)
+		m.FocusFrame = first(p.FocusFrame, m.FocusFrame)
 	})
 }
 

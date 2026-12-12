@@ -207,6 +207,7 @@ func TestState_Nil(t *testing.T) {
 	st.SetCursorShape(input.CursorPointer) // nothing to set: no panic
 	st.SetCursorImage(input.CursorPointer, nil, image.Point{})
 	st.SetTouchGesture()
+	st.WithholdKeys()
 	is.Equal(st.CursorShape(), input.CursorDefault)
 	is.True(!st.TouchGesture())
 }

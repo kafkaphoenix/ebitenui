@@ -17,12 +17,18 @@ import (
 
 // Game object used by ebiten.
 type game struct {
-	ui *ebitenui.UI
+	ui     *ebitenui.UI
+	hint   *widget.Text
+	moving bool // whether the hint shows the keys moving a window
 }
 
 func main() {
-	// construct the UI
-	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
+	// construct the UI. Keys and a gamepad reach the windows' buttons; with
+	// the focus in a window, Shift+F10 or a gamepad's Menu button moves it
+	// by the arrows or the left stick, Ctrl and the arrows or the right
+	// stick resize it, Enter or A keeps it, Escape or B puts it back.
+	// Escape or B closes a window with a close button.
+	ui := ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true}
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -63,6 +69,15 @@ func main() {
 		widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10}))
 	centerContainer.AddChild(createButton(&ui, window3, "Window 3", image.Point{}))
 
+	window4 := createNote()
+	centerContainer.AddChild(createButton(&ui, window4, "Window 4", image.Pt(20, 300)))
+
+	// The keys' hints, shown while they move a window (UI.MovingWindow).
+	hintFace, _ := loadFont(14)
+	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), &hintFace, color.NRGBA{0xdf, 0xf4, 0xff, 0xff}),
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+	centerContainer.AddChild(hint)
+
 	rootContainer.AddChild(centerContainer)
 
 	// Set Root Container
@@ -73,7 +88,8 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - Window")
 
 	game := game{
-		ui: &ui,
+		ui:   &ui,
+		hint: hint,
 	}
 
 	// run Ebiten main loop
@@ -268,9 +284,8 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 	}
 	opts = append(opts, extra...)
 	if titled {
-		// A title bar built from the title, with a minimize and a close button. Its look is given
-		// here; a theme gives it with its WindowTheme. Without icons given, the window draws its own
-		// once, in the title's color.
+		// A title bar built from the title, with a minimize and a close button, in titleLook.
+		// Without icons given, the window draws its own once, in the title's color.
 		return widget.NewWindow(append(opts,
 			widget.WindowOpts.Title(label+" Title"),
 			widget.WindowOpts.MinimizeButton(),
@@ -278,16 +293,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 			// Resized by its edges, or both ways by the grip at its corner.
 			widget.WindowOpts.Resizeable(),
 			widget.WindowOpts.ResizeGrip(),
-			widget.WindowOpts.Params(&widget.WindowParams{
-				TitleFace:       &titleFace,
-				TitleColor:      color.NRGBA{254, 255, 255, 255},
-				TitleBackground: e_image.NewNineSliceColor(color.NRGBA{150, 150, 150, 255}),
-				ButtonImage: &widget.ButtonImage{
-					Idle:    e_image.NewNineSliceColor(color.Transparent),
-					Hover:   e_image.NewNineSliceColor(color.NRGBA{170, 170, 170, 255}),
-					Pressed: e_image.NewNineSliceColor(color.NRGBA{120, 120, 120, 255}),
-				},
-			}),
+			widget.WindowOpts.Params(titleLook(&titleFace)),
 		)...)
 	}
 
@@ -307,11 +313,46 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 	return widget.NewWindow(append(opts, widget.WindowOpts.TitleBar(titleContainer, 25),
 		// Told of each move as it is dragged, it keeps to a grid of 20 pixels.
 		widget.WindowOpts.DragHandler(func(args *widget.WindowDraggedEventArgs) {
-			r := args.Window.GetContainer().GetWidget().Rect
+			r := args.Window.Location()
 			at := image.Pt((r.Min.X+10)/20*20, (r.Min.Y+10)/20*20)
 			args.Window.SetLocation(r.Add(at.Sub(r.Min)))
 		}),
 	)...)
+}
+
+// titleLook is the look of a title bar built from a title, in face, given
+// here; a theme gives it with its WindowTheme.
+func titleLook(face *text.Face) *widget.WindowParams {
+	return &widget.WindowParams{
+		TitleFace:       face,
+		TitleColor:      color.NRGBA{254, 255, 255, 255},
+		TitleBackground: e_image.NewNineSliceColor(color.NRGBA{150, 150, 150, 255}),
+		ButtonImage: &widget.ButtonImage{
+			Idle:    e_image.NewNineSliceColor(color.Transparent),
+			Hover:   e_image.NewNineSliceColor(color.NRGBA{170, 170, 170, 255}),
+			Pressed: e_image.NewNineSliceColor(color.NRGBA{120, 120, 120, 255}),
+		},
+	}
+}
+
+// createNote makes a window of text only: nothing inside takes the focus,
+// so Tab reaches its title bar, framed there; Enter moves it, as the
+// Menu key, and Escape, as a click out of it, closes it.
+func createNote() *widget.Window {
+	titleFace, _ := loadFont(12)
+	face, _ := loadFont(16)
+	contents := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
+		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
+	)
+	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.", &face, color.White)))
+	return widget.NewWindow(
+		widget.WindowOpts.Contents(contents),
+		widget.WindowOpts.Title("Window 4 Title"),
+		widget.WindowOpts.Params(titleLook(&titleFace)),
+		widget.WindowOpts.Draggable(),
+		widget.WindowOpts.CloseMode(widget.WindowCloseClickOut),
+	)
 }
 
 // Layout implements Game.
@@ -323,7 +364,21 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 func (g *game) Update() error {
 	// update the UI
 	g.ui.Update()
+	// The hint follows as the keys start or stop moving a window.
+	if moving := g.ui.MovingWindow() != nil; moving != g.moving {
+		g.moving = moving
+		g.hint.Label = keysHint(moving)
+	}
 	return nil
+}
+
+// keysHint is the hint for the keys: those moving a window, while moving
+// one, else the one starting it.
+func keysHint(moving bool) string {
+	if moving {
+		return "Arrows: move  Ctrl+arrows: resize  Enter: keep  Escape: put back"
+	}
+	return "Tab into a window, then Shift+F10 to move it"
 }
 
 // Draw implements Ebiten's Draw method.

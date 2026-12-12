@@ -281,7 +281,7 @@ func (h *tableHeader) takeUp(a *Actions) {
 
 // takeKeys acts on the keys while the header holds them: Down gives them
 // back to the body; Left and Right choose a column, leaving them at the
-// ends so a gamepad moves the focus on, or with ResizeColumn held narrow
+// ends so a gamepad moves the focus on, or with Resize held narrow
 // and widen it, as a gamepad's PreviousTab and NextTab buttons do; Press
 // and Activate sort by it, AddSortKey held adding it, and a gamepad's
 // AddSortKey button adds it. Up it leaves, for a gamepad to move the focus
@@ -301,7 +301,7 @@ func (h *tableHeader) takeKeys(a *Actions) {
 		return
 	}
 	switch {
-	case in.CommandPressed(input.CommandResizeColumn):
+	case in.CommandPressed(input.CommandResize):
 		if a.Take(ActionLeft) {
 			t.SetColumnWidth(h.chosen, t.widths[h.chosen]-tableResizeStep)
 		}

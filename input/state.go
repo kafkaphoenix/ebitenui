@@ -128,6 +128,7 @@ type State struct {
 	device                                      Device                                  // the one last used
 	pads, padsBefore                            int                                     // gamepads connected, as of this update and the one before
 	unfocused                                   bool                                    // the zero value focused, as a new window's
+	withheld                                    bool                                    // the keys and gamepads withheld for the rest of the update (WithholdKeys)
 
 	touchCount           int
 	touchGesture         bool
@@ -250,9 +251,21 @@ func (st *State) updateAxes(s *Snapshot) (pushedPast bool) {
 	return pushedPast
 }
 
-// AfterUpdate forgets what this frame typed, turned and scrolled. The UI
-// calls it as its update ends.
+// WithholdKeys has the keyboard, the text typed and the gamepads read as
+// untouched for the rest of this update, as without the key focus, the
+// commands too: the UI acts on them itself, as on those moving a window
+// (ebitenui.UI.MoveWindowByKeys). A key held on reads as held again in the
+// next update, not as pressed anew.
+func (st *State) WithholdKeys() {
+	if st != nil {
+		st.withheld = true
+	}
+}
+
+// AfterUpdate forgets what this frame typed, turned and scrolled, and gives
+// back the keys withheld (WithholdKeys). The UI calls it as its update ends.
 func (st *State) AfterUpdate() {
+	st.withheld = false
 	st.chars = st.chars[:0]
 	st.wheelX, st.wheelY, st.scrollX, st.scrollY = 0, 0, 0, 0
 	if st.updater != nil {
@@ -474,42 +487,46 @@ func (st *State) WheelLayer(l *Layer) (float64, float64) {
 
 // Chars returns the text typed this frame, with the key focus.
 func (st *State) Chars() []rune {
-	if st == nil {
+	if !st.keysRead() {
 		return nil
 	}
 	return st.chars
 }
 
+// keysRead reports whether the keys and gamepads read as they are: with a
+// State, the keys not withheld (WithholdKeys).
+func (st *State) keysRead() bool { return st != nil && !st.withheld }
+
 // KeyPressed reports whether key k is down, with the key focus.
 func (st *State) KeyPressed(k ebiten.Key) bool {
-	return st != nil && k >= 0 && int(k) < len(st.keys) && st.keys[k]
+	return st.keysRead() && k >= 0 && int(k) < len(st.keys) && st.keys[k]
 }
 
 // KeyJustPressed reports whether key k went down this frame, with the key
 // focus.
 func (st *State) KeyJustPressed(k ebiten.Key) bool {
-	return st != nil && k >= 0 && int(k) < len(st.keys) && st.keyJust[k]
+	return st.keysRead() && k >= 0 && int(k) < len(st.keys) && st.keyJust[k]
 }
 
 // AnyKeyPressed reports whether a key is down, with the key focus.
-func (st *State) AnyKeyPressed() bool { return st != nil && st.anyKey }
+func (st *State) AnyKeyPressed() bool { return st.keysRead() && st.anyKey }
 
 // GamepadButtonPressed reports whether a gamepad with the standard layout
 // holds button b, with the key focus.
 func (st *State) GamepadButtonPressed(b ebiten.StandardGamepadButton) bool {
-	return st != nil && b >= 0 && int(b) < len(st.buttons) && st.buttons[b]
+	return st.keysRead() && b >= 0 && int(b) < len(st.buttons) && st.buttons[b]
 }
 
 // GamepadButtonJustPressed reports whether button b went down this frame on
 // a gamepad with the standard layout, with the key focus.
 func (st *State) GamepadButtonJustPressed(b ebiten.StandardGamepadButton) bool {
-	return st != nil && b >= 0 && int(b) < len(st.buttons) && st.buttonJust[b]
+	return st.keysRead() && b >= 0 && int(b) < len(st.buttons) && st.buttonJust[b]
 }
 
 // GamepadAxis returns axis a as the gamepad pushing it furthest has it,
 // from -1 to 1, with the key focus.
 func (st *State) GamepadAxis(a ebiten.StandardGamepadAxis) float64 {
-	if st == nil || a < 0 || int(a) >= len(st.axes) {
+	if !st.keysRead() || a < 0 || int(a) >= len(st.axes) {
 		return 0
 	}
 	return st.axes[a]

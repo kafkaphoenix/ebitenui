@@ -48,15 +48,15 @@ func TestWindow_Centered(t *testing.T) {
 		widget.WindowOpts.Centered(),
 	)
 	ui, drv := openWindow(t, w)
-	is.Equal(shownRect(w), image.Rect(220, 190, 420, 290)) // in the middle
+	is.Equal(rectOf(w), image.Rect(220, 190, 420, 290)) // in the middle
 
 	w.SetLocation(image.Rect(0, 0, 300, 200))
 	drv.Frames(1)
-	is.Equal(shownRect(w), image.Rect(170, 140, 470, 340)) // resized, in the middle again
+	is.Equal(rectOf(w), image.Rect(170, 140, 470, 340)) // resized, in the middle again
 
 	ui.Update()
 	ui.Draw(ebiten.NewImage(800, 600))
-	is.Equal(shownRect(w), image.Rect(250, 200, 550, 400)) // on a larger screen
+	is.Equal(rectOf(w), image.Rect(250, 200, 550, 400)) // on a larger screen
 }
 
 // A centered window given no size takes its contents' size; dynamic, it
@@ -68,16 +68,16 @@ func TestWindow_CenteredAtItsContentsSize(t *testing.T) {
 		widget.WindowOpts.Centered(),
 	)
 	openWindow(t, fixed)
-	is.Equal(shownRect(fixed), image.Rect(260, 200, 380, 280)) // its contents' size
+	is.Equal(rectOf(fixed), image.Rect(260, 200, 380, 280)) // its contents' size
 
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80)))
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
 	_, drv := openWindow(t, w)
-	is.Equal(shownRect(w), image.Rect(260, 200, 380, 280))
+	is.Equal(rectOf(w), image.Rect(260, 200, 380, 280))
 
 	contents.GetWidget().MinWidth, contents.GetWidget().MinHeight = 200, 100
 	drv.Frames(1)
-	is.Equal(shownRect(w), image.Rect(220, 190, 420, 290)) // grown with them, in the middle
+	is.Equal(rectOf(w), image.Rect(220, 190, 420, 290)) // grown with them, in the middle
 }
 
 // A window not centered stays where it is placed.
@@ -86,7 +86,7 @@ func TestWindow_NotCentered(t *testing.T) {
 	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Location(image.Rect(10, 20, 210, 120)))
 	_, drv := openWindow(t, w)
 	drv.Frames(1)
-	is.Equal(shownRect(w), image.Rect(10, 20, 210, 120))
+	is.Equal(rectOf(w), image.Rect(10, 20, 210, 120))
 }
 
 // An anchored window is placed at its anchor on each axis, its margin in
@@ -118,11 +118,11 @@ func TestWindow_Anchored(t *testing.T) {
 			tc.anchor,
 		)
 		ui, _ := openWindow(t, w)
-		is.Equal(shownRect(w), tc.want) // at its anchor
+		is.Equal(rectOf(w), tc.want) // at its anchor
 
 		ui.Update()
 		ui.Draw(ebiten.NewImage(800, 600))
-		is.Equal(shownRect(w), tc.big) // there on a larger screen
+		is.Equal(rectOf(w), tc.big) // there on a larger screen
 	}
 }
 
