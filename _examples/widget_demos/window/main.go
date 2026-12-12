@@ -56,6 +56,13 @@ func main() {
 	window2 := createWindow(&ui, "Window 2", true)
 	centerContainer.AddChild(createButton(&ui, window2, "Window 2", image.Pt(100, 260)))
 
+	// A window kept at the screen's top right, 10 pixels off its edges, as
+	// a game's panel of the map or the party: placed again as the screen
+	// is resized, and not dragged.
+	window3 := createWindow(&ui, "Window 3", true,
+		widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10}))
+	centerContainer.AddChild(createButton(&ui, window3, "Window 3", image.Point{}))
+
 	rootContainer.AddChild(centerContainer)
 
 	// Set Root Container
@@ -136,8 +143,8 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 
 // createWindow makes a window: with titled, a title bar built from its
 // title, with buttons collapsing the window to it and closing it; else one
-// of its own.
-func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
+// of its own. Its options are followed by extra.
+func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.WindowOpt) *widget.Window {
 	// load the font for the window title
 	titleFace, _ := loadFont(12)
 	face, _ := loadFont(20)
@@ -259,6 +266,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
 			fmt.Println("Window Resized")
 		}),
 	}
+	opts = append(opts, extra...)
 	if titled {
 		// A title bar built from the title, with a minimize and a close button. Its look is given
 		// here; a theme gives it with its WindowTheme. Without icons given, the window draws its own

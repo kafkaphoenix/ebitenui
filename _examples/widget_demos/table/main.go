@@ -17,7 +17,8 @@ import (
 // a search bar filters them by name, a click on a header sorts by its
 // column and again the other way, Shift and a click adds a column to the
 // sort, and dragging a header's edge resizes its column; the masses are in
-// scientific notation, as the game formats them. At the right, a
+// scientific notation, as the game formats them. Under it, the body chosen,
+// and the one a double click travels to. At the right, a
 // leaderboard: a rank column, sorted by score, the player's row
 // highlighted. With the keys or a gamepad, Tab or the D-pad reaches a
 // table and Up from its first row its header: Left and Right choose a
@@ -45,6 +46,7 @@ func main() {
 		&body{"Triton", "moon", 2.14e22, 1353}, &body{"Pluto", "dwarf planet", 1.30e22, 1188},
 	}
 	b := func(r any) *body { return r.(*body) }
+	status := widget.NewText(widget.TextOpts.TextLabel("No body chosen"))
 	bodyTable := widget.NewTable(
 		widget.TableOpts.Columns(
 			widget.TableColumn{Header: "Name", Text: func(r any) string { return b(r).name },
@@ -58,6 +60,16 @@ func main() {
 		),
 		widget.TableOpts.Rows(bodies),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 2, Descending: true}),
+		widget.TableOpts.RowSelectedHandler(func(args *widget.TableRowEventArgs) {
+			if args.Row == nil {
+				status.Label = "No body chosen"
+				return
+			}
+			status.Label = b(args.Row).name + " chosen"
+		}),
+		widget.TableOpts.RowActivatedHandler(func(args *widget.TableRowEventArgs) {
+			status.Label = "Travelling to " + b(args.Row).name
+		}),
 		// No taller than 300 pixels, its rows scrolling, so the window shows it.
 		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 300), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
 	)
@@ -94,7 +106,7 @@ func main() {
 
 	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(8))))
-	left.AddChild(search, bodyTable)
+	left.AddChild(search, bodyTable, status)
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -102,7 +114,7 @@ func main() {
 	root.AddChild(left, board)
 
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
-	ebiten.SetWindowSize(850, 400)
+	ebiten.SetWindowSize(850, 430)
 	ebiten.SetWindowTitle("Ebiten UI - Table")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
 		log.Println(err)

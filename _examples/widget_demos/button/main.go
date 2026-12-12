@@ -17,8 +17,9 @@ import (
 )
 
 // Buttons, a tab each. Text: a button with a text, which B clicks and G
-// holds, F clicking the focused button, and three calling attention, a
-// click giving it up. Graphic: buttons with an icon beside their text.
+// holds, F clicking the focused button, a switch each click turns on or
+// off, and three calling attention, a click giving it up. Graphic: buttons
+// with an icon after or before their text.
 // Mask: round buttons that take only presses on their shape. Image:
 // buttons with an image for a label.
 func main() {

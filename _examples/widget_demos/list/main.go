@@ -33,13 +33,16 @@ type game struct {
 // W and S move through the entries and B selects one, as the game calling
 // the list's methods. Long: a list of a hundred thousand entries, the List
 // keeping widgets only for the rows in view and binding them to the
-// entries as it scrolls; dragging the rows scrolls them too.
+// entries as it scrolls; dragging the rows scrolls them too, and buttons
+// above select an entry far off and scroll to it. Inventory: entries shown
+// as widgets of their own, the items held or all of them.
 func main() {
 	game := game{}
 	tabs := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(
 			page("Editable", editablePage(&game)),
 			page("Long", longPage()),
+			page("Inventory", inventoryPage()),
 		),
 		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
@@ -82,10 +85,10 @@ func page(label string, contents *widget.Container) *widget.TabBookTab {
 // longPage is a list of a hundred thousand entries. A click selects an
 // entry; with the list focused (Tab), Up and Down move through the
 // entries and Enter or Space selects one. The window's title shows the
-// selection.
+// selection. The buttons above it select an entry far off and scroll the
+// list to it, as a game showing the player's last choice.
 func longPage() *widget.Container {
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout(
-		widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)))))
+	root := column()
 
 	entries := make([]any, 100_000)
 	for i := range entries {
@@ -93,12 +96,12 @@ func longPage() *widget.Container {
 	}
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}))),
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
 		widget.ListOpts.Entries(entries),
 		// Each row a line of its entry's label, in the theme's list look. For
 		// rows of any widget, of one height and recycled as these are,
 		// EntryRows makes and binds them; for widgets of their own heights,
-		// EntryWidgetFunc makes each entry's.
+		// EntryWidgetFunc makes each entry's (the Inventory tab).
 		widget.ListOpts.EntryLabelFunc(func(e any) string { return fmt.Sprintf("Entry %d", e) }),
 		// Dragging the rows, with a mouse or a finger, scrolls them too.
 		widget.ListOpts.DragToScroll(),
@@ -106,7 +109,96 @@ func longPage() *widget.Container {
 			ebiten.SetWindowTitle(fmt.Sprintf("Ebiten UI - List: entry %d", args.Entry))
 		}),
 	)
-	root.AddChild(list)
+	jumps := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10))))
+	for _, j := range []struct {
+		label string
+		i     int
+	}{{"First", 0}, {"Halfway", len(entries) / 2}, {"Last", len(entries) - 1}} {
+		i := j.i
+		jumps.AddChild(widget.NewButton(
+			widget.ButtonOpts.TextLabel(j.label),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+				list.SetSelectedEntry(entries[i])
+				list.ScrollToIndex(i)
+			}),
+		))
+	}
+	root.AddChild(jumps, list)
+	return root
+}
+
+// column is a page's container, its widgets one under the other.
+func column() *widget.Container {
+	return widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)),
+		widget.RowLayoutOpts.Spacing(10))))
+}
+
+// item is an inventory's item: its name, how many the player holds and
+// its color.
+type item struct {
+	name  string
+	count int
+	color color.NRGBA
+}
+
+// inventoryPage is an inventory, each item a row of its own widgets: a
+// swatch of its color, its name and its count (EntryWidgetFunc). Use one
+// takes one of the item selected, its row made again (UpdateEntry); Hide
+// empty shows only the items held (SetFilter).
+func inventoryPage() *widget.Container {
+	root := column()
+	items := []any{
+		&item{"Iron ore", 12, color.NRGBA{140, 140, 150, 255}},
+		&item{"Ice", 0, color.NRGBA{170, 220, 255, 255}},
+		&item{"Fuel cell", 3, color.NRGBA{230, 180, 60, 255}},
+		&item{"Hull plate", 1, color.NRGBA{90, 120, 160, 255}},
+		&item{"Seeds", 0, color.NRGBA{90, 170, 80, 255}},
+		&item{"Medkit", 5, color.NRGBA{220, 70, 70, 255}},
+	}
+	it := func(e any) *item { return e.(*item) }
+	middle := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
+	list := widget.NewList(
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
+		widget.ListOpts.Entries(items),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+				widget.RowLayoutOpts.Spacing(10), widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(4)))))
+			row.AddChild(
+				widget.NewContainer(widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(it(e).color)),
+					widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 20), middle)),
+				widget.NewText(widget.TextOpts.TextLabel(it(e).name), widget.TextOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0), middle)),
+				widget.NewText(widget.TextOpts.TextLabel(fmt.Sprintf("× %d", it(e).count)), widget.TextOpts.WidgetOpts(middle)),
+			)
+			return row
+		}),
+	)
+	held := func(e any) bool { return it(e).count > 0 }
+	hide := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Hide empty"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			if args.State == widget.Checked {
+				list.SetFilter(held)
+			} else {
+				list.SetFilter(nil)
+			}
+		}))
+	use := widget.NewButton(widget.ButtonOpts.TextLabel("Use one"),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+			e := list.SelectedEntry()
+			if e == nil || it(e).count == 0 {
+				return
+			}
+			it(e).count--
+			list.UpdateEntry(e)
+			if hide.State() == widget.Checked {
+				list.SetFilter(held) // the item used up goes
+			}
+		}))
+	controls := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(20))))
+	controls.AddChild(use, hide)
+	root.AddChild(controls, list)
 	return root
 }
 

@@ -25,11 +25,12 @@ type game struct {
 	frames int
 }
 
-// Texts, a tab each. Labels: texts and labels, enabled and disabled, and a
-// text too long for its room cut with "…" or scrolling as a marquee. Text
-// cache: three hundred texts drawn glyph by glyph or, with the checkbox
-// ticked, each from an image of itself (UI.TextCache), and how long the
-// interface takes to draw.
+// Texts, a tab each. Labels: texts and labels, enabled and disabled, a
+// colored word and a link the game is told of, a padded and shadowed text
+// on a bright panel, and a text too long for its room cut with "…" or
+// scrolling as a marquee. Text cache: three hundred texts drawn glyph by
+// glyph or, with the checkbox ticked, each from an image of itself
+// (UI.TextCache), and how long the interface takes to draw.
 func main() {
 	g := &game{}
 	face, _ := loadFont(20)
@@ -132,6 +133,37 @@ func labelsPage(face *text.Face) *widget.Container {
 	// Set this label as disabled and tells it to use the
 	// Disabled color.
 	label3.GetWidget().Disabled = true
+
+	// BBCode colors a word and makes a link, as a game's dialogue might;
+	// a click on the link is told to the game, here shown under it.
+	center := widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		Position: widget.RowLayoutPositionCenter,
+	}))
+	opened := widget.NewText(widget.TextOpts.Text("", face, color.White), center)
+	rootContainer.AddChild(widget.NewText(
+		widget.TextOpts.Text("Ask about the [color=#ffcc44]relic[/color] or read the [link=codex]codex[/link].", face, color.White),
+		widget.TextOpts.ProcessBBCode(true),
+		widget.TextOpts.LinkClickedHandler(func(args *widget.LinkEventArgs) {
+			opened.Label = "The " + args.ID + " opens."
+		}),
+		center,
+	), opened)
+
+	// A shadow keeps a text readable over a bright or busy picture, and
+	// padding gives it room from the panel's edges.
+	panel := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{210, 180, 120, 255})),
+		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			Position: widget.RowLayoutPositionCenter,
+		})),
+	)
+	panel.AddChild(widget.NewText(
+		widget.TextOpts.Text("A title over a bright panel", face, color.White),
+		widget.TextOpts.Shadow(color.Black, 2, 2),
+		widget.TextOpts.Padding(&widget.Insets{Left: 24, Right: 24, Top: 10, Bottom: 10}),
+	))
+	rootContainer.AddChild(panel)
 
 	// A text too long for its room, here at most 200 pixels wide, can end
 	// where it fits with "…", showing whole in a tooltip while hovered...

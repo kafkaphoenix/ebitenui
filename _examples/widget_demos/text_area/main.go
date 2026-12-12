@@ -14,16 +14,21 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten,
+// Game object used by ebiten: the UI, the log and the updates since its
+// last line.
 type game struct {
-	ui *ebitenui.UI
+	ui      *ebitenui.UI
+	log     *widget.TextArea
+	updates int
+	events  int
 }
 
 // A text area over more text than it shows. The wheel, the scrollbar and a
 // finger scroll it; Tab, or a gamepad's D-pad, gives it the focus, and it
 // shows a yellow edge: then the arrows and the D-pad scroll it a notch,
 // PageUp and PageDown a view, and a gamepad's right stick as far as it is
-// pushed.
+// pushed. Under it, a log the game adds a line to every second, keeping
+// the last five, as a game's event log would.
 func main() {
 	face, _ := loadFont(14)
 	// construct a new container that serves as the root of the UI hierarchy
@@ -35,31 +40,14 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)),
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Spacing(20),
 		)),
 	)
 
-	// construct a textarea
-	textarea := widget.NewTextArea(
-		widget.TextAreaOpts.ContainerOpts(
-			widget.ContainerOpts.WidgetOpts(
-				// Set the layout data for the textarea
-				//including a max height to ensure the scroll bar is visible
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
-					Position: widget.RowLayoutPositionCenter,
-					// MaxWidth:  300,
-					MaxHeight: 100,
-					Stretch:   true,
-				}),
-				// Set the minimum size for the widget
-				widget.WidgetOpts.MinSize(300, 100),
-			),
-		),
+	// The look both text areas share.
+	look := []widget.TextAreaOpt{
 		// Set gap between scrollbar and text
 		widget.TextAreaOpts.ControlWidgetSpacing(2),
-		// Tell the textarea to display bbcodes
-		widget.TextAreaOpts.ProcessBBCode(true),
-		// Tell the textarea to remove any unknown BBCodes
-		widget.TextAreaOpts.StripBBCode(true),
 		// Set the font color
 		widget.TextAreaOpts.FontColor(color.Black),
 		// Set the font face (size) to use
@@ -67,13 +55,6 @@ func main() {
 		widget.TextAreaOpts.TextPadding(widget.Insets{
 			Right: 16,
 		}),
-		// Set the initial text for the textarea
-		// It will automatically line wrap and process newlines characters
-		// If ProcessBBCode is true it will parse out bbcode
-		widget.TextAreaOpts.Text("[link=a]Hello[/link] [color=#FFF000]World[/color] Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello \n[b]World[/b]\n[link=b]Hello[/link] \n[link=c]Hello[/link] "),
-		// Tell the TextArea to show the vertical scrollbar
-		// Set padding between edge of the widget and where the text is drawn
-		// widget.TextAreaOpts.TextPadding(widget.NewInsetsSimple(20)),
 		// This sets the background images for the scroll container
 		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{
 			Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
@@ -97,6 +78,35 @@ func main() {
 				Pressed: image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
 			},
 		}),
+	}
+
+	// construct a textarea
+	textarea := widget.NewTextArea(append(look,
+		widget.TextAreaOpts.ContainerOpts(
+			widget.ContainerOpts.WidgetOpts(
+				// Set the layout data for the textarea
+				//including a max height to ensure the scroll bar is visible
+				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+					Position: widget.RowLayoutPositionCenter,
+					// MaxWidth:  300,
+					MaxHeight: 100,
+					Stretch:   true,
+				}),
+				// Set the minimum size for the widget
+				widget.WidgetOpts.MinSize(300, 100),
+			),
+		),
+		// Tell the textarea to display bbcodes
+		widget.TextAreaOpts.ProcessBBCode(true),
+		// Tell the textarea to remove any unknown BBCodes
+		widget.TextAreaOpts.StripBBCode(true),
+		// Set the initial text for the textarea
+		// It will automatically line wrap and process newlines characters
+		// If ProcessBBCode is true it will parse out bbcode
+		widget.TextAreaOpts.Text("[link=a]Hello[/link] [color=#FFF000]World[/color] Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello [b]World[/b]\n Hello \n[b]World[/b]\n[link=b]Hello[/link] \n[link=c]Hello[/link] "),
+		// Tell the TextArea to show the vertical scrollbar
+		// Set padding between edge of the widget and where the text is drawn
+		// widget.TextAreaOpts.TextPadding(widget.NewInsetsSimple(20)),
 		widget.TextAreaOpts.LinkClickedEvent(func(args *widget.LinkEventArgs) {
 			fmt.Println("Link Clicked Id: ", args.ID, " value: ", args.Value, " args: ", args.Args,
 				" offsetX/offsetY ", args.OffsetX, "/", args.OffsetY)
@@ -109,7 +119,7 @@ func main() {
 			fmt.Println("Link Exited Id: ", args.ID, " value: ", args.Value, " args: ", args.Args,
 				" offsetX/offsetY ", args.OffsetX, "/", args.OffsetY)
 		}),
-	)
+	)...)
 
 	// Add text to the end of the textarea
 	// textarea.AppendText("\nLast Row")
@@ -121,6 +131,17 @@ func main() {
 	fmt.Println(textarea.GetText())
 	// add the textarea as a child of the container
 	rootContainer.AddChild(textarea)
+
+	// A log: each line added at its end, and past five lines the first
+	// one dropped.
+	logArea := widget.NewTextArea(append(look,
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true}),
+			widget.WidgetOpts.MinSize(300, 100),
+		)),
+		widget.TextAreaOpts.MaxLines(5),
+	)...)
+	rootContainer.AddChild(logArea)
 
 	// construct the UI
 	ui := ebitenui.UI{
@@ -136,7 +157,8 @@ func main() {
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 
 	game := game{
-		ui: &ui,
+		ui:  &ui,
+		log: logArea,
 	}
 
 	// run Ebiten main loop
@@ -155,8 +177,17 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 func (g *game) Update() error {
 	// update the UI
 	g.ui.Update()
+	// A second's updates on, the log tells of the next event.
+	if g.updates++; g.updates == ebiten.TPS() {
+		g.updates = 0
+		g.events++
+		g.log.AppendText(fmt.Sprintf("Event %d: %s\n", g.events, logEvents[g.events%len(logEvents)]))
+	}
 	return nil
 }
+
+// logEvents are what the log tells of, in turn.
+var logEvents = []string{"the rover moves north", "a sample is taken", "the storm passes", "a signal is heard"}
 
 // Draw implements Ebiten's Draw method.
 func (g *game) Draw(screen *ebiten.Image) {

@@ -23,7 +23,11 @@ type game struct {
 // A column of buttons in a ScrollContainer, with a slider beside it. The
 // wheel and the slider scroll it, and so do a finger dragged over it,
 // PageUp and PageDown with a button focused (Tab to one), and a gamepad's
-// right stick; the slider follows however it scrolls.
+// right stick; the slider follows however it scrolls. At the right, a
+// ScrollPane, a view and its scrollbars in one widget, over a grid of
+// buttons wider and taller than it: the wheel, the scrollbars and a finger
+// scroll it both ways, and a button Tab or the D-pad focuses scrolls into
+// view.
 func main() {
 	// load images for button states: idle, hover, and pressed
 	buttonImage, _ := loadButtonImage()
@@ -32,10 +36,15 @@ func main() {
 	face, _ := loadFont(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
-	rootContainer := widget.NewContainer(
+	root := widget.NewContainer(
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-
+		// the scroll container and its slider at the left, the pane at the right
+		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(20))),
+	)
+	fill := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true})
+	rootContainer := widget.NewContainer(
+		widget.ContainerOpts.WidgetOpts(fill),
 		// the container will use an grid layout to layout its ScrollableContainer and Slider
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Columns(2),
@@ -148,16 +157,53 @@ func main() {
 
 	// Add the slider to the second slot in the root container
 	rootContainer.AddChild(vSlider)
+
+	// The pane's content: a grid of buttons, six across and ten down.
+	grid := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(
+		widget.GridLayoutOpts.Columns(6),
+		widget.GridLayoutOpts.Spacing(10, 10),
+		widget.GridLayoutOpts.Padding(widget.NewInsetsSimple(10)),
+	)))
+	for i := range 60 {
+		grid.AddChild(widget.NewButton(
+			widget.ButtonOpts.Image(buttonImage),
+			widget.ButtonOpts.Text(fmt.Sprintf("Cell %d", i), &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
+			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 20, Right: 20, Top: 5, Bottom: 5}),
+		))
+	}
+	bar := []widget.SliderOpt{widget.SliderOpts.Images(
+		&widget.SliderTrackImage{Idle: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})},
+		&widget.ButtonImage{
+			Idle:    image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}),
+			Hover:   image.NewNineSliceColor(color.NRGBA{255, 125, 125, 255}),
+			Pressed: image.NewNineSliceColor(color.NRGBA{255, 160, 160, 255}),
+		},
+	)}
+	pane := widget.NewScrollPane(
+		widget.ScrollPaneOpts.Content(grid),
+		widget.ScrollPaneOpts.Spacing(2),
+		widget.ScrollPaneOpts.ScrollContainerOpts(
+			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
+				Idle: image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff}),
+				Mask: image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff}),
+			}),
+			// a finger dragged over it scrolls it too
+			widget.ScrollContainerOpts.DragToScroll(),
+		),
+		widget.ScrollPaneOpts.SliderOpts(bar...),
+		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(fill)),
+	)
+	root.AddChild(rootContainer, pane)
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
 		GamepadFocus: true, // the D-pad moves the focus, the right stick scrolls
 		ManageCursor: true,
-		Container:    rootContainer,
+		Container:    root,
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
+	ebiten.SetWindowSize(800, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Scroll Container")
 
 	game := game{
