@@ -78,5 +78,18 @@ func rowPage() *widget.Container {
 		),
 	)
 	rootContainer.AddChild(innerContainer3)
+
+	innerContainer4 := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 200, 0, 255})),
+		widget.ContainerOpts.WidgetOpts(
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				Stretch: true,
+				//Take the room the others leave in the column, less than the preferred size or more
+				Fill: true,
+			}),
+			widget.WidgetOpts.MinSize(50, 50),
+		),
+	)
+	rootContainer.AddChild(innerContainer4)
 	return rootContainer
 }

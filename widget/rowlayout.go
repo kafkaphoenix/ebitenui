@@ -7,11 +7,21 @@ import (
 // RowLayout layouts widgets in either a single row or a single column,
 // optionally stretching them in the other direction.
 //
+// Each widget gets its preferred size in the layout's direction, so widgets
+// that need more room than the layout has run past its end padding. A widget
+// whose RowLayoutData has Fill takes the room the others leave instead,
+// shrinking to it or growing.
+//
 // Widget.LayoutData of widgets being layouted by RowLayout need to be of type RowLayoutData.
 type RowLayout struct {
 	direction Direction
 	padding   *Insets
 	spacing   int
+
+	// The widgets' sizes along and across the layout's direction, measured
+	// for those that fill, for the next layout to reuse; nil while a layout
+	// holds them.
+	spareAlong, spareAcross []int
 }
 
 type RowLayoutOptions struct {
@@ -33,6 +43,12 @@ type RowLayoutData struct {
 
 	// MaxHeight specifies the maximum height.
 	MaxHeight int
+
+	// Fill specifies whether to take the room the other widgets leave in the
+	// primary direction of the layout, less than the preferred size or more.
+	// Widgets that fill share that room as a GridLayout's stretched columns
+	// share theirs.
+	Fill bool
 }
 
 // RowLayoutPosition is the type used to specify an anchoring position.
@@ -113,13 +129,27 @@ func (r *RowLayout) layout(widgets []PreferredSizeLocateableWidget, rect image.R
 	rect = r.padding.Apply(rect)
 	x, y := 0, 0
 
-	for _, widget := range widgets {
+	var along, across []int
+	if usePosition {
+		along, across = r.filled(widgets, rect)
+		defer r.keep(along, across)
+	}
+
+	for i, widget := range widgets {
 		if !takesRoom(widget) {
 			continue
 		}
 
 		wx, wy := x, y
-		ww, wh := widget.PreferredSize()
+		var ww, wh int
+		switch {
+		case along == nil:
+			ww, wh = widget.PreferredSize()
+		case r.direction == DirectionHorizontal:
+			ww, wh = along[i], across[i]
+		default:
+			ww, wh = across[i], along[i]
+		}
 
 		ld := widget.GetWidget().LayoutData
 		if rld, ok := ld.(RowLayoutData); ok {
@@ -136,6 +166,57 @@ func (r *RowLayout) layout(widgets []PreferredSizeLocateableWidget, rect image.R
 		} else {
 			y += wh + r.spacing
 		}
+	}
+}
+
+// filled returns the sizes of the widgets along and across the layout's
+// direction, by their index, when some fill: those that do sharing the room
+// the others leave in rect, the others at their preferred sizes, capped by
+// their maximum sizes. It returns nil when none fill.
+func (r *RowLayout) filled(widgets []PreferredSizeLocateableWidget, rect image.Rectangle) ([]int, []int) {
+	n, filling := 0, false
+	for _, w := range widgets {
+		if takesRoom(w) {
+			n++
+			filling = filling || fills(w)
+		}
+	}
+	if !filling {
+		return nil, nil
+	}
+
+	along, across := take(&r.spareAlong, len(widgets)), take(&r.spareAcross, len(widgets))
+	for i, w := range widgets {
+		if !takesRoom(w) {
+			continue
+		}
+		ww, wh := w.PreferredSize()
+		if rld, ok := w.GetWidget().LayoutData.(RowLayoutData); ok {
+			ww, wh = capped(ww, wh, rld.MaxWidth, rld.MaxHeight)
+		}
+		along[i], across[i] = wh, ww
+		if r.direction == DirectionHorizontal {
+			along[i], across[i] = ww, wh
+		}
+	}
+	room := rect.Dy()
+	if r.direction == DirectionHorizontal {
+		room = rect.Dx()
+	}
+	stretch(along, room-r.spacing*(n-1), nil, func(i int) bool { return fills(widgets[i]) })
+	return along, across
+}
+
+// fills reports whether a row layout gives w the room the others leave.
+func fills(w PreferredSizeLocateableWidget) bool {
+	rld, ok := w.GetWidget().LayoutData.(RowLayoutData)
+	return ok && rld.Fill && takesRoom(w)
+}
+
+// keep keeps a layout's sizes for the next, when it measured them.
+func (r *RowLayout) keep(along, across []int) {
+	if along != nil {
+		r.spareAlong, r.spareAcross = along, across
 	}
 }
 
