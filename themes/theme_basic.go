@@ -158,7 +158,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		},
 		ProgressBarTheme: &widget.ProgressBarParams{
 			TrackPadding: widget.NewInsetsSimple(2),
-			TrackImage:   &widget.ProgressBarImage{Idle: smallField, Hover: smallField, Disabled: smallFieldDisabled},
+			TrackImage:   &widget.ProgressBarImage{Idle: smallField, Disabled: smallFieldDisabled},
 			FillImage:    &widget.ProgressBarImage{Idle: small.fill(p.progressFill), Disabled: small.fill(p.labelDisabled)},
 			MarkImage:    &widget.ProgressBarMarkImage{Pending: image.NewNineSliceColor(p.markPending), Reached: image.NewNineSliceColor(p.markReached)},
 		},

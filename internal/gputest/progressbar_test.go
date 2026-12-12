@@ -11,6 +11,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -154,4 +155,54 @@ func TestProgressBar_DrawsWithoutAllocating(t *testing.T) {
 			t.Errorf("texts cached %v: %v allocations a draw", cached, allocs)
 		}
 	}
+}
+
+// A bar shows its track's, its zones' and its fill's Hover while the
+// pointer is over it, their Idle as it leaves, and without a Hover; while
+// disabled, their Disabled, hovered or not.
+func TestProgressBar_HoverLook(t *testing.T) {
+	d := uitest.Use(t)
+	away := image.Pt(600, 400)
+	d.Cursor = away
+	look := func(idle, hover, disabled color.RGBA) *widget.ProgressBarImage {
+		return &widget.ProgressBarImage{Idle: eimage.NewNineSliceColor(idle), Hover: eimage.NewNineSliceColor(hover), Disabled: eimage.NewNineSliceColor(disabled)}
+	}
+	zoneHover, trackHover, fillHover := color.RGBA{255, 0, 255, 255}, color.RGBA{255, 128, 0, 255}, color.RGBA{0, 128, 255, 255}
+	grey, dim := color.RGBA{128, 128, 128, 255}, color.RGBA{64, 64, 64, 255}
+	p := widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40),
+		widget.ProgressBarOpts.Images(look(trackRed, trackHover, grey), look(fillGreen, fillHover, dim)),
+		widget.ProgressBarOpts.Zones(widget.ProgressBarZone{Until: 30, Fill: look(zoneBlue, zoneHover, dim)}))
+	plain := widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), barTrack)
+	root := widget.NewContainer() // no layout: the bars stay where they are put
+	root.AddChild(p, plain)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	p.SetLocation(horizontal)
+	plain.SetLocation(horizontal.Add(image.Pt(0, 20)))
+	// The zone, the fill past it and the track of p, then plain's fill and track.
+	points := []image.Point{{10, 5}, {35, 5}, {90, 5}, {10, 25}, {90, 25}}
+	check := func(name string, want ...color.RGBA) {
+		t.Helper()
+		got := make([]color.RGBA, len(points))
+		for range 2 {
+			gputest.Frame(func(screen *ebiten.Image) {
+				screen.Clear()
+				ui.Update()
+				ui.Draw(screen)
+				for i, pt := range points {
+					got[i] = screen.At(pt.X, pt.Y).(color.RGBA)
+				}
+			})
+		}
+		if !equalColors(got, want) {
+			t.Errorf("%s: %v, want %v", name, got, want)
+		}
+	}
+	check("away", zoneBlue, fillGreen, trackRed, fillGreen, trackRed)
+	d.Cursor = image.Pt(50, 5)
+	check("over the first", zoneHover, fillHover, trackHover, fillGreen, trackRed)
+	d.Cursor = image.Pt(50, 25)
+	check("over the plain one", zoneBlue, fillGreen, trackRed, fillGreen, trackRed)
+	p.GetWidget().Disabled = true
+	d.Cursor = image.Pt(50, 5)
+	check("over the first disabled", dim, dim, grey, fillGreen, trackRed)
 }
