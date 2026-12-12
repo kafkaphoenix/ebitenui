@@ -663,6 +663,29 @@ func TestList_SelectionFollowsTheEntries(t *testing.T) {
 	is.Equal([]any{l.SelectedEntry(), told}, []any{nil, []any{nil}})
 }
 
+// A list or a list combo button given an entry it doesn't hold to select
+// keeps its selection, telling nothing; given nil, it clears it.
+func TestList_SelectsOnlyItsEntries(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	l := newList(t, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label),
+		widget.ListOpts.EntrySelectedHandler(func(*widget.ListEntrySelectedEventArgs) { told++ }))
+	l.SetSelectedEntry("a")
+	l.SetSelectedEntry("z")
+	event.ExecuteDeferred()
+	is.Equal([]any{l.SelectedEntry(), told}, []any{"a", 1})
+
+	name := func(e any) string { s, _ := e.(string); return s } // "" for none
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
+	combo.SetSelectedEntry("z")
+	event.ExecuteDeferred()
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), told}, []any{"a", "a", 1})
+	combo.SetSelectedEntry(nil)
+	event.ExecuteDeferred()
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), told}, []any{nil, nil, 2})
+}
+
 // A list's scrollbars, given no slider params of the list's own nor in its
 // theme's lists, take the theme's slider look.
 func TestList_ScrollbarsInTheThemesSliderLook(t *testing.T) {

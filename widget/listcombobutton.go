@@ -438,9 +438,13 @@ func (l *ListComboButton) createWidget() {
 }
 
 // SetSelectedEntry selects e, shown on the button and in the list, telling
-// of a change (EntrySelectedEvent).
+// of a change (EntrySelectedEvent); nil clears the selection, and an entry
+// the list doesn't hold changes nothing.
 func (l *ListComboButton) SetSelectedEntry(e any) {
 	l.init.Do()
+	if e != nil && !l.list.holds(e) {
+		return
+	}
 	l.selectedEntry = e
 	l.button.SetSelectedEntry(e)
 	l.list.setSelectedEntry(e, false)

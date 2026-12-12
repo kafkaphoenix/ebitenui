@@ -801,7 +801,7 @@ func (l *List) RemoveEntry(entry any) {
 // dropGoneSelection clears the selection when its entry is no longer one
 // of the list's, telling of it.
 func (l *List) dropGoneSelection() {
-	if l.selectedEntry != nil && !slices.Contains(l.all, l.selectedEntry) {
+	if l.selectedEntry != nil && !l.holds(l.selectedEntry) {
 		l.setSelectedEntry(nil, false)
 	}
 }
@@ -810,7 +810,7 @@ func (l *List) dropGoneSelection() {
 // or where it sorts in a sorted list.
 func (l *List) AddEntry(entry any) {
 	l.init.Do()
-	if !l.checkForDuplicates(l.all, entry) {
+	if !l.holds(entry) {
 		if l.entrySortFunc != nil {
 			index, _ := slices.BinarySearchFunc(l.all, entry, l.entrySortFunc)
 			l.all = slices.Insert(l.all, index, entry)
@@ -922,12 +922,16 @@ func (l *List) scrollAsLaidOut() {
 }
 
 // SetSelectedEntry selects entry, telling of a change (EntrySelectedEvent);
-// nil clears the selection.
+// nil clears the selection, and an entry the list doesn't hold changes
+// nothing.
 func (l *List) SetSelectedEntry(entry any) {
 	l.setSelectedEntry(entry, false)
 }
 
 func (l *List) setSelectedEntry(e any, user bool) {
+	if e != nil && !l.holds(e) {
+		return
+	}
 	if e != l.selectedEntry || (user && *l.computedParams.AllowReselect) {
 		l.init.Do()
 
@@ -943,11 +947,9 @@ func (l *List) setSelectedEntry(e any, user bool) {
 	}
 }
 
-func (l *List) checkForDuplicates(entries []any, entry any) bool {
-	return slices.ContainsFunc(entries, func(cmp any) bool {
-		return cmp == entry
-	})
-}
+// holds reports whether e is one of the list's entries, shown by its
+// filter or not.
+func (l *List) holds(e any) bool { return slices.Contains(l.all, e) }
 
 // normalizeEntries returns the entries without duplicates, in their
 // order, sorted if the list sorts them.
