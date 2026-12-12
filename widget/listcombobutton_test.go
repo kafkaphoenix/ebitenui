@@ -188,6 +188,16 @@ func TestListComboButton_EntryWidgets(t *testing.T) {
 	is.Equal(len(l.List().Rows().Widgets()), 2) // widgets in place of labels
 }
 
+// A list combo button leaves the caller's entries as they are, showing
+// each once.
+func TestListComboButton_EntriesLeftAsGiven(t *testing.T) {
+	is := is.New(t)
+	entries := []any{"a", "a", "b", "a"}
+	l := newListComboButton(t, widget.ListComboButtonOpts.Entries(entries), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	is.Equal(entries, []any{"a", "a", "b", "a"})
+	is.Equal(l.List().Entries(), []any{"a", "b"})
+}
+
 // The widgets of a list combo button's entries (EntryWidgetFunc) show their
 // tooltips while its list is open.
 func TestListComboButton_EntryWidgetsShowTheirToolTips(t *testing.T) {

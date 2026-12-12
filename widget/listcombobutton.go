@@ -3,8 +3,6 @@ package widget
 import (
 	"image"
 
-	"slices"
-
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 
@@ -166,10 +164,11 @@ func (o ListComboButtonOptions) Text(face *text.Face, image *GraphicImage, color
 	}
 }
 
-// Entries sets the entries to choose from.
+// Entries sets the entries to choose from, each once; the list keeps its
+// own copy.
 func (o ListComboButtonOptions) Entries(e []any) ListComboButtonOpt {
 	return func(l *ListComboButton) {
-		l.entries = slices.CompactFunc(e, func(a any, b any) bool { return a == b })
+		l.entries = e
 	}
 }
 
