@@ -60,8 +60,9 @@ func TestMouse(t *testing.T) {
 	}
 }
 
-// The devices read nothing of a gamepad or a finger they don't have, as
-// Ebitengine reads none.
+// The devices read nothing of a gamepad or a finger they don't have, nor
+// the standard buttons and axes of a gamepad without the standard layout,
+// as Ebitengine reads none.
 func TestNothingOfWhatIsNotThere(t *testing.T) {
 	is := is.New(t)
 
@@ -79,6 +80,10 @@ func TestNothingOfWhatIsNotThere(t *testing.T) {
 	}
 	is.True(!d.IsStandardGamepadButtonPressed(1, ebiten.StandardGamepadButtonRightBottom))
 	is.Equal(d.StandardGamepadAxisValue(1, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
+
+	d.Pads[0].Nonstandard = true
+	is.True(!d.IsStandardGamepadButtonPressed(0, ebiten.StandardGamepadButtonRightBottom))
+	is.Equal(d.StandardGamepadAxisValue(0, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
 }
 
 // The wheel turns, the pixels they scroll and the text typed count in the
