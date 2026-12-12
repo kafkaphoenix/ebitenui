@@ -9,8 +9,7 @@ import (
 )
 
 // The pointer over a text input, and the left button pressed on it, as a
-// button tells of them, and the images and colors they show. For
-// ebitenui/ebitenui#341.
+// button tells of them, and the images and colors they show.
 
 // TextInputPressedEventArgs are the arguments of a text input's
 // PressedEvent: the input, and the pointer's place off its corner.

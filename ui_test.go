@@ -48,7 +48,7 @@ func newTextWindow() (*widget.Window, *widget.Text) {
 }
 
 // A window given the UI's theme before it is added can be measured to place
-// it (#307); a window in no UI has no theme.
+// it; a window in no UI has no theme.
 func TestUI_WindowContentsTakeTheThemeBeforeBeingAdded(t *testing.T) {
 	is := is.New(t)
 
@@ -117,7 +117,7 @@ func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 	is.Equal(label.GetWidget().GetTheme(), theme)
 }
 
-// An open window follows the UI's theme when it changes (#307).
+// An open window follows the UI's theme when it changes.
 func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 	is := is.New(t)
 

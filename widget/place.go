@@ -2,7 +2,7 @@ package widget
 
 // A layout pass without drawing: the widgets that place children as they
 // draw place them here too, so a UI can be laid out before its first frame
-// (UI.Layout). For ebitenui/ebitenui#233.
+// (UI.Layout).
 
 // ChildPlacer is a widget that places its children, as it does before it
 // draws them, without drawing; UI.Layout calls it through the tree. A

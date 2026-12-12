@@ -104,8 +104,6 @@ type UI struct {
 	//	op.GeoM.Scale(3, 3)
 	//	screen.DrawImage(small, &op)
 	//	ui.ScreenTransform = op.GeoM
-	//
-	// For ebitenui/ebitenui#14, #285 and #66.
 	ScreenTransform ebiten.GeoM
 
 	// DeviceHandler, when set, is called as the player switches device
@@ -352,7 +350,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 // (widget.ChildPlacer), is where it will show. A game places things by
 // them before the first frame, or right after a change rather than a frame
 // later. A widget's own parts, a button's text, are placed as it draws.
-// Draw lays out again only what changed since. For ebitenui/ebitenui#233.
+// Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.Container.SetLocation(image.Rect(0, 0, width, height))

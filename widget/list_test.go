@@ -448,10 +448,10 @@ func TestList_ScrollbarWhileNeeded(t *testing.T) {
 	is.Equal(l.VSlider().GetWidget().GetVisibility(), widget.VisibilityShow) // twenty-one do not
 }
 
-// Entries wider than the list (upstream #325): a move of the focus scrolls
-// to the focused entry, showing its start, and stops once there, so the view
-// settles instead of shaking sideways, and the wheel and the sliders scroll
-// the list freely afterwards instead of being pulled back to the entry.
+// Entries wider than the list: a move of the focus scrolls to the focused
+// entry, showing its start, and stops once there, so the view settles
+// instead of shaking sideways, and the wheel and the sliders scroll the
+// list freely afterwards instead of being pulled back to the entry.
 func TestList_WideEntriesScroll(t *testing.T) {
 	is := is.New(t)
 

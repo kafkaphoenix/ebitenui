@@ -64,7 +64,7 @@ func (c *clicker) tap(x, y int) {
 
 // Two clicks of a button on a widget, the second within the double click's
 // interval of the first and its distance, double click it; a third starts
-// a new pair. For ebitenui/ebitenui#211.
+// a new pair.
 func TestWidget_DoubleClick(t *testing.T) {
 	is := is.New(t)
 

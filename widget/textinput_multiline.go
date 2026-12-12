@@ -15,7 +15,7 @@ import (
 
 // A multiline text input: its text wrapped at its width and at each
 // newline, worked out again only when the text shown, the width or the
-// face changes. For ebitenui/ebitenui#340.
+// face changes.
 
 // Multiline makes the input take lines: the TextSubmit command, Enter by
 // default, starts a new line rather than submitting, the text wraps at the

@@ -40,7 +40,7 @@ func (u *UI) openContextMenu(owner *widget.Widget, location image.Point) *widget
 // openFocusedContextMenu opens, for ActionMenu, the context menu of the
 // focused widget, or of its nearest parent with one, below the focused
 // widget, and focuses the menu's first widget that takes the focus; as the
-// menu closes, the focus goes back. For ebitenui/ebitenui#44.
+// menu closes, the focus goes back.
 func (u *UI) openFocusedContextMenu() {
 	focused := u.focusedWidget
 	if focused == nil {

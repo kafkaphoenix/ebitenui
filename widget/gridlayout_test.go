@@ -98,8 +98,7 @@ func TestGridLayout_StretchedColumnsShareTheRest(t *testing.T) {
 // holds them all, the narrow ones sharing all that is over, and no more
 // while it doesn't, the narrow ones keeping their own; a column kept at its
 // width leaving the others less, or more, keeps more, and the pixels the
-// shares leave going to the first column not kept. For
-// ebitenui/ebitenui#344.
+// shares leave going to the first column not kept.
 func TestGridLayout_StretchedColumnsKeepTheirWidgetsWidths(t *testing.T) {
 	for _, tc := range []struct {
 		widths []int

@@ -14,8 +14,7 @@ import (
 // screen enlarged and moved (ScreenTransform), takes the pointer and the
 // fingers where it shows: on the screen where the button shows, a click
 // or a tap clicks it, while the button's place in the UI's own pixels
-// clicks nothing. Without a transform, the two are one. For
-// ebitenui/ebitenui#14, #285 and #66.
+// clicks nothing. Without a transform, the two are one.
 func TestUI_ScreenTransform(t *testing.T) {
 	is := is.New(t)
 

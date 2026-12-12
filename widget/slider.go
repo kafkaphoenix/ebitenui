@@ -640,7 +640,7 @@ func (s *Slider) internalToCurrent(i float64) int {
 
 // scroll moves the handle a page a notch of the wheel: a scroll up moves
 // a vertical slider's handle up and a horizontal one's right. A fraction of
-// a notch waits for more. For ebitenui/ebitenui#200.
+// a notch waits for more.
 func (s *Slider) scroll(notches float64) {
 	n := s.wheel.take(notches)
 	ps := s.computedParams.PageSizeFunc()

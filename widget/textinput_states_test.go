@@ -49,7 +49,7 @@ func nineSlices(n int) []*eimage.NineSlice {
 // A text input shows Hover while hovered or focused, Pressed while the
 // left button pressed on it is held, PressedHover for both, Disabled while
 // disabled, and PressedDisabled if pressed then; its text takes the Hover
-// and Pressed colors. For ebitenui/ebitenui#341.
+// and Pressed colors.
 func TestTextInput_HoverAndPressedImages(t *testing.T) {
 	is := is.New(t)
 

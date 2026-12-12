@@ -240,7 +240,7 @@ func TestText_SetFaceLaysOutAgain(t *testing.T) {
 	is.True(!slices.Equal(got, before))                  // with the real 'c'
 }
 
-// A link and the punctuation after it move to the next line together (#271).
+// A link and the punctuation after it move to the next line together.
 func TestText_WrapKeepsALinkWithItsPunctuation(t *testing.T) {
 	is := is.New(t)
 
@@ -450,7 +450,6 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 // A text moved outside its parent, as negative padding moves it, draws
 // wherever the image it is drawn on covers it; only lines off that image,
 // such as those scrolled out of a scroll container's view, are skipped.
-// For ebitenui/ebitenui#173.
 func TestText_DrawsOutsideItsParent(t *testing.T) {
 	laidAfterDraw := func(top int, on *ebiten.Image) []bool {
 		tw := widget.NewText(widget.TextOpts.Text("one\ntwo", loadFont(t), color.White),

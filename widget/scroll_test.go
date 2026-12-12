@@ -53,7 +53,7 @@ func scrollList(l *widget.List, d *uitest.Devices, screen *ebiten.Image, notches
 
 // A wheel turned over a list scrolls it the pixels the platform's settings
 // make of the turn, which the widget under the pointer is told alongside
-// the notches. For ebitenui/ebitenui#200.
+// the notches.
 func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	l, screen := longList(t, 10_000)
 	d := uitest.Use(t)
