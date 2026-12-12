@@ -473,3 +473,48 @@ func TestToolTip_ClosedByAChangeShowsAgain(t *testing.T) {
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
 }
+
+// A widget replaced in its container while its tooltip shows takes the
+// tooltip away, as a widget taken out does.
+func TestToolTip_ClosesWithItsWidgetReplaced(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("tip")
+	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
+	root := ui.Container.(*widget.Container)
+	drv.Cursor = img.Pt(50, 20)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	root.ReplaceChild(root.Children()[0], widget.NewContainer())
+	drv.Frames(2)
+	is.True(!ui.IsWindowOpen(tip.Window()))
+}
+
+// A widget added to the interface leaves the tooltip showing as it is:
+// only a widget taken out closes it.
+func TestToolTip_StaysAsAWidgetIsAdded(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("tip")
+	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
+	drv.Cursor = img.Pt(50, 20)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	ui.Container.(*widget.Container).AddChild(widget.NewContainer())
+	drv.Frames(1)
+	is.True(ui.IsWindowOpen(tip.Window()))
+}
+
+// A widget taken out closes the tooltip though another is added before
+// the next update.
+func TestToolTip_ClosesWithAWidgetTakenOutAndAnotherAdded(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("tip")
+	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
+	root := ui.Container.(*widget.Container)
+	drv.Cursor = img.Pt(50, 20)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	root.RemoveChild(root.Children()[0])
+	root.AddChild(widget.NewContainer())
+	drv.Frames(2)
+	is.True(!ui.IsWindowOpen(tip.Window()))
+}

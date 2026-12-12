@@ -8,6 +8,7 @@ import (
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -102,4 +103,21 @@ func TestUI_LayoutKeepsHiddenChildren(t *testing.T) {
 	ui := &ebitenui.UI{Container: column(hidden, box(10, 10)), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.Layout(400, 600)
 	is.True(inHidden.GetWidget().Rect.Empty())
+}
+
+// A child replaced with one of another size lays the containers above it
+// out again, as one added or taken out does: the widget after its
+// container moves.
+func TestUI_AReplacedChildLaysItsParentsOut(t *testing.T) {
+	is := is.New(t)
+	small := box(40, 20)
+	inner := column(small)
+	after := box(10, 10)
+	ui := &ebitenui.UI{Container: column(inner, after), PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	is.Equal(after.GetWidget().Rect.Min.Y, 25) // 20 and the spacing
+	inner.ReplaceChild(small, box(40, 50))
+	drv.Frames(1)
+	is.Equal(after.GetWidget().Rect.Min.Y, 55)
 }

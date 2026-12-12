@@ -134,8 +134,7 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 		c.addChildInit(child)
 		c.children = append(c.children, child)
 	}
-	c.RequestRelayout()
-	c.relayoutParent = true
+	c.childrenChanged(false)
 	return func() {
 		for _, child := range children {
 			c.RemoveChild(child)
@@ -144,15 +143,15 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 }
 
 // ReplaceChild puts add in the place of remove among the container's
-// children, taking remove out; a remove the container doesn't hold changes
-// nothing.
+// children, taking remove out as RemoveChild does; a remove the container
+// doesn't hold changes nothing.
 func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add PreferredSizeLocateableWidget) {
 	for i, ch := range c.children {
 		if ch == remove {
 			c.addChildInit(add)
 			c.children[i] = add
 			closeWidget(remove)
-			c.RequestRelayout()
+			c.childrenChanged(true)
 			return
 		}
 	}
@@ -225,10 +224,7 @@ func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 	c.children = append(c.children[:index], c.children[index+1:]...)
 
 	closeWidget(child)
-
-	c.RequestRelayout()
-	c.relayoutParent = true
-	c.closeEphemeralWindows = true
+	c.childrenChanged(true)
 }
 
 // RemoveChildren takes every child out of the container, closing the
@@ -238,10 +234,18 @@ func (c *Container) RemoveChildren() {
 		closeWidget(c.children[i])
 	}
 	c.children = nil
+	c.childrenChanged(true)
+}
 
+// childrenChanged lays the container out again, its parents too, as its
+// children change; with one taken out, the UI also closes the ephemeral
+// windows open, a tooltip or a drag that may be the child's.
+func (c *Container) childrenChanged(takenOut bool) {
 	c.RequestRelayout()
 	c.relayoutParent = true
-	c.closeEphemeralWindows = true
+	if takenOut {
+		c.closeEphemeralWindows = true
+	}
 }
 
 // Children returns the container's children, in order; the slice is the
