@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -57,7 +56,7 @@ func TestKnob_Drag(t *testing.T) {
 	drv.Cursor = at.Add(image.Pt(0, -100)) // let go: no turn
 	drv.Frames(1)
 	is.Equal(k.Current, 29)
-	event.ExecuteDeferred()
+	k.GetWidget().Queue().Run()
 	is.Equal(told[len(told)-1], 29)
 	is.Equal(told[0], 70)
 }

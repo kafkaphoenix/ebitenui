@@ -6,7 +6,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -133,7 +132,7 @@ func newTransitionWindow(t *testing.T, tr widget.WindowTransition) *widget.Windo
 func stepWindow(w *widget.Window, n int) {
 	for range n {
 		w.Update(&widget.UpdateObject{})
-		event.ExecuteDeferred()
+		w.GetContainer().GetWidget().Queue().Run()
 	}
 }
 

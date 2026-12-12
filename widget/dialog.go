@@ -240,7 +240,7 @@ func (p *dialogPanel) Update(updObj *UpdateObject) {
 
 // choose reports choice i and closes the dialog, unless KeepOpen.
 func (d *Dialog) choose(i int) {
-	d.ChoiceEvent.Fire(&DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.choices[i]})
+	d.ChoiceEvent.Fire(d.window.GetContainer().GetWidget().Queue(), &DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.choices[i]})
 	if !d.keepOpen {
 		d.window.Close()
 	}

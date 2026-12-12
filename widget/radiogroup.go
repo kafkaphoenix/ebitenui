@@ -21,7 +21,9 @@ const (
 // RadioGroupElement is a radio group's element: a checkbox, or a button,
 // which the group makes a toggle button.
 type RadioGroupElement interface {
+	HasWidget
 	SetState(state CheckState)
+	State() CheckState
 	getStateChangedEvent() *event.Event
 }
 
@@ -30,11 +32,9 @@ type RadioGroupElement interface {
 type RadioGroup struct {
 	ChangedEvent *event.Event
 
-	elements  []RadioGroupElement
-	active    RadioGroupElement
-	initial   RadioGroupElement
-	listen    bool
-	doneEvent *event.Event
+	elements []RadioGroupElement
+	active   RadioGroupElement
+	initial  RadioGroupElement
 }
 
 // RadioGroupOpt is an option of NewRadioGroup: it configures the radio
@@ -64,9 +64,6 @@ var RadioGroupOpts RadioGroupOptions
 func NewRadioGroup(opts ...RadioGroupOpt) *RadioGroup {
 	r := &RadioGroup{
 		ChangedEvent: &event.Event{},
-
-		listen:    true,
-		doneEvent: &event.Event{},
 	}
 
 	for _, o := range opts {
@@ -116,7 +113,7 @@ func (r *RadioGroup) SetActive(a RadioGroupElement) {
 	oldActive := r.active
 	r.check(a)
 	if a != oldActive {
-		r.ChangedEvent.Fire(&RadioGroupChangedEventArgs{
+		r.ChangedEvent.Fire(a.GetWidget().Queue(), &RadioGroupChangedEventArgs{
 			Active: a,
 		})
 	}
@@ -125,38 +122,32 @@ func (r *RadioGroup) SetActive(a RadioGroupElement) {
 // check makes a the active element, checked, and the others unchecked,
 // untold.
 func (r *RadioGroup) check(a RadioGroupElement) {
-	r.listen = false
+	r.active = a
 	for _, c := range r.elements {
 		if c == a {
-			r.active = c
-
-			// ignore unchecking and reset to checked
 			c.SetState(Checked)
 		} else {
 			c.SetState(Unchecked)
 		}
 	}
+}
 
-	// SetState() fires deferred events, so we need something *after* those to tell us we should listen again
-	event.AddEventHandlerOneShot(r.doneEvent, func(_ any) {
-		r.listen = true
-	})
-	r.doneEvent.Fire(nil)
+// changed acts on a change of c's state as it is told, by c's state by
+// then: c checked and not active becomes active; c active and not checked
+// is checked again. A change the group made itself, or one undone since,
+// leaves c as the group wants it, and does nothing.
+func (r *RadioGroup) changed(c RadioGroupElement) {
+	switch checked := c.State() == Checked; {
+	case c != r.active && checked:
+		r.SetActive(c)
+	case c == r.active && !checked:
+		r.check(c)
+	}
 }
 
 func (r *RadioGroup) create() {
 	for _, c := range r.elements {
-		c.getStateChangedEvent().AddHandler(func(args any) {
-			if !r.listen {
-				return
-			}
-			switch args := args.(type) {
-			case *CheckboxChangedEventArgs:
-				r.SetActive(args.Active)
-			case *ButtonChangedEventArgs:
-				r.SetActive(args.Button)
-			}
-		})
+		c.getStateChangedEvent().AddHandler(func(any) { r.changed(c) })
 	}
 
 	if r.initial != nil { // the first element active: checked, not told

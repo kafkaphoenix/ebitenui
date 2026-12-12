@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/matryer/is"
 )
@@ -51,7 +50,7 @@ func TestColorPicker_Brightness(t *testing.T) {
 	p, changes := newColorPicker(t, widget.ColorPickerOpts.InitialColor(color.NRGBA{255, 128, 0, 255}))
 	p.Slider().Current = 128
 	p.Update(&widget.UpdateObject{}) // the slider tells of it
-	event.ExecuteDeferred()
+	p.GetWidget().Queue().Run()
 
 	is.Equal(p.Color(), color.NRGBA{128, 64, 0, 255}) // half as bright, the same hue
 	is.Equal(len(*changes), 1)

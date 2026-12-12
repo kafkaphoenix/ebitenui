@@ -161,7 +161,7 @@ func (t *TextInput) makePane() {
 			Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White),
 		})),
 	)
-	t.pane.GetWidget().parent = t.widget // the input's layer, so its presses reach the input
+	t.pane.GetWidget().setParent(t.widget) // the input's layer, so its presses reach the input
 	t.pane.Validate()
 	if old != nil {
 		t.pane.keepScroll(old)

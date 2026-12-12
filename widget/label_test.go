@@ -6,7 +6,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -28,7 +27,7 @@ func newLabel(t *testing.T, opts ...widget.LabelOpt) *widget.Label {
 		Idle:     color.White,
 		Disabled: color.Black,
 	}))...)
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	render(l, t)
 	return l
 }

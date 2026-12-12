@@ -293,7 +293,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	}
 
 	u.actOnActionsLeft()
-	event.ExecuteDeferred()
+	u.state.Queue().Run()
 }
 
 // updateWindow updates the window at index, reporting whether it took the

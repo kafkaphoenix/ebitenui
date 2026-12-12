@@ -520,7 +520,7 @@ func (t *Table) hookActivation() {
 	r.widget.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonDoubleClickedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft {
 			if i := r.entryAt(r.widget.Rect.Min.Y + a.OffsetY); i >= 0 {
-				t.RowActivatedEvent.Fire(&TableRowEventArgs{Table: t, Row: t.list.entries[i]})
+				t.RowActivatedEvent.Fire(t.GetWidget().Queue(), &TableRowEventArgs{Table: t, Row: t.list.entries[i]})
 			}
 		}
 	}))
@@ -658,10 +658,10 @@ func (t *Table) createWidget() {
 	t.list = NewList(append([]ListOpt{
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {
-			t.RowSelectedEvent.Fire(&TableRowEventArgs{Table: t, Row: a.Entry})
+			t.RowSelectedEvent.Fire(t.GetWidget().Queue(), &TableRowEventArgs{Table: t, Row: a.Entry})
 		}),
 	}, t.listOpts...)...)
-	t.list.rechosen = func(row any) { t.RowActivatedEvent.Fire(&TableRowEventArgs{Table: t, Row: row}) }
+	t.list.rechosen = func(row any) { t.RowActivatedEvent.Fire(t.GetWidget().Queue(), &TableRowEventArgs{Table: t, Row: row}) }
 	t.list.GetWidget().LayoutData = GridLayoutData{}
 	t.container.AddChild(t.header, t.list)
 	t.reorder()
@@ -674,7 +674,7 @@ func (t *Table) newRow() PreferredSizeLocateableWidget {
 	for _, c := range t.columns {
 		tx := NewText(TextOpts.Text("", t.computedParams.Face, t.computedParams.TextColor),
 			TextOpts.Position(c.Align, TextPositionCenter))
-		tx.GetWidget().parent = r.widget
+		tx.GetWidget().setParent(r.widget)
 		tx.Validate()
 		r.cells = append(r.cells, tx)
 	}

@@ -1,19 +1,23 @@
 package widget
 
 import (
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// UIState is what a UI's widgets share and the UI reads: the changes they
-// make to its picture by themselves (UI.Changed), the presses they take
-// over, as a scroll container dragging its content, the widget holding the
-// focus, the toast a Back no widget takes dismisses, and whether its texts
-// draw from images of themselves, on the pages they share. A UI holds one
-// and hands it to the top of its trees, its container and each window,
-// with SetUIState, as it hands them its theme; a widget finds it through
-// its parents. A widget in no UI shares none: what it marks goes nowhere.
+// UIState is what a UI's widgets share and the UI reads: the events they
+// fire (Queue), the changes they make to its picture by themselves
+// (UI.Changed), the presses they take over, as a scroll container
+// dragging its content, the widget holding the focus, the toast a Back no
+// widget takes dismisses, and whether its texts draw from images of
+// themselves, on the pages they share. A UI holds one and hands it to the
+// top of its trees, its container and each window, with SetUIState, as it
+// hands them its theme; a widget finds it through its parents. A widget in
+// no UI shares none: what it marks goes nowhere, and its events go to a UI
+// (Widget.Queue).
 type UIState struct {
+	queue        event.Queue
 	changes      uint64
 	pressCancels uint64
 	updates      uint64 // updates begun: a widget that missed one holding a press lost it
@@ -146,10 +150,24 @@ func (w *Widget) holdsFocus() bool {
 	return s != nil && s.focused != nil && s.focused.GetWidget().within(w)
 }
 
+// Queue returns the UI's events fired and not yet handled, which it runs at
+// the end of its update (Widget.Queue).
+func (s *UIState) Queue() *event.Queue { return &s.queue }
+
 // SetUIState gives a widget at the top of a UI's tree, the UI's container
-// or a window's, the UI's state, which it and the widgets under it share.
-// The UI calls it; applications don't need to.
+// or a window's, the UI's state, which it and the widgets under it share;
+// nil as the tree leaves the UI. The UI calls it; applications don't need
+// to.
 func (w *Widget) SetUIState(s *UIState) {
+	switch {
+	case s == nil && w.uiState != nil:
+		w.queue, w.ownQueue = &w.uiState.queue, false // the UI it leaves handles what it fires (Queue)
+	case s != nil:
+		if w.ownQueue {
+			w.queue.MoveTo(&s.queue) // what its tree fired in none
+		}
+		w.queue, w.ownQueue = nil, false
+	}
 	w.uiState = s
 }
 
@@ -157,11 +175,63 @@ func (w *Widget) SetUIState(s *UIState) {
 // the top of its tree; nil in no UI. A widget that headed a tree once and
 // is now under another takes the state of the tree it is in, as with the
 // theme.
-func (w *Widget) uiStateOf() *UIState {
+func (w *Widget) uiStateOf() *UIState { return w.root().uiState }
+
+// root returns the top of the widget's tree.
+func (w *Widget) root() *Widget {
 	for w.parent != nil {
 		w = w.parent
 	}
-	return w.uiState
+	return w
+}
+
+// Queue returns the queue the widget's events fire into: its UI's, run at
+// the end of the UI's update. Out of every UI, it is that of the UI its
+// tree was last in, so what a widget fires as or after it leaves, as a
+// menu's button chosen as the menu closes, is handled there, once. A tree
+// never in a UI has its own, made as first asked, which goes to the end of
+// the queue of the tree it joins; a test of a widget in no UI runs it to
+// handle what the widget fired.
+func (w *Widget) Queue() *event.Queue {
+	r := w.root()
+	if r.uiState != nil {
+		return &r.uiState.queue
+	}
+	if r.queue == nil {
+		r.queue, r.ownQueue = &event.Queue{}, true
+	}
+	return r.queue
+}
+
+// uiQueue returns the queue of the UI the widget's tree is in, or was last
+// in; nil if it has been in none.
+func (w *Widget) uiQueue() *event.Queue {
+	switch r := w.root(); {
+	case r.uiState != nil:
+		return &r.uiState.queue
+	case r.ownQueue:
+		return nil
+	default:
+		return r.queue
+	}
+}
+
+// setParent puts the widget under parent. What its tree fired in no UI
+// goes to the queue of parent's tree.
+func (w *Widget) setParent(parent *Widget) {
+	w.parent = parent
+	if w.ownQueue && w.queue.Len() > 0 {
+		w.queue.MoveTo(parent.Queue())
+	}
+	w.queue, w.ownQueue = nil, false
+}
+
+// leaveParent takes the widget from under its parent, to the top of a tree
+// of its own, which fires into the queue of the UI it was in or was last
+// in (Queue).
+func (w *Widget) leaveParent() {
+	w.queue, w.ownQueue = w.uiQueue(), false
+	w.parent = nil
 }
 
 // markChanged marks a change of its UI's picture the widget made by itself.

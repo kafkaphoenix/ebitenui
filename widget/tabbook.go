@@ -470,7 +470,7 @@ func (t *TabBook) createWidget() {
 func (t *TabBook) makeTabButtons(layout RowLayoutData) []RadioGroupElement {
 	elements := make([]RadioGroupElement, 0, len(t.tabs))
 	for _, tab := range t.tabs {
-		tab.GetWidget().parent = t.container.GetWidget() // not t.GetWidget: in its init
+		tab.GetWidget().setParent(t.container.GetWidget()) // not t.GetWidget: in its init
 		label := ButtonOpts.Text(tab.label, nil, nil)
 		if tab.image != nil {
 			label = ButtonOpts.TextAndImage(tab.label, nil, tab.image, nil)
@@ -518,7 +518,7 @@ func (t *TabBook) SetTab(tab *TabBookTab) {
 	t.flipBook.SetPage(tab)
 	btn.SetState(Checked)
 	t.tabInView = false // the strip scrolls to it as it is laid out
-	t.TabSelectedEvent.Fire(&TabBookTabSelectedEventArgs{
+	t.TabSelectedEvent.Fire(t.GetWidget().Queue(), &TabBookTabSelectedEventArgs{
 		TabBook:     t,
 		Tab:         tab,
 		PreviousTab: previousTab,

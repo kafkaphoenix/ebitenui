@@ -299,7 +299,7 @@ func (c *Checkbox) SetState(state CheckState) {
 	if state != c.state {
 		c.state = state
 
-		c.StateChangedEvent.Fire(&CheckboxChangedEventArgs{
+		c.StateChangedEvent.Fire(c.GetWidget().Queue(), &CheckboxChangedEventArgs{
 			Active: c,
 			State:  c.state,
 		})
@@ -482,7 +482,7 @@ func (c *Checkbox) createWidget() {
 			LabelOpts.TextOpts(TextOpts.Position(TextPositionStart, TextPositionCenter)),
 			LabelOpts.LabelText(c.labelString),
 		)
-		c.label.GetWidget().parent = c.widget // in the checkbox's UI, disabled with it
+		c.label.GetWidget().setParent(c.widget) // in the checkbox's UI, disabled with it
 	}
 }
 

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -39,7 +38,7 @@ func TestCheckbox_Click(t *testing.T) {
 	for name, click := range map[string]func(drv *uitest.Driver, c *widget.Checkbox){
 		"by the game": func(_ *uitest.Driver, c *widget.Checkbox) {
 			c.Click()
-			event.ExecuteDeferred()
+			c.GetWidget().Queue().Run()
 		},
 		"by the mouse": func(drv *uitest.Driver, c *widget.Checkbox) { drv.ClickIn(c.GetWidget().Rect) },
 	} {
@@ -73,13 +72,13 @@ func TestCheckbox_SetState(t *testing.T) {
 		}))
 
 	c.SetState(widget.Checked)
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 
 	is.Equal(eventArgs.State, widget.Checked)
 	is.Equal(c.State(), widget.Checked)
 
 	c.SetState(widget.Checked)
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 
 	is.Equal(numEvents, 1)
 }
@@ -208,7 +207,7 @@ func newCheckbox(t *testing.T, opts ...widget.CheckboxOpt) *widget.Checkbox {
 			Greyed:    newNineSliceEmpty(t),
 		})}...)...)
 
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	render(c, t)
 	return c
 }
@@ -273,7 +272,7 @@ func TestCheckbox_DisabledImageOfItsState(t *testing.T) {
 func newCheckboxWithImages(t *testing.T, images *widget.CheckboxImage, state widget.CheckState) *widget.Checkbox {
 	t.Helper()
 	c := widget.NewCheckbox(widget.CheckboxOpts.TriState(), widget.CheckboxOpts.InitialState(state), widget.CheckboxOpts.Image(images))
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	render(c, t)
 	c.SetLocation(img.Rect(0, 0, 20, 20))
 	return c
@@ -308,5 +307,5 @@ func moveCursor(w widget.Updater, x int, t *testing.T) {
 	t.Helper()
 	inputOf(w).point(uitest.Use(t), x, 10, false)
 	w.Update(&widget.UpdateObject{})
-	event.ExecuteDeferred()
+	widgetOf(w).Queue().Run()
 }

@@ -44,7 +44,7 @@ func (h *tableHeader) validate() {
 	h.texts, h.fitW = h.texts[:0], h.fitW[:0]
 	for _, c := range t.columns {
 		tx := NewText(TextOpts.Text(c.Header, p.Face, p.HeaderTextColor), TextOpts.Position(c.Align, TextPositionCenter))
-		tx.GetWidget().parent = h.widget
+		tx.GetWidget().setParent(h.widget)
 		tx.Validate()
 		h.texts = append(h.texts, tx)
 		h.fitW = append(h.fitW, -1)

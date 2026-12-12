@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -24,7 +23,7 @@ func linesInput(t *testing.T, s string, w, h int, opts ...widget.TextInputOpt) *
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))...)
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, w, h)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	render(ti, t)
 	ti.Focus(true)
 	return ti
@@ -63,7 +62,7 @@ func TestTextInput_MultilineEnter(t *testing.T) {
 	single := monoInput(t, "ab")
 	single.SubmitEvent.AddHandler(func(any) { submits++ })
 	holdKey(single, d, ebiten.KeyEnter, 1)
-	event.ExecuteDeferred()
+	single.GetWidget().Queue().Run()
 	is.Equal(submits, 1)
 }
 

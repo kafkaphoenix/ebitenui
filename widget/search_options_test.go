@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -40,7 +39,7 @@ func TestSearchBar_Matches(t *testing.T) {
 		s.SetMatchCase(c.matchCase)
 		s.SetRegex(c.regex)
 		s.SetQuery(c.query)
-		event.ExecuteDeferred()
+		s.GetWidget().Queue().Run()
 		is.Equal(s.Matches(c.text), c.want)
 		if told != nil { // none for an empty search, as it was
 			is.Equal(told.Matches(c.text), c.want)
@@ -57,12 +56,12 @@ func TestSearchBar_BadPattern(t *testing.T) {
 	s, _ := newSearchBar(t, widget.SearchBarOpts.ChangedHandler(func(a *widget.SearchBarChangedEventArgs) { told = a }))
 	s.SetRegex(true)
 	s.SetQuery("(ice")
-	event.ExecuteDeferred()
+	s.GetWidget().Queue().Run()
 	is.True(told.Err != nil)
 	is.True(!told.Matches("(ice"))
 	is.True(!s.Matches("(ice"))
 	s.SetQuery("(ice)")
-	event.ExecuteDeferred()
+	s.GetWidget().Queue().Run()
 	is.NoErr(told.Err)
 	is.True(told.Matches("Iceland"))
 }
@@ -76,7 +75,7 @@ func TestSearchBar_OptionsTellAtOnce(t *testing.T) {
 	s.SetMatchCase(true)
 	s.SetRegex(true)
 	s.SetRegex(true) // no change: nothing told
-	event.ExecuteDeferred()
+	s.GetWidget().Queue().Run()
 	is.Equal(*got, []string{"ice", "ice", "ice"})
 	is.True(s.MatchCase() && s.Regex())
 }

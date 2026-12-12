@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -57,7 +56,7 @@ func TestCarousel_Pages(t *testing.T) {
 	is.Equal(c.PageRect(), img.Rect(0, 0, 300, 180)) // the dots' row under it
 
 	c.Next()
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	is.Equal(c.Page(), 1)
 	c.Render(ebiten.NewImage(300, 200))
 	is.Equal(pages[1].GetWidget().Rect, c.PageRect())
@@ -66,7 +65,7 @@ func TestCarousel_Pages(t *testing.T) {
 	is.Equal(c.Page(), 0)
 	c.SetPage(2)
 	c.Next() // the end
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	is.Equal(c.Page(), 2)
 	is.Equal(moves, [][2]int{{0, 1}, {1, 0}, {0, 2}})
 
@@ -118,7 +117,7 @@ func TestCarousel_SlidesFromItsSide(t *testing.T) {
 	one, _ := newCarousel(t, 1, widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(500*time.Millisecond),
 		widget.CarouselOpts.PageChangedHandler(func(*widget.CarouselPageChangedEventArgs) { moves++ }))
 	one.Next()
-	event.ExecuteDeferred()
+	one.GetWidget().Queue().Run()
 	is.Equal(moves, 0)
 	is.True(!one.Sliding())
 }

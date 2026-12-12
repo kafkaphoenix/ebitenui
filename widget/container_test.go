@@ -6,7 +6,6 @@ import (
 	"testing"
 	"weak"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/input"
@@ -97,12 +96,12 @@ func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
 		c := widget.NewContainer()
 		c.AddChild(child)
 		c.GetWidget().FocusEvent.AddHandler(func(any) { told++ })
-		event.ExecuteDeferred()
+		c.GetWidget().Queue().Run()
 		c.RemoveChild(child)
 		return weak.Make(c)
 	}()
 	child.GetWidget().FireFocusEvent(nil, false, image.Point{})
-	event.ExecuteDeferred()
+	child.GetWidget().Queue().Run()
 	is.Equal(told, 0)
 
 	runtime.GC()

@@ -7,7 +7,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -34,7 +33,7 @@ func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboBu
 		})),
 		widget.ComboButtonOpts.Content(newButton(t)),
 	}, opts...)...) // opts over the defaults
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	render(b, t)
 	return b
 }

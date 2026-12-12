@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -83,7 +82,7 @@ func TestText_LinkHover(t *testing.T) {
 	inputOf(tw).point(uitest.Use(t), 20+at.X, 10+at.Y, false)
 
 	tw.Update(&widget.UpdateObject{})
-	event.ExecuteDeferred()
+	tw.GetWidget().Queue().Run()
 
 	is.Equal(len(entered), 1) // link entered
 	is.Equal(entered[0].ID, "home")

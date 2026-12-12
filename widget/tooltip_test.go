@@ -68,7 +68,7 @@ func TestListComboButton_ToolTip(t *testing.T) {
 	inputOf(l).point(d, 50, 15, false)
 	for range 2 {
 		l.Update(&widget.UpdateObject{})
-		event.ExecuteDeferred()
+		l.GetWidget().Queue().Run()
 	}
 	is.Equal(shown, 1)
 }
@@ -92,7 +92,7 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 	update := func(n int) int {
 		for range n {
 			l.Update(&widget.UpdateObject{})
-			event.ExecuteDeferred()
+			l.GetWidget().Queue().Run()
 		}
 		return shown
 	}

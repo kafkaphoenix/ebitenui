@@ -355,7 +355,7 @@ func (c *Checklist) SetItem(i int, item ChecklistItem) {
 	c.items[i] = item
 	c.refresh()
 	if item.State != prev {
-		c.ItemChangedEvent.Fire(&ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
+		c.ItemChangedEvent.Fire(c.GetWidget().Queue(), &ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
 	}
 	c.checkComplete()
 }
@@ -452,7 +452,7 @@ func (c *Checklist) checkComplete() {
 	was := c.complete
 	c.complete = c.findComplete()
 	if c.complete && !was {
-		c.CompletedEvent.Fire(&ChecklistCompletedEventArgs{Checklist: c})
+		c.CompletedEvent.Fire(c.GetWidget().Queue(), &ChecklistCompletedEventArgs{Checklist: c})
 	}
 }
 
@@ -511,7 +511,7 @@ func (c *Checklist) syncRows() {
 func (c *Checklist) newText(face *text.Face, h TextPosition) *Text {
 	t := NewText(TextOpts.Text("", face, c.computedParams.Colors.Pending), TextOpts.Position(h, TextPositionStart),
 		TextOpts.Padding(&Insets{}))
-	t.GetWidget().parent = c.widget
+	t.GetWidget().setParent(c.widget)
 	t.Validate()
 	return t
 }

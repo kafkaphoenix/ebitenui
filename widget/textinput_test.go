@@ -148,7 +148,7 @@ func newTextInput(t *testing.T, opts ...widget.TextInputOpt) *widget.TextInput {
 			Caret:    color.White,
 		}),
 	}...)...)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	render(ti, t)
 	return ti
 }

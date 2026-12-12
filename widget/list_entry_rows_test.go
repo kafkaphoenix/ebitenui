@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -60,7 +59,7 @@ func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*bo
 	)...)
 	l.SetLocation(img.Rect(0, 0, 200, 300))
 	l.Validate()
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	screen := ebiten.NewImage(200, 300)
 	for range 2 {
 		l.Render(screen)

@@ -352,7 +352,7 @@ func (t *ToolTip) showingState(p image.Point, focus bool) toolTipState {
 			return t.idleState()
 		}
 		if !t.visible { // opening: in its widget, for its theme, input layer, visibility and disabled state
-			t.window.GetContainer().GetWidget().parent = parent
+			t.window.GetContainer().GetWidget().setParent(parent)
 		}
 		sx, sy := t.content.PreferredSize()
 

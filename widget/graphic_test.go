@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -126,7 +125,7 @@ func newGraphic(t *testing.T, opts ...widget.GraphicOpt) *widget.Graphic {
 	t.Helper()
 
 	g := widget.NewGraphic(opts...)
-	event.ExecuteDeferred()
+	g.GetWidget().Queue().Run()
 	render(g, t)
 	return g
 }

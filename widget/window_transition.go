@@ -88,7 +88,7 @@ func (w *Window) updateTransition() {
 	w.container.GetWidget().markChanged()
 	w.applyTransition()
 	if w.closing && w.progress == 0 {
-		w.transitionEnded.Fire(nil)
+		w.transitionEnded.Fire(w.container.GetWidget().Queue(), nil)
 	}
 }
 

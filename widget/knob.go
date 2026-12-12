@@ -338,7 +338,7 @@ func (k *Knob) Update(updObj *UpdateObject) {
 	k.Current = min(max(k.Current, k.Min), k.Max)
 	if k.Current != k.lastCurrent {
 		k.lastCurrent = k.Current
-		k.ChangedEvent.Fire(&KnobChangedEventArgs{Knob: k, Current: k.Current, Dragging: k.dragging})
+		k.ChangedEvent.Fire(k.GetWidget().Queue(), &KnobChangedEventArgs{Knob: k, Current: k.Current, Dragging: k.dragging})
 	}
 }
 

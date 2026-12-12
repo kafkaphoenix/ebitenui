@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
@@ -24,20 +23,20 @@ func TestSelectComboButton_SetSelectedEntry(t *testing.T) {
 
 	entry := "foo"
 	b.SetSelectedEntry(entry)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 
 	is.Equal(b.SelectedEntry(), entry)
 	is.Equal(eventArgs.Entry, entry)
 	is.Equal(b.Label(), "label foo")
 
 	b.SetSelectedEntry(entry)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 
 	is.Equal(numEvents, 1)
 
 	entry2 := "bar"
 	b.SetSelectedEntry(entry2)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 
 	is.Equal(eventArgs.PreviousEntry, entry)
 }
@@ -61,12 +60,12 @@ func TestSelectComboButton_ContentVisible_Programmatic(t *testing.T) {
 	b := newSelectComboButton(t)
 
 	b.SetContentVisible(true)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 
 	is.True(b.ContentVisible())
 
 	b.SetContentVisible(false)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 
 	is.True(!b.ContentVisible())
 }
@@ -97,7 +96,7 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 		}),
 	)...)
 
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	render(b, t)
 	return b
 }

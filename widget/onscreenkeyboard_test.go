@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/matryer/is"
 )
@@ -73,7 +72,7 @@ func press(t *testing.T, k *widget.OnScreenKeyboard, labels ...string) {
 	t.Helper()
 	for _, l := range labels {
 		key(t, k, l).Click()
-		event.ExecuteDeferred()
+		k.GetContainer().GetWidget().Queue().Run()
 	}
 }
 
@@ -114,6 +113,7 @@ func TestOnScreenKeyboard_DoneAndClose(t *testing.T) {
 	closes := 0
 	k.Open(ti, func() { closes++ })
 	press(t, k, "a", "Done")
+	ti.GetWidget().Queue().Run() // the input's, a tree of its own
 	is.Equal(closes, 1)
 	is.Equal(submits, 1)
 	is.True(!k.IsOpen())
@@ -123,7 +123,7 @@ func TestOnScreenKeyboard_DoneAndClose(t *testing.T) {
 	k.Open(ti, func() { closes++ })
 	is.True(k.IsOpen())
 	k.Close()
-	event.ExecuteDeferred()
+	k.GetContainer().GetWidget().Queue().Run()
 	is.Equal(closes, 2)
 	is.Equal(submits, 1) // not submitted
 }

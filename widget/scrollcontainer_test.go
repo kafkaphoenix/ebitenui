@@ -6,7 +6,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -95,7 +94,7 @@ func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 		s.Validate()
 	}
 	content.GetWidget().FireToolTipEvent(nil, true)
-	event.ExecuteDeferred()
+	content.GetWidget().Queue().Run()
 	is.Equal(forwarded, 1)
 }
 

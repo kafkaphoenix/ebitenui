@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -144,12 +143,12 @@ func TestUI_ActivateFocused(t *testing.T) {
 	is.True(!ui.ActivateFocused()) // nothing focused
 	ui.SetFocusedWidget(b)
 	is.True(ui.ActivateFocused())
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	is.Equal(clicks, 1)
 
 	b.GetWidget().Disabled = true
 	is.True(!ui.ActivateFocused())
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	is.Equal(clicks, 1)
 
 	ui.SetFocusedWidget(widget.NewSlider())
@@ -177,7 +176,6 @@ func TestUI_GamepadFocus(t *testing.T) {
 				d.Pads[p].Buttons[b] = down
 			}
 			ui.Update()
-			event.ExecuteDeferred()
 		}
 	}
 
@@ -253,7 +251,6 @@ func TestUI_APressOnADisabledWidgetTakesTheFocusAway(t *testing.T) {
 	for _, down := range []bool{true, false} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = image.Pt(30, 50), down
 		ui.Update()
-		event.ExecuteDeferred()
 	}
 	is.True(ui.GetFocusedWidget() == nil)
 	is.True(!focused.IsFocused())

@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -76,7 +75,7 @@ func TestTabBook_SetTabNotItsOwn(t *testing.T) {
 		widget.TabBookOpts.TabSelectedHandler(func(*widget.TabBookTabSelectedEventArgs) { told++ }))
 	column(t, tb)
 	tb.SetTab(widget.NewTabBookTab(widget.TabBookTabOpts.Label("other")))
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal(tb.Tab(), tab1)
 	is.Equal(told, 0)
 }
@@ -88,7 +87,7 @@ func TestTabBook_TurnToATab(t *testing.T) {
 	for name, turn := range map[string]func(drv *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab){
 		"by the game": func(_ *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab) {
 			tb.SetTab(tab)
-			event.ExecuteDeferred()
+			tb.GetWidget().Queue().Run()
 		},
 		"by a click": func(drv *uitest.Driver, tb *widget.TabBook, tab *widget.TabBookTab) {
 			drv.ClickIn(tb.GetTabButton(tab).GetWidget().Rect)
@@ -156,7 +155,7 @@ func newTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 		}),
 	}...)...)
 
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	render(tb, t)
 	return tb
 }

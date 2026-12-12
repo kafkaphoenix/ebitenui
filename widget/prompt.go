@@ -347,7 +347,7 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 			by = input.DeviceKeyboardMouse
 		}
 		p.activated = true
-		p.ActivatedEvent.Fire(&PromptActivatedEventArgs{Prompt: p, Device: by})
+		p.ActivatedEvent.Fire(p.GetWidget().Queue(), &PromptActivatedEventArgs{Prompt: p, Device: by})
 	}
 }
 
@@ -417,6 +417,6 @@ func (p *Prompt) createWidget() {
 		p.device = input.DeviceGamepad
 	}
 	p.text = NewText(TextOpts.TextLabel(p.label))
-	p.capText.GetWidget().parent = p.widget
-	p.text.GetWidget().parent = p.widget
+	p.capText.GetWidget().setParent(p.widget)
+	p.text.GetWidget().setParent(p.widget)
 }

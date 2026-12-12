@@ -423,7 +423,7 @@ func (p *ColorPicker) choose(c color.NRGBA) {
 }
 
 func (p *ColorPicker) fireChanged(dragging bool) {
-	p.ChangedEvent.Fire(&ColorPickerChangedEventArgs{ColorPicker: p, Color: p.Color(), Dragging: dragging})
+	p.ChangedEvent.Fire(p.GetWidget().Queue(), &ColorPickerChangedEventArgs{ColorPicker: p, Color: p.Color(), Dragging: dragging})
 }
 
 // updateTrack shades the brightness slider's track from black to the

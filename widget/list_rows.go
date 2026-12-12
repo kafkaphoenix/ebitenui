@@ -175,7 +175,7 @@ func (r *listRows) remake(e any) {
 // list has been, else as the list first validates the rows, in its UI.
 func (r *listRows) makeWidget(e any) PreferredSizeLocateableWidget {
 	w := r.list.entryWidgetFunc(e)
-	w.GetWidget().parent = r.widget
+	w.GetWidget().setParent(r.widget)
 	w.GetWidget().passEventsTo(r.widget) // its menus, tooltips, drags and focus reach the list's UI
 	if r.list.validated {
 		w.Validate()
@@ -272,7 +272,7 @@ func (r *listRows) styleLabels() {
 func (r *listRows) newRow() listLabelRow {
 	if f := r.list.entryRowFunc; f != nil {
 		w := f()
-		w.GetWidget().parent = r.widget
+		w.GetWidget().setParent(r.widget)
 		w.GetWidget().passEventsTo(r.widget)
 		w.Validate()
 		return listLabelRow{row: w, entry: -1}
@@ -287,7 +287,7 @@ func (r *listRows) labelRow() *Text {
 		TextOpts.Padding(p.EntryTextPadding),
 		TextOpts.Position(*p.EntryTextHorizontalPosition, *p.EntryTextVerticalPosition),
 	)
-	t.GetWidget().parent = r.widget
+	t.GetWidget().setParent(r.widget)
 	t.Validate()
 	return t
 }

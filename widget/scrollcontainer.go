@@ -167,7 +167,7 @@ func (s *ScrollContainer) Validate() {
 		panic("ScrollContainer: Image.Mask is required.")
 	}
 
-	s.content.GetWidget().parent = s.widget
+	s.content.GetWidget().setParent(s.widget)
 	s.content.GetWidget().self = s.content
 	if s.forwarding != s.content { // once per content: validated again, it makes no handlers again
 		s.forwarding = s.content
@@ -649,7 +649,7 @@ func (s *ScrollContainer) scrollTo(left, top float64, spanX, spanY int) bool {
 	if s.ScrollLeft == l && s.ScrollTop == t {
 		return false
 	}
-	s.ScrollMovedEvent.Fire(&ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
+	s.ScrollMovedEvent.Fire(s.GetWidget().Queue(), &ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
 	return true
 }
 
@@ -681,6 +681,6 @@ func (s *ScrollContainer) createWidget() {
 	if s.content == nil { // required: Validate says so
 		return
 	}
-	s.content.GetWidget().parent = s.widget // in the container's UI before it is first validated
+	s.content.GetWidget().setParent(s.widget) // in the container's UI before it is first validated
 	s.content.GetWidget().self = s.content
 }
