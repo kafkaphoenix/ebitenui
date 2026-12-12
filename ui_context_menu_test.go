@@ -5,6 +5,9 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -25,8 +28,8 @@ func newMenu() (menu *widget.Container, first *widget.Button, clicks *int) {
 // The context-menu key, and Shift+F10, open the focused widget's context
 // menu below it, the focus on the menu's first widget; Back closes it,
 // rather than calling BackHandler, and gives the focus back. With
-// GamepadFocus on, a gamepad's Menu button opens it too. For
-// ebitenui/ebitenui#44.
+// GamepadFocus on, a gamepad's Menu button opens it too. With nothing
+// focused, the key opens nothing. For ebitenui/ebitenui#44.
 func TestUI_TheContextMenuKeyOpensTheFocusedWidgetsMenu(t *testing.T) {
 	is := is.New(t)
 
@@ -36,12 +39,14 @@ func TestUI_TheContextMenuKeyOpensTheFocusedWidgetsMenu(t *testing.T) {
 	backs := 0
 	ui.BackHandler = func() { backs++ }
 	d, press := useDevices(t, ui)
-	ui.SetFocusedWidget(b)
 	open := func() bool {
 		w := b.GetWidget().ContextMenuWindow
 		return w != nil && ui.IsWindowOpen(w)
 	}
+	press(ebiten.KeyContextMenu)
+	is.True(!open()) // nothing focused
 
+	ui.SetFocusedWidget(b)
 	press(ebiten.KeyContextMenu)
 	is.True(open())
 	is.True(ui.GetFocusedWidget() == first)
@@ -152,4 +157,65 @@ func TestUI_ContextMenuTakesTheUIsTheme(t *testing.T) {
 	is.True(w != nil && ui.IsWindowOpen(w))
 	is.Equal(menu.GetWidget().GetTheme(), theme)
 	is.True(w.GetContainer().GetWidget().Rect.Dx() > 0) // placed at its size
+}
+
+// A widget shown again, in a window opened again or a page of a flip book
+// shown again, even one swapped out within an update, passes its events on
+// to the UI once: a right click on it opens one context menu.
+func TestUI_AWidgetShownAgainOpensOneContextMenu(t *testing.T) {
+	update := func(ui *ebitenui.UI) {
+		ui.Update()
+		event.ExecuteDeferred()
+	}
+	for name, tc := range map[string]func(ui *ebitenui.UI, root, page *widget.Container){
+		"window opened again": func(ui *ebitenui.UI, _, page *widget.Container) {
+			w := widget.NewWindow(widget.WindowOpts.Contents(page))
+			w.SetLocation(image.Rect(0, 0, 100, 100))
+			for range 3 {
+				ui.AddWindow(w)
+				update(ui)
+				w.Close()
+				update(ui)
+			}
+			ui.AddWindow(w)
+		},
+		"page shown again": func(ui *ebitenui.UI, root, page *widget.Container) {
+			fb := widget.NewFlipBook()
+			root.AddChild(fb)
+			for range 3 {
+				fb.SetPage(page)
+				update(ui)
+				fb.SetPage(widget.NewContainer())
+				update(ui)
+			}
+			fb.SetPage(page)
+		},
+		"page swapped out within an update": func(_ *ebitenui.UI, root, page *widget.Container) {
+			fb := widget.NewFlipBook()
+			root.AddChild(fb)
+			for range 3 {
+				fb.SetPage(page)
+				fb.SetPage(widget.NewContainer())
+			}
+			fb.SetPage(page)
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			menu, _, _ := newMenu()
+			page := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 100), widget.WidgetOpts.ContextMenu(menu)))
+			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+			d, _ := useDevices(t, ui)
+			tc(ui, root, page)
+			update(ui)
+			ui.Draw(ebiten.NewImage(200, 200))
+			open := ui.WindowCount()
+			for _, down := range []bool{true, false} {
+				d.Cursor, d.Mouse[ebiten.MouseButtonRight] = image.Pt(50, 50), down
+				update(ui)
+			}
+			is.Equal(ui.WindowCount(), open+1) // one menu
+		})
+	}
 }

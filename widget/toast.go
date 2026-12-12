@@ -119,7 +119,7 @@ func (o ToastOptions) Dismissible() ToastOpt {
 
 // DismissedHandler is told as the player dismisses a message or content.
 func (o ToastOptions) DismissedHandler(f func(args *ToastDismissedEventArgs)) ToastOpt {
-	return func(t *Toast) { t.DismissedEvent.AddHandler(handle(f)) }
+	return func(t *Toast) { t.DismissedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // TextOpts configures the message's text: its face, color and position.
@@ -219,7 +219,7 @@ func (t *Toast) RequestRelayout() {
 	t.container.RequestRelayout()
 }
 
-// SetupInputLayer implements InputLayerer.
+// SetupInputLayer implements input.Layerer.
 func (t *Toast) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
 	t.container.SetupInputLayer(layers)
@@ -275,7 +275,7 @@ func (t *Toast) updateSwipe() {
 	s := &t.swipe
 	switch {
 	case in.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, w.EffectiveInputLayer()):
-		if img.Pt(x, y).In(w.Rect) {
+		if w.In(x, y) {
 			s.down, s.moving, s.x, s.offset = true, false, x, 0
 		}
 	case s.down && in.MouseButtonPressed(ebiten.MouseButtonLeft):

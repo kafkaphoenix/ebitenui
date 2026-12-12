@@ -59,7 +59,7 @@ func (t *TextInput) initIME() {
 // instead. An error from the platform has dropped the session; the next
 // tick starts another.
 func (t *TextInput) updateIME() bool {
-	if t.widget.Disabled {
+	if t.widget.IsDisabled() {
 		imeEnd(&t.composer, false)
 		return false
 	}
@@ -109,18 +109,9 @@ func (t *TextInput) commitIME(text string, replaced bool, before, after string) 
 		t.Insert(text)
 		return
 	}
-	s := before + text + after
-	if t.validationFunc != nil {
-		if ok, replacement := t.validationFunc(s); !ok {
-			if replacement == nil {
-				return
-			}
-			s = *replacement
-		}
+	if t.edit(before+text+after, utf8.RuneCountInString(before)+utf8.RuneCountInString(text)) {
+		t.DeselectText()
 	}
-	t.DeselectText()
-	t.inputText = s
-	t.cursorPosition = min(utf8.RuneCountInString(before)+utf8.RuneCountInString(text), utf8.RuneCountInString(s))
 }
 
 // secure reports whether the input hides its text: as its options set

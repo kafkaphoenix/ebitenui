@@ -115,9 +115,9 @@ func NewOnScreenKeyboard(opts ...OnScreenKeyboardOpt) *OnScreenKeyboard {
 		o(&cfg)
 	}
 	k := &OnScreenKeyboard{keyOpts: cfg.keyOpts}
-	k.container = &themedPanel{NewContainer(append([]ContainerOpt{ContainerOpts.Layout(NewRowLayout(
+	k.container = newThemedPanel(append([]ContainerOpt{ContainerOpts.Layout(NewRowLayout(
 		RowLayoutOpts.Direction(DirectionVertical), RowLayoutOpts.Spacing(6),
-		RowLayoutOpts.Padding(NewInsetsSimple(8))))}, cfg.containerOpts...)...)}
+		RowLayoutOpts.Padding(NewInsetsSimple(8))))}, cfg.containerOpts...)...)
 	stretch := WidgetOpts.LayoutData(RowLayoutData{Stretch: true})
 	k.preview = NewText(append(cfg.previewOpts, TextOpts.WidgetOpts(stretch))...)
 	k.preview.Label = " " // a line's height before it shows a text

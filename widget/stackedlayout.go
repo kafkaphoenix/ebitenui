@@ -4,8 +4,9 @@ import (
 	"image"
 )
 
-// StackedLayout lays out multiple widgets stacked on top of each other in the order they are added as children
-// Each child will have the dimensions equal to the max size of all the StackedLayout's children
+// StackedLayout lays out its widgets on top of each other, in the order they
+// are added: each takes the container's whole area inside the layout's
+// padding. It prefers its largest widget's size and the padding.
 //
 // Note: Events will propagate to each layer. e.g. if you have overlapping buttons, a click event over both will trigger both events.
 //
@@ -50,37 +51,22 @@ func (o StackedLayoutOptions) Padding(i *Insets) StackedLayoutOpt {
 
 // PreferredSize implements Layouter.
 func (a *StackedLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
-	px, py := a.padding.Dx(), a.padding.Dy()
-
-	if len(widgets) == 0 {
-		return px, py
-	}
-	var w, h int
-	for idx, widget := range widgets {
-		if !takesRoom(widget) {
-			continue
-		}
-
-		w1, h1 := widgets[idx].PreferredSize()
-		if w1 > w {
-			w = w1
-		}
-		if h1 > h {
-			h = h1
+	w, h := 0, 0
+	for _, x := range widgets {
+		if takesRoom(x) {
+			xw, xh := x.PreferredSize()
+			w, h = max(w, xw), max(h, xh)
 		}
 	}
-	return w + px, h + py
+	return w + a.padding.Dx(), h + a.padding.Dy()
 }
 
 // Layout implements Layouter.
 func (a *StackedLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.Rectangle) {
-	if len(widgets) == 0 {
-		return
-	}
 	rect = a.padding.Apply(rect)
-	for _, w := range widgets {
-		if takesRoom(w) {
-			w.SetLocation(rect)
+	for _, x := range widgets {
+		if takesRoom(x) {
+			x.SetLocation(rect)
 		}
 	}
 }

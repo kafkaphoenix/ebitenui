@@ -4,6 +4,7 @@ import (
 	"image"
 	"time"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -55,11 +56,7 @@ type MouseButtonDoubleClickedHandlerFunc func(args *MouseButtonDoubleClickedEven
 // ebitenui/ebitenui#211.
 func (o WidgetOptions) MouseButtonDoubleClickedHandler(f MouseButtonDoubleClickedHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.MouseButtonDoubleClickedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*MouseButtonDoubleClickedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 

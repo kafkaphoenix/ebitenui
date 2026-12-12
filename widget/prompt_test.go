@@ -260,3 +260,13 @@ func TestPrompt_RingRoomWithoutAHold(t *testing.T) {
 	drv.Frames(2)
 	is.Equal(p.ActionText().GetWidget().Rect.Min.X, held+6) // 3 more on each side
 }
+
+// HoldProgress is 0 for a prompt without a hold, its key held too.
+func TestPrompt_HoldProgressWithoutAHold(t *testing.T) {
+	p, _, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""))
+	drv.Keys[ebiten.KeyF] = true
+	drv.Frames(2)
+	if got := p.HoldProgress(); got != 0 {
+		t.Errorf("HoldProgress %v, want 0", got)
+	}
+}

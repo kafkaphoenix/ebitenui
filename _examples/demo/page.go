@@ -198,7 +198,6 @@ func textAreaPage(res *uiResources) *page {
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Spacing(10),
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	c.AddChild(verticalRows)
 	tOpts := []widget.TextInputOpt{
@@ -226,7 +225,6 @@ func textAreaPage(res *uiResources) *page {
 	row := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Spacing(10))),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	verticalRows.AddChild(row)
 	b := widget.NewButton(
@@ -376,8 +374,7 @@ func tabBookPage(res *uiResources) *page {
 			widget.TabBookTabOpts.ContainerOpts(
 				widget.ContainerOpts.Layout(widget.NewRowLayout(
 					widget.RowLayoutOpts.Direction(widget.DirectionVertical),
-					widget.RowLayoutOpts.Spacing(10))),
-				widget.ContainerOpts.AutoDisableChildren()))
+					widget.RowLayoutOpts.Spacing(10)))))
 
 		for j := range 3 {
 			b := widget.NewButton(
@@ -505,7 +502,6 @@ func sliderPage(res *uiResources) *page {
 		sc := widget.NewContainer(
 			widget.ContainerOpts.Layout(widget.NewRowLayout(
 				widget.RowLayoutOpts.Spacing(10))),
-			widget.ContainerOpts.AutoDisableChildren(),
 		)
 		c.AddChild(sc)
 
@@ -579,7 +575,6 @@ func progressBarPage(res *uiResources) *page {
 	sc := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Spacing(10))),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	c.AddChild(sc)
 
@@ -655,7 +650,6 @@ func progressBarPage(res *uiResources) *page {
 	sc = widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Spacing(10))),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	c.AddChild(sc)
 	b := widget.NewButton(
@@ -1149,7 +1143,6 @@ func anchorLayoutPage(res *uiResources) *page {
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			widget.RowLayoutOpts.Spacing(10),
 		)),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	posC.AddChild(hPosC)
 
@@ -1181,7 +1174,6 @@ func anchorLayoutPage(res *uiResources) *page {
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			widget.RowLayoutOpts.Spacing(10),
 		)),
-		widget.ContainerOpts.AutoDisableChildren(),
 	)
 	posC.AddChild(vPosC)
 

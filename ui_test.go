@@ -11,6 +11,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 	"golang.org/x/image/font/gofont/goregular"
@@ -189,4 +190,33 @@ func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
 	drv.Frames(1)
 	drv.Click(image.Pt(50, 25))
 	is.Equal(clicks, 1) // behind the modal window: no click
+}
+
+// The render hooks run around the container: the windows under it draw,
+// then the pre-render hook, the container, the post-render hook, and the
+// windows over it.
+func TestUI_RenderHooksAroundTheContainer(t *testing.T) {
+	is := is.New(t)
+	var order []string
+	drawn := func(name string) *widget.Canvas {
+		return widget.NewCanvas(widget.CanvasOpts.DrawFunc(func(*ebiten.Image, image.Rectangle) { order = append(order, name) }))
+	}
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(drawn("container"))
+	ui := &ebitenui.UI{Container: root,
+		PreRenderHook:  func(*ebiten.Image) { order = append(order, "pre") },
+		PostRenderHook: func(*ebiten.Image) { order = append(order, "post") },
+	}
+	for _, w := range []struct {
+		name  string
+		layer int
+	}{{"under", -1}, {"over", 0}} {
+		contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+		contents.AddChild(drawn(w.name))
+		ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.DrawLayer(w.layer),
+			widget.WindowOpts.Location(image.Rect(0, 0, 64, 64))))
+	}
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(1)
+	is.Equal(order, []string{"under", "pre", "container", "post", "over"})
 }

@@ -177,11 +177,7 @@ func (o ColorPickerOptions) SliderHandle(handle *ButtonImage, size int) ColorPic
 
 func (o ColorPickerOptions) ChangedHandler(f ColorPickerChangedHandlerFunc) ColorPickerOpt {
 	return func(p *ColorPicker) {
-		p.ChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ColorPickerChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		p.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -255,7 +251,7 @@ func (p *ColorPicker) Update(updObj *UpdateObject) {
 
 func (p *ColorPicker) createWidget() {
 	p.container = NewContainer(
-		ContainerOpts.WidgetOpts(p.widgetOpts...),
+		ContainerOpts.WidgetOpts(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, p.widgetOpts...)...),
 		ContainerOpts.Layout(NewRowLayout(RowLayoutOpts.Direction(DirectionVertical), RowLayoutOpts.Spacing(p.spacing))),
 	)
 	p.widgetOpts = nil
@@ -339,21 +335,19 @@ func (p *ColorPicker) sliderChanged(args *SliderChangedEventArgs) {
 
 // pick takes a hue and saturation from the wheel, keeping the brightness,
 // or full brightness from black, where no hue shows.
-func (p *ColorPicker) pick(h, s float64, dragging bool) {
+func (p *ColorPicker) pick(h, s float64) {
 	p.h, p.s = h, s
 	if p.v == 0 {
 		p.v = 1
 		p.slider.Current = p.sliderValue()
 	}
 	p.updateTrack()
-	p.fireChanged(dragging)
 }
 
 // pickSV takes a saturation and a brightness from the square, keeping the
 // hue.
-func (p *ColorPicker) pickSV(s, v float64, dragging bool) {
+func (p *ColorPicker) pickSV(s, v float64) {
 	p.s, p.v = s, v
-	p.fireChanged(dragging)
 }
 
 // choose picks a swatch's color.
@@ -389,22 +383,23 @@ func (p *ColorPicker) updateTrack() {
 type colorField struct {
 	widget   *Widget
 	picker   *ColorPicker
-	pickAt   func(x, y int, dragging bool)
+	pickAt   func(x, y int)
 	dragging bool
+	at       image.Point // where it last picked, while dragging
 	op       ebiten.DrawImageOptions
 }
 
-// newColorField returns a field of p that picks with pickAt.
-func newColorField(p *ColorPicker, pickAt func(x, y int, dragging bool)) *colorField {
+// newColorField returns a field of p that picks with pickAt. A press picks
+// and shows the color under it; the drag tells each color it picks after
+// (ChangedEvent, Dragging), and its end the color picked, once.
+func newColorField(p *ColorPicker, pickAt func(x, y int)) *colorField {
 	f := &colorField{widget: NewWidget(), picker: p, pickAt: pickAt}
-	f.widget.MouseButtonPressedEvent.AddHandler(func(args any) {
-		a, ok := args.(*MouseButtonPressedEventArgs)
-		if !ok || a.Button != ebiten.MouseButtonLeft || f.widget.Disabled {
-			return
+	f.widget.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft { // a disabled field gets no presses
+			f.dragging, f.at = true, image.Pt(a.OffsetX, a.OffsetY)
+			f.pickAt(a.OffsetX, a.OffsetY)
 		}
-		f.dragging = true
-		f.pickAt(a.OffsetX, a.OffsetY, true)
-	})
+	}))
 	return f
 }
 
@@ -417,20 +412,29 @@ func (f *colorField) SetLocation(rect image.Rectangle) { f.widget.Rect = rect }
 func (f *colorField) Validate() {}
 
 // Update follows a drag that began on the field, picking under the pointer
-// until the button is released.
+// as it moves while the field shows and is enabled, until its widget's
+// press ends: released, or the field hidden or out of its UI meanwhile.
 func (f *colorField) Update(updObj *UpdateObject) {
-	f.widget.Update(updObj)
+	f.widget.Update(updObj) // ends the press, released or lost
 	if !f.dragging {
 		return
 	}
-	x, y := f.widget.Input().CursorPosition()
-	at := image.Pt(x, y).Sub(f.widget.Rect.Min)
-	if !f.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
+	p := f.picker
+	if !f.widget.mouseLeftPressedInside {
 		f.dragging = false
-		f.pickAt(at.X, at.Y, false)
+		p.fireChanged(false)
 		return
 	}
-	f.pickAt(at.X, at.Y, true)
+	at := f.widget.cursorOffset()
+	if at == f.at || !f.widget.IsVisible() || f.widget.IsDisabled() {
+		return
+	}
+	f.at = at
+	before := p.Color()
+	f.pickAt(at.X, at.Y)
+	if p.Color() != before {
+		p.fireChanged(true)
+	}
 }
 
 // colorWheel is the picker's disc of hues and saturations, drawn once, with
@@ -452,7 +456,7 @@ func (w *colorWheel) Render(screen *ebiten.Image) {
 	w.op.GeoM.Reset()
 	w.op.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y))
 	w.op.ColorScale.Reset()
-	if w.widget.Disabled {
+	if w.widget.IsDisabled() {
 		w.op.ColorScale.ScaleAlpha(0.35)
 	}
 	screen.DrawImage(w.disc, &w.op)
@@ -506,11 +510,11 @@ func (p *ColorPicker) drawRing(screen *ebiten.Image, x, y float64) {
 
 // pickAt picks the hue and saturation under a point, from the wheel's top
 // left corner; points past the rim take the rim's.
-func (w *colorWheel) pickAt(x, y int, dragging bool) {
+func (w *colorWheel) pickAt(x, y int) {
 	r := float64(w.picker.wheelSize) / 2
 	dx, dy := float64(x)+0.5-r, r-(float64(y)+0.5)
 	h := math.Atan2(dy, dx) / (2 * math.Pi)
-	w.picker.pick(h-math.Floor(h), min(1, math.Hypot(dx, dy)/r), dragging)
+	w.picker.pick(h-math.Floor(h), min(1, math.Hypot(dx, dy)/r))
 }
 
 // colorSquare is the picker's square of saturations, left to right, and
@@ -545,7 +549,7 @@ func (s *colorSquare) Render(screen *ebiten.Image) {
 	r := s.widget.Rect
 	w, h := float64(r.Dx()), float64(r.Dy())
 	alpha := float32(1)
-	if s.widget.Disabled {
+	if s.widget.IsDisabled() {
 		alpha = 0.35
 	}
 	hue := hsvToRGB(s.picker.h, 1, 1)
@@ -570,10 +574,10 @@ func (s *colorSquare) draw(screen, img *ebiten.Image, r, g, b, alpha float32) {
 
 // pickAt picks the saturation and the brightness under a point, from the
 // square's top left corner; points past its edges take the edges'.
-func (s *colorSquare) pickAt(x, y int, dragging bool) {
+func (s *colorSquare) pickAt(x, y int) {
 	r := s.widget.Rect
 	clamp := func(f float64) float64 { return min(1, max(0, f)) }
-	s.picker.pickSV(clamp((float64(x)+0.5)/float64(r.Dx())), clamp(1-(float64(y)+0.5)/float64(r.Dy())), dragging)
+	s.picker.pickSV(clamp((float64(x)+0.5)/float64(r.Dx())), clamp(1-(float64(y)+0.5)/float64(r.Dy())))
 }
 
 // hueTrack returns the pixels of the hue slider's track, hueSteps wide:
@@ -604,13 +608,11 @@ func newColorSwatch(p *ColorPicker, c color.NRGBA) *colorSwatch {
 	case p.frames[0] != nil:
 		s.fill = eimage.NewNineSliceColor(c)
 	}
-	s.widget.MouseButtonPressedEvent.AddHandler(func(args any) {
-		a, ok := args.(*MouseButtonPressedEventArgs)
-		if !ok || a.Button != ebiten.MouseButtonLeft || s.widget.Disabled {
-			return
+	s.widget.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft { // a disabled swatch gets no presses
+			p.choose(s.color)
 		}
-		p.choose(s.color)
-	})
+	}))
 	return s
 }
 

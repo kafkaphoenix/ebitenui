@@ -53,12 +53,8 @@ func (s *ScrollContainer) Focus(focused bool) {
 // IsFocused reports whether the view itself holds the focus.
 func (s *ScrollContainer) IsFocused() bool { return s.focus.focused }
 
-// takesFocus reports whether the view takes the focus, nothing in its
-// content taking it: shown, enabled, in the focus order and overflowing.
-func (s *ScrollContainer) takesFocus() bool {
-	if s.tabOrder < 0 || s.widget.Disabled || !s.widget.IsVisible() || s.content == nil {
-		return false
-	}
+// overflows reports whether the content overflows the view, either way.
+func (s *ScrollContainer) overflows() bool {
 	spanX, spanY := s.scrollSpan()
 	return spanX > 0 || spanY > 0
 }
@@ -67,7 +63,7 @@ func (s *ScrollContainer) takesFocus() bool {
 // that it can still scroll, taking it; one at its end it leaves, for a
 // gamepad to move the focus on. The end is the pixel it shows.
 func (s *ScrollContainer) takeDirections(actions *Actions) {
-	if s.widget.Disabled {
+	if s.widget.IsDisabled() {
 		return
 	}
 	spanX, spanY := s.scrollSpan()

@@ -113,8 +113,8 @@ func (o DialogOptions) MessageText(face *text.Face, c color.Color) DialogOpt {
 	}
 }
 
-// ButtonParams sets the choice buttons' images, text and padding; without
-// it, the theme's button.
+// ButtonParams sets the choice buttons' look; each part it leaves out, the
+// theme's button's.
 func (o DialogOptions) ButtonParams(params *ButtonParams) DialogOpt {
 	return func(d *Dialog) {
 		d.button = params
@@ -162,11 +162,7 @@ func (o DialogOptions) KeepOpen() DialogOpt {
 
 func (o DialogOptions) ChoiceHandler(f DialogChoiceHandlerFunc) DialogOpt {
 	return func(d *Dialog) {
-		d.ChoiceEvent.AddHandler(func(args any) {
-			if a, ok := args.(*DialogChoiceEventArgs); ok {
-				f(a)
-			}
-		})
+		d.ChoiceEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -203,7 +199,7 @@ func (d *Dialog) build() {
 	if d.background != nil {
 		containerOpts = append(containerOpts, ContainerOpts.BackgroundImage(d.background))
 	}
-	d.contents = &themedPanel{NewContainer(containerOpts...)}
+	d.contents = newThemedPanel(containerOpts...)
 
 	if d.title != "" {
 		d.contents.AddChild(d.text(d.title, d.titleFace, d.titleColor))
@@ -228,7 +224,7 @@ type dialogPanel struct {
 func (p *dialogPanel) Update(updObj *UpdateObject) {
 	p.themedPanel.Update(updObj)
 	d := p.dialog
-	if d.back >= 0 && d.back < len(d.choices) && updObj != nil && updObj.Actions.Take(ActionBack) {
+	if d.back >= 0 && d.back < len(d.choices) && updObj.Actions.Take(ActionBack) {
 		d.choose(d.back)
 	}
 }
@@ -258,19 +254,9 @@ func (d *Dialog) choiceButton(i int, label string) *Button {
 		ButtonOpts.TextLabel(label),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { d.choose(i) }),
 	}
+	b := NewButton(opts...)
 	if p := d.button; p != nil {
-		if p.Image != nil {
-			opts = append(opts, ButtonOpts.Image(p.Image))
-		}
-		if p.TextFace != nil {
-			opts = append(opts, ButtonOpts.TextFace(p.TextFace))
-		}
-		if p.TextColor != nil {
-			opts = append(opts, ButtonOpts.TextColor(p.TextColor))
-		}
-		if p.TextPadding != nil {
-			opts = append(opts, ButtonOpts.TextPadding(p.TextPadding))
-		}
+		b.definedParams = *p // the whole look, each part not given the theme's
 	}
-	return NewButton(opts...)
+	return b
 }

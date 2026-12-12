@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	"image"
 	"image/color"
 	"testing"
 
@@ -37,6 +38,43 @@ func TestButton_AttentionWaitsWhileHidden(t *testing.T) {
 		frames(5)
 		is.Equal([2]int{i, b.AttentionTick()}, [2]int{i, n})
 	}
+}
+
+// A pulsing button, or one turning its text's color, asks for every
+// frame to be drawn.
+func TestButton_AttentionAsksForEveryFrame(t *testing.T) {
+	for _, a := range []widget.ButtonAttention{widget.ButtonAttentionPulse, widget.ButtonAttentionColor} {
+		b := widget.NewButton(widget.ButtonOpts.Attention(a), widget.ButtonOpts.TextLabel("Claim"),
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30)))
+		ui, drv := column(t, b)
+		drv.Cursor = image.Pt(600, 400) // away
+		for i := range 100 {
+			drv.Frames(1)
+			if !ui.Changed() {
+				t.Fatalf("style %d: frame %d not asked for", a, i)
+			}
+		}
+	}
+}
+
+// A sweeping button asks for frames while its band moves, the first 0.8 s
+// of each 2 s, and as it leaves, then for none while it rests.
+func TestButton_SweepRestsUndrawn(t *testing.T) {
+	is := is.New(t)
+	b := widget.NewButton(widget.ButtonOpts.Attention(widget.ButtonAttentionSweep), widget.ButtonOpts.TextLabel("Claim"),
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30)))
+	ui, drv := column(t, b)
+	drv.Cursor = image.Pt(600, 400) // away
+	for b.AttentionTick()%120 != 47 {
+		drv.Frames(1)
+	}
+	ui.Changed()
+	drv.Frames(1) // to 0.8 s: the band leaves
+	is.True(ui.Changed())
+	drv.Frames(60) // to 1.8 s: resting
+	is.True(!ui.Changed())
+	drv.Frames(20) // to 2.13 s: moving again
+	is.True(ui.Changed())
 }
 
 // The pulse fades in and out over its period, 1.2 s; the color style

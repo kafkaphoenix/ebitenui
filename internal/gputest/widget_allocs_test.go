@@ -22,29 +22,46 @@ const measuredFrames = 20
 
 // Every widget case, in each of its states, updates and draws its frames
 // allocating no more than the state allows (nothing, unless it says why),
-// its texts cached or not. An update counts as the median of its frames,
-// what a change costs; a draw as the fewest, as Ebitengine's own work, a
-// flush of its queue of draws on its render thread, lands in some frames.
+// its texts cached or not; and as much, cached or not, so an allowance
+// goes down with what it allows. An update counts as the median of its
+// frames, what a change costs; a draw as the fewest, as Ebitengine's own
+// work, a flush of its queue of draws on its render thread, lands in some
+// frames.
 func TestWidgets_FramesAllocateNothing(t *testing.T) {
 	for _, c := range widgetCases {
 		for _, s := range c.states {
-			for _, cached := range []bool{false, true} {
-				name := c.widget
-				if c.name != "" {
-					name += "/" + c.name
-				}
-				name += "/" + s.name
-				if cached {
-					name += "/cached"
-				}
-				t.Run(name, func(t *testing.T) {
-					upd, drw := caseAllocs(t, c, s, cached)
-					if upd > uint64(s.allocs) || drw > uint64(s.drawAllocs) {
-						t.Errorf("%v allocations an update, %v a draw; allowed %v and %v", upd, drw, s.allocs, s.drawAllocs)
-					}
-				})
-			}
+			checkStateAllocs(t, c, s)
 		}
+	}
+}
+
+// checkStateAllocs runs case c in state s, its texts cached and not, each a
+// subtest failing when it allocates more than the state allows; and fails
+// when neither allocates as much as allowed.
+func checkStateAllocs(t *testing.T, c widgetCase, s caseState) {
+	t.Helper()
+	state := c.widget
+	if c.name != "" {
+		state += "/" + c.name
+	}
+	state += "/" + s.name
+	ran, mostUpd, mostDrw := 0, uint64(0), uint64(0)
+	for _, cached := range []bool{false, true} {
+		name := state
+		if cached {
+			name += "/cached"
+		}
+		t.Run(name, func(t *testing.T) {
+			upd, drw := caseAllocs(t, c, s, cached)
+			ran, mostUpd, mostDrw = ran+1, max(mostUpd, upd), max(mostDrw, drw)
+			if upd > uint64(s.allocs) || drw > uint64(s.drawAllocs) {
+				t.Errorf("%v allocations an update, %v a draw; allowed %v and %v", upd, drw, s.allocs, s.drawAllocs)
+			}
+		})
+	}
+	if ran == 2 && (mostUpd < uint64(s.allocs) || mostDrw < uint64(s.drawAllocs)) {
+		t.Errorf("%s: at most %v allocations an update, %v a draw, cached or not; allowed %v and %v: lower them",
+			state, mostUpd, mostDrw, s.allocs, s.drawAllocs)
 	}
 }
 

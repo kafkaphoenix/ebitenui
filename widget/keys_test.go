@@ -54,3 +54,34 @@ func TestButton_KeyHeldAsItIsFocused(t *testing.T) {
 		})
 	}
 }
+
+// A focused button with its default keys off takes no Enter or Space; one
+// a key pressed as they are turned off lets go as the key does, clicked.
+func TestButton_DefaultKeysOff(t *testing.T) {
+	is := is.New(t)
+	clicks := map[string]int{}
+	counted := func(name string, opts ...widget.ButtonOpt) *widget.Button {
+		return widget.NewButton(append(opts, widget.ButtonOpts.TextLabel(name),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks[name]++ }))...)
+	}
+	b, off := counted("b"), counted("off", widget.ButtonOpts.DisableDefaultKeys())
+	ui, drv := column(t, b, off)
+	ui.SetFocusedWidget(off)
+	drv.Key(ebiten.KeyEnter)
+	drv.Key(ebiten.KeySpace)
+	is.Equal(clicks["off"], 0)
+
+	pressed := func() bool {
+		i, theme := b.ImageShown(), ui.PrimaryTheme.ButtonTheme.Image
+		return i == theme.Pressed || i == theme.PressedHover
+	}
+	ui.SetFocusedWidget(b)
+	drv.Keys[ebiten.KeyEnter] = true
+	drv.Frames(1)
+	is.True(pressed())
+	b.DisableDefaultKeys = true
+	drv.Keys[ebiten.KeyEnter] = false
+	drv.Frames(1)
+	is.True(!pressed())
+	is.Equal(clicks["b"], 1)
+}

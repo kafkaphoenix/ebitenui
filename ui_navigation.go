@@ -220,7 +220,7 @@ func stickSpeed(v float64) float64 {
 func (u *UI) openKeyboard() bool {
 	k := u.OnScreenKeyboard
 	t, ok := u.focusedWidget.(*widget.TextInput)
-	if k == nil || !ok || t.GetWidget().Disabled {
+	if k == nil || !ok || t.GetWidget().IsDisabled() {
 		return false
 	}
 	if u.keyboardWindow == nil || u.keyboardWindow.Contents != k.GetContainer() {

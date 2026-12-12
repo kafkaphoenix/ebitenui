@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"math"
+	"slices"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -10,18 +11,20 @@ import (
 )
 
 type DragAndDrop struct {
-	dragLayer input.Layer // the dragged widget's input layer, kept from frame to frame
-
 	ContentsOriginVertical   Anchor
 	ContentsOriginHorizontal Anchor
 	Offset                   image.Point
 
+	// AvailableDropTargets are the widgets a drop may go to, bottom to top
+	// as their input layers stack. The UI sets them as a drag starts.
 	AvailableDropTargets []HasWidget
 	contentsCreator      DragContentsCreator
 	minDragStartDistance int
 	state                dragAndDropState
 	dragWidget           *Container
+	dragData             any // the data of the drag in progress
 	window               *Window
+	off                  bool // its widget hidden or disabled, as last updated
 	dndTriggered         bool
 	dndStopped           bool
 	dragDisabled         bool
@@ -137,28 +140,74 @@ func (d *DragAndDrop) StopDrag() {
 	d.dndStopped = true
 }
 
-func (d *DragAndDrop) SetupInputLayer(layers *input.Layers) {
-	if d.dragWidget != nil {
-		d.dragLayer = input.Layer{ // kept, not made each frame
-			DebugLabel: "drag widget",
-			EventTypes: input.LayerEventTypeAll,
-			BlockLower: true,
-			FullScreen: true,
-		}
-		d.dragWidget.GetWidget().ElevateToNewInputLayer(layers, &d.dragLayer)
-	}
-}
-
+// Update runs the drag of parent, the widget dragged from. A hidden or
+// disabled widget drags nothing: a drag of it ends, canceled, as it is
+// hidden or disabled, and a drag asked of it meanwhile doesn't start. One
+// back in its UI after missing an update ends, canceled, the drag it was
+// in.
 func (d *DragAndDrop) Update(parent HasWidget) {
-	newState, _ := d.state(parent)
-	if newState != nil {
+	w := parent.GetWidget()
+	if !w.IsVisible() || w.IsDisabled() {
+		if !d.off {
+			d.off = true
+			d.cancel(parent)
+		}
+		d.dndTriggered = false
+		return
+	}
+	d.off = false
+	if w.resumed {
+		d.cancel(parent)
+	}
+	if newState, _ := d.state(parent); newState != nil {
 		d.state = newState
 	}
 }
 
+// cancel ends the drag in progress, or armed, canceled, and closes what
+// it shows.
+func (d *DragAndDrop) cancel(parent HasWidget) {
+	if d.dragWidget != nil {
+		d.endDrag(false, parent, d.dragData)
+	}
+	if d.window != nil {
+		parent.GetWidget().FireDragAndDropEvent(d.window, false, d)
+		d.window = nil
+	}
+	d.dragWidget, d.dragData = nil, nil
+	d.state = d.idleState()
+}
+
+// endDrag tells the contents, if they are a DragContentsEnder, that their
+// drag from source ended: dropped or not.
+func (d *DragAndDrop) endDrag(dropped bool, source HasWidget, data any) {
+	if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
+		e := &event.Event{}
+		event.AddEventHandlerOneShot(e, func(any) {
+			dce.EndDrag(dropped, source, data)
+		})
+		e.Fire(nil)
+	}
+}
+
+// targetAt returns the drop target the pointer at x, y reaches that takes
+// the drop args tells of, the topmost and, of those holding one another,
+// the innermost: shown, enabled, in the UI of source, the widget dragged
+// from; nil if none does.
+func (d *DragAndDrop) targetAt(x, y int, source HasWidget, args *DragAndDropDroppedEventArgs) HasWidget {
+	ui := source.GetWidget().uiStateOf()
+	for _, target := range slices.Backward(d.AvailableDropTargets) { // drawn last first: on top, inside
+		w := target.GetWidget()
+		if w.IsVisible() && !w.IsDisabled() && w.uiStateOf() == ui && w.reaches(x, y) && w.canDrop(args) {
+			return target
+		}
+	}
+	return nil
+}
+
 func (d *DragAndDrop) idleState() dragAndDropState {
 	return func(parent HasWidget) (dragAndDropState, bool) {
-		d.dragWidget = nil
+		d.dragWidget, d.dragData = nil, nil
 		if (!parent.GetWidget().Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) && !d.dndTriggered) || d.dndStopped {
 			d.dndStopped = false
 			if d.window != nil {
@@ -207,7 +256,8 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			return d.droppingState(srcX, srcY, x, y, dragData), true
 		}
 
-		if dragWidget == nil {
+		starting := dragWidget == nil // the drop targets come as its window shows
+		if starting {
 			dragWidget, dragData = d.contentsCreator.Create(parent)
 			if dragWidget == nil {
 				return d.idleState(), false
@@ -221,13 +271,15 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 			// theme of the widget dragged from, as the UI's would be.
 			d.window.GetContainer().GetWidget().SetUITheme(parent.GetWidget().GetTheme())
 			parent.GetWidget().FireDragAndDropEvent(d.window, true, d)
+		} else if !d.window.inUI() { // closed by its UI as it changed: back, over the drop targets there are now
+			parent.GetWidget().FireDragAndDropEvent(d.window, true, d)
 		}
 
 		defer func() {
-			d.dragWidget = dragWidget
+			d.dragWidget, d.dragData = dragWidget, dragData
 		}()
 
-		if u, ok := d.contentsCreator.(DragContentsUpdater); ok {
+		if u, ok := d.contentsCreator.(DragContentsUpdater); ok && !starting {
 			droppable := false
 			var element HasWidget
 
@@ -240,41 +292,20 @@ func (d *DragAndDrop) draggingState(srcX int, srcY int, dragWidget *Container, d
 					TargetY: y,
 					Data:    dragData,
 				}
-				for _, target := range d.AvailableDropTargets {
-					if !target.GetWidget().IsVisible() {
-						continue
-					}
-					if !target.GetWidget().In(x, y) {
-						continue
-					}
-					if !target.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
-						continue
-					}
-					if target.GetWidget().canDrop(args) {
-						droppable = true
-						element = target
-						break
-					}
-				}
+				element = d.targetAt(x, y, parent, args)
+				droppable = element != nil
 			}
 			u.Update(droppable, element, dragData)
 		}
 
 		if parent.GetWidget().Input().CommandPressed(input.CommandBack) || d.dndStopped {
-			if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
-				e := &event.Event{}
-				event.AddEventHandlerOneShot(e, func(_ any) {
-					dce.EndDrag(false, parent, dragData)
-				})
-				e.Fire(nil)
-			}
-
+			d.endDrag(false, parent, dragData)
 			return d.idleState(), false
 		}
 
 		sx, sy := dragWidget.PreferredSize()
 		r := image.Rect(0, 0, sx, sy)
-		r = r.Add(d.processContentsPosition(image.Point{x, y}, sx, sy))
+		r = r.Add(originAt(image.Pt(x, y), image.Pt(sx, sy), d.ContentsOriginHorizontal, d.ContentsOriginVertical))
 		r = r.Add(d.Offset)
 		d.window.SetLocation(r)
 		dragWidget.SetLocation(r)
@@ -294,37 +325,16 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int, dragData a
 			Data:    dragData,
 		}
 		dropSuccessful := false
-		for _, target := range d.AvailableDropTargets {
-			if !target.GetWidget().IsVisible() {
-				continue
-			}
-			if !target.GetWidget().In(x, y) {
-				continue
-			}
-			if !target.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
-				continue
-			}
-			if target.GetWidget().canDrop(args) {
-				if target.GetWidget().drop != nil {
-					args.Target = target
-					e := &event.Event{}
-					event.AddEventHandlerOneShot(e, func(_ any) {
-						target.GetWidget().drop(args)
-					})
-					e.Fire(nil)
-					dropSuccessful = true
-				}
-				break
-			}
-		}
-
-		if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
+		if target := d.targetAt(x, y, parent, args); target != nil && target.GetWidget().drop != nil {
+			args.Target = target
 			e := &event.Event{}
-			event.AddEventHandlerOneShot(e, func(_ any) {
-				dce.EndDrag(dropSuccessful, parent, dragData)
+			event.AddEventHandlerOneShot(e, func(any) {
+				target.GetWidget().drop(args)
 			})
 			e.Fire(nil)
+			dropSuccessful = true
 		}
+		d.endDrag(dropSuccessful, parent, dragData)
 
 		d.dndStopped = false
 		if d.window != nil {
@@ -334,40 +344,4 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int, dragData a
 
 		return d.idleState(), false
 	}
-}
-func (d *DragAndDrop) processContentsPosition(p image.Point, sx int, sy int) image.Point {
-	switch d.ContentsOriginVertical {
-	case AnchorStart:
-		switch d.ContentsOriginHorizontal {
-		case AnchorStart:
-			// Do nothing
-		case AnchorCenter:
-			p.X -= (sx / 2)
-		case AnchorEnd:
-			p.X -= sx
-		}
-	case AnchorCenter:
-		switch d.ContentsOriginHorizontal {
-		case AnchorStart:
-			p.Y -= (sy / 2)
-		case AnchorCenter:
-			p.X -= (sx / 2)
-			p.Y -= (sy / 2)
-		case AnchorEnd:
-			p.X -= sx
-			p.Y -= (sy / 2)
-		}
-	case AnchorEnd:
-		switch d.ContentsOriginHorizontal {
-		case AnchorStart:
-			p.Y -= sy
-		case AnchorCenter:
-			p.X -= (sx / 2)
-			p.Y -= sy
-		case AnchorEnd:
-			p.X -= sx
-			p.Y -= sy
-		}
-	}
-	return p
 }

@@ -78,11 +78,19 @@ func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
 	return l
 }
 
+// Validate gives the list and the button their look, from the options,
+// then the theme.
 func (l *ListComboButton) Validate() {
 	l.init.Do()
 	l.populateComputedParams()
-
-	l.initWidget()
+	p := l.computedParams
+	l.list.definedParams = *p.List
+	l.list.definedParams.DisableDefaultKeys = p.DisableDefaultKeys
+	l.list.definedParams.AllowReselect = new(true)
+	combo := l.button.button
+	combo.maxContentHeight, combo.contentWidth = *p.MaxContentHeight, *p.ContentWidth
+	combo.button.definedParams = *p.Button // the whole look
+	l.button.Validate()
 }
 
 func (l *ListComboButton) populateComputedParams() {
@@ -164,11 +172,7 @@ func (o ListComboButtonOptions) EntryWidgetFunc(f ListEntryWidgetFunc) ListCombo
 
 func (o ListComboButtonOptions) EntrySelectedHandler(f ListComboButtonEntrySelectedHandlerFunc) ListComboButtonOpt {
 	return func(l *ListComboButton) {
-		l.EntrySelectedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ListComboButtonEntrySelectedEventArgs); ok {
-				f(arg)
-			}
-		})
+		l.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -223,6 +227,7 @@ func (l *ListComboButton) Focus(focused bool) {
 }
 
 func (l *ListComboButton) IsFocused() bool {
+	l.init.Do()
 	return l.button.button.button.focused
 }
 
@@ -266,9 +271,11 @@ func (l *ListComboButton) GetWidget() *Widget {
 	return l.widget
 }
 
+func (l *ListComboButton) takesPointerAt(x, y int) bool { return takesPointer(l.button, x, y) }
+
 func (l *ListComboButton) PreferredSize() (int, int) {
 	l.init.Do()
-	return l.button.PreferredSize()
+	return l.widget.atLeastMin(l.button.PreferredSize())
 }
 
 func (l *ListComboButton) SetLocation(rect image.Rectangle) {
@@ -292,7 +299,6 @@ func (l *ListComboButton) Update(updObj *UpdateObject) {
 	l.init.Do()
 
 	l.widget.Update(updObj) // its own widget: tooltips, hover and the events set on it
-	l.button.GetWidget().Disabled = l.widget.Disabled
 	l.button.Update(updObj) // the open list takes its actions here
 	l.handleActions(updObj.Actions)
 }
@@ -318,111 +324,77 @@ func (l *ListComboButton) handleActions(actions *Actions) {
 	}
 }
 
+// createWidget makes the widget, its list and its button, their look to
+// come as it is validated, and shows the entry chosen first.
 func (l *ListComboButton) createWidget() {
 	l.widget = NewWidget(l.widgetOpts...)
-}
-
-func (l *ListComboButton) initWidget() {
+	l.widgetOpts = nil
 	// Its rows fill the open list while they fit, no room kept for the scrollbar.
 	listOpts := []ListOpt{ListOpts.VerticalScrollbar(ScrollbarAutoReflow), ListOpts.HorizontalScrollbar(ScrollbarNever), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
 	if l.measureLabels {
 		listOpts = append(listOpts, ListOpts.MeasureLabels())
 	}
 	l.list = NewList(listOpts...)
-	l.list.definedParams = *l.computedParams.List
-	l.list.definedParams.DisableDefaultKeys = l.computedParams.DisableDefaultKeys
-	l.list.definedParams.AllowReselect = new(true)
-	btnOpts := []ButtonOpt{
-		ButtonOpts.Graphic(l.computedParams.Button.GraphicImage),
-		ButtonOpts.Image(l.computedParams.Button.Image),
-		ButtonOpts.Text("", l.computedParams.Button.TextFace, l.computedParams.Button.TextColor),
-	}
-	if l.computedParams.Button.MinSize != nil {
-		btnOpts = append(btnOpts, ButtonOpts.WidgetOpts(WidgetOpts.MinSize(l.computedParams.Button.MinSize.X, l.computedParams.Button.MinSize.Y)))
-	}
-	if l.computedParams.Button.TextPadding != nil {
-		btnOpts = append(btnOpts, ButtonOpts.TextPadding(l.computedParams.Button.TextPadding))
-	}
-
 	l.button = NewSelectComboButton(
 		SelectComboButtonOpts.ComboButtonOpts(
 			ComboButtonOpts.Content(l.list),
-			ComboButtonOpts.MaxContentHeight(*l.computedParams.MaxContentHeight),
-			ComboButtonOpts.ContentWidth(*l.computedParams.ContentWidth),
-			ComboButtonOpts.ButtonOpts(btnOpts...),
+			ComboButtonOpts.ButtonOpts(ButtonOpts.Graphic(nil), ButtonOpts.Text("", nil, nil)),
 		),
 		SelectComboButtonOpts.EntryLabelFunc(l.buttonLabelFunc),
 	)
+	// Its parts pass no events on: it is the focuser, telling its own focus,
+	// and holds no widget of the user's.
 	l.button.GetWidget().parent = l.widget
-	l.button.Validate()
 
-	l.button.EntrySelectedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*SelectComboButtonEntrySelectedEventArgs); ok {
-			l.EntrySelectedEvent.Fire(&ListComboButtonEntrySelectedEventArgs{
-				Button:        l,
-				Entry:         a.Entry,
-				PreviousEntry: a.PreviousEntry,
-			})
-		}
-	})
+	l.button.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
+		l.EntrySelectedEvent.Fire(&ListComboButtonEntrySelectedEventArgs{
+			Button:        l,
+			Entry:         a.Entry,
+			PreviousEntry: a.PreviousEntry,
+		})
+	}))
 
-	l.list.EntrySelectedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ListEntrySelectedEventArgs); ok {
-			l.SetContentVisible(false)
-			l.SetSelectedEntry(a.Entry)
-		}
-	})
+	l.list.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *ListEntrySelectedEventArgs) {
+		l.SetContentVisible(false)
+		l.SetSelectedEntry(a.Entry)
+	}))
 
-	if l.selectedEntry != nil {
-		l.button.SetSelectedEntry(l.selectedEntry)
-		l.list.setSelectedEntry(l.selectedEntry, false)
-	} else if len(l.list.entries) > 0 {
-		firstEntry := l.list.entries[0]
-		l.button.SetSelectedEntry(firstEntry)
-		l.list.SetSelectedEntry(firstEntry)
+	if l.selectedEntry == nil && len(l.list.entries) > 0 {
+		l.selectedEntry = l.list.entries[0]
+	}
+	if l.selectedEntry != nil { // InitialEntry's, or the first: shown, not told
+		l.button.showEntry(l.selectedEntry)
+		l.list.selectedEntry = l.selectedEntry
 	}
 }
 
 func (l *ListComboButton) SetSelectedEntry(e any) {
 	l.init.Do()
 	l.selectedEntry = e
-	if l.button != nil && l.list != nil {
-		l.button.SetSelectedEntry(e)
-		l.list.setSelectedEntry(e, false)
-	}
+	l.button.SetSelectedEntry(e)
+	l.list.setSelectedEntry(e, false)
 }
 
 func (l *ListComboButton) SelectedEntry() any {
 	l.init.Do()
-	if l.button == nil {
-		return l.selectedEntry
-	}
 	return l.button.SelectedEntry()
 }
 
 func (l *ListComboButton) SetContentVisible(v bool) {
-	if l.list != nil {
-		l.init.Do()
-		l.list.Focus(v)
-		l.button.SetContentVisible(v)
-		if !v {
-			l.list.resetFocusIndex()
-		}
+	l.init.Do()
+	l.list.Focus(v)
+	l.button.SetContentVisible(v)
+	if !v {
+		l.list.resetFocusIndex()
 	}
 }
 
 func (l *ListComboButton) ContentVisible() bool {
 	l.init.Do()
-	if l.button == nil {
-		return false
-	}
 	return l.button.ContentVisible()
 }
 
 func (l *ListComboButton) Label() string {
 	l.init.Do()
-	if l.button == nil {
-		return ""
-	}
 	return l.button.Label()
 }

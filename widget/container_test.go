@@ -2,8 +2,11 @@ package widget_test
 
 import (
 	"image"
+	"runtime"
 	"testing"
+	"weak"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/input"
@@ -43,7 +46,7 @@ func TestContainer_PassesOnToItsChildren(t *testing.T) {
 	is := is.New(t)
 
 	m := newControl()
-	c := newContainer(t, widget.ContainerOpts.Layout(newRowLayout(t)))
+	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	c.AddChild(m)
 
 	render(c, t)
@@ -53,25 +56,8 @@ func TestContainer_PassesOnToItsChildren(t *testing.T) {
 	is.Equal([]int{m.renders, m.setups}, []int{1, 1})
 }
 
-// A container disabled disables its children with AutoDisableChildren,
-// as it updates, before they update.
-func TestContainer_AutoDisableChildren(t *testing.T) {
-	is := is.New(t)
-
-	m := newControl()
-	c := newContainer(t,
-		widget.ContainerOpts.AutoDisableChildren(),
-		widget.ContainerOpts.Layout(newRowLayout(t)))
-	c.AddChild(m)
-
-	c.Widget().Disabled = true
-	c.Update(&widget.UpdateObject{})
-
-	is.True(m.widget.Disabled)
-}
-
 func TestContainer_Replace(t *testing.T) {
-	c := newContainer(t)
+	c := widget.NewContainer()
 	m1, m2, m3 := newControl(), newControl(), newControl()
 
 	c.AddChild(m1, m2, m3)
@@ -101,7 +87,24 @@ func TestContainer_Replace(t *testing.T) {
 	}
 }
 
-func newContainer(t *testing.T, opts ...widget.ContainerOpt) *widget.Container {
-	t.Helper()
-	return widget.NewContainer(opts...)
+// A widget taken out of its container passes its events on to it no more,
+// nor keeps it: the container goes once nothing else holds it.
+func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
+	is := is.New(t)
+	child := widget.NewContainer()
+	c := widget.NewContainer()
+	c.AddChild(child)
+	told := 0
+	c.GetWidget().FocusEvent.AddHandler(func(any) { told++ })
+	event.ExecuteDeferred()
+	c.RemoveChild(child)
+	child.GetWidget().FireFocusEvent(nil, false, image.Point{})
+	event.ExecuteDeferred()
+	is.Equal(told, 0)
+
+	gone := weak.Make(c)
+	c = nil //nolint:wastedassign // its last reference gone
+	runtime.GC()
+	is.True(gone.Value() == nil)
+	runtime.KeepAlive(child)
 }

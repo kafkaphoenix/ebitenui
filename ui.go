@@ -1,6 +1,7 @@
 package ebitenui
 
 import (
+	"cmp"
 	"image"
 	"slices"
 	"sort"
@@ -14,7 +15,9 @@ import (
 )
 
 // UI encapsulates a complete user interface that can be rendered onto the screen.
-// There should only be exactly one UI per application.
+// A game may run several, each with input, focus and windows of its own
+// (UpdateFrom): one keeps no press or pointer from another, so windows that
+// stack and share the focus belong in one UI.
 type UI struct {
 	// Container is the root container of the UI hierarchy.
 	Container widget.Containerer
@@ -158,7 +161,9 @@ type UI struct {
 	focusedWindow      *widget.Window
 	focusedWindowIndex int
 	inputLayerers      []input.Layerer
+	over               overWindows // the container's input over the windows drawn under it
 	windows            []*widget.Window
+	windowHandlers     map[*widget.Window][]event.RemoveHandlerFunc // the UI's handlers on the windows AddWindow added, while they are in it
 
 	previousContainer          widget.Containerer
 	previousRemoveHandlerFuncs []event.RemoveHandlerFunc
@@ -246,10 +251,10 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 			removeHandler()
 		}
 		u.previousRemoveHandlerFuncs = []event.RemoveHandlerFunc{
-			u.Container.GetWidget().ContextMenuEvent.AddHandler(u.handleContextMenu),
-			u.Container.GetWidget().FocusEvent.AddHandler(u.handleFocusEvent),
-			u.Container.GetWidget().ToolTipEvent.AddHandler(u.handleToolTipEvent),
-			u.Container.GetWidget().DragAndDropEvent.AddHandler(u.handleDragAndDropEvent),
+			u.Container.GetWidget().ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
+			u.Container.GetWidget().FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
+			u.Container.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
+			u.Container.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
 		}
 		u.previousContainer = u.Container
 		// Close all Ephemeral Windows (tooltip/dnd/etc).
@@ -262,8 +267,8 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 		u.state.Input().PointerAway()
 	}
 
-	// If widget is not visible or disabled, change focus to next widget.
-	if u.focusedWidget != nil && (u.focusedWidget.GetWidget().Disabled || !u.focusedWidget.GetWidget().IsVisible()) {
+	// The focus moves on from a widget disabled, hidden or gone from the UI.
+	if f := u.focusedWidget; f != nil && (f.GetWidget().IsDisabled() || !f.GetWidget().IsVisible() || !u.holds(f.GetWidget())) {
 		u.ChangeFocus(widget.FocusNext)
 	}
 	u.state.BeginUpdate(u.focusedWidget)
@@ -287,6 +292,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 
 	if !u.DisableWindowRelayering && resortFocusedWindow {
 		u.windows = sliceutil.ShiftEnd(u.windows, u.focusedWindowIndex)
+		u.SortWindows() // on top of its draw layer only
 	}
 
 	u.actOnActionsLeft()
@@ -367,13 +373,72 @@ func (u *UI) setupInputLayers() {
 		u.inputLayerers = make([]input.Layerer, num)
 	}
 
+	clear(u.inputLayerers) // holds no window closed
 	u.inputLayerers = u.inputLayerers[:0]
-	u.inputLayerers = append(u.inputLayerers, u.Container)
-	for _, w := range u.windows {
+	under := u.windowsUnder()
+	for _, w := range u.windows[:under] {
+		u.inputLayerers = append(u.inputLayerers, w)
+	}
+	u.over.u, u.over.under = u, under > 0
+	u.inputLayerers = append(u.inputLayerers, &u.over)
+	for _, w := range u.windows[under:] {
 		u.inputLayerers = append(u.inputLayerers, w)
 	}
 
-	u.state.InputLayers().Setup(u.inputLayerers)
+	u.state.SetupInputLayers(u.inputLayerers)
+}
+
+// windowsUnder returns how many windows draw under the container, first in
+// the UI's windows: those with a DrawLayer below 0.
+func (u *UI) windowsUnder() int {
+	n := 0
+	for n < len(u.windows) && u.windows[n].DrawLayer < 0 {
+		n++
+	}
+	return n
+}
+
+// overWindows sets up the input layers of a UI's container, which draws
+// over the windows with a DrawLayer below 0: where one of its widgets
+// takes the pointer over such a window, it takes the input there, not the
+// window.
+type overWindows struct {
+	u     *UI
+	under bool // windows draw under the container
+	layer input.Layer
+	// covers' last answer and where, until the next draw sets the layers
+	// up again: every widget asks it at the pointer.
+	at                 image.Point
+	known, coversKnown bool
+}
+
+func (o *overWindows) SetupInputLayer(layers *input.Layers) {
+	o.known = false
+	if o.under {
+		if o.layer.ContainsFunc == nil { // made once, kept from frame to frame
+			o.layer = input.Layer{DebugLabel: "container over windows", EventTypes: input.LayerEventTypeAll, BlockLower: true, ContainsFunc: o.covers}
+		}
+		o.u.Container.GetWidget().ElevateToNewInputLayer(layers, &o.layer)
+	}
+	o.u.Container.SetupInputLayer(layers)
+}
+
+// covers reports whether the container is over x, y: off the windows
+// drawn under it, or on a widget of its that takes the pointer there.
+func (o *overWindows) covers(x, y int) bool {
+	if p := image.Pt(x, y); !o.known || p != o.at {
+		o.at, o.known, o.coversKnown = p, true, o.coversAt(x, y)
+	}
+	return o.coversKnown
+}
+
+func (o *overWindows) coversAt(x, y int) bool {
+	for _, w := range o.u.windows[:o.u.windowsUnder()] {
+		if c := w.GetContainer().GetWidget(); c.IsVisible() && c.In(x, y) {
+			return widget.TakesPointerAt(o.u.Container, x, y)
+		}
+	}
+	return true
 }
 
 func (u *UI) render(screen *ebiten.Image) {
@@ -436,68 +501,67 @@ func (u *UI) setTheme() {
 				w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
 				w.GetContainer().Validate()
 			}
-		} else if !u.Container.IsValidated() {
-			u.Container.Validate()
 		}
 	}
 }
-func (u *UI) handleFocusEvent(args any) {
-	if a, ok := args.(*widget.FocusEventArgs); ok {
-		switch {
-		case a.Focused && !a.Widget.IsFocused(): // unfocused since it was fired: the event is stale
-		case a.Focused: // New widget focused, taking the focus from the one before
-			if u.focusedWidget != nil && u.focusedWidget != a.Widget {
-				u.focusedWidget.Focus(false)
-			}
-			u.focusedWidget = a.Widget
-		case a.Widget == u.focusedWidget: // Current widget focus removed
+func (u *UI) handleFocusEvent(a *widget.FocusEventArgs) {
+	switch {
+	case a.Focused && !a.Widget.IsFocused(): // unfocused since it was fired: the event is stale
+	case a.Focused: // New widget focused, taking the focus from the one before
+		if u.focusedWidget != nil && u.focusedWidget != a.Widget {
+			u.focusedWidget.Focus(false)
+		}
+		u.focusedWidget = a.Widget
+	case a.Widget == u.focusedWidget: // Current widget focus removed
+		u.focusedWidget = nil
+	case a.Widget == nil: // Clicked out of focusable widgets
+		// If we didnt just click on the same widget
+		if !u.focusedWidget.GetWidget().In(a.Location.X, a.Location.Y) {
+			u.focusedWidget.Focus(false)
 			u.focusedWidget = nil
-		case a.Widget == nil: // Clicked out of focusable widgets
-			// If we didnt just click on the same widget
-			if !a.Location.In(u.focusedWidget.GetWidget().Rect) {
-				u.focusedWidget.Focus(false)
-				u.focusedWidget = nil
-			}
 		}
 	}
 }
 
-func (u *UI) handleToolTipEvent(args any) {
-	if a, ok := args.(*widget.ToolTipEventArgs); ok {
+func (u *UI) handleToolTipEvent(a *widget.ToolTipEventArgs) {
+	a.Window.Ephemeral = true
+	if a.Show {
+		u.addWindow(a.Window)
+	} else {
+		u.removeWindow(a.Window)
+	}
+}
+
+func (u *UI) handleDragAndDropEvent(a *widget.DragAndDropEventArgs) {
+	if a.Show {
 		a.Window.Ephemeral = true
-		if a.Show {
-			u.addWindow(a.Window)
-		} else {
-			u.removeWindow(a.Window)
-		}
+		a.DnD.AvailableDropTargets = u.getDropTargets()
+		u.addWindow(a.Window)
+	} else {
+		a.DnD.AvailableDropTargets = nil
+		u.removeWindow(a.Window)
 	}
 }
 
-func (u *UI) handleDragAndDropEvent(args any) {
-	if a, ok := args.(*widget.DragAndDropEventArgs); ok {
-		if a.Show {
-			a.Window.Ephemeral = true
-			a.DnD.AvailableDropTargets = u.getDropTargets()
-			u.addWindow(a.Window)
-		} else {
-			a.DnD.AvailableDropTargets = nil
-			u.removeWindow(a.Window)
-		}
-	}
-}
-
+// getDropTargets returns the UI's drop targets: the container's, then each
+// window's, bottom to top as their input layers stack, but for windows
+// drawn under the container, whose targets the pointer never reaches where
+// the container's targets are; below a modal window, none.
 func (u *UI) getDropTargets() []widget.HasWidget {
-	dropTargets := u.Container.GetDropTargets()
-	// Loop through the windows array in reverse. If we find a modal window, only loop through its droppable widgets
-	for _, v := range slices.Backward(u.windows) {
-		if !v.Modal {
-			dropTargets = append(dropTargets, v.GetContainer().GetDropTargets()...)
-		} else {
-			dropTargets = v.GetContainer().GetDropTargets()
-			break
+	modal := -1 // the topmost modal window
+	for i, w := range u.windows {
+		if w.Modal {
+			modal = i
 		}
 	}
-	return dropTargets
+	var targets []widget.HasWidget
+	if modal < 0 {
+		targets = u.Container.GetDropTargets()
+	}
+	for _, w := range u.windows[max(modal, 0):] {
+		targets = append(targets, w.GetContainer().GetDropTargets()...)
+	}
+	return targets
 }
 
 // handleFocusChangeRequest moves the focus on or back as the FocusNext or
@@ -579,7 +643,7 @@ func (u *UI) ChangeFocus(direction widget.FocusDirection) {
 	} else {
 		if u.focusedWidget != nil {
 			next := u.focusedWidget.GetFocus(direction)
-			if next == nil || next.GetWidget().Disabled || !next.GetWidget().IsVisible() {
+			if next == nil || next.GetWidget().IsDisabled() || !next.GetWidget().IsVisible() {
 				next = nearestFocuser(u.focusedWidget, direction, focusableWidgets)
 			}
 			if next != nil {
@@ -603,10 +667,16 @@ func (u *UI) AddWindow(w *widget.Window) widget.RemoveWindowFunc {
 // This function allows you to specify if you would like it to close any open ephemeralWindows (tooltip/dnd/etc).
 func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widget.RemoveWindowFunc {
 	if u.addWindow(w) {
-		w.GetContainer().GetWidget().ContextMenuEvent.AddHandler(u.handleContextMenu)
-		w.GetContainer().GetWidget().FocusEvent.AddHandler(u.handleFocusEvent)
-		w.GetContainer().GetWidget().ToolTipEvent.AddHandler(u.handleToolTipEvent)
-		w.GetContainer().GetWidget().DragAndDropEvent.AddHandler(u.handleDragAndDropEvent)
+		c := w.GetContainer().GetWidget()
+		if u.windowHandlers == nil {
+			u.windowHandlers = map[*widget.Window][]event.RemoveHandlerFunc{}
+		}
+		u.windowHandlers[w] = []event.RemoveHandlerFunc{
+			c.ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
+			c.FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
+			c.ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
+			c.DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
+		}
 
 		if w.Modal && u.focusedWidget != nil {
 			u.focusedWidget.Focus(false)
@@ -657,31 +727,50 @@ func (u *UI) addWindow(w *widget.Window) bool {
 	return true
 }
 
+// holds reports whether w is in the UI: under its container or an open
+// window's.
+func (u *UI) holds(w *widget.Widget) bool {
+	for w.Parent() != nil {
+		w = w.Parent()
+	}
+	if u.Container != nil && w == u.Container.GetWidget() {
+		return true
+	}
+	return slices.ContainsFunc(u.windows, func(win *widget.Window) bool { return w == win.GetContainer().GetWidget() })
+}
+
 func (u *UI) removeWindow(w *widget.Window) {
-	windowIdx := -1
-	for i := range u.windows {
-		if u.windows[i] == w {
-			u.windows = append(u.windows[:i], u.windows[i+1:]...)
-			windowIdx = i
-			break
-		}
+	i := slices.Index(u.windows, w)
+	if i < 0 {
+		return
 	}
-	if windowIdx != -1 {
-		w.ReleaseBuffers() // gone from the screen: what its widgets draw through goes back
-		// In no UI now: neither its theme nor its state, until added again.
-		w.GetContainer().GetWidget().SetUITheme(nil)
-		w.GetContainer().GetWidget().SetUIState(nil)
-	}
-	if windowIdx != -1 && !w.Ephemeral {
-		u.closeEphemeralWindows(windowIdx)
+	u.dropWindow(i)
+	if !w.Ephemeral {
+		u.closeEphemeralWindows(i)
 	}
 }
 
-// Used to close tooltips/dnd etc.
+// dropWindow takes the window at i out of the UI: what its widgets draw
+// through goes back, and it keeps neither the UI's theme, state nor
+// handlers, until added again.
+func (u *UI) dropWindow(i int) {
+	w := u.windows[i]
+	u.windows = slices.Delete(u.windows, i, i+1)
+	w.ReleaseBuffers()
+	w.GetContainer().GetWidget().SetUITheme(nil)
+	w.GetContainer().GetWidget().SetUIState(nil)
+	for _, remove := range u.windowHandlers[w] {
+		remove()
+	}
+	delete(u.windowHandlers, w)
+}
+
+// closeEphemeralWindows closes the ephemeral windows (tooltips, drags) from
+// index windowIdx up.
 func (u *UI) closeEphemeralWindows(windowIdx int) {
 	for i := len(u.windows) - 1; i >= windowIdx; i-- {
 		if u.windows[i].Ephemeral {
-			u.windows = append(u.windows[:i], u.windows[i+1:]...)
+			u.dropWindow(i)
 		}
 	}
 }
@@ -693,8 +782,8 @@ func (u *UI) IsWindowOpen(w *widget.Window) bool {
 
 // This function will re-sort the current windows attached to this UI based on its DrawLayer value.
 func (u *UI) SortWindows() {
-	sort.SliceStable(u.windows, func(i, j int) bool {
-		return u.windows[i].DrawLayer < u.windows[j].DrawLayer
+	slices.SortStableFunc(u.windows, func(a, b *widget.Window) int {
+		return cmp.Compare(a.DrawLayer, b.DrawLayer)
 	})
 }
 

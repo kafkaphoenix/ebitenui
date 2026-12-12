@@ -17,10 +17,8 @@ type contextMenu struct {
 	closeOnChoice, choosing bool
 }
 
-func (u *UI) handleContextMenu(args any) {
-	if a, ok := args.(*widget.ContextMenuEventArgs); ok {
-		u.openContextMenu(a.Widget, a.Location)
-	}
+func (u *UI) handleContextMenu(a *widget.ContextMenuEventArgs) {
+	u.openContextMenu(a.Widget, a.Location)
 }
 
 // openContextMenu opens owner's context menu in a modal window at location,

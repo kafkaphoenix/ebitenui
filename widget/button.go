@@ -21,7 +21,9 @@ type ButtonParams struct {
 	TextPadding    *Insets
 	TextFace       *text.Face
 	GraphicPadding *Insets
-	MinSize        *img.Point
+	// MinSize is the least size the button prefers; its widget's MinWidth
+	// and MinHeight, if larger, count over it.
+	MinSize *img.Point
 	// AttentionColor is the color the button calls attention in
 	// (ButtonAttention): gold without one.
 	AttentionColor color.Color
@@ -44,10 +46,9 @@ type Button struct {
 	CursorExitedEvent  *event.Event
 	StateChangedEvent  *event.Event
 
-	widgetOpts               []WidgetOpt
-	autoUpdateTextAndGraphic bool
-	graphicFirst             bool // the graphic before the text, not after it
-	validated                bool
+	widgetOpts   []WidgetOpt
+	graphicFirst bool // the graphic before the text, not after it
+	validated    bool
 
 	init              *MultiOnce
 	widget            *Widget
@@ -58,7 +59,7 @@ type Button struct {
 	content           PreferredSizeLocateableWidget
 	textProcessBBCode bool
 	textOverflow      TextOverflow
-	hovering          bool
+	hover             hoverState
 	pressing          bool
 	state             CheckState
 	attention         ButtonAttention
@@ -67,6 +68,10 @@ type Button struct {
 	tabOrder      int
 	focused       bool
 	justSubmitted bool
+	codePress     bool // pressed by Press, not the pointer: shown pressed wherever the pointer is
+
+	maskOf   *image.NineSlice // the image the widget's mask was read from
+	maskSize img.Point        // and the size it was drawn at
 
 	focusMap map[FocusDirection]Focuser
 }
@@ -82,6 +87,9 @@ type ButtonImage struct {
 	PressedDisabled *image.NineSlice
 }
 
+// ButtonTextColor is a button's text's color in each of its states: Idle,
+// and in place of it the others given. Disabled colors all the text, its
+// BBCode's colors too.
 type ButtonTextColor struct {
 	Idle     color.Color
 	Disabled color.Color
@@ -185,6 +193,8 @@ func (b *Button) missing() string {
 		return "Image.Idle is required."
 	case p.Image.Pressed == nil:
 		return "Image.Pressed is required."
+	case p.GraphicImage != nil && p.GraphicImage.Idle == nil:
+		return "GraphicImage.Idle is required if GraphicImage is set."
 	case len(b.textLabel) == 0:
 		return ""
 	case p.TextFace == nil:
@@ -227,10 +237,10 @@ func (o ButtonOptions) Image(i *ButtonImage) ButtonOpt {
 	}
 }
 
-// IgnoreTransparentPixels disables mouse events like cursor entered,
-// moved and exited if the mouse pointer is over a pixel that is transparent
-// (alpha = 0). The source of pixels is Image.Idle. This options is
-// especially useful, if your button does not have a rectangular shape.
+// IgnoreTransparentPixels has the pointer miss the button on a pixel its
+// Image.Idle leaves transparent (alpha 0): no presses, clicks or hover
+// there. It suits a button of no rectangular shape. The pixels are read
+// as the button draws, and again as its image or size changes.
 func (o ButtonOptions) IgnoreTransparentPixels(ignoreTransparentPixels bool) ButtonOpt {
 	return func(b *Button) {
 		b.IgnoreTransparentPixels = ignoreTransparentPixels
@@ -281,6 +291,9 @@ func (o ButtonOptions) TextOverflow(overflow TextOverflow) ButtonOpt {
 	return func(b *Button) { b.textOverflow = overflow }
 }
 
+// TextProcessBBCode sets whether the button's text takes BBCode's colors
+// and links (TextOpts.ProcessBBCode). Disabled, the button shows its text
+// all in its disabled color, its BBCode's colors too.
 func (o ButtonOptions) TextProcessBBCode(enabled bool) ButtonOpt {
 	return func(b *Button) {
 		b.textProcessBBCode = enabled
@@ -291,7 +304,6 @@ func (o ButtonOptions) TextProcessBBCode(enabled bool) ButtonOpt {
 // text unless GraphicBeforeText puts it before.
 func (o ButtonOptions) TextAndImage(label string, face *text.Face, image *GraphicImage, color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
-		b.autoUpdateTextAndGraphic = true
 		b.textLabel = label
 		b.definedParams.TextFace = face
 		b.definedParams.TextColor = color
@@ -319,7 +331,6 @@ func (o ButtonOptions) TextPadding(p *Insets) ButtonOpt {
 func (o ButtonOptions) Graphic(image *GraphicImage) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.GraphicImage = image
-		b.autoUpdateTextAndGraphic = true
 	}
 }
 
@@ -358,71 +369,43 @@ func (o ButtonOptions) DisableDefaultKeys() ButtonOpt {
 
 func (o ButtonOptions) PressedHandler(f ButtonPressedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.PressedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonPressedEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.PressedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) ReleasedHandler(f ButtonReleasedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.ReleasedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonReleasedEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.ReleasedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) ClickedHandler(f ButtonClickedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.ClickedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonClickedEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.ClickedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) CursorEnteredHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.CursorEnteredEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonHoverEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.CursorEnteredEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) CursorMovedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.CursorMovedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonHoverEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.CursorMovedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) CursorExitedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.CursorExitedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonHoverEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.CursorExitedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o ButtonOptions) StateChangedHandler(f ButtonChangedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
-		b.StateChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ButtonChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		b.StateChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -505,12 +488,7 @@ func (b *Button) PreferredSize() (int, int) {
 		w, h = b.container.PreferredSize()
 	}
 
-	if b.widget != nil && h < b.widget.MinHeight {
-		h = b.widget.MinHeight
-	}
-	if b.widget != nil && w < b.widget.MinWidth {
-		w = b.widget.MinWidth
-	}
+	w, h = b.widget.atLeastMin(w, h)
 
 	if i := b.computedParams.Image; i != nil && i.Idle != nil {
 		iw, ih := i.Idle.MinSize()
@@ -522,20 +500,6 @@ func (b *Button) PreferredSize() (int, int) {
 
 func (b *Button) SetLocation(rect img.Rectangle) {
 	b.init.Do()
-
-	// If we are ignoring transparent pixels and the mask isn't set to the current Image/Size, rebuild the mask.
-	// If the rect is 0,0 we need to return because the 'ebiten.NewImage' will panic.
-	// This is the case when we are on a window context
-	if b.IgnoreTransparentPixels && (b.GetWidget().mask == nil || b.widget.Rect == img.Rectangle{} || b.widget.Rect.Dx() != rect.Dx() || b.widget.Rect.Dy() != rect.Dy()) && (rect.Dx() != 0 && rect.Dy() != 0) {
-		maskImage := ebiten.NewImage(rect.Dx(), rect.Dy())
-		b.computedParams.Image.Idle.Draw(maskImage, maskImage.Bounds().Dx(), maskImage.Bounds().Dy(), func(_ *ebiten.DrawImageOptions) {})
-
-		wx := maskImage.Bounds().Dx()
-		wy := maskImage.Bounds().Dy()
-		b.GetWidget().mask = make([]byte, wx*wy*4)
-		maskImage.ReadPixels(b.GetWidget().mask)
-	}
-
 	b.widget.Rect = rect
 }
 
@@ -568,57 +532,11 @@ func (b *Button) Render(screen *ebiten.Image) {
 	}
 
 	b.widget.Render(screen)
+	b.fitMask()
 	b.draw(screen)
 	b.drawAttention(screen)
 
-	if b.autoUpdateTextAndGraphic {
-		// We set the defaults first and then if needed
-		// they'll be overwritten by the other states
-		if b.text != nil {
-			b.text.SetColor(b.computedParams.TextColor.Idle)
-		}
-
-		if b.computedParams.GraphicImage != nil {
-			if b.widget.Disabled && b.computedParams.GraphicImage.Disabled != nil {
-				b.graphic.Image = b.computedParams.GraphicImage.Disabled
-			} else {
-				b.graphic.Image = b.computedParams.GraphicImage.Idle
-			}
-		}
-
-		switch {
-		case b.widget.Disabled:
-			if b.text != nil && b.computedParams.TextColor.Disabled != nil {
-				b.text.SetColor(b.computedParams.TextColor.Disabled)
-			}
-			if b.computedParams.GraphicImage != nil && b.computedParams.GraphicImage.Disabled != nil {
-				b.graphic.Image = b.computedParams.GraphicImage.Disabled
-			}
-
-		case b.pressing && (b.hovering || b.KeepPressedOnExit) || (b.ToggleMode && b.state == Checked) || b.justSubmitted:
-			if b.text != nil && b.computedParams.TextColor.Pressed != nil {
-				b.text.SetColor(b.computedParams.TextColor.Pressed)
-			}
-			if b.computedParams.GraphicImage != nil && b.computedParams.GraphicImage.Pressed != nil {
-				b.graphic.Image = b.computedParams.GraphicImage.Pressed
-			}
-
-		case b.hovering || b.focused:
-			if b.text != nil && b.computedParams.TextColor != nil && b.computedParams.TextColor.Hover != nil {
-				b.text.SetColor(b.computedParams.TextColor.Hover)
-			}
-			if b.computedParams.GraphicImage != nil && b.computedParams.GraphicImage.Hover != nil {
-				b.graphic.Image = b.computedParams.GraphicImage.Hover
-			}
-		default:
-			if b.text != nil && b.computedParams.TextColor != nil {
-				b.text.SetColor(b.computedParams.TextColor.Idle)
-			}
-		}
-		if b.attention == ButtonAttentionColor && b.text != nil && !b.widget.Disabled {
-			b.text.SetColor(b.attentionTextColor(b.text.computedParams.Color))
-		}
-	}
+	b.showState()
 
 	if b.container != nil {
 		b.container.Render(screen)
@@ -628,51 +546,17 @@ func (b *Button) Render(screen *ebiten.Image) {
 func (b *Button) Update(updObj *UpdateObject) {
 	b.init.Do()
 	b.widget.Update(updObj)
+	b.tellHover(b.widget.cursorOffset()) // enabled or disabled under the pointer
 	b.updateAttention()
 	if b.container != nil {
-		b.container.GetWidget().Disabled = b.widget.Disabled
 		b.container.Update(updObj)
 	}
 
-	if !b.DisableDefaultKeys {
-		b.handleSubmit()
-	} else {
-		b.justSubmitted = false
-	}
+	b.handleSubmit()
 }
 
 func (b *Button) draw(screen *ebiten.Image) {
-	i := b.computedParams.Image.Idle
-	pressed := (b.pressing && (b.hovering || b.KeepPressedOnExit)) || (b.ToggleMode && b.state == Checked)
-	switch {
-	case b.widget.Disabled:
-		if b.computedParams.Image.Disabled != nil {
-			i = b.computedParams.Image.Disabled
-		}
-		if pressed {
-			if b.computedParams.Image.PressedDisabled != nil {
-				i = b.computedParams.Image.PressedDisabled
-			}
-		}
-	case b.focused, b.hovering:
-		if pressed {
-			if b.computedParams.Image.PressedHover != nil {
-				i = b.computedParams.Image.PressedHover
-			} else {
-				i = b.computedParams.Image.Pressed
-			}
-		} else {
-			if b.computedParams.Image.Hover != nil {
-				i = b.computedParams.Image.Hover
-			}
-		}
-	case pressed, b.justSubmitted:
-		if b.computedParams.Image.Pressed != nil {
-			i = b.computedParams.Image.Pressed
-		}
-	}
-
-	if i != nil {
+	if i := b.imageShown(); i != nil {
 		i.Draw(screen, b.widget.Rect.Dx(), b.widget.Rect.Dy(), func(opts *ebiten.DrawImageOptions) {
 			b.widget.drawImageOptions(opts)
 			b.drawImageOptions(opts)
@@ -680,68 +564,68 @@ func (b *Button) draw(screen *ebiten.Image) {
 	}
 }
 
+// Click clicks the button as the pointer does: unless it is disabled, it
+// tells of the click and a toggle button changes its state.
 func (b *Button) Click() {
 	b.init.Do()
 
-	b.pressing = true
 	b.widget.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
 		OffsetX: -1,
 		OffsetY: -1,
 	})
-	if b.ToggleMode {
-		if b.state == Unchecked {
-			b.state = Checked
-		} else {
-			b.state = Unchecked
-		}
-		b.StateChangedEvent.Fire(&ButtonChangedEventArgs{
-			Button:  b,
-			State:   b.state,
-			OffsetX: -1,
-			OffsetY: -1,
-		})
+}
+
+// imageShown returns the image the button shows for its state: disabled,
+// pressed while focused or hovered, pressed, focused or hovered, or idle;
+// a state's image missing, the next one's.
+func (b *Button) imageShown() *image.NineSlice {
+	im, pressed := b.computedParams.Image, b.shownPressed()
+	switch {
+	case b.widget.IsDisabled() && pressed && im.PressedDisabled != nil:
+		return im.PressedDisabled
+	case b.widget.IsDisabled():
+		return first(im.Disabled, im.Idle)
+	case pressed && (b.focused || b.hover.on):
+		return first(im.PressedHover, im.Pressed)
+	case pressed:
+		return im.Pressed
+	case b.focused || b.hover.on:
+		return first(im.Hover, im.Idle)
+	default:
+		return im.Idle
 	}
 }
 
-// Press presses the button emulating a Mouse Left click.
+// shownPressed reports whether the button shows pressed: pressed by the
+// pointer still on it (anywhere, with KeepPressedOnExit), by a key or by
+// Press, or checked.
+func (b *Button) shownPressed() bool {
+	return b.pressing && (b.hover.on || b.KeepPressedOnExit || b.codePress) || b.ToggleMode && b.state == Checked
+}
+
+// Press presses the button as the left mouse button does, at its middle;
+// it shows pressed until Release, wherever the pointer is.
 func (b *Button) Press() {
 	b.init.Do()
 
-	offx := b.widget.Rect.Dx()
-	offy := b.widget.Rect.Dy()
-
-	// This means that there are some pixels that are not clickable.
-	if b.GetWidget().mask != nil {
-		offx /= 2
-		offy /= 2
-	}
-	b.hovering = true
-	b.pressing = true
+	b.pressing, b.codePress = true, true
 	b.widget.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
-		OffsetX: offx,
-		OffsetY: offy,
+		OffsetX: b.widget.Rect.Dx() / 2,
+		OffsetY: b.widget.Rect.Dy() / 2,
 	})
 }
 
-// Release releases the button emulating a Mouse Left release.
+// Release lets go of the button as the left mouse button does, at its
+// middle, clicking it if it was pressed.
 func (b *Button) Release() {
 	b.init.Do()
 
-	offx := b.widget.Rect.Dx()
-	offy := b.widget.Rect.Dy()
-
-	// This means that there are some pixels that are not clickable.
-	if b.GetWidget().mask != nil {
-		offx /= 2
-		offy /= 2
-	}
-	if !b.ToggleMode {
-		b.hovering = false
-	}
+	offx, offy := b.widget.Rect.Dx()/2, b.widget.Rect.Dy()/2
+	b.codePress = false
 	b.widget.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
 		Widget:  b.widget,
 		Inside:  true,
@@ -761,12 +645,13 @@ func (b *Button) Release() {
 }
 
 // handleSubmit presses the focused button as the Press command goes down,
-// Enter or Space by default, and lets go of it, clicking it, as the command
-// comes up: one held from before the button had the focus presses nothing.
+// Enter or Space by default, unless its default keys are off, and lets go
+// of it, clicking it, as the command comes up: one held from before the
+// button had the focus presses nothing.
 func (b *Button) handleSubmit() {
 	in := b.widget.Input()
 	switch {
-	case !b.justSubmitted && b.focused && in.CommandJustPressed(input.CommandPress):
+	case !b.justSubmitted && !b.DisableDefaultKeys && b.focused && in.CommandJustPressed(input.CommandPress):
 		b.justSubmitted = true
 		b.Press()
 	case b.justSubmitted && !in.CommandPressed(input.CommandPress):
@@ -775,8 +660,56 @@ func (b *Button) handleSubmit() {
 	}
 }
 
+// tellHover tells of the pointer entering or leaving the button, off from
+// its corner, as it comes on or goes, or as the button is enabled or
+// disabled under it: its hover events tell of it only while it is enabled.
+func (b *Button) tellHover(off img.Point) {
+	changed, entered := b.hover.change(!b.widget.IsDisabled())
+	if !changed {
+		return
+	}
+	e := b.CursorExitedEvent
+	if entered {
+		e = b.CursorEnteredEvent
+	}
+	e.Fire(&ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
+}
+
+// showState colors the text and picks the graphic of the button's state:
+// disabled, pressed, hovered or focused, or idle; a state given none shows
+// the idle one.
+func (b *Button) showState() {
+	var tc ButtonTextColor
+	var gi GraphicImage
+	if p := b.computedParams.TextColor; p != nil {
+		tc = *p
+	}
+	if p := b.computedParams.GraphicImage; p != nil {
+		gi = *p
+	}
+	c, g := tc.Idle, gi.Idle
+	switch {
+	case b.widget.IsDisabled():
+		c, g = first(tc.Disabled, c), first(gi.Disabled, g)
+	case b.shownPressed():
+		c, g = first(tc.Pressed, c), first(gi.Pressed, g)
+	case b.hover.on || b.focused:
+		c, g = first(tc.Hover, c), first(gi.Hover, g)
+	}
+	if b.text != nil {
+		if b.attention == ButtonAttentionColor && !b.widget.IsDisabled() {
+			c = b.attentionTextColor(c)
+		}
+		b.text.SetColor(c)
+		b.text.oneColor = b.widget.IsDisabled() // its BBCode's colors too
+	}
+	if b.graphic != nil {
+		b.graphic.Image = g
+	}
+}
+
 func (b *Button) drawImageOptions(opts *ebiten.DrawImageOptions) {
-	if b.widget.Disabled && b.computedParams.Image.Disabled == nil {
+	if b.widget.IsDisabled() && b.computedParams.Image.Disabled == nil {
 		opts.ColorScale.ScaleAlpha(0.35)
 	}
 }
@@ -802,11 +735,17 @@ func (b *Button) GraphicImage() *GraphicImage {
 	return b.computedParams.GraphicImage
 }
 
-// Set the GraphicImage for this button.
+// SetGraphicImage sets the button's graphic, the images it leaves nil its
+// theme's, as Validate would: given to a button of none, it adds one beside
+// its text; nil takes away one it gave.
 func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 	b.init.Do()
+	had := b.computedParams.GraphicImage != nil
 	b.definedParams.GraphicImage = graphicImage
-	b.computedParams.GraphicImage = graphicImage
+	b.revalidate()
+	if b.validated && had != (b.computedParams.GraphicImage != nil) {
+		b.initWidget() // its content made again, with or without the graphic
+	}
 }
 
 // This returns the currently defined Image object.
@@ -817,27 +756,42 @@ func (b *Button) Image() *ButtonImage {
 	return b.computedParams.Image
 }
 
-// Set the GraphicImage for this button.
+// SetImage sets the button's images, those it leaves nil its theme's, as
+// Validate would; a validated button lacking one it needs panics, as
+// Validate does.
 func (b *Button) SetImage(image *ButtonImage) {
 	b.init.Do()
 	b.definedParams.Image = image
-	b.computedParams.Image = image
+	b.revalidate()
+}
+
+// revalidate merges the button's params again after a setter changed
+// them, and, once it is validated, checks it has all it needs.
+func (b *Button) revalidate() {
+	b.populateComputedParams()
+	if !b.validated {
+		return
+	}
+	if m := b.missing(); m != "" {
+		panic("Button: " + m)
+	}
 }
 
 func (b *Button) initWidget() {
-	if b.computedParams.MinSize != nil {
-		b.widget.MinWidth = b.computedParams.MinSize.X
-		b.widget.MinHeight = b.computedParams.MinSize.Y
-	}
+	b.widget.setLookMin(b.computedParams.MinSize)
 
 	b.container = NewContainer(
 		ContainerOpts.Layout(NewAnchorLayout(AnchorLayoutOpts.Padding(b.computedParams.TextPadding))),
-		ContainerOpts.AutoDisableChildren(),
 	)
 	// What the button holds is under the button: it takes the button's
 	// input layer and theme, so a widget in its content takes input where
 	// the button does, inside a scroll container or a window.
 	b.container.GetWidget().parent = b.widget
+	if b.content != nil || b.textOverflow == TextOverflowEllipsis {
+		// Its content's menus, tooltips, drags and focus, or its cut
+		// label's tooltip, reach its UI; its own text and graphic have none.
+		b.container.GetWidget().passEventsTo(b.widget)
+	}
 	if b.content != nil {
 		if b.content.GetWidget().LayoutData == nil {
 			b.content.GetWidget().LayoutData = AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
@@ -868,8 +822,8 @@ func (b *Button) initWidget() {
 				TextOpts.Overflow(b.textOverflow),
 			)
 		}
-		b.autoUpdateTextAndGraphic = true
 	}
+	b.graphic = nil
 	if b.computedParams.GraphicImage != nil {
 		c := NewContainer(
 			ContainerOpts.WidgetOpts(WidgetOpts.LayoutData(AnchorLayoutData{
@@ -881,7 +835,6 @@ func (b *Button) initWidget() {
 				RowLayoutOpts.Padding(b.computedParams.GraphicPadding),
 				RowLayoutOpts.Direction(DirectionHorizontal),
 			)),
-			ContainerOpts.AutoDisableChildren(),
 		)
 		b.container.AddChild(c)
 		b.graphic = NewGraphic(
@@ -910,48 +863,21 @@ func (b *Button) createWidget() {
 	b.widget = NewWidget(append([]WidgetOpt{
 		WidgetOpts.TrackHover(true),
 		WidgetOpts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
-			if !b.widget.Disabled {
-				b.hovering = true
-			}
-			if b.hovering {
-				b.CursorEnteredEvent.Fire(&ButtonHoverEventArgs{
-					Button:  b,
-					Entered: true,
-					OffsetX: args.OffsetX,
-					OffsetY: args.OffsetY,
-					DiffX:   0,
-					DiffY:   0,
-				})
-			}
+			b.hover.on = true
+			b.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
-
 		WidgetOpts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
-			b.CursorMovedEvent.Fire(&ButtonHoverEventArgs{
-				Button:  b,
-				Entered: false,
-				OffsetX: args.OffsetX,
-				OffsetY: args.OffsetY,
-				DiffX:   args.DiffX,
-				DiffY:   args.DiffY,
-			})
-		}),
-
-		WidgetOpts.CursorExitHandler(func(args *CursorExitEventArgs) {
-			if b.hovering {
-				b.hovering = false
-				b.CursorExitedEvent.Fire(&ButtonHoverEventArgs{
-					Button:  b,
-					Entered: false,
-					OffsetX: args.OffsetX,
-					OffsetY: args.OffsetY,
-					DiffX:   0,
-					DiffY:   0,
-				})
+			if b.hover.told {
+				b.CursorMovedEvent.Fire(&ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
+		}),
+		WidgetOpts.CursorExitHandler(func(args *CursorExitEventArgs) {
+			b.hover.on = false
+			b.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
 
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
-			if !b.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.pressing = true
 				b.PressedEvent.Fire(&ButtonPressedEventArgs{
 					Button:  b,
@@ -962,7 +888,7 @@ func (b *Button) createWidget() {
 		}),
 
 		WidgetOpts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
-			if b.pressing && !b.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if b.pressing && !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.ReleasedEvent.Fire(&ButtonReleasedEventArgs{
 					Button:  b,
 					Inside:  args.Inside,
@@ -975,7 +901,7 @@ func (b *Button) createWidget() {
 		}),
 
 		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
-			if !b.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.ClickedEvent.Fire(&ButtonClickedEventArgs{
 					Button:  b,
 					OffsetX: args.OffsetX,

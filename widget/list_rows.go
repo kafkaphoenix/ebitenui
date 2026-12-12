@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"slices"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -66,7 +67,12 @@ func newListRows(l *List) *listRows {
 
 func (r *listRows) GetWidget() *Widget { return r.widget }
 
-func (r *listRows) Validate() {}
+// Validate validates each entry's widget, in the list's UI.
+func (r *listRows) Validate() {
+	for _, w := range r.widgets {
+		w.Validate()
+	}
+}
 
 func (r *listRows) SetLocation(rect img.Rectangle) { r.widget.Rect = rect }
 
@@ -111,8 +117,9 @@ func (r *listRows) changed() {
 			r.widgets[e] = r.makeWidget(e)
 		}
 	}
-	for e := range r.widgets {
+	for e, w := range r.widgets {
 		if !keep[e] {
+			closeWidget(w)
 			delete(r.widgets, e)
 		}
 	}
@@ -141,18 +148,44 @@ func (r *listRows) remake(e any) {
 		}
 		return
 	}
-	if _, ok := r.widgets[e]; ok {
+	if old, ok := r.widgets[e]; ok {
 		r.widgets[e] = r.makeWidget(e)
+		if old != r.widgets[e] {
+			closeWidget(old)
+		}
 		r.measured = false
 		r.relayout()
 	}
 }
 
+// makeWidget makes entry e's widget, in the rows; validated now when the
+// list has been, else as the list first validates the rows, in its UI.
 func (r *listRows) makeWidget(e any) PreferredSizeLocateableWidget {
 	w := r.list.entryWidgetFunc(e)
 	w.GetWidget().parent = r.widget
-	w.Validate()
+	w.GetWidget().passEventsTo(r.widget) // its menus, tooltips, drags and focus reach the list's UI
+	if r.list.validated {
+		w.Validate()
+	}
 	return w
+}
+
+// restyle drops the labeled rows, made again in the list's style as next
+// measured, as after a change of theme; the entry widgets stay, validated
+// again with the rows, measured again.
+func (r *listRows) restyle() {
+	for _, l := range r.labels {
+		if l.row != nil {
+			closeWidget(l.row)
+		} else {
+			closeWidget(l.text)
+		}
+	}
+	r.labels, r.rowH, r.widest, r.measurer, r.measured = nil, 0, 0, nil, false
+	if r.list.entryWidgetFunc == nil {
+		r.measureLabels()
+	}
+	r.relayout()
 }
 
 // measure finds each entry widget's row: its height, the padding around it
@@ -227,6 +260,7 @@ func (r *listRows) newRow() listLabelRow {
 	if f := r.list.entryRowFunc; f != nil {
 		w := f()
 		w.GetWidget().parent = r.widget
+		w.GetWidget().passEventsTo(r.widget)
 		w.Validate()
 		return listLabelRow{row: w, entry: -1}
 	}
@@ -367,7 +401,7 @@ func (r *listRows) background(i int) *image.NineSlice {
 		set = l.computedParams.entrySelectedColor
 	}
 	switch {
-	case l.container.GetWidget().Disabled:
+	case l.container.GetWidget().IsDisabled():
 		return set.Disabled
 	case i == r.pressed && set.Pressed != nil:
 		return set.Pressed
@@ -385,7 +419,7 @@ func (r *listRows) labelColor(i int) color.Color {
 	if l.entries[i] == l.selectedEntry {
 		c = l.computedParams.entryTextColor
 	}
-	if l.container.GetWidget().Disabled && c.Disabled != nil {
+	if l.container.GetWidget().IsDisabled() && c.Disabled != nil {
 		return c.Disabled
 	}
 	return c.Idle
@@ -477,44 +511,37 @@ func (r *listRows) GetFocusers() []Focuser {
 // selects the entry under it unless the list is disabled.
 func (r *listRows) watchPointer() {
 	w := r.widget
-	w.CursorEnterEvent.AddHandler(func(args any) {
-		if a, ok := args.(*CursorEnterEventArgs); ok {
-			r.hovering, r.hoverY = true, w.Rect.Min.Y+a.OffsetY
-		}
-	})
-	w.CursorMoveEvent.AddHandler(func(args any) {
-		if a, ok := args.(*CursorMoveEventArgs); ok {
-			r.hoverY = w.Rect.Min.Y + a.OffsetY
-		}
-	})
+	w.CursorEnterEvent.AddHandler(event.WrapHandler(func(a *CursorEnterEventArgs) {
+		r.hovering, r.hoverY = true, w.Rect.Min.Y+a.OffsetY
+	}))
+	w.CursorMoveEvent.AddHandler(event.WrapHandler(func(a *CursorMoveEventArgs) {
+		r.hoverY = w.Rect.Min.Y + a.OffsetY
+	}))
 	w.CursorExitEvent.AddHandler(func(any) { r.hovering = false })
-	w.MouseButtonPressedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*MouseButtonPressedEventArgs); ok && a.Button == ebiten.MouseButtonLeft {
+	w.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft {
 			r.pressed = r.entryAt(w.Rect.Min.Y + a.OffsetY)
 			r.downOn = r.pressed
 			if *r.list.computedParams.SelectPressed {
 				r.selectAt(w.Rect.Min.Y + a.OffsetY)
 			}
 		}
-	})
-	w.MouseButtonReleasedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*MouseButtonReleasedEventArgs); ok && a.Button == ebiten.MouseButtonLeft {
+	}))
+	w.MouseButtonReleasedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonReleasedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft {
 			r.pressed = -1
 		}
-	})
-	w.MouseButtonClickedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*MouseButtonClickedEventArgs); ok && a.Button == ebiten.MouseButtonLeft && !*r.list.computedParams.SelectPressed &&
-			r.entryAt(w.Rect.Min.Y+a.OffsetY) == r.downOn {
+	}))
+	w.MouseButtonClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonClickedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft && !*r.list.computedParams.SelectPressed && r.entryAt(w.Rect.Min.Y+a.OffsetY) == r.downOn {
 			r.selectAt(w.Rect.Min.Y + a.OffsetY)
 		}
-	})
+	}))
 }
 
-// selectAt selects the entry whose row holds y, as the player chose it.
+// selectAt selects the entry whose row holds y, as the player chose it (a
+// disabled list gets no presses or clicks).
 func (r *listRows) selectAt(y int) {
-	if r.list.GetWidget().Disabled {
-		return
-	}
 	if i := r.entryAt(y); i >= 0 {
 		r.list.setSelectedEntry(r.list.entries[i], true)
 	}

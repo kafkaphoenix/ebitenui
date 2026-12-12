@@ -139,8 +139,10 @@ func TestThemes_WidgetsLeaveTheirThemeAsItWas(t *testing.T) {
 // A look given in part takes the rest from the theme: a button given only
 // its hover image draws its theme's others, a text input given only its
 // caret's color its theme's text colors, a list given only its selected
-// entry's color its theme's others, without the theme's entry images. A
-// checkbox's label takes its theme's checkbox label over its labels.
+// entry's color its theme's others, without the theme's entry images; a
+// carousel's arrows and icons, a search bar's buttons and icons, a table's
+// header and list and a text's link colors alike. A checkbox's label takes
+// its theme's checkbox label over its labels.
 func TestThemes_PartialLooksMerge(t *testing.T) {
 	is := is.New(t)
 	nine := newNineSliceEmpty(t)
@@ -178,11 +180,50 @@ func TestThemes_PartialLooksMerge(t *testing.T) {
 	pi.Validate()
 	is.Equal(pi.ComputedParams().Color.Caret, pi.ComputedParams().Color.Idle) // the caret as the text
 
+	given, themedOnes := newNineSliceEmpty(t), newNineSliceEmpty(t)
+	icon, themedIcon := ebiten.NewImage(8, 8), ebiten.NewImage(8, 8)
+	full := &widget.ButtonImage{Idle: themedOnes, Hover: themedOnes, Pressed: themedOnes}
+	fullIcon := &widget.GraphicImage{Idle: themedIcon, Hover: themedIcon}
+	hoverOnly, hoverIcon := &widget.ButtonImage{Hover: given}, &widget.GraphicImage{Hover: icon}
+	merged := []any{given, themedOnes, icon, themedIcon} // hovers given, idles themed
+	theme.CarouselTheme = &widget.CarouselParams{ArrowImage: full, PrevGraphic: fullIcon}
+	car := widget.NewCarousel(widget.CarouselOpts.Pages(widget.NewText(widget.TextOpts.TextLabel("p"))),
+		widget.CarouselOpts.ArrowImage(hoverOnly), widget.CarouselOpts.ArrowGraphics(hoverIcon, nil))
+	themed(car)
+	cp := car.ComputedParams()
+	is.Equal([]any{cp.ArrowImage.Hover, cp.ArrowImage.Idle, cp.PrevGraphic.Hover, cp.PrevGraphic.Idle}, merged)
+	theme.SearchBarTheme = &widget.SearchBarParams{ClearButtonImage: full, ToggleImage: full, Icon: fullIcon, MatchCaseIcon: fullIcon}
+	sb := widget.NewSearchBar(widget.SearchBarOpts.ClearButtonImage(hoverOnly), widget.SearchBarOpts.ToggleImage(hoverOnly),
+		widget.SearchBarOpts.Icon(hoverIcon), widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.MatchCaseIcon(hoverIcon))
+	themed(sb)
+	sp := sb.ComputedParams()
+	is.Equal([]any{sp.ClearButtonImage.Hover, sp.ClearButtonImage.Idle, sp.Icon.Hover, sp.Icon.Idle}, merged)
+	is.Equal([]any{sp.ToggleImage.Hover, sp.ToggleImage.Idle, sp.MatchCaseIcon.Hover, sp.MatchCaseIcon.Idle}, merged)
+	blue := color.NRGBA{0, 0, 255, 255}
+	theme.TableTheme = &widget.TableParams{HeaderImage: full, List: &widget.ListParams{EntryColor: &widget.ListEntryColor{Unselected: blue}}}
+	tb := widget.NewTable(widget.TableOpts.Columns(widget.TableColumn{Header: "a"}), widget.TableOpts.HeaderImage(hoverOnly),
+		widget.TableOpts.ListParams(&widget.ListParams{EntryColor: &widget.ListEntryColor{Selected: red}}))
+	themed(tb)
+	tp := tb.ComputedParams()
+	is.Equal([]any{tp.HeaderImage.Hover, tp.HeaderImage.Idle}, []any{given, themedOnes})
+	is.Equal([]color.Color{tp.List.EntryColor.Selected, tp.List.EntryColor.Unselected}, []color.Color{red, blue})
+	theme.TextTheme = &widget.TextParams{LinkColor: &widget.TextLinkColor{Idle: blue, Hover: blue}}
+	tx := widget.NewText(widget.TextOpts.TextLabel("t"), widget.TextOpts.LinkColor(&widget.TextLinkColor{Hover: red}))
+	themed(tx)
+	lk := tx.ComputedParams().LinkColor
+	is.Equal([]color.Color{lk.Hover, lk.Idle}, []color.Color{red, blue})
+
 	theme.LabelTheme = &widget.LabelParams{Face: theme.DefaultFace, Color: &widget.LabelColor{Idle: color.White}}
 	theme.CheckboxTheme.Label = &widget.LabelParams{Color: &widget.LabelColor{Idle: red}}
 	cb := widget.NewCheckbox(widget.CheckboxOpts.Text("c", nil, nil))
 	themed(cb)
 	is.Equal(cb.ComputedParams().Label.Color.Idle, color.Color(red))
+
+	theme.ChecklistTheme = &widget.ChecklistParams{Marks: &widget.ChecklistMarks{Pending: themedIcon, Done: themedIcon}}
+	ck := widget.NewChecklist(widget.ChecklistOpts.Marks(&widget.ChecklistMarks{Done: icon}))
+	themed(ck)
+	km := ck.ComputedParams().Marks
+	is.Equal([]any{km.Done, km.Pending, km.Failed}, []any{icon, themedIcon, (*ebiten.Image)(nil)}) // the failed one drawn
 }
 
 // filled returns a new t, a look's struct, with every exported field set to
@@ -299,4 +340,40 @@ func checkFieldMerges(t *testing.T, typ reflect.Type, over func(given, base any)
 			t.Errorf("%s given: %s isn't as merged", typ.Field(i).Name, f.Name)
 		}
 	}
+}
+
+// A look for the buttons a widget makes reaches them whole: every part of
+// a list combo button's button look and of a tab book's tab buttons', a
+// tab's own image over the look's graphic.
+func TestThemes_ButtonLooksReachInnerButtonsWhole(t *testing.T) {
+	is := is.New(t)
+	at := &widget.TextPositioning{HTextPosition: widget.TextPositionStart, VTextPosition: widget.TextPositionEnd}
+	pad := &widget.Insets{Left: 9}
+	red := color.NRGBA{255, 0, 0, 255}
+	parts := func(p *widget.ButtonParams) []any { return []any{p.TextPosition, p.GraphicPadding, p.AttentionColor} }
+	want := []any{at, pad, color.Color(red)}
+
+	theme := themes.GetBasicDarkTheme()
+	look := *theme.ButtonTheme
+	look.TextPosition, look.GraphicPadding, look.AttentionColor = at, pad, red
+	combo := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label), widget.ListComboButtonOpts.ButtonParams(&look))
+
+	icon, tabIcon := &widget.GraphicImage{Idle: ebiten.NewImage(4, 4)}, &widget.GraphicImage{Idle: ebiten.NewImage(4, 4)}
+	tabLook := *theme.TabbookTheme.TabButton
+	tabLook.TextPosition, tabLook.GraphicPadding, tabLook.AttentionColor, tabLook.GraphicImage = at, pad, red, icon
+	theme.TabbookTheme.TabButton = &tabLook
+	plain, pictured := widget.NewTabBookTab(widget.TabBookTabOpts.Label("a")),
+		widget.NewTabBookTab(widget.TabBookTabOpts.Label("b"), widget.TabBookTabOpts.Image(tabIcon))
+	book := widget.NewTabBook(widget.TabBookOpts.Tabs(plain, pictured))
+
+	for _, w := range []widget.PreferredSizeLocateableWidget{combo, book} {
+		w.GetWidget().SetTheme(theme)
+		w.Validate()
+	}
+	is.Equal(parts(combo.Button().Button().Button().ComputedParams()), want)
+	buttons := book.TabToButton()
+	is.Equal(parts(buttons[plain].ComputedParams()), want)
+	is.Equal(buttons[plain].ComputedParams().GraphicImage.Idle, icon.Idle)
+	is.Equal(buttons[pictured].ComputedParams().GraphicImage.Idle, tabIcon.Idle) // the tab's own
 }

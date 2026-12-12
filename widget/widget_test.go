@@ -9,16 +9,16 @@ import (
 	"log"
 	"sync"
 	"testing"
-
-	"github.com/ebitenui/ebitenui/widget"
+	"time"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
-
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/matryer/is"
 )
 
 //go:embed testdata/fonts/notosans-regular.ttf
@@ -99,6 +99,14 @@ func newNineSliceEmpty(t *testing.T) *image.NineSlice {
 func emptyView(t *testing.T) *widget.ScrollContainerImage {
 	t.Helper()
 	return &widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}
+}
+
+// scrollView returns a scroll container of an empty content, its looks
+// empty.
+func scrollView(t *testing.T, opts ...widget.WidgetOpt) *widget.ScrollContainer {
+	t.Helper()
+	return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()),
+		widget.ScrollContainerOpts.Image(emptyView(t)), widget.ScrollContainerOpts.WidgetOpts(opts...))
 }
 
 // emptySlider returns a scroll bar's images, all empty.
@@ -233,4 +241,117 @@ func (in *testInput) point(d *uitest.Devices, x, y int, down bool) {
 	d.Cursor = img.Pt(x, y)
 	d.Mouse[ebiten.MouseButtonLeft] = down
 	in.update()
+}
+
+// OnUpdate is called with its widget each update, shown or hidden, enabled
+// or not.
+func TestWidget_OnUpdate(t *testing.T) {
+	is := is.New(t)
+	var got []widget.HasWidget
+	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.OnUpdate(func(w widget.HasWidget) { got = append(got, w) })))
+	_, drv := column(t, b)
+	b.GetWidget().Disabled = true
+	drv.Frames(1)
+	b.GetWidget().SetVisibility(widget.VisibilityHide)
+	drv.Frames(1)
+	is.Equal(len(got), 3)
+	for _, w := range got {
+		is.True(w == widget.HasWidget(b))
+	}
+}
+
+// A widget tells of a release, and of a click, only for a press that began
+// on it: released on it, a click; released off it, a release alone
+// (Inside false); pressed off it and released on it, nothing. Either
+// button.
+func TestWidget_ReleaseAndClickForAPressOnIt(t *testing.T) {
+	on, off := img.Pt(50, 40), img.Pt(150, 40)
+	for button, b := range map[string]ebiten.MouseButton{"left": ebiten.MouseButtonLeft, "right": ebiten.MouseButtonRight} {
+		for name, tc := range map[string]struct {
+			press, release img.Point
+			released       []bool // Inside, for each release told
+			clicks         int
+		}{
+			"on, released on":  {on, on, []bool{true}, 1},
+			"on, released off": {on, off, []bool{false}, 0},
+			"off, released on": {off, on, nil, 0},
+		} {
+			t.Run(button+", "+name, func(t *testing.T) {
+				is := is.New(t)
+				var released []bool
+				clicks := 0
+				c := widget.NewCanvas(widget.CanvasOpts.WidgetOpts(
+					widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
+					widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
+				c.Validate()
+				c.SetLocation(img.Rect(20, 30, 120, 90))
+				d := uitest.Use(t)
+				for _, at := range []struct {
+					p    img.Point
+					down bool
+				}{{tc.press, true}, {tc.release, true}, {tc.release, false}} {
+					d.Cursor, d.Mouse[b] = at.p, at.down
+					updateOnce(c, &widget.UpdateObject{})
+				}
+				is.Equal(released, tc.released)
+				is.Equal(clicks, tc.clicks)
+			})
+		}
+	}
+}
+
+// A press on a widget disabled, hidden or taken out of its UI as it goes
+// clicks nothing and makes no long press, either button. Disabled, it
+// tells of the release as it is let go; hidden, as it is let go, off it;
+// out of its UI, as it is back, off it. Enabled, shown or back, it tells
+// nothing more.
+func TestWidget_APressEndsWithItsWidgetDisabledHiddenOrOutOfItsUI(t *testing.T) {
+	for name, tc := range map[string]struct {
+		lose, back func(root *widget.Container, c *widget.Canvas)
+		inside     bool // the release told
+	}{
+		"disabled": {
+			func(_ *widget.Container, c *widget.Canvas) { c.GetWidget().Disabled = true },
+			func(_ *widget.Container, c *widget.Canvas) { c.GetWidget().Disabled = false },
+			true,
+		},
+		"hidden": {
+			func(_ *widget.Container, c *widget.Canvas) { c.GetWidget().SetVisibility(widget.VisibilityHide) },
+			func(_ *widget.Container, c *widget.Canvas) { c.GetWidget().SetVisibility(widget.VisibilityShow) },
+			false,
+		},
+		"out of its UI": {
+			func(root *widget.Container, c *widget.Canvas) { root.RemoveChild(c) },
+			func(root *widget.Container, c *widget.Canvas) { root.AddChild(c) },
+			false,
+		},
+	} {
+		for button, b := range map[string]ebiten.MouseButton{"left": ebiten.MouseButtonLeft, "right": ebiten.MouseButtonRight} {
+			t.Run(name+", "+button, func(t *testing.T) {
+				is := is.New(t)
+				var root *widget.Container
+				var released []bool
+				clicks, long := 0, 0
+				var c *widget.Canvas
+				c = widget.NewCanvas(widget.CanvasOpts.Size(100, 60), widget.CanvasOpts.WidgetOpts(
+					widget.WidgetOpts.LongPressDuration(time.Second/6),
+					widget.WidgetOpts.MouseButtonPressedHandler(func(*widget.MouseButtonPressedEventArgs) { tc.lose(root, c) }),
+					widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
+					widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ }),
+					widget.WidgetOpts.MouseButtonLongPressedHandler(func(*widget.MouseButtonLongPressedEventArgs) { long++ })))
+				ui, drv := column(t, c)
+				root = ui.Container.(*widget.Container)
+				drv.Cursor, drv.Mouse[b] = center(c.GetWidget().Rect), true
+				drv.Frames(20)             // past the long press
+				is.Equal(len(released), 0) // held: not yet
+				drv.Mouse[b] = false
+				drv.Frames(3)
+				tc.back(root, c)
+				drv.Frames(3)
+				is.Equal(released, []bool{tc.inside}) // once
+				is.Equal(clicks, 0)
+				is.Equal(long, 0)
+			})
+		}
+	}
 }

@@ -104,6 +104,7 @@ func (t *TextArea) Validate() {
 		panic("TextArea: FontFace is required.")
 	}
 	t.initWidget()
+	t.container.Validate()
 }
 
 func (t *TextArea) populateComputedParams() {
@@ -263,19 +264,16 @@ func (o TextAreaOptions) MaxLines(n int) TextAreaOpt {
 	}
 }
 
-// This option tells the textarea object to process BBCodes.
-//
-// Currently the system supports the following BBCodes:
-//   - color - [color=#FFFFFF] text [/color] - defines a color code for the enclosed text
-//   - link - [link=id arg1:value1 ... argX:valueX] text [/link] - defines a clickable section of text,
-//     that will trigger a callback.
+// ProcessBBCode sets whether the text area takes the BBCode tags a text
+// takes (TextOptions.ProcessBBCode): colors and links.
 func (o TextAreaOptions) ProcessBBCode(processBBCode bool) TextAreaOpt {
 	return func(l *TextArea) {
 		l.processBBCode = processBBCode
 	}
 }
 
-// Set whether or not the text area should automatically strip out BBCodes from being displayed.
+// StripBBCode sets whether the text area leaves out the BBCode tags it
+// would show as written, as a text does (TextOptions.StripBBCode).
 func (o TextAreaOptions) StripBBCode(stripBBCode bool) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.StripBBCode = &stripBBCode
@@ -326,15 +324,7 @@ func (t *TextArea) GetWidget() *Widget {
 
 func (t *TextArea) PreferredSize() (int, int) {
 	t.init.Do()
-	w, h := t.container.PreferredSize()
-
-	if t.container.widget != nil && h < t.container.widget.MinHeight {
-		h = t.container.widget.MinHeight
-	}
-	if t.container.widget != nil && w < t.container.widget.MinWidth {
-		w = t.container.widget.MinWidth
-	}
-	return w, h
+	return t.container.PreferredSize()
 }
 
 func (t *TextArea) SetLocation(rect img.Rectangle) {
@@ -370,9 +360,6 @@ func (t *TextArea) Render(screen *ebiten.Image) {
 
 func (t *TextArea) Update(updObj *UpdateObject) {
 	t.init.Do()
-	if t.pane != nil {
-		t.pane.GetWidget().Disabled = t.container.GetWidget().Disabled
-	}
 	t.container.Update(updObj)
 }
 
@@ -383,6 +370,7 @@ func (t *TextArea) createWidget() {
 			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))),
 		}, t.containerOpts...,
 		)...)
+	t.containerOpts = nil
 
 	t.text = NewText(TextOpts.TextLabel(lastLines(t.initialText, t.maxLines)))
 }

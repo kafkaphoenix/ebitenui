@@ -3,9 +3,9 @@ package widget
 import (
 	img "image"
 	"image/color"
+	"math"
 	"slices"
 	"strconv"
-	"unicode/utf8"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
@@ -62,12 +62,13 @@ type TableParams struct {
 // reverses them; the AddSortKey command held, Shift by default, and a
 // click sorts by a further column among rows equal so far. Dragging a
 // column's edge in the header resizes it, a finger's from further off;
-// text too long for its cell ends with "…". A filter shows only the rows
-// it keeps, as a search does. Its sliders show only when the rows
-// overflow it. A rank column shows each row's place in the order, filters
-// aside, and highlighted rows stand out: a leaderboard with the player's
-// own row. The rows scroll, and are chosen, as a list's entries are: rows
-// are pointers or other values that compare equal only to themselves.
+// text too long for its cell ends with "…", as a cut Text's does
+// (TextOverflowEllipsis). A filter shows only the rows it keeps, as a
+// search does. Its sliders show only when the rows overflow it. A rank
+// column shows each row's place in the order, filters aside, and
+// highlighted rows stand out: a leaderboard with the player's own row.
+// The rows scroll, and are chosen, as a list's entries are: rows are
+// pointers or other values that compare equal only to themselves.
 //
 // Focused, the keys and a gamepad move through the rows as a list's; Up
 // at the first row moves them to the header, Down back. There Left and
@@ -102,13 +103,15 @@ type Table struct {
 	list       *List
 	hooked     *listRows // the body's rows the double click is hooked to
 	cellH      int
+	ellipsis   ellipsis  // cutting a header's or cell's text short
 	cut        cutTip    // a cut header's or cell's text, whole
 	hovered    tableCell // the header or cell the pointer was last on
 
 	init *MultiOnce
 }
 
-// TableRowEventArgs tell which row was chosen or activated.
+// TableRowEventArgs tell which row was chosen or activated: Row is nil
+// as the selection clears, its row removed.
 type TableRowEventArgs struct {
 	Table *Table
 	Row   any
@@ -174,13 +177,15 @@ func (o TableOptions) Filter(f func(row any) bool) TableOpt {
 	return func(t *Table) { t.listOpts = append(t.listOpts, ListOpts.EntryFilter(f)) }
 }
 
+// RowSelectedHandler is called as the row selected changes: a row chosen,
+// or nil as the selected row is removed.
 func (o TableOptions) RowSelectedHandler(f TableRowHandlerFunc) TableOpt {
-	return func(t *Table) { t.RowSelectedEvent.AddHandler(handle(f)) }
+	return func(t *Table) { t.RowSelectedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // RowActivatedHandler is called as a row is double clicked.
 func (o TableOptions) RowActivatedHandler(f TableRowHandlerFunc) TableOpt {
-	return func(t *Table) { t.RowActivatedEvent.AddHandler(handle(f)) }
+	return func(t *Table) { t.RowActivatedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // ListParams sets the body's look, as a list's; its entries' padding is
@@ -287,7 +292,8 @@ func (t *Table) SelectedRow() any {
 	return t.list.SelectedEntry()
 }
 
-// ColumnWidth returns column i's width, in pixels.
+// ColumnWidth returns column i's width, in pixels: before the table is
+// first validated, 0 for a column fitted to its header then.
 func (t *Table) ColumnWidth(i int) int {
 	t.init.Do()
 	return t.widths[i]
@@ -327,6 +333,7 @@ func (t *Table) sortClick(i int, more bool) {
 // reorder sorts the rows by the keys, stably, and gives them to the body,
 // keeping its selection; ranks follow the order.
 func (t *Table) reorder() {
+	clear(t.order) // holds no row taken away
 	t.order = append(t.order[:0], t.rows...)
 	if len(t.sorts) > 0 {
 		slices.SortStableFunc(t.order, func(a, b any) int {
@@ -356,6 +363,8 @@ func (t *Table) GetWidget() *Widget {
 	t.init.Do()
 	return t.container.GetWidget()
 }
+
+func (t *Table) takesPointerAt(x, y int) bool { return takesPointer(t.container, x, y) }
 
 func (t *Table) SetLocation(rect img.Rectangle) {
 	t.init.Do()
@@ -437,8 +446,10 @@ func (t *Table) computeParams() TableParams {
 		}
 	}
 	d := t.definedParams
-	p.List = first(d.List, p.List)
-	p.HeaderImage = first(d.HeaderImage, p.HeaderImage, header)
+	p.List = d.List.over(p.List)
+	if p.HeaderImage = d.HeaderImage.over(p.HeaderImage); p.HeaderImage == nil {
+		p.HeaderImage = header
+	}
 	p.Face = first(d.Face, p.Face, face)
 	p.TextColor = first(d.TextColor, p.TextColor, ink)
 	p.HeaderTextColor = first(d.HeaderTextColor, p.HeaderTextColor, p.TextColor)
@@ -455,20 +466,18 @@ func (t *Table) computeParams() TableParams {
 	return p
 }
 
-// fitWidths gives each column its width, the first time: its own, or its
-// header's with a sort mark's room.
+// fitWidths fits each column with no width yet, its own or one set, to its
+// header with a sort mark's room, the first time it is validated.
 func (t *Table) fitWidths() {
-	if t.widths != nil {
+	if t.fitted != nil {
 		return
 	}
 	p := t.computedParams
 	markW := p.SortAscending.Bounds().Dx() + 4
-	for _, c := range t.columns {
-		w := c.Width
-		if w <= 0 {
-			w = max(60, fontAdvanceAt(c.Header, utf8.RuneCountInString(c.Header), p.Face)+p.CellPadding.Left+p.CellPadding.Right+markW)
+	for i, c := range t.columns {
+		if t.widths[i] == 0 {
+			t.widths[i] = max(60, int(math.Ceil(text.AdvanceAt(c.Header, len(c.Header), *p.Face)))+p.CellPadding.Left+p.CellPadding.Right+markW)
 		}
-		t.widths = append(t.widths, w)
 	}
 	t.fitted = slices.Clone(t.widths)
 }
@@ -481,13 +490,13 @@ func (t *Table) hookActivation() {
 		return
 	}
 	t.hooked = r
-	r.widget.MouseButtonDoubleClickedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*MouseButtonDoubleClickedEventArgs); ok && a.Button == ebiten.MouseButtonLeft {
+	r.widget.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonDoubleClickedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft {
 			if i := r.entryAt(r.widget.Rect.Min.Y + a.OffsetY); i >= 0 {
 				t.RowActivatedEvent.Fire(&TableRowEventArgs{Table: t, Row: t.list.entries[i]})
 			}
 		}
-	})
+	}))
 }
 
 // sortMark draws a small triangle pointing up or down, once.
@@ -515,14 +524,10 @@ func sortMark(up bool, c color.Color) *ebiten.Image {
 // it leaves Up at its first row.
 func (t *Table) Update(updObj *UpdateObject) {
 	t.init.Do()
-	d := t.container.GetWidget().Disabled
-	t.header.widget.Disabled, t.list.GetWidget().Disabled = d, d
 	t.showCutTip()
 	t.container.Update(updObj)
-	if updObj != nil {
-		t.header.takeKeys(updObj.Actions)
-		t.header.takeUp(updObj.Actions)
-	}
+	t.header.takeKeys(updObj.Actions)
+	t.header.takeUp(updObj.Actions)
 }
 
 // tableCell is a header's cell, its row -1, or a cell of the body; the
@@ -580,7 +585,7 @@ func (t *Table) cutText(c tableCell) (string, bool) {
 	}
 	full := t.columns[c.col].Text(t.list.entries[c.row])
 	pad := t.computedParams.CellPadding
-	return full, fontAdvanceAt(full, utf8.RuneCountInString(full), t.computedParams.Face) > t.widths[c.col]-pad.Left-pad.Right
+	return full, !fitsIn(full, t.computedParams.Face, t.widths[c.col]-pad.Left-pad.Right)
 }
 
 // Render draws the body, and then the header, so the header follows the
@@ -605,9 +610,13 @@ func (t *Table) createWidget() {
 			t.sorts[i].Column++
 		}
 	}
-	for i := range t.columns {
-		if t.columns[i].MinWidth <= 0 {
+	t.widths = make([]int, len(t.columns)) // a column's own; the others' fitted as it is first validated
+	for i, c := range t.columns {
+		if c.MinWidth <= 0 {
 			t.columns[i].MinWidth = 24
+		}
+		if c.Width > 0 {
+			t.widths[i] = max(c.Width, t.columns[i].MinWidth)
 		}
 	}
 	t.container = NewContainer(
@@ -618,7 +627,7 @@ func (t *Table) createWidget() {
 		)),
 	)
 	t.widgetOpts = nil
-	t.header = &tableHeader{table: t, widget: NewWidget(), pressed: -1, resizing: -1, hover: -1, chosen: -1}
+	t.header = &tableHeader{table: t, widget: NewWidget(WidgetOpts.TrackHover(true)), pressed: -1, resizing: -1, hover: -1, chosen: -1}
 	t.list = NewList(append([]ListOpt{
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {
@@ -647,13 +656,13 @@ func (t *Table) newRow() PreferredSizeLocateableWidget {
 // bindRow has a row of the body show row: each column's text, cut to the
 // column's width.
 func (t *Table) bindRow(w PreferredSizeLocateableWidget, row any) {
-	r, ok := w.(*tableRow) // always, made by newRow
-	if !ok {
+	r, ok := w.(*tableRow)
+	if !ok { // made by newRow, so always one
 		return
 	}
 	pad := t.computedParams.CellPadding
 	for i, c := range t.columns {
-		r.cells[i].Label = fitText(c.Text(row), t.computedParams.Face, t.widths[i]-pad.Left-pad.Right)
+		r.cells[i].Label = t.ellipsis.fit(c.Text(row), t.computedParams.Face, t.widths[i]-pad.Left-pad.Right)
 	}
 	r.highlighted = t.highlight != nil && t.highlight(row)
 }

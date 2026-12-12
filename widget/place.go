@@ -11,26 +11,24 @@ type ChildPlacer interface {
 	PlaceChildren()
 }
 
-// PlaceChildren places w's children and theirs, if w is a ChildPlacer.
+// PlaceChildren places w's children and theirs, if w is a ChildPlacer;
+// a hidden w, as one not drawn, keeps them where they are.
 func PlaceChildren(w any) {
+	if h, ok := w.(HasWidget); ok && !h.GetWidget().IsVisible() {
+		return
+	}
 	if p, ok := w.(ChildPlacer); ok {
 		p.PlaceChildren()
 	}
 }
 
 // PlaceChildren lays the container's children out, and theirs, as it
-// does before it draws them; a hidden container, as one it doesn't draw,
-// keeps them where they are.
+// does before it draws them.
 func (c *Container) PlaceChildren() {
 	c.init.Do()
-	if !c.widget.IsVisible() {
-		return
-	}
 	c.doLayout()
 	for _, ch := range c.children {
-		if ch.GetWidget().IsVisible() {
-			PlaceChildren(ch)
-		}
+		PlaceChildren(ch)
 	}
 }
 
@@ -38,9 +36,6 @@ func (c *Container) PlaceChildren() {
 // children.
 func (s *ScrollContainer) PlaceChildren() {
 	s.init.Do()
-	if s.content == nil {
-		return
-	}
 	s.placeContent()
 	PlaceChildren(s.content)
 }

@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"slices"
 	"time"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -18,9 +19,9 @@ type Widget struct {
 	// used to set the position in relation to other widgets or the space available.
 	Rect image.Rectangle
 
-	// If the Widget is not a perfect Rect, the specific implementation (like Button with IgnoreTransparentPixels)
-	// will fill this mask that then will be used to precisely check if actions on this widget
-	// are actually happening in it
+	// mask is the alpha of each of the widget's pixels, row by row, for In
+	// to leave out those it shows nothing on; nil for none left out. A
+	// button ignoring its transparent pixels fills it.
 	mask []byte
 
 	// LayoutData specifies additional optional data for a Layouter that is used to layout this widget's
@@ -28,18 +29,20 @@ type Widget struct {
 	// GridLayoutData to be used.
 	LayoutData any
 
-	// The minimum width for this Widget
+	// MinWidth is the least width the widget prefers. A look's MinSize, as
+	// a theme's buttons and lists have, sets a least size of its own: the
+	// larger counts.
 	MinWidth int
 
-	// The minimum height for this Widget
+	// MinHeight is the least height the widget prefers. A look's MinSize
+	// sets a least size of its own: the larger counts.
 	MinHeight int
 
-	// Disabled specifies whether the widget is disabled, whatever that means. Disabled widgets should
-	// usually render in some sort of "greyed out" visual state, and not react to user input.
-	//
-	// Not reacting to user input depends on the actual implementation. For example, List will not allow
-	// entry selection via clicking, but the scrollbars will still be usable. The reasoning is that from
-	// the user's perspective, scrolling does not change state, but only the display of that state.
+	// Disabled disables the widget, and the widgets in it (IsDisabled): they
+	// show their disabled look and take no input, no press, click, long
+	// press, key or focus. The pointer still hovers them, for their tool
+	// tips, and the wheel still scrolls their views, which changes only
+	// what shows.
 	Disabled bool
 
 	// Hidden specifies whether the widget is visible. Hidden widgets should
@@ -63,8 +66,8 @@ type Widget struct {
 	// while the cursor is inside the widget's Rect.
 	MouseButtonLongPressedEvent *event.Event
 
-	// MouseButtonReleasedEvent fires an event with *MouseButtonReleasedEventArgs when a mouse button is released
-	// while the cursor is inside the widget's Rect.
+	// MouseButtonReleasedEvent fires an event with *MouseButtonReleasedEventArgs when a mouse button
+	// pressed on the widget is released, on it or not (Inside).
 	MouseButtonReleasedEvent *event.Event
 
 	// MouseButtonClickedEvent fires an event with *MouseButtonClickedEventArgs when a mouse button is pressed and released
@@ -88,11 +91,16 @@ type Widget struct {
 
 	DragAndDropEvent *event.Event
 
+	// OnUpdate is called with the widget each update, shown or hidden,
+	// enabled or not.
 	OnUpdate UpdateFunc
 
 	// Custom Data is a field to allow users to attach data to any widget
 	CustomData any
-	// This allows for non-focusable widgets (Containers) to report hover.
+	// TrackHover makes the pointer on the widget count as on the UI
+	// (UI.Hovered), so a game leaves it to the UI. Widgets acting on the
+	// pointer, and containers drawing a background, count without it;
+	// WidgetOpts.TrackHover(false) stops them.
 	TrackHover bool
 
 	// This determines if the widget should use it's own layer.
@@ -103,27 +111,24 @@ type Widget struct {
 	canDrop CanDropFunc
 	drop    DropFunc
 
-	parent                      *Widget
-	self                        HasWidget
-	lastUpdateCursorEntered     bool
-	lastUpdateCursorPosition    image.Point
-	lastUpdateMouseLeftPressed  bool
-	lastUpdateMouseRightPressed bool
-	mouseLeftPressedInside      bool
-	mouseRightPressedInside     bool
-	pressedAt                   uint64 // the UI's press cancels when the left button went down on it
-	inputLayer                  *input.Layer
-	raisedLayer                 input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
-	focusable                   Focuser
-	theme                       *Theme
-	uiTheme                     *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
-	doubleClick                 *DoubleClickSettings // the UI's, as of the last update
-	uiState                     *UIState             // at the top of a UI's tree, the UI's (SetUIState)
-	longPressButton             ebiten.MouseButton
-	longPressDuration           time.Duration
-	longPressCurrent            int
-	firstClick                  firstClick // a click a second may make a double click of
-	pressedByTouch              bool       // whether the left button's press on it is a touch
+	parent                   *Widget
+	self                     HasWidget
+	lookMin                  image.Point // the least size its look asks, apart from MinWidth and MinHeight
+	lastUpdateCursorPosition image.Point
+	pressedAt                uint64                     // the UI's press cancels when the left button went down on it
+	updated                  uint64                     // the UI's update it last ran in
+	forwards                 [4]event.RemoveHandlerFunc // its container's handlers passing its events on, while it is in it
+	inputLayer               *input.Layer
+	raisedLayer              input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
+	focusable                Focuser
+	theme                    *Theme
+	uiTheme                  *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
+	doubleClick              *DoubleClickSettings // the UI's, as of the last update
+	uiState                  *UIState             // at the top of a UI's tree, the UI's (SetUIState)
+	longPressButton          ebiten.MouseButton
+	longPressDuration        time.Duration
+	longPressCurrent         int
+	firstClick               firstClick // a click a second may make a double click of
 
 	ContextMenu          *Container
 	ContextMenuWindow    *Window
@@ -136,8 +141,16 @@ type Widget struct {
 	CursorHovered string
 	CursorPressed string
 
-	relayoutParent bool
-	debugMode      bool
+	// Flags together, as each bool between wider fields pads the struct.
+	relayoutParent          bool
+	debugMode               bool
+	hoverSaid               bool // TrackHover given as an option: the caller's or its kind's say
+	drawsBox                bool // draws a background, as a container: the pointer on it counts as on the UI
+	lastUpdateCursorEntered bool
+	mouseLeftPressedInside  bool // pressed on it, the left button: released, it tells
+	mouseRightPressedInside bool
+	resumed                 bool // its update follows updates it missed, out of its UI meanwhile, or runs in no UI: what it held then is over
+	pressedByTouch          bool // whether the left button's press on it is a touch
 }
 
 // WidgetOpt is a function that configures w.
@@ -315,7 +328,7 @@ type MouseButtonPressedEventArgs struct {
 	OffsetY int
 }
 
-// MouseButtonPressedEventArgs are the arguments for mouse button press events.
+// MouseButtonLongPressedEventArgs are the arguments for long press events.
 type MouseButtonLongPressedEventArgs struct {
 	Widget *Widget
 	Button ebiten.MouseButton
@@ -354,7 +367,6 @@ type MouseButtonClickedEventArgs struct {
 	OffsetY int
 }
 
-// ScrolledEventArgs are the arguments for mouse wheel scroll events.
 // ScrolledEventArgs tell how far the pointer's widget is scrolled: X and Y
 // in the wheel's units, which vary among platforms and devices, and DX and
 // DY in device-independent pixels, as the platform's settings have it,
@@ -472,44 +484,28 @@ func (o WidgetOptions) LayoutData(ld any) WidgetOpt {
 // CursorEnterHandler configures a Widget with cursor enter event handler f.
 func (o WidgetOptions) CursorEnterHandler(f CursorEnterHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.CursorEnterEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*CursorEnterEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.CursorEnterEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // CursorMoveHandler configures a Widget with cursor move event handler f.
 func (o WidgetOptions) CursorMoveHandler(f CursorMoveHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.CursorMoveEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*CursorMoveEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.CursorMoveEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // CursorExitHandler configures a Widget with cursor exit event handler f.
 func (o WidgetOptions) CursorExitHandler(f CursorExitHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.CursorExitEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*CursorExitEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.CursorExitEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonPressedHandler configures a Widget with mouse button press event handler f.
 func (o WidgetOptions) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.MouseButtonPressedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*MouseButtonPressedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MouseButtonPressedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -517,44 +513,28 @@ func (o WidgetOptions) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc
 // Triggered after holding down left or right mouse button 500ms.
 func (o WidgetOptions) MouseButtonLongPressedHandler(f MouseButtonLongPressedHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.MouseButtonLongPressedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*MouseButtonLongPressedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MouseButtonLongPressedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonReleasedHandler configures a Widget with mouse button release event handler f.
 func (o WidgetOptions) MouseButtonReleasedHandler(f MouseButtonReleasedHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.MouseButtonReleasedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*MouseButtonReleasedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MouseButtonReleasedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // MouseButtonClickedHandler configures a Widget with mouse button release event handler f.
 func (o WidgetOptions) MouseButtonClickedHandler(f MouseButtonClickedHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.MouseButtonClickedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*MouseButtonClickedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MouseButtonClickedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // ScrolledHandler configures a Widget with mouse wheel scroll event handler f.
 func (o WidgetOptions) ScrolledHandler(f ScrolledHandlerFunc) WidgetOpt {
 	return func(w *Widget) {
-		w.ScrolledEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ScrolledEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.ScrolledEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -592,9 +572,6 @@ func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
 			}
 			if tt != nil {
 				w.ToolTips = append(w.ToolTips, tt)
-				if tt.window != nil {
-					tt.window.container.GetWidget().parent = w
-				}
 			}
 		}
 	}
@@ -604,6 +581,9 @@ func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
 func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
 	return func(w *Widget) {
 		w.DragAndDrop = d
+		if !w.hoverSaid { // a drag starts on it: the pointer there is the UI's
+			w.TrackHover = true
+		}
 	}
 }
 
@@ -623,35 +603,42 @@ func (o WidgetOptions) Dropped(dropFunc DropFunc) WidgetOpt {
 	}
 }
 
+// CursorHovered is the cursor shape the widget asks for while the pointer
+// is over it, the button up; none while it is disabled.
 func (o WidgetOptions) CursorHovered(cursorHovered string) WidgetOpt {
 	return func(w *Widget) {
 		w.CursorHovered = cursorHovered
 	}
 }
 
+// CursorPressed is the cursor shape the widget asks for while a press of
+// the left button that began on it is held over it; none while it is
+// disabled.
 func (o WidgetOptions) CursorPressed(cursorPressed string) WidgetOpt {
 	return func(w *Widget) {
 		w.CursorPressed = cursorPressed
 	}
 }
 
-// This allows for non-focusable widgets (Containers) to report hover.
+// TrackHover sets whether the pointer on the widget counts as on the UI
+// (Widget.TrackHover); false stops a widget that would count it.
 func (o WidgetOptions) TrackHover(trackHover bool) WidgetOpt {
 	return func(w *Widget) {
-		w.TrackHover = trackHover
+		w.TrackHover, w.hoverSaid = trackHover, true
 	}
 }
 
-// This tells the system to create a new input layer for this focusable widget.
-// The new layer will be added in the order that the widget is added to the render tree.
-// This means the last widiget added where this value is true will have the highest input layer.
+// ElevateLayer gives a focusable widget an input layer of its own, above
+// the layers set up before it: of two such widgets, the one added last is
+// on top. Within its rect, it keeps the pointer from the widgets under it.
 func (o WidgetOptions) ElevateLayer(elevate bool) WidgetOpt {
 	return func(w *Widget) {
 		w.ElevateLayer = elevate
 	}
 }
 
-// This specifies a function to be called each update loop for this widget.
+// OnUpdate sets a function called with the widget each update, shown or
+// hidden, enabled or not.
 func (o WidgetOptions) OnUpdate(updateFunc UpdateFunc) WidgetOpt {
 	return func(w *Widget) {
 		w.OnUpdate = updateFunc
@@ -705,8 +692,20 @@ func (w *Widget) Render(screen *ebiten.Image) {
 
 func (w *Widget) Update(updObj *UpdateObject) {
 	w.doubleClick = updObj.DoubleClick
+	s := w.uiStateOf()
+	var now uint64 // 0 in no UI
+	if s != nil {
+		now = s.updates
+	}
+	w.resumed = s == nil || now > w.updated+1
+	w.updated = now
+	if w.resumed { // pressed before it missed an update (a page swapped out as it was pressed), or before its UI let it go: over, clicking nothing
+		w.endPresses(true)
+	}
 	if w.IsVisible() {
 		w.fireEvents()
+	} else {
+		w.endPresses(false)
 	}
 	if w.DragAndDrop != nil {
 		w.DragAndDrop.Update(w.self)
@@ -723,6 +722,29 @@ func (w *Widget) Update(updObj *UpdateObject) {
 	}
 
 	w.debugMode = updObj.DebugMode
+}
+
+// endPresses ends the presses the widget took, all of them or those let
+// go, as releases off it, clicking nothing: those of a widget hidden since,
+// or out of its UI. It counts no long press meanwhile.
+func (w *Widget) endPresses(all bool) {
+	w.longPressButton, w.longPressCurrent = -1, 0
+	for _, b := range [...]struct {
+		held   *bool
+		button ebiten.MouseButton
+	}{{&w.mouseLeftPressedInside, ebiten.MouseButtonLeft}, {&w.mouseRightPressedInside, ebiten.MouseButtonRight}} {
+		if !*b.held || !all && w.Input().MouseButtonPressed(b.button) {
+			continue
+		}
+		*b.held = false
+		off := w.cursorOffset()
+		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+			Widget:  w,
+			Button:  b.button,
+			OffsetX: off.X,
+			OffsetY: off.Y,
+		})
+	}
 }
 
 // SetVisibility changes the visibility of the Widget.
@@ -750,12 +772,9 @@ func (w *Widget) cancelPresses() {
 
 // pressCancelCount returns how many presses the widget's UI took over so
 // far: a widget clicks on release only when none was since the button
-// went down on it.
+// went down on it. Only a widget in a UI holds a press (Widget.Update).
 func (w *Widget) pressCancelCount() uint64 {
-	if s := w.uiStateOf(); s != nil {
-		return s.pressCancels
-	}
-	return 0
+	return w.uiStateOf().pressCancels
 }
 
 // touchLongPress makes a touch's long press on w what a right click and a
@@ -775,12 +794,20 @@ func (w *Widget) fireEvents() {
 	p := image.Point{x, y}
 	layer := w.EffectiveInputLayer()
 	inside := w.In(x, y)
+	disabled := w.IsDisabled()
 	w.ageFirstClick(inside)
-	if !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
-		entered := inside && layer.ActiveFor(x, y, input.LayerEventTypeAny)
+	// The pointer enters and leaves widgets while the left button is up and
+	// as it goes down, as a finger lands; held, only the widget it pressed
+	// follows it in and out: a widget dragged over is not hovered. Moves
+	// and the hover cursor are the button up's.
+	left := ebiten.MouseButtonLeft
+	up := !w.Input().MouseButtonPressed(left)
+	entered := inside && (layer.ActiveFor(x, y, input.LayerEventTypeAny) || w.reachedInside(x, y))
+	if up || w.Input().MouseButtonJustPressed(left) || w.mouseLeftPressedInside {
 		if entered != w.lastUpdateCursorEntered {
 			if entered {
 				off := p.Sub(w.Rect.Min)
+				w.lastUpdateCursorPosition = p // moves on it are from here: entering is no move
 				w.CursorEnterEvent.Fire(&CursorEnterEventArgs{
 					Widget:  w,
 					OffsetX: off.X,
@@ -797,7 +824,8 @@ func (w *Widget) fireEvents() {
 
 			w.lastUpdateCursorEntered = entered
 		}
-
+	}
+	if up {
 		if entered && w.lastUpdateCursorPosition != p {
 			off := p.Sub(w.Rect.Min)
 			w.CursorMoveEvent.Fire(&CursorMoveEventArgs{
@@ -811,21 +839,13 @@ func (w *Widget) fireEvents() {
 			w.lastUpdateCursorPosition = p
 		}
 
-		if entered && len(w.CursorHovered) > 0 {
+		if entered && len(w.CursorHovered) > 0 && !disabled {
 			w.Input().SetCursorShape(w.CursorHovered)
 		}
-
-		if entered && len(w.CursorPressed) > 0 && w.Input().MouseButtonPressedLayer(ebiten.MouseButtonLeft, layer) {
-			w.Input().SetCursorShape(w.CursorPressed)
-		}
-	}
-
-	if w.Input().MouseButtonJustPressed(ebiten.MouseButtonRight) {
-		w.lastUpdateMouseRightPressed = true
 	}
 
 	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonRight, layer) {
-		if inside {
+		if inside && !disabled {
 			w.mouseRightPressedInside = true
 			off := p.Sub(w.Rect.Min)
 			w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
@@ -842,7 +862,7 @@ func (w *Widget) fireEvents() {
 		}
 	}
 
-	if w.lastUpdateMouseRightPressed && !w.Input().MouseButtonPressed(ebiten.MouseButtonRight) {
+	if w.mouseRightPressedInside && !w.Input().MouseButtonPressed(ebiten.MouseButtonRight) {
 		off := p.Sub(w.Rect.Min)
 		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
 			Widget:  w,
@@ -851,7 +871,7 @@ func (w *Widget) fireEvents() {
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if w.lastUpdateMouseRightPressed && inside {
+		if inside && !disabled {
 			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 				Widget:  w,
 				Button:  ebiten.MouseButtonRight,
@@ -860,39 +880,38 @@ func (w *Widget) fireEvents() {
 			})
 			w.clicked(ebiten.MouseButtonRight, p, false)
 		}
-		w.lastUpdateMouseRightPressed = false
 		w.mouseRightPressedInside = false
 	}
 
-	if w.Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) {
-		w.lastUpdateMouseLeftPressed = true
-	}
+	// A press on a disabled widget is one on the container under it, which
+	// takes the focus away.
+	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) && inside && !disabled {
+		w.mouseLeftPressedInside = true
+		w.pressedAt = w.pressCancelCount()
+		w.pressedByTouch = w.Input().TouchCount() > 0
 
-	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
-		if inside {
-			w.mouseLeftPressedInside = inside
-			w.pressedAt = w.pressCancelCount()
-			w.pressedByTouch = w.Input().TouchCount() > 0
-
-			if w.focusable != nil && !w.Disabled {
-				w.focusable.Focus(true)
-			} else {
-				w.FireFocusEvent(nil, false, p)
-			}
-
-			off := p.Sub(w.Rect.Min)
-			w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
-				Widget:  w,
-				Button:  ebiten.MouseButtonLeft,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-			w.longPressButton = ebiten.MouseButtonLeft
-			w.longPressCurrent = 0
+		if w.focusable != nil {
+			w.focusable.Focus(true)
+		} else {
+			w.FireFocusEvent(nil, false, p)
 		}
+
+		off := p.Sub(w.Rect.Min)
+		w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
+			Widget:  w,
+			Button:  ebiten.MouseButtonLeft,
+			OffsetX: off.X,
+			OffsetY: off.Y,
+		})
+		w.longPressButton = ebiten.MouseButtonLeft
+		w.longPressCurrent = 0
 	}
 
-	if w.lastUpdateMouseLeftPressed && !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
+	if w.mouseLeftPressedInside && inside && !disabled && len(w.CursorPressed) > 0 && w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
+		w.Input().SetCursorShape(w.CursorPressed) // pressed on it, over it
+	}
+
+	if w.mouseLeftPressedInside && !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
 		off := p.Sub(w.Rect.Min)
 		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
 			Widget:  w,
@@ -901,7 +920,7 @@ func (w *Widget) fireEvents() {
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if w.mouseLeftPressedInside && inside && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
+		if inside && !disabled && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
 			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 				Widget:  w,
 				Button:  ebiten.MouseButtonLeft,
@@ -911,11 +930,10 @@ func (w *Widget) fireEvents() {
 			w.clicked(ebiten.MouseButtonLeft, p, w.pressedByTouch)
 		}
 		w.mouseLeftPressedInside = false
-		w.lastUpdateMouseLeftPressed = false
 	}
 
 	if w.longPressButton != -1 {
-		if w.Input().MouseButtonPressed(w.longPressButton) && inside && !w.Input().TouchGesture() {
+		if w.Input().MouseButtonPressed(w.longPressButton) && inside && !disabled && !w.Input().TouchGesture() {
 			w.longPressCurrent++
 		} else {
 			w.longPressCurrent = 0
@@ -949,8 +967,78 @@ func (w *Widget) fireEvents() {
 		})
 	}
 
-	if inside && w.TrackHover {
+	if inside && w.countsPointer() {
 		w.Input().SetHovered()
+	}
+}
+
+// countsPointer reports whether the pointer on the widget is on the UI: it
+// tracks hover, or draws a box and the caller left TrackHover unsaid.
+func (w *Widget) countsPointer() bool {
+	return w.TrackHover || !w.hoverSaid && w.drawsBox
+}
+
+// claimHover counts the pointer as on the UI where the widget acts on it
+// though it does not track hover, as on a text's link; unless the caller
+// turned TrackHover off.
+func (w *Widget) claimHover() {
+	if w.hoverAllowed() {
+		w.Input().SetHovered()
+	}
+}
+
+// hoverAllowed reports whether the pointer on a part of the widget that
+// acts on it counts as on the UI: unless the caller turned TrackHover off.
+func (w *Widget) hoverAllowed() bool {
+	return w.TrackHover || !w.hoverSaid
+}
+
+// pointerTaker is a widget that takes the pointer at some of its points
+// only, as a text on its links.
+type pointerTaker interface {
+	takesPointerAt(x, y int) bool
+}
+
+// TakesPointerAt reports whether w, or a widget it holds, takes the
+// pointer at x, y, shown there: acts on it or draws a box. The pointer
+// there is on the UI (UI.Hovered).
+func TakesPointerAt(w HasWidget, x, y int) bool {
+	return w.GetWidget().IsVisible() && takesPointer(w, x, y)
+}
+
+// takesPointer is TakesPointerAt for w, its holders shown. What w holds
+// may show outside it, as input reaches it there.
+func takesPointer(w HasWidget, x, y int) bool {
+	ww := w.GetWidget()
+	if ww.GetVisibility() != VisibilityShow {
+		return false
+	}
+	if ww.countsPointer() && ww.In(x, y) {
+		return true
+	}
+	switch h := w.(type) {
+	case pointerTaker:
+		return h.takesPointerAt(x, y)
+	case interface {
+		Children() []PreferredSizeLocateableWidget
+	}:
+		return slices.ContainsFunc(h.Children(), func(c PreferredSizeLocateableWidget) bool { return takesPointer(c, x, y) })
+	}
+	return false
+}
+
+// atLeastMin returns width and height raised to the widget's MinWidth and
+// MinHeight and to its look's least size: each widget's PreferredSize gives
+// no less.
+func (w *Widget) atLeastMin(width, height int) (int, int) {
+	return max(width, w.MinWidth, w.lookMin.X), max(height, w.MinHeight, w.lookMin.Y)
+}
+
+// setLookMin sets the least size the widget's look asks, none when nil.
+func (w *Widget) setLookMin(size *image.Point) {
+	w.lookMin = image.Point{}
+	if size != nil {
+		w.lookMin = *size
 	}
 }
 
@@ -959,11 +1047,14 @@ func (w *Widget) SetLocation(rect image.Rectangle) {
 	w.Rect = rect
 }
 
-// ElevateToNewInputLayer adds l to the top of the input layer stack, then sets w's input layer to l.
-// ElevateToNewInputLayer adds l to layers, the widget's UI's, and makes it the widget's.
+// ElevateToNewInputLayer adds l to the top of layers, the widget's UI's
+// input layer stack, and makes it the widget's input layer. Presses there
+// reach the widget, not those under it; the pointer on it still reaches the
+// widgets holding it, for their hover, tooltips and drops (CursorEnterEvent).
 func (w *Widget) ElevateToNewInputLayer(layers *input.Layers, l *input.Layer) {
 	layers.Add(l)
 	w.inputLayer = l
+	w.raise(l)
 }
 
 func (w *Widget) Parent() *Widget {
@@ -1006,9 +1097,19 @@ func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDro
 	})
 }
 
-// IsVisible will check if this particular widget is visible by checking Visibility of it and
-// all the parents it has, as if one of the parents is not visible this widget will not be visible
-// even if it has VisibilityShow.
+// IsDisabled reports whether the widget is disabled: it is, or a widget it
+// is in is.
+func (w *Widget) IsDisabled() bool {
+	for ; w != nil; w = w.parent {
+		if w.Disabled {
+			return true
+		}
+	}
+	return false
+}
+
+// IsVisible reports whether the widget shows: it and all its parents have
+// VisibilityShow. Hidden or left out, it takes no input.
 func (w *Widget) IsVisible() bool {
 	if w.GetVisibility() != VisibilityShow {
 		return false
@@ -1033,23 +1134,26 @@ func (w *Widget) DeferRender(r RenderFunc) bool {
 	return true
 }
 
-// In checks if the x and y are inside of the widget
-// even if they have a mask.
+// cursorOffset returns the pointer's position from the widget's top left
+// corner.
+func (w *Widget) cursorOffset() image.Point {
+	x, y := w.Input().CursorPosition()
+	return image.Pt(x, y).Sub(w.Rect.Min)
+}
+
+// In reports whether x, y is in the widget: in its Rect, on a pixel its
+// mask leaves in. A mask of another size than the Rect's leaves all in.
 func (w *Widget) In(x, y int) bool {
-	p := image.Point{x, y}
-	in := p.In(w.Rect)
-	if w.mask == nil || !in {
-		return in
-	}
-
-	off := p.Sub(w.Rect.Min)
-
-	x, y = off.X, off.Y
-	i := ((x * 4) + (y * w.Rect.Dx() * 4) + 3)
-	if len(w.mask)-1 < i {
+	p := image.Pt(x, y)
+	if !p.In(w.Rect) {
 		return false
 	}
-	return (w.mask[i] > 0)
+	dx := w.Rect.Dx()
+	if len(w.mask) != dx*w.Rect.Dy() { // none, or made at another size
+		return true
+	}
+	p = p.Sub(w.Rect.Min)
+	return w.mask[p.Y*dx+p.X] > 0
 }
 
 func (w *Widget) SetTheme(theme *Theme) {

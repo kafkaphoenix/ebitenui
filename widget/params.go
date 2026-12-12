@@ -39,6 +39,12 @@ func (g *ButtonImage) over(base *ButtonImage) *ButtonImage {
 	})
 }
 
+func (g *ChecklistMarks) over(base *ChecklistMarks) *ChecklistMarks {
+	return overlay(g, base, func(m, g *ChecklistMarks) {
+		m.Pending, m.Done, m.Failed = first(g.Pending, m.Pending), first(g.Done, m.Done), first(g.Failed, m.Failed)
+	})
+}
+
 func (g *ButtonTextColor) over(base *ButtonTextColor) *ButtonTextColor {
 	return overlay(g, base, func(m, g *ButtonTextColor) {
 		m.Idle, m.Disabled = first(g.Idle, m.Idle), first(g.Disabled, m.Disabled)

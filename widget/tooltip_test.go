@@ -113,30 +113,56 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 }
 
 // A tooltip whose text takes its face and color from the theme is measured
-// with its widget's UI's theme, before the UI shows its window.
+// with its widget's UI's theme before the UI shows its window: placed at
+// its size from the frame it opens, given by the option or added to the
+// widget's tooltips.
 func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
-	is := is.New(t)
-
-	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
-	tip := widget.NewTextToolTip("tip", nil, nil, nil)
-	tip.Delay = 0
-	area := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40), widget.WidgetOpts.ToolTip(tip)))
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-	root.AddChild(area)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(1)
-	drv.Cursor = img.Pt(50, 20)
-	drv.Frames(3)
-	is.True(tip.Content().GetWidget().Rect.Dx() > 0) // measured and shown
+	for name, add := range map[string]func(*widget.ToolTip) *widget.Container{
+		"option": func(tip *widget.ToolTip) *widget.Container {
+			return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40), widget.WidgetOpts.ToolTip(tip)))
+		},
+		"added": func(tip *widget.ToolTip) *widget.Container {
+			c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+			c.GetWidget().ToolTips = append(c.GetWidget().ToolTips, tip)
+			return c
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+			tip := widget.NewTextToolTip("tip", nil, nil, nil)
+			tip.Delay = 0
+			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+			root.AddChild(add(tip))
+			ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+			drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+			drv.Frames(1)
+			drv.Cursor = img.Pt(50, 20)
+			for range 5 {
+				if drv.Frames(1); ui.IsWindowOpen(tip.Window()) {
+					break
+				}
+			}
+			w, h := tip.Content().PreferredSize()
+			is.True(w > 30)                                                             // the text's width, in the theme's face
+			is.Equal(tip.Window().GetContainer().GetWidget().Rect.Size(), img.Pt(w, h)) // as it opens
+		})
+	}
 }
 
-// tipUI puts a 100 by 40 area with a text tooltip of label, shown at once,
-// at area in the dark theme's UI on a 320 by 240 screen, and draws a frame.
-func tipUI(t *testing.T, label string, area img.Rectangle) (*widget.ToolTip, *ebitenui.UI, *uitest.Driver) {
-	t.Helper()
+// textTip returns a text tooltip of label, shown at once, with opts.
+func textTip(label string, opts ...widget.ToolTipOpt) *widget.ToolTip {
 	tip := widget.NewTextToolTip(label, nil, nil, nil)
-	tip.Delay = 0
+	for _, o := range append(opts, widget.ToolTipOpts.Delay(0)) {
+		o(tip)
+	}
+	return tip
+}
+
+// tipUI puts an area with tip at area in the dark theme's UI on a 320 by
+// 240 screen, and draws a frame.
+func tipUI(t *testing.T, tip *widget.ToolTip, area img.Rectangle) (*ebitenui.UI, *uitest.Driver) {
+	t.Helper()
 	c := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
 	root := widget.NewContainer()
 	root.AddChild(c)
@@ -144,18 +170,118 @@ func tipUI(t *testing.T, label string, area img.Rectangle) (*widget.ToolTip, *eb
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
 	drv.Frames(1)
-	return tip, ui, drv
+	return ui, drv
+}
+
+// A tooltip shows where its Position, anchor origin, content origin and
+// offset place it: at the pointer, at its widget's anchor or the screen's,
+// or at the screen's top left, its content's origin there. Past an edge
+// of the screen it shows on the other side: of its widget, its offset the
+// gap, placed by its widget; else of the pointer, its offset mirrored.
+func TestToolTip_Placed(t *testing.T) {
+	type at struct{ h, v widget.Anchor }
+	start, middle, end := widget.AnchorStart, widget.AnchorCenter, widget.AnchorEnd
+	for name, tc := range map[string]struct {
+		position        widget.ToolTipPosition
+		area            img.Rectangle
+		anchor, content at
+		offset          img.Point
+		cursor          img.Point // the area's middle if zero
+		want            img.Rectangle
+	}{
+		"under its widget":           {widget.ToolTipPositionWidget, img.Rect(100, 100, 200, 140), at{middle, end}, at{middle, start}, img.Pt(0, 4), img.Point{}, img.Rect(130, 144, 170, 164)},
+		"above its widget's end":     {widget.ToolTipPositionWidget, img.Rect(100, 100, 200, 140), at{end, start}, at{start, end}, img.Point{}, img.Point{}, img.Rect(200, 80, 240, 100)},
+		"left of its widget":         {widget.ToolTipPositionWidget, img.Rect(100, 100, 200, 140), at{start, middle}, at{end, middle}, img.Point{}, img.Point{}, img.Rect(60, 110, 100, 130)},
+		"in the screen's corner":     {widget.ToolTipPositionScreen, img.Rect(100, 100, 200, 140), at{end, end}, at{end, end}, img.Pt(-4, -4), img.Point{}, img.Rect(276, 216, 316, 236)},
+		"at the screen's top right":  {widget.ToolTipPositionScreen, img.Rect(0, 0, 100, 40), at{end, start}, at{end, start}, img.Pt(-4, 4), img.Point{}, img.Rect(276, 4, 316, 24)},
+		"in the screen's middle":     {widget.ToolTipPositionScreen, img.Rect(0, 0, 100, 40), at{middle, middle}, at{middle, middle}, img.Point{}, img.Point{}, img.Rect(140, 110, 180, 130)},
+		"at its offset":              {widget.ToolTipPositionAbsolute, img.Rect(100, 100, 200, 140), at{end, end}, at{start, start}, img.Pt(10, 5), img.Point{}, img.Rect(10, 5, 50, 25)},
+		"past the right, its left":   {widget.ToolTipPositionWidget, img.Rect(260, 100, 320, 140), at{end, start}, at{start, start}, img.Pt(4, 0), img.Point{}, img.Rect(216, 100, 256, 120)},
+		"past the bottom, above it":  {widget.ToolTipPositionWidget, img.Rect(100, 210, 200, 240), at{start, end}, at{start, start}, img.Pt(0, 4), img.Point{}, img.Rect(100, 186, 140, 206)},
+		"past the left, its right":   {widget.ToolTipPositionWidget, img.Rect(0, 100, 60, 140), at{start, start}, at{end, start}, img.Pt(-4, 0), img.Point{}, img.Rect(64, 100, 104, 120)},
+		"past the top, under it":     {widget.ToolTipPositionWidget, img.Rect(100, 0, 200, 30), at{start, start}, at{start, end}, img.Pt(0, -4), img.Point{}, img.Rect(100, 34, 140, 54)},
+		"pointer's left, mirrored":   {widget.ToolTipPositionCursorFollow, img.Rect(0, 100, 100, 140), at{end, end}, at{end, start}, img.Pt(-5, 5), img.Pt(20, 120), img.Rect(25, 125, 65, 145)},
+		"pointer's bottom, mirrored": {widget.ToolTipPositionCursorFollow, img.Rect(100, 200, 200, 240), at{end, end}, at{start, start}, img.Pt(0, 10), img.Pt(150, 230), img.Rect(150, 200, 190, 220)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(40, 20)))
+			tip := widget.NewToolTip(widget.ToolTipOpts.Content(box), widget.ToolTipOpts.Delay(0),
+				widget.ToolTipOpts.Position(tc.position), widget.ToolTipOpts.Offset(tc.offset),
+				widget.ToolTipOpts.AnchorOriginHorizontal(tc.anchor.h), widget.ToolTipOpts.AnchorOriginVertical(tc.anchor.v),
+				widget.ToolTipOpts.ContentOriginHorizontal(tc.content.h), widget.ToolTipOpts.ContentOriginVertical(tc.content.v))
+			ui, drv := tipUI(t, tip, tc.area)
+			drv.Cursor = tc.cursor
+			if drv.Cursor == (img.Point{}) {
+				drv.Cursor = center(tc.area)
+			}
+			drv.Frames(2)
+			is.True(ui.IsWindowOpen(tip.Window()))
+			is.Equal(box.GetWidget().Rect, tc.want)
+		})
+	}
+}
+
+// A tooltip sticking to the pointer shows where the pointer rested as it
+// opened, and stays there as the pointer moves on its widget; one
+// following the pointer moves with it.
+func TestToolTip_StickyStaysWhereItOpened(t *testing.T) {
+	for _, tc := range []struct {
+		position widget.ToolTipPosition
+		moved    img.Point // how far the tooltip moves as the pointer moves 30, 10
+	}{
+		{widget.ToolTipPositionCursorSticky, img.Point{}},
+		{widget.ToolTipPositionCursorFollow, img.Pt(30, 10)},
+	} {
+		is := is.New(t)
+		tip := textTip("Tip", widget.ToolTipOpts.Position(tc.position))
+		ui, drv := tipUI(t, tip, img.Rect(20, 20, 220, 120))
+		drv.Cursor = img.Pt(60, 40)
+		drv.Frames(2)
+		is.True(ui.IsWindowOpen(tip.Window()))
+		r := tip.Content().GetWidget().Rect
+		is.True(r.Min.Y >= 40) // under the pointer
+		drv.Cursor = img.Pt(90, 50)
+		drv.Frames(2)
+		is.Equal(tip.Content().GetWidget().Rect, r.Add(tc.moved))
+	}
+}
+
+// A tooltip's updater runs with its content on each update it shows, and
+// on none once it has gone.
+func TestToolTip_UpdaterRunsWhileItShows(t *testing.T) {
+	is := is.New(t)
+	var told []widget.Containerer
+	tip := textTip("Tip", widget.ToolTipOpts.ToolTipUpdater(func(c widget.Containerer) { told = append(told, c) }))
+	_, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
+	drv.Frames(3)
+	is.Equal(len(told), 0) // not shown
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(4)
+	is.True(len(told) >= 3)
+	is.Equal(told[0], tip.Content())
+	drv.Cursor = img.Pt(300, 220)
+	drv.Frames(1)
+	n := len(told)
+	drv.Frames(3)
+	is.Equal(len(told), n) // gone
 }
 
 // A tooltip too wide for the room right of the pointer, or left of it,
-// shows within the screen; one wider than the screen starts at its left.
+// shows within the screen from the frame it opens; one wider than the
+// screen starts at its left.
 func TestToolTip_KeptOnScreen(t *testing.T) {
 	is := is.New(t)
 	screen := img.Rect(0, 0, 320, 240)
 	for _, label := range []string{"A tooltip wide enough", "A tooltip much wider than the screen it shows on"} {
-		tip, ui, drv := tipUI(t, label, img.Rect(180, 100, 280, 140))
+		tip := textTip(label)
+		ui, drv := tipUI(t, tip, img.Rect(180, 100, 280, 140))
 		drv.Cursor = img.Pt(230, 120)
-		drv.Frames(3)
+		for range 5 {
+			if drv.Frames(1); ui.IsWindowOpen(tip.Window()) {
+				break
+			}
+		}
 		r := tip.Content().GetWidget().Rect
 		is.True(ui.IsWindowOpen(tip.Window()))
 		if r.Dx() <= screen.Dx() {
@@ -286,8 +412,8 @@ func TestToolTip_NoneForAClicksFocus(t *testing.T) {
 func TestToolTip_GoesAsThePointerLeaves(t *testing.T) {
 	is := is.New(t)
 	for _, keep := range []bool{false, true} {
-		tip, ui, drv := tipUI(t, "Tip", img.Rect(20, 20, 120, 60))
-		tip.KeepOnHover = keep
+		tip := textTip("Tip", widget.ToolTipOpts.KeepOnHover(keep))
+		ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
 		drv.Cursor = img.Pt(60, 40)
 		drv.Frames(2)
 		is.True(ui.IsWindowOpen(tip.Window()))
@@ -306,7 +432,8 @@ func TestToolTip_GoesAsThePointerLeaves(t *testing.T) {
 // widget whose tooltip doesn't show, a button tells of nothing hidden.
 func TestToolTip_HiddenAfterAClick(t *testing.T) {
 	is := is.New(t)
-	tip, ui, drv := tipUI(t, "Tip", img.Rect(20, 20, 120, 60))
+	tip := textTip("Tip")
+	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
 	c := ui.Container.Children()[0]
 	hidden := 0
 	c.GetWidget().ToolTipEvent.AddHandler(func(a any) {
@@ -326,6 +453,23 @@ func TestToolTip_HiddenAfterAClick(t *testing.T) {
 	drv.Cursor = img.Pt(200, 200)
 	drv.Frames(1)
 	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+}
+
+// A tooltip that its UI closes as the UI changes, a widget taken out,
+// shows again by the next frame, the pointer still on its widget.
+func TestToolTip_ClosedByAChangeShowsAgain(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("tip")
+	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
+	root := ui.Container.(*widget.Container)
+	spare := widget.NewContainer()
+	root.AddChild(spare)
+	drv.Cursor = img.Pt(50, 20)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+	root.RemoveChild(spare)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
 }

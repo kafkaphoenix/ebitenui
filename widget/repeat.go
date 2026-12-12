@@ -27,7 +27,7 @@ func (r RepeatSettings) Acts(held int) bool {
 
 // repeatOf returns the repeat the UI hands in an update, or the defaults.
 func repeatOf(updObj *UpdateObject) RepeatSettings {
-	if updObj != nil && updObj.Repeat != nil {
+	if updObj.Repeat != nil {
 		return *updObj.Repeat
 	}
 	return DefaultRepeat()

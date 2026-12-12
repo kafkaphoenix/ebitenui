@@ -1,6 +1,9 @@
 package widget
 
 import (
+	img "image"
+
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -41,43 +44,49 @@ type (
 
 // PressedHandler is called as the left button goes down on the input.
 func (o TextInputOptions) PressedHandler(f TextInputPressedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.PressedEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.PressedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // ReleasedHandler is called as the left button pressed on the input comes
 // up, inside it or not.
 func (o TextInputOptions) ReleasedHandler(f TextInputReleasedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.ReleasedEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.ReleasedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // ClickedHandler is called as the left button pressed on the input comes
 // up on it.
 func (o TextInputOptions) ClickedHandler(f TextInputClickedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.ClickedEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.ClickedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // CursorEnteredHandler is called as the pointer comes over the input.
 func (o TextInputOptions) CursorEnteredHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorEnteredEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.CursorEnteredEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // CursorMovedHandler is called as the pointer moves over the input.
 func (o TextInputOptions) CursorMovedHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorMovedEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.CursorMovedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // CursorExitedHandler is called as the pointer leaves the input.
 func (o TextInputOptions) CursorExitedHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorExitedEvent.AddHandler(handle(f)) }
+	return func(t *TextInput) { t.CursorExitedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
-// handle returns an event handler calling f with its arguments of type A.
-func handle[A any](f func(*A)) func(any) {
-	return func(args any) {
-		if a, ok := args.(*A); ok {
-			f(a)
-		}
+// tellHover tells of the pointer entering or leaving the input, off from
+// its corner, as it comes on or goes, or as the input is enabled or
+// disabled under it: its hover events tell of it only while it is enabled.
+func (t *TextInput) tellHover(off img.Point) {
+	changed, entered := t.hover.change(!t.widget.IsDisabled())
+	if !changed {
+		return
 	}
+	e := t.CursorExitedEvent
+	if entered {
+		e = t.CursorEnteredEvent
+	}
+	e.Fire(&TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // pointerOpts are the widget options that track the pointer and the left
@@ -85,37 +94,33 @@ func handle[A any](f func(*A)) func(any) {
 func (t *TextInput) pointerOpts() []WidgetOpt {
 	return []WidgetOpt{
 		WidgetOpts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
-			if t.widget.Disabled {
-				return
-			}
-			t.hovering = true
-			t.CursorEnteredEvent.Fire(&TextInputHoverEventArgs{TextInput: t, Entered: true, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+			t.hover.on = true
+			t.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
 		WidgetOpts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
-			t.CursorMovedEvent.Fire(&TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+			if t.hover.told {
+				t.CursorMovedEvent.Fire(&TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+			}
 		}),
 		WidgetOpts.CursorExitHandler(func(args *CursorExitEventArgs) {
-			if !t.hovering {
-				return
-			}
-			t.hovering = false
-			t.CursorExitedEvent.Fire(&TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+			t.hover.on = false
+			t.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
-			if t.widget.Disabled || args.Button != ebiten.MouseButtonLeft {
+			if args.Button != ebiten.MouseButtonLeft { // a disabled input gets no presses
 				return
 			}
 			t.pressing = true
 			t.PressedEvent.Fire(&TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 		}),
 		WidgetOpts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
-			if t.pressing && !t.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if t.pressing && !t.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				t.ReleasedEvent.Fire(&TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 			t.pressing = false
 		}),
 		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
-			if !t.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if args.Button == ebiten.MouseButtonLeft {
 				t.ClickedEvent.Fire(&TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 		}),
@@ -128,14 +133,14 @@ func (t *TextInput) pointerOpts() []WidgetOpt {
 // and for a state without an image, Idle.
 func (t *TextInput) stateImage() *image.NineSlice {
 	i := t.computedParams.Image
-	pressed := t.pressing && t.hovering
+	pressed := t.pressing && t.hover.on
 	switch {
-	case t.widget.Disabled && i.Disabled != nil:
+	case t.widget.IsDisabled():
 		if pressed && i.PressedDisabled != nil {
 			return i.PressedDisabled
 		}
-		return i.Disabled
-	case (t.focused || t.hovering) && i.Hover != nil:
+		return first(i.Disabled, i.Idle)
+	case (t.focused || t.hover.on) && i.Hover != nil:
 		if pressed && i.PressedHover != nil {
 			return i.PressedHover
 		}

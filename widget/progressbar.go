@@ -241,6 +241,8 @@ func (o ProgressBarOptions) TrackPadding(i *Insets) ProgressBarOpt {
 	}
 }
 
+// Values sets the bar's range, Min to Max, and its value; a range with Max
+// at or under Min shows no fill.
 func (o ProgressBarOptions) Values(lowest, highest, current int) ProgressBarOpt {
 	return func(p *ProgressBar) {
 		p.Min = lowest
@@ -277,17 +279,17 @@ func (o ProgressBarOptions) Marks(values ...int) ProgressBarOpt {
 
 // MarkPassedHandler is told as the value passes one of the bar's marks.
 func (o ProgressBarOptions) MarkPassedHandler(f func(args *ProgressBarMarkPassedEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.MarkPassedEvent.AddHandler(handle(f)) }
+	return func(p *ProgressBar) { p.MarkPassedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // FilledHandler is told as the value reaches Max.
 func (o ProgressBarOptions) FilledHandler(f func(args *ProgressBarFilledEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.FilledEvent.AddHandler(handle(f)) }
+	return func(p *ProgressBar) { p.FilledEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // EmptiedHandler is told as the value reaches Min.
 func (o ProgressBarOptions) EmptiedHandler(f func(args *ProgressBarEmptiedEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.EmptiedEvent.AddHandler(handle(f)) }
+	return func(p *ProgressBar) { p.EmptiedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // MarkImage sets the marks' images over the theme's.
@@ -327,11 +329,7 @@ func (o ProgressBarOptions) Levels(thresholds ...int) ProgressBarOpt {
 // LevelChangedHandler is told as the bar's value reaches another level.
 func (o ProgressBarOptions) LevelChangedHandler(f func(args *ProgressBarLevelChangedEventArgs)) ProgressBarOpt {
 	return func(p *ProgressBar) {
-		p.LevelChangedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*ProgressBarLevelChangedEventArgs); ok {
-				f(a)
-			}
-		})
+		p.LevelChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -341,16 +339,15 @@ func (p *ProgressBar) GetWidget() *Widget {
 }
 
 func (p *ProgressBar) PreferredSize() (int, int) {
-	w, h := p.computedParams.TrackImage.Idle.MinSize()
-	if p.widget != nil {
-		if w < p.widget.MinWidth {
-			w = p.widget.MinWidth
-		}
-		if h < p.widget.MinHeight {
-			h = p.widget.MinHeight
-		}
+	p.init.Do()
+	if p.computedParams.TrackPadding == nil { // not validated yet, as before it joins a UI
+		p.populateComputedParams()
 	}
-	return w, h
+	var w, h int
+	if t := p.computedParams.TrackImage; t != nil && t.Idle != nil {
+		w, h = t.Idle.MinSize()
+	}
+	return p.widget.atLeastMin(w, h)
 }
 
 func (p *ProgressBar) SetLocation(rect img.Rectangle) {
@@ -373,7 +370,7 @@ func (p *ProgressBar) Update(updObj *UpdateObject) {
 // draw draws the track, the fill up to the value, the marks over it and
 // the label over all.
 func (p *ProgressBar) draw(screen *ebiten.Image) {
-	disabled := p.widget.Disabled
+	disabled := p.widget.IsDisabled()
 	if t := p.computedParams.TrackImage.state(disabled); t != nil {
 		t.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
 	}

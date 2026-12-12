@@ -3,7 +3,9 @@ package widget_test
 import (
 	"image"
 	"math"
+	"runtime"
 	"testing"
+	"weak"
 
 	"github.com/ebitenui/ebitenui/widget"
 
@@ -195,18 +197,27 @@ func TestGridLayout_WeightedCellSizes(t *testing.T) {
 	}
 }
 
-// A weighted cell's widget keeps to its maximum size and its position in
-// the cell.
-func TestGridLayout_WeightsMaxSizeAndPosition(t *testing.T) {
-	is := is.New(t)
-	g := widget.NewGridLayout(widget.GridLayoutOpts.Columns(1), widget.GridLayoutOpts.Weights([]float64{1}, []float64{1}))
-	w := newSimpleWidget(10, 10, widget.GridLayoutData{
-		MaxWidth: 20, MaxHeight: 30,
-		HorizontalPosition: widget.GridLayoutPositionCenter,
-		VerticalPosition:   widget.GridLayoutPositionEnd,
-	})
-	g.Layout([]widget.PreferredSizeLocateableWidget{w}, image.Rect(10, 20, 110, 120))
-	is.Equal(w.GetWidget().Rect, image.Rect(50, 90, 70, 120))
+// A cell's MaxWidth and MaxHeight cap its widget, weighted or stretched
+// across the cell, and a capped widget keeps its position in the cell.
+func TestGridLayout_MaxSizeCapsTheWidget(t *testing.T) {
+	for name, tc := range map[string]struct {
+		opt  widget.GridLayoutOpt
+		data widget.GridLayoutData
+		want image.Rectangle
+	}{
+		"weighted, centered and at the end": {widget.GridLayoutOpts.Weights([]float64{1}, []float64{1}), widget.GridLayoutData{
+			MaxWidth: 20, MaxHeight: 30, HorizontalPosition: widget.GridLayoutPositionCenter, VerticalPosition: widget.GridLayoutPositionEnd,
+		}, image.Rect(50, 90, 70, 120)},
+		"stretched": {widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutData{MaxWidth: 20, MaxHeight: 30},
+			image.Rect(10, 20, 30, 50)},
+	} {
+		t.Run(name, func(t *testing.T) {
+			g := widget.NewGridLayout(widget.GridLayoutOpts.Columns(1), tc.opt)
+			w := newSimpleWidget(10, 10, tc.data)
+			g.Layout([]widget.PreferredSizeLocateableWidget{w}, image.Rect(10, 20, 110, 120))
+			is.New(t).Equal(w.GetWidget().Rect, tc.want)
+		})
+	}
 }
 
 // A negative, not-a-number or infinite weight is refused as the layout is
@@ -214,18 +225,14 @@ func TestGridLayout_WeightsMaxSizeAndPosition(t *testing.T) {
 func TestGridLayout_InvalidWeights(t *testing.T) {
 	for _, weight := range []float64{-1, math.NaN(), math.Inf(1), math.Inf(-1)} {
 		for _, row := range []bool{false, true} {
-			func() {
-				defer func() {
-					if recover() == nil {
-						t.Errorf("expected panic for weight %v (row=%v)", weight, row)
-					}
-				}()
-				c, r := []float64{weight}, []float64(nil)
-				if row {
-					c, r = r, c
-				}
-				widget.NewGridLayout(widget.GridLayoutOpts.Columns(1), widget.GridLayoutOpts.Weights(c, r))
-			}()
+			c, r := []float64{weight}, []float64(nil)
+			if row {
+				c, r = r, c
+			}
+			const want = "GridLayout: weights must be finite and non-negative."
+			if got := try(func() { widget.NewGridLayout(widget.GridLayoutOpts.Columns(1), widget.GridLayoutOpts.Weights(c, r)) }); got != want {
+				t.Errorf("weight %v (row %v): panicked with %v, want %q", weight, row, got, want)
+			}
 		}
 	}
 }
@@ -248,14 +255,10 @@ func TestGridLayout_WeightsWithoutAllocating(t *testing.T) {
 // A grid of no columns, or fewer, is refused as it is made.
 func TestGridLayout_ColumnsMustBePositive(t *testing.T) {
 	for _, columns := range []int{0, -1} {
-		func() {
-			defer func() {
-				if recover() == nil {
-					t.Errorf("expected panic for %d columns", columns)
-				}
-			}()
-			widget.NewGridLayout(widget.GridLayoutOpts.Columns(columns))
-		}()
+		const want = "GridLayout: columns must be positive."
+		if got := try(func() { widget.NewGridLayout(widget.GridLayoutOpts.Columns(columns)) }); got != want {
+			t.Errorf("%d columns: panicked with %v, want %q", columns, got, want)
+		}
 	}
 }
 
@@ -269,4 +272,22 @@ func TestGridLayout_WeightsAreCopied(t *testing.T) {
 	cells := []widget.PreferredSizeLocateableWidget{newSimpleWidget(10, 10, nil), newSimpleWidget(10, 10, nil)}
 	g.Layout(cells, image.Rect(0, 0, 100, 50))
 	is.Equal(cells[0].GetWidget().Rect, image.Rect(0, 0, 25, 50))
+}
+
+// A grid keeps none of the widgets it laid out once they are gone: laid out
+// again with fewer, it holds none of the others.
+func TestGridLayout_KeepsNoWidgetGone(t *testing.T) {
+	is := is.New(t)
+	g := widget.NewGridLayout(widget.GridLayoutOpts.Columns(1))
+	hidden := newSimpleWidget(10, 10, nil) // left out: the grid lays out the rest
+	hidden.GetWidget().SetVisibility(widget.VisibilityNone)
+	freed := func() weak.Pointer[simpleWidget] {
+		gone := newSimpleWidget(10, 10, nil)
+		g.Layout([]widget.PreferredSizeLocateableWidget{hidden, newSimpleWidget(10, 10, nil), gone}, image.Rect(0, 0, 100, 100))
+		return weak.Make(gone)
+	}()
+	g.Layout([]widget.PreferredSizeLocateableWidget{hidden, newSimpleWidget(10, 10, nil)}, image.Rect(0, 0, 100, 100))
+	runtime.GC()
+	is.True(freed.Value() == nil)
+	runtime.KeepAlive(g)
 }

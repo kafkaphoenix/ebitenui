@@ -42,6 +42,10 @@ type Layer struct {
 	// called if FullScreen is false.
 	RectFunc LayerRectFunc
 
+	// ContainsFunc, if set, reports whether the input layer covers a screen position, for an area no
+	// rectangle describes; FullScreen and RectFunc are not used then.
+	ContainsFunc func(x, y int) bool
+
 	invalid bool
 	layers  *Layers // the stack it was last added to
 }
@@ -152,6 +156,9 @@ func (l *Layer) ActiveFor(x int, y int, eventType LayerEventType) bool {
 }
 
 func (l *Layer) contains(x int, y int) bool {
+	if l.ContainsFunc != nil {
+		return l.ContainsFunc(x, y)
+	}
 	if l.FullScreen {
 		return true
 	}
@@ -174,4 +181,5 @@ func (ls *Layers) Setup(roots []Layerer) {
 	}
 	clear(ls.deferred)
 	ls.deferred = ls.deferred[:0]
+	clear(ls.stack[len(ls.stack):cap(ls.stack)]) // holds no layer it dropped
 }

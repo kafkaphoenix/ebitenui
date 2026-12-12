@@ -86,11 +86,8 @@ func TestList_FilterOption(t *testing.T) {
 	l := newList(t, widget.ListOpts.Entries(numbers(30)), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.EntryFilter(containing("2")))
 	is.Equal(len(l.ShownEntries()), 12) // 2, 12, 20 to 29
 
-	defer func() {
-		if recover() == nil {
-			t.Error("a measuring list of too many entries, most filtered out, didn't panic")
-		}
-	}()
-	widget.NewList(widget.ListOpts.Entries(numbers(widget.ListMeasureLabelsMax+1)), widget.ListOpts.EntryLabelFunc(label),
-		widget.ListOpts.MeasureLabels(), widget.ListOpts.EntryFilter(containing("x")))
+	is.Equal(try(func() { // all counted, though most are filtered out
+		widget.NewList(widget.ListOpts.Entries(numbers(widget.ListMeasureLabelsMax+1)), widget.ListOpts.EntryLabelFunc(label),
+			widget.ListOpts.MeasureLabels(), widget.ListOpts.EntryFilter(containing("x")))
+	}), tooMany(widget.ListMeasureLabelsMax+1))
 }

@@ -53,6 +53,33 @@ const (
 	AnchorEnd
 )
 
+// anchoredAt returns where along an axis something size long starts when
+// placed at pos in the span from start, span long. With size 0 it is the
+// span's point at pos; with span 0, where something whose point at pos is
+// start begins.
+func anchoredAt(start, span, size int, pos Anchor) int {
+	switch pos {
+	case AnchorCenter:
+		return start + (span-size)/2
+	case AnchorEnd:
+		return start + span - size
+	case AnchorStart:
+	}
+	return start
+}
+
+// anchoredIn returns where something size big starts when placed at h and
+// v in r.
+func anchoredIn(r image.Rectangle, size image.Point, h, v Anchor) image.Point {
+	return image.Pt(anchoredAt(r.Min.X, r.Dx(), size.X, h), anchoredAt(r.Min.Y, r.Dy(), size.Y, v))
+}
+
+// originAt returns where something size big starts with its point at h
+// and v on p.
+func originAt(p, size image.Point, h, v Anchor) image.Point {
+	return anchoredIn(image.Rectangle{Min: p, Max: p}, size, h, v)
+}
+
 // AnchorLayoutOpts contains functions that configure an AnchorLayout.
 var AnchorLayoutOpts AnchorLayoutOptions
 
@@ -132,26 +159,7 @@ func (a *AnchorLayout) applyLayoutData(ld AnchorLayoutData, wx int, wy int, ww i
 		wh = rect.Dy()
 	}
 
-	hPos := ld.HorizontalPosition
-	vPos := ld.VerticalPosition
-
-	switch hPos {
-	case AnchorCenter:
-		wx = (rect.Dx() - ww) / 2
-	case AnchorEnd:
-		wx = rect.Dx() - ww
-	case AnchorStart:
-		// Do nothing
-	}
-
-	switch vPos {
-	case AnchorCenter:
-		wy = (rect.Dy() - wh) / 2
-	case AnchorEnd:
-		wy = rect.Dy() - wh
-	case AnchorStart:
-		// Do nothing
-	}
-
+	wx += anchoredAt(0, rect.Dx(), ww, ld.HorizontalPosition)
+	wy += anchoredAt(0, rect.Dy(), wh, ld.VerticalPosition)
 	return wx, wy, ww, wh
 }

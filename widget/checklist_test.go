@@ -11,7 +11,10 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
+	"golang.org/x/image/font"
+	"golang.org/x/image/font/basicfont"
 )
 
 // objectives are a mission's: two to do, one optional.
@@ -197,6 +200,12 @@ func TestChecklist_WrapAndStrike(t *testing.T) {
 	land := widget.FontAdvanceAt("Land", 4, loadFont(t))
 	is.True(spaced.Strikes(0)[0].Dx() >= land-1 && spaced.Strikes(0)[0].Dx() <= land+1) // up to the last letter
 
+	blank := newChecklist(t, 200, widget.ChecklistOpts.MaxWidth(200), widget.ChecklistOpts.StrikeDone(),
+		widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Land\n\nOrbit", State: widget.ChecklistDone}))
+	s = blank.Strikes(0)
+	is.Equal(len(s), 3)
+	is.Equal(s[1].Dx(), 0) // the empty line's: none
+
 	word := newChecklist(t, 60, widget.ChecklistOpts.MaxWidth(60),
 		widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Circumnavigation"}))
 	w, _ = word.PreferredSize()
@@ -273,6 +282,8 @@ func TestChecklist_Keys(t *testing.T) {
 		{widget.ActionUp, false, 1}, // the first: left
 		{widget.ActionDown, true, 3},
 		{widget.ActionDown, false, 3}, // the last: left
+		{widget.ActionUp, true, 1},
+		{widget.ActionDown, true, 3},
 	} {
 		a := given(s.act)
 		c.Update(&widget.UpdateObject{Actions: a})
@@ -407,4 +418,57 @@ func TestChecklist_Changes(t *testing.T) {
 	updateChecklist(c, 2, &widget.UpdateObject{})
 	is.Equal(count(), from) // disabled: no hover
 	is.True(c.Background(0) == nil)
+}
+
+// The focus stays on a tickable item as the items change: the focused item
+// gone or no longer tickable, it moves to the first tickable one, or to
+// none until one is added.
+func TestChecklist_FocusFollowsTheItems(t *testing.T) {
+	is := is.New(t)
+	c := newChecklist(t, 300, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "a", Tickable: true},
+		widget.ChecklistItem{Label: "b"}, widget.ChecklistItem{Label: "c", Tickable: true}))
+	c.Focus(true)
+	c.Update(&widget.UpdateObject{Actions: given(widget.ActionDown)})
+	is.Equal(c.FocusedRow(), 2)
+	c.SetItems([]widget.ChecklistItem{{Label: "x"}, {Label: "y", Tickable: true}})
+	is.Equal(c.FocusedRow(), 1) // past the end: the first tickable
+	c.SetItem(1, widget.ChecklistItem{Label: "y"})
+	is.Equal(c.FocusedRow(), -1) // none tickable
+	c.AddItem(widget.ChecklistItem{Label: "z", Tickable: true})
+	is.Equal(c.FocusedRow(), 2)
+}
+
+// Toggle of an item the checklist hasn't changes nothing and tells nothing.
+func TestChecklist_ToggleOutOfRange(t *testing.T) {
+	c := newChecklist(t, 200, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "a", Tickable: true}))
+	told := 0
+	c.ItemChangedEvent.AddHandler(func(any) { told++ })
+	c.Toggle(-1)
+	c.Toggle(1)
+	event.ExecuteDeferred()
+	if told != 0 || c.Items()[0].State != widget.ChecklistPending {
+		t.Errorf("told %d times, the item %v", told, c.Items()[0].State)
+	}
+}
+
+// noXHeight is a bitmap face that gives no x-height, as some old fonts.
+type noXHeight struct{ font.Face }
+
+func (f noXHeight) Metrics() font.Metrics {
+	m := f.Face.Metrics()
+	m.XHeight = 0
+	return m
+}
+
+// On a face that gives no x-height, a done label is struck through its
+// letters all the same, above its baseline.
+func TestChecklist_StrikeWithoutAnXHeight(t *testing.T) {
+	is := is.New(t)
+	face := text.Face(text.NewGoXFace(noXHeight{basicfont.Face7x13}))
+	c := newChecklist(t, 200, widget.ChecklistOpts.Face(&face), widget.ChecklistOpts.StrikeDone(),
+		widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Land", State: widget.ChecklistDone}))
+	s := c.Strikes(0)
+	is.Equal(len(s), 1)
+	baseline := c.Label(0).GetWidget().Rect.Min.Y + int(face.Metrics().HAscent)
+	is.True(s[0].Max.Y < baseline)
 }

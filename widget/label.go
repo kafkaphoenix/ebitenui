@@ -27,6 +27,8 @@ type Label struct {
 
 type LabelOpt func(l *Label)
 
+// LabelColor is a label's text's color: Idle, or Disabled while it is
+// disabled, coloring all the text, its BBCode's colors too.
 type LabelColor struct {
 	Idle     color.Color
 	Disabled color.Color
@@ -81,6 +83,7 @@ func (l *Label) populateComputedParams() {
 	l.computedParams = *l.definedParams.over(themed.over(defaults))
 }
 
+// TextOpts sets options of the label's text, such as TextOpts.ProcessBBCode.
 func (o LabelOptions) TextOpts(opts ...TextOpt) LabelOpt {
 	return func(l *Label) {
 		l.textOpts = append(l.textOpts, opts...)
@@ -129,6 +132,8 @@ func (l *Label) GetWidget() *Widget {
 	return l.text.GetWidget()
 }
 
+func (l *Label) takesPointerAt(x, y int) bool { return l.text.takesPointerAt(x, y) }
+
 func (l *Label) SetLocation(rect image.Rectangle) {
 	l.init.Do()
 	l.text.SetLocation(rect)
@@ -144,11 +149,13 @@ func (l *Label) Render(screen *ebiten.Image) {
 
 	l.text.Label = l.Label
 
-	if l.text.GetWidget().Disabled && l.computedParams.Color.Disabled != nil {
-		l.text.SetColor(l.computedParams.Color.Disabled)
+	disabled := l.text.GetWidget().IsDisabled()
+	if c := l.computedParams.Color; disabled {
+		l.text.SetColor(first(c.Disabled, c.Idle))
 	} else {
-		l.text.SetColor(l.computedParams.Color.Idle)
+		l.text.SetColor(c.Idle)
 	}
+	l.text.oneColor = disabled // its BBCode's colors too
 
 	l.text.Render(screen)
 }
@@ -160,6 +167,7 @@ func (l *Label) Update(updObj *UpdateObject) {
 
 func (l *Label) createWidget() {
 	l.text = NewText(append(l.textOpts, TextOpts.TextLabel(l.Label))...)
+	l.textOpts = nil
 }
 
 func (l *Label) setChildComputedParams() {

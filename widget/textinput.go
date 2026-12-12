@@ -5,6 +5,9 @@ import (
 	"image/color"
 	"math"
 	"runtime"
+	"slices"
+	"sort"
+	"strings"
 	"time"
 	"unicode"
 	"unicode/utf8"
@@ -88,7 +91,8 @@ type TextInput struct {
 	previousSubmittedText *string
 	dragStartIndex        int
 	wordSelected          bool // a double click's word, kept while the button is held
-	hovering, pressing    bool // the pointer over the input, the left button pressed on it
+	hover                 hoverState
+	pressing              bool // the left button pressed on the input
 
 	tabOrder int
 	focused  bool
@@ -233,14 +237,19 @@ func (t *TextInput) Validate() {
 	if t.computedParams.Face == nil {
 		panic("TextInput: Font Face is required.")
 	}
-	if t.computedParams.Color == nil {
-		panic("TextInput: Color is required.")
-	}
 	if t.computedParams.Color.Idle == nil {
 		panic("TextInput: Color.Idle is required.")
 	}
 
 	t.initWidget()
+}
+
+// earlyParams computes the input's params from its options and the theme
+// that reaches it, if it isn't validated yet, as before it joins a UI.
+func (t *TextInput) earlyParams() {
+	if t.computedParams.Padding == nil {
+		t.populateComputedParams()
+	}
 }
 
 func (t *TextInput) populateComputedParams() {
@@ -283,21 +292,13 @@ func (o TextInputOptions) WidgetOpts(opts ...WidgetOpt) TextInputOpt {
 
 func (o TextInputOptions) ChangedHandler(f TextInputChangedHandlerFunc) TextInputOpt {
 	return func(t *TextInput) {
-		t.ChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*TextInputChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		t.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 func (o TextInputOptions) SubmitHandler(f TextInputChangedHandlerFunc) TextInputOpt {
 	return func(t *TextInput) {
-		t.SubmitEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*TextInputChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		t.SubmitEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -418,18 +419,10 @@ func (t *TextInput) SetLocation(rect img.Rectangle) {
 
 func (t *TextInput) PreferredSize() (int, int) {
 	t.init.Do()
+	t.earlyParams()
 	_, h := t.caret.PreferredSize()
 	h = h + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
-	w := 50
-
-	if t.widget != nil && h < t.widget.MinHeight {
-		h = t.widget.MinHeight
-	}
-	if t.widget != nil && w < t.widget.MinWidth {
-		w = t.widget.MinWidth
-	}
-
-	return w, h
+	return t.widget.atLeastMin(50, h)
 }
 
 func (t *TextInput) Render(screen *ebiten.Image) {
@@ -449,20 +442,6 @@ func (t *TextInput) Render(screen *ebiten.Image) {
 
 func (t *TextInput) Update(updObj *UpdateObject) {
 	t.init.Do()
-	t.text.GetWidget().Disabled = t.widget.Disabled
-	if t.lastInputText != t.inputText {
-		if t.validationFunc != nil {
-			result, replacement := t.validationFunc(t.inputText)
-			if !result {
-				if replacement != nil {
-					t.inputText = *replacement
-				} else {
-					t.inputText = t.lastInputText
-				}
-			}
-		}
-	}
-
 	t.handleInput()
 
 	defer func() {
@@ -477,6 +456,7 @@ func (t *TextInput) Update(updObj *UpdateObject) {
 	}
 
 	t.widget.Update(updObj)
+	t.tellHover(t.widget.cursorOffset()) // enabled or disabled under the pointer
 	if t.pane != nil {
 		t.placePane()
 		t.pane.Update(updObj)
@@ -513,9 +493,8 @@ func (t *TextInput) handleInput() {
 		}
 	} else if chars := t.widget.Input().Chars(); len(chars) > 0 {
 		if !t.widget.Input().KeyPressed(ebiten.KeyControl) { // either Control key: typed with it, a shortcut's, not text
-			t.DeleteSelectedText()
-			if !t.widget.Disabled {
-				t.Insert(string(chars))
+			if !t.widget.IsDisabled() {
+				t.Insert(string(chars)) // in place of the selection
 			}
 			t.caret.ResetBlinking()
 			return
@@ -724,7 +703,7 @@ func (t *TextInput) pointerIndex() (x, idx int) {
 	switch {
 	case !t.multiline():
 		idx = fontStringIndex([]rune(t.inputText), t.computedParams.Face, x-t.scrollOffset-tr.Min.X)
-	case p.In(t.widget.Rect):
+	case t.widget.In(p.X, p.Y):
 		idx = t.lineIndex(x, y, tr)
 	case y < tr.Min.Y:
 		idx = 0
@@ -734,28 +713,48 @@ func (t *TextInput) pointerIndex() (x, idx int) {
 	return x, idx
 }
 
+// Insert puts c in at the caret, in place of the selection, as the
+// validation function has it (see edit).
 func (t *TextInput) Insert(c string) {
 	t.init.Do()
-	t.DeleteSelectedText()
-	s := string(insertChars([]rune(t.inputText), []rune(c), t.cursorPosition))
-
-	if t.validationFunc != nil {
-		result, replacement := t.validationFunc(s)
-		if !result {
-			if replacement != nil {
-				s = *replacement
-			} else {
-				return
-			}
-		}
+	runes, at := []rune(t.inputText), t.cursorPosition
+	if t.dragStartIndex != -1 {
+		start, end := t.selection()
+		runes, at = slices.Concat(runes[:start], runes[end:]), start
 	}
-	t.inputText = s
-
-	t.cursorPosition += len([]rune(c))
-	if t.cursorPosition > len([]rune(t.inputText)) {
-		t.cursorPosition = len([]rune(t.inputText))
+	if t.edit(string(insertChars(runes, []rune(c), at)), at+utf8.RuneCountInString(c)) {
+		t.dragStartIndex = -1
 	}
 	t.caret.ResetBlinking()
+}
+
+// edit makes s the text, the caret before rune cursor, as the validation
+// function has it: refused, nothing changes and edit reports false;
+// replaced, the replacement is the text, the caret before what followed
+// it in s where the replacement still ends so, else where it was, within
+// the text.
+func (t *TextInput) edit(s string, cursor int) bool {
+	if t.validationFunc != nil {
+		if ok, replacement := t.validationFunc(s); !ok {
+			if replacement == nil {
+				return false
+			}
+			after := string([]rune(s)[cursor:])
+			s = *replacement
+			n := utf8.RuneCountInString(s)
+			if strings.HasSuffix(s, after) {
+				cursor = n - utf8.RuneCountInString(after)
+			}
+			cursor = min(cursor, n)
+		}
+	}
+	t.inputText, t.cursorPosition = s, cursor
+	return true
+}
+
+// selection returns the runes selected, from start to end.
+func (t *TextInput) selection() (start, end int) {
+	return min(t.dragStartIndex, t.cursorPosition), max(t.dragStartIndex, t.cursorPosition)
 }
 
 func (t *TextInput) CursorMoveLeft() {
@@ -800,12 +799,11 @@ func (t *TextInput) CursorMoveEnd() {
 
 func (t *TextInput) Backspace() {
 	t.init.Do()
-	if !t.widget.Disabled {
+	if !t.widget.IsDisabled() {
 		if t.dragStartIndex != -1 {
 			t.DeleteSelectedText()
 		} else if t.cursorPosition > 0 {
-			t.inputText = string(removeChar([]rune(t.inputText), t.cursorPosition-1))
-			t.cursorPosition--
+			t.edit(string(removeChar([]rune(t.inputText), t.cursorPosition-1)), t.cursorPosition-1)
 		}
 	}
 	t.DeselectText()
@@ -814,11 +812,11 @@ func (t *TextInput) Backspace() {
 
 func (t *TextInput) Delete() {
 	t.init.Do()
-	if !t.widget.Disabled {
+	if !t.widget.IsDisabled() {
 		if t.dragStartIndex != -1 {
 			t.DeleteSelectedText()
 		} else if t.cursorPosition < len([]rune(t.inputText)) {
-			t.inputText = string(removeChar([]rune(t.inputText), t.cursorPosition))
+			t.edit(string(removeChar([]rune(t.inputText), t.cursorPosition)), t.cursorPosition)
 		}
 	}
 	t.DeselectText()
@@ -827,7 +825,7 @@ func (t *TextInput) Delete() {
 
 func (t *TextInput) submitWithEnter() {
 	if t.multiline() {
-		if !t.widget.Disabled {
+		if !t.widget.IsDisabled() {
 			t.Insert("\n")
 		}
 		return
@@ -839,6 +837,7 @@ func (t *TextInput) submitWithEnter() {
 
 func (t *TextInput) Submit() {
 	t.init.Do()
+	t.earlyParams()
 	if !*t.computedParams.IgnoreEmptySubmit || len(t.inputText) > 0 {
 		if *t.computedParams.AllowDuplicateSubmit || t.previousSubmittedText == nil || t.inputText != *t.previousSubmittedText {
 			t.SubmitEvent.Fire(&TextInputChangedEventArgs{
@@ -887,21 +886,15 @@ func (t *TextInput) SelectAll() {
 	}
 }
 
+// DeleteSelectedText deletes the selection, as the validation function
+// has it (see edit): refused, the selection stays.
 func (t *TextInput) DeleteSelectedText() {
 	if t.dragStartIndex != -1 {
-		start := min(t.dragStartIndex, t.cursorPosition)
-		end := max(t.dragStartIndex, t.cursorPosition)
-
+		start, end := t.selection()
 		runes := []rune(t.inputText)
-		kept := make([]rune, 0, len(runes)-(end-start))
-		kept = append(kept, runes[:start]...)
-		kept = append(kept, runes[end:]...)
-		t.inputText = string(kept)
-		if t.cursorPosition > t.dragStartIndex {
-			t.cursorPosition -= (end - start)
+		if t.edit(string(slices.Concat(runes[:start], runes[end:])), start) {
+			t.dragStartIndex = -1
 		}
-
-		t.dragStartIndex = -1
 		t.caret.ResetBlinking()
 	}
 }
@@ -1017,11 +1010,13 @@ func (t *TextInput) drawTextAndCaret(screen *ebiten.Image) {
 func (t *TextInput) setTextColor() {
 	c := t.computedParams.Color
 	switch {
-	case (t.widget.Disabled || t.inputText == "") && c.Disabled != nil:
+	case t.widget.IsDisabled():
+		t.text.SetColor(first(c.Disabled, c.Idle))
+	case t.inputText == "" && c.Disabled != nil: // the placeholder
 		t.text.SetColor(c.Disabled)
 	case t.pressing && c.Pressed != nil:
 		t.text.SetColor(c.Pressed)
-	case t.hovering && c.Hover != nil:
+	case t.hover.on && c.Hover != nil:
 		t.text.SetColor(c.Hover)
 	default:
 		t.text.SetColor(c.Idle)
@@ -1031,7 +1026,7 @@ func (t *TextInput) setTextColor() {
 // setCaretColor colors the caret DisabledCaret while the input is
 // disabled, and otherwise Caret.
 func (t *TextInput) setCaretColor() {
-	if t.widget.Disabled && t.computedParams.Color.DisabledCaret != nil {
+	if t.widget.IsDisabled() && t.computedParams.Color.DisabledCaret != nil {
 		t.caret.Color = t.computedParams.Color.DisabledCaret
 	} else {
 		t.caret.Color = t.computedParams.Color.Caret
@@ -1055,29 +1050,23 @@ func (t *TextInput) setText(text string, isJS bool) {
 	t.init.Do()
 	t.endIME(false)
 	t.DeselectText()
-	t.inputText = text
-	if t.validationFunc != nil {
-		result, replacement := t.validationFunc(t.inputText)
-		if !result {
-			if replacement != nil {
-				t.inputText = *replacement
-			} else {
-				t.inputText = t.lastInputText
-			}
-		}
+	cursor := t.cursorPosition
+	if !t.edit(text, utf8.RuneCountInString(text)) {
+		return // refused: nothing changes
 	}
-	if t.inputText != t.lastInputText {
-		t.ChangedEvent.Fire(&TextInputChangedEventArgs{
-			TextInput: t,
-			InputText: t.inputText,
-		})
-		t.lastInputText = t.inputText
-
-		if isJS {
-			t.cursorPosition = jsUtil.GetCursorPosition()
-		} else {
-			t.CursorMoveEnd()
-		}
+	if t.inputText == t.lastInputText { // the same text: the caret stays
+		t.cursorPosition = min(cursor, utf8.RuneCountInString(t.inputText))
+		return
+	}
+	t.ChangedEvent.Fire(&TextInputChangedEventArgs{
+		TextInput: t,
+		InputText: t.inputText,
+	})
+	t.lastInputText = t.inputText
+	if isJS {
+		t.cursorPosition = jsUtil.GetCursorPosition()
+	} else {
+		t.CursorMoveEnd()
 	}
 }
 
@@ -1159,48 +1148,15 @@ func runeOffset(s string, p int) int {
 	return len(s)
 }
 
-// fontStringIndex returns an index into r that corresponds closest to pixel position x
-// when string(r) is drawn using f. Pixel position x==0 corresponds to r[0].
+// fontStringIndex returns the place in r nearest pixel x along string(r)
+// drawn in f, x 0 at its start: before the rune x lands on or after it,
+// whichever is nearer (before for a tie), the start for x before it and
+// the end for x past it.
 func fontStringIndex(r []rune, f *text.Face, x int) int {
 	s := string(r)
-	start := 0
-	end := len(r)
-	p := 0
-loop:
-	for {
-		p = start + (end-start)/2
-		a := fontAdvanceAt(s, p, f)
-
-		switch {
-		// x is right of advance
-		case x > a:
-			if p == start {
-				break loop
-			}
-
-			start = p
-
-		// x is left of advance
-		case x < a:
-			if end == p {
-				break loop
-			}
-
-			end = p
-
-		// x matches advance exactly
-		default:
-			return p
-		}
+	p := sort.Search(len(r), func(i int) bool { return fontAdvanceAt(s, i+1, f) > x }) // the rune x lands on
+	if p < len(r) && fontAdvanceAt(s, p+1, f)-x < x-fontAdvanceAt(s, p, f) {
+		p++
 	}
-
-	if len(r) > 0 {
-		a1 := fontAdvanceAt(s, p, f)
-		a2 := fontAdvanceAt(s, p+1, f)
-		if math.Abs(float64(x-a2)) < math.Abs(float64(x-a1)) {
-			p++
-		}
-	}
-
 	return p
 }

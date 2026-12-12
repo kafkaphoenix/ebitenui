@@ -55,6 +55,7 @@ func (b *Button) Attention() ButtonAttention { return b.attention }
 // SetAttention sets how the button calls attention, from the start of its
 // motion; ButtonAttentionNone stops it.
 func (b *Button) SetAttention(a ButtonAttention) {
+	b.init.Do()
 	b.attention, b.attentionState.tick = a, 0
 	b.widget.markChanged()
 }
@@ -73,13 +74,23 @@ type buttonAttention struct {
 }
 
 // updateAttention moves the attention on an update, while the button is
-// shown and enabled, asking for the frame to be drawn.
+// shown and enabled, asking for the frame to be drawn while it changes:
+// always, but for a sweep's rest.
 func (b *Button) updateAttention() {
-	if b.attention == ButtonAttentionNone || !b.widget.IsVisible() || b.widget.Disabled {
+	if b.attention == ButtonAttentionNone || !b.widget.IsVisible() || b.widget.IsDisabled() {
 		return
 	}
+	was := b.attentionMoves()
 	b.attentionState.tick++
-	b.widget.markChanged()
+	if was || b.attentionMoves() { // the band leaving counts
+		b.widget.markChanged()
+	}
+}
+
+// attentionMoves reports whether the attention's picture moves now: the
+// pulse and the color style always, a sweep while its band moves.
+func (b *Button) attentionMoves() bool {
+	return b.attention != ButtonAttentionSweep || b.attentionPhase(attentionSweep) < sweepMoving
 }
 
 // attentionPhase is how far through its period the attention is, from 0
@@ -102,7 +113,7 @@ func (b *Button) attentionLevel() float64 {
 // drawAttention draws the pulse's border or the sweep's band over the
 // button's face, under its text.
 func (b *Button) drawAttention(screen *ebiten.Image) {
-	if b.widget.Disabled {
+	if b.widget.IsDisabled() {
 		return
 	}
 	a := &b.attentionState
@@ -120,17 +131,14 @@ func (b *Button) drawAttention(screen *ebiten.Image) {
 		a.level = float32(b.attentionLevel())
 		a.border.Draw(screen, r.Dx(), r.Dy(), a.place)
 	case ButtonAttentionSweep:
-		p := b.attentionPhase(attentionSweep) / sweepMoving
-		if p >= 1 {
+		if !b.attentionMoves() {
 			return // resting
 		}
+		p := b.attentionPhase(attentionSweep) / sweepMoving
 		if a.band == nil {
 			a.band = sweepBand()
 		}
-		part, ok := screen.SubImage(r).(*ebiten.Image)
-		if !ok {
-			return
-		}
+		part, _ := screen.SubImage(r).(*ebiten.Image) // always one
 		w := sweepWidth * float64(r.Dx())
 		a.op = ebiten.DrawImageOptions{}
 		a.op.GeoM.Scale(w/float64(a.band.Bounds().Dx()), float64(r.Dy()))

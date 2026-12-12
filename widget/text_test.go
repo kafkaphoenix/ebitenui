@@ -2,34 +2,50 @@ package widget_test
 
 import (
 	"bufio"
+	"fmt"
 	"image"
 	"image/color"
+	"math"
 	"slices"
 	"strings"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/widget"
-
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
 
+// A text has a line for each of its label's, empty ones too, laid out
+// whole or wrapped within a width, its BBCode shown, stripped or processed.
 func TestText_Lines(t *testing.T) {
-	is := is.New(t)
+	for _, m := range []struct {
+		name string
+		opts []widget.TextOpt
+	}{
+		{"whole", nil},
+		{"within a width", []widget.TextOpt{widget.TextOpts.MaxWidth(1000)}},
+		{"BBCode stripped", []widget.TextOpt{widget.TextOpts.StripBBCode(true)}},
+		{"BBCode", []widget.TextOpt{widget.TextOpts.ProcessBBCode(true)}},
+	} {
+		t.Run(m.name, func(t *testing.T) {
+			is := is.New(t)
+			for _, label := range []string{"", "one", "one\ntwo", "one\r\ntwo", "one\n", "one\n\ntwo", "\n", "\n\n"} {
+				tw := newText(t, label, m.opts...)
 
-	for _, label := range []string{"", "one", "one\ntwo", "one\r\ntwo", "one\n", "one\n\ntwo", "\n"} {
-		tw := newText(t, label)
-
-		var want []string
-		s := bufio.NewScanner(strings.NewReader(label))
-		for s.Scan() {
-			want = append(want, s.Text())
-		}
-		is.Equal(tw.Measurements().ProcessedLineTexts(), want) // lines of label
+				want := []string{}
+				s := bufio.NewScanner(strings.NewReader(label))
+				for s.Scan() {
+					want = append(want, s.Text())
+				}
+				is.Equal(shownLines(tw), want) // lines of label
+			}
+		})
 	}
 }
 
@@ -43,30 +59,98 @@ func TestText_WrappedLinesKeepEveryCharacter(t *testing.T) {
 	is.Equal(strings.Join(tw.Measurements().ProcessedLineTexts(), ""), label)
 }
 
+// A link is hovered where it is drawn, telling its id, its arguments, its
+// text and where the pointer is from the text's corner.
 func TestText_LinkHover(t *testing.T) {
 	is := is.New(t)
 
-	var entered []string
-	tw := newText(t, "go [link=home]there[/link] now",
+	var entered []widget.LinkEventArgs
+	tw := newText(t, "go [link=home To=door]there[/link] now",
 		widget.TextOpts.ProcessBBCode(true),
 		widget.TextOpts.LinkCursorEnteredHandler(func(args *widget.LinkEventArgs) {
-			entered = append(entered, args.ID)
+			entered = append(entered, *args)
 		}))
-	tw.SetLocation(image.Rect(0, 0, 400, 100))
+	tw.SetLocation(image.Rect(20, 10, 420, 110))
 
 	// Move the link right; it is hovered where it is now drawn.
-	tw.Label = "go further [link=home]there[/link] now"
+	tw.Label = "go further [link=home To=door]there[/link] now"
 	render(tw, t)
 
 	face := *loadFont(t)
 	before, _ := text.Measure("go further ", face, 0)
 	link, _ := text.Measure("there", face, 0)
-	inputOf(tw).point(uitest.Use(t), int(before+link/2), int(tw.Measurements().LineHeight()/2), false)
+	at := image.Pt(int(before+link/2), int(tw.Measurements().LineHeight()/2)) // from the text's corner
+	inputOf(tw).point(uitest.Use(t), 20+at.X, 10+at.Y, false)
 
 	tw.Update(&widget.UpdateObject{})
 	event.ExecuteDeferred()
 
-	is.Equal(entered, []string{"home"}) // link entered
+	is.Equal(len(entered), 1) // link entered
+	is.Equal(entered[0].ID, "home")
+	is.Equal(entered[0].Args, map[string]string{"to": "door"})
+	is.Equal(entered[0].Value, "there")
+	is.Equal(image.Pt(entered[0].OffsetX, entered[0].OffsetY), at)
+}
+
+// Two links of the same id are two links: the pointer going from one to
+// the other tells it left the one and entered the other, only the one
+// under it showing hovered.
+func TestText_LinksOfOneID(t *testing.T) {
+	is := is.New(t)
+	var told []string
+	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("[link=more]here[/link] or [link=more]there[/link]"),
+		widget.TextOpts.LinkCursorEnteredHandler(func(a *widget.LinkEventArgs) { told = append(told, "entered "+a.Value) }),
+		widget.TextOpts.LinkCursorExitedHandler(func(a *widget.LinkEventArgs) { told = append(told, "left "+a.Value) }))
+	_, drv := column(t, txt)
+	r := txt.GetWidget().Rect
+	here, _ := text.Measure("here or ", *themes.GetBasicDarkTheme().DefaultFace, 0)
+	drv.Cursor = r.Min.Add(image.Pt(5, r.Dy()/2))
+	drv.Frames(1)
+	drv.Cursor = r.Min.Add(image.Pt(int(here)+5, r.Dy()/2))
+	drv.Frames(1)
+	is.Equal(told, []string{"entered here", "left here", "entered there"})
+	pieces := txt.Measurements().ProcessedLines()[0]
+	is.True(!txt.ShownHovered(pieces[0]))            // the one left
+	is.True(txt.ShownHovered(pieces[len(pieces)-1])) // the one under the pointer
+}
+
+// A link the pointer rests on is told entered once, its label changing
+// before or after its UI updates, and shows hovered as it draws; another
+// link coming under the pointer is told left and entered.
+func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
+	is := is.New(t)
+	var told []string
+	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("[link=a]go[/link] 0"),
+		widget.TextOpts.LinkCursorEnteredHandler(func(a *widget.LinkEventArgs) { told = append(told, "entered "+a.ID) }),
+		widget.TextOpts.LinkCursorExitedHandler(func(a *widget.LinkEventArgs) { told = append(told, "left "+a.ID) }))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(txt)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	label := "" // set after the UI updates, when not ""
+	drv := uitest.New(t, 640, 480, func() {
+		ui.Update()
+		if label != "" {
+			txt.Label = label
+		}
+	}, ui.Draw)
+	drv.Frames(1)
+	r := txt.GetWidget().Rect
+	drv.Cursor = r.Min.Add(image.Pt(5, r.Dy()/2))
+	drv.Frames(1)
+	is.Equal(told, []string{"entered a"})
+
+	for i := range 3 {
+		txt.Label = fmt.Sprintf("[link=a]go[/link] %d", i+1) // before the update
+		drv.Frames(1)
+		label = fmt.Sprintf("[link=a]go[/link] %d", i+10) // after it
+		drv.Frames(1)
+		is.True(txt.ShownHovered(txt.Measurements().ProcessedLines()[0][0])) // drawn hovered
+	}
+	is.Equal(told, []string{"entered a"}) // told once
+
+	label = "[link=b]go[/link] 0"
+	drv.Frames(2)
+	is.Equal(told, []string{"entered a", "left a", "entered b"})
 }
 
 func TestText_GlyphsFollowText(t *testing.T) {
@@ -166,11 +250,7 @@ func TestText_WrapKeepsALinkWithItsPunctuation(t *testing.T) {
 	tw := newText(t, "Something about a very important [link=foo]thing[/link].",
 		widget.TextOpts.ProcessBBCode(true), widget.TextOpts.MaxWidth(fits+dot/2))
 
-	lines := make([]string, 0, len(tw.Measurements().ProcessedLines()))
-	for _, pieces := range tw.Measurements().ProcessedLines() {
-		lines = append(lines, widget.JoinPieces(pieces))
-	}
-	is.Equal(lines, []string{"Something about a very important ", "thing."})
+	is.Equal(shownLines(tw), []string{"Something about a very important ", "thing."})
 }
 
 // Text without spaces, as Chinese and Japanese are written, wraps between
@@ -190,8 +270,22 @@ func TestText_WrapWithoutSpaces(t *testing.T) {
 	is.Equal(strings.Join(tw.Measurements().ProcessedLineTexts(), ""), label) // every character kept
 }
 
+// A padded text wraps where a line and its padding no longer fit within
+// MaxWidth, and each line is as wide as its words.
+func TestText_WrapsWithItsPadding(t *testing.T) {
+	is := is.New(t)
+	face := *loadFont(t)
+	pad := widget.Insets{Left: 10, Right: 30}
+	long, _ := text.Measure("abcdefghij", face, 0)
+	tw := newText(t, "ab abcdefghij", widget.TextOpts.MaxWidth(long+40+1), widget.TextOpts.Padding(&pad))
+
+	is.Equal(tw.DrawnLines(), []string{"ab ", "abcdefghij"}) // wrapped, though the words alone fit
+	w, _ := tw.PreferredSize()
+	is.Equal(w, int(math.Ceil(long))+40) // the longer line and its padding
+}
+
 // A text takes its theme's shadow unless it sets its own, and SetShadow
-// replaces it.
+// replaces it; set nil, it draws none, validated again too.
 func TestText_Shadow(t *testing.T) {
 	is := is.New(t)
 
@@ -210,6 +304,58 @@ func TestText_Shadow(t *testing.T) {
 
 	own.SetShadow(nil)
 	is.Equal(own.ComputedParams().Shadow, nil) // removed
+	own.Validate()
+	is.Equal(own.ComputedParams().Shadow, nil) // still, though its theme has one
+	own.SetShadow(themed)
+	own.Validate()
+	is.Equal(own.ComputedParams().Shadow, themed)
+}
+
+// A text takes its theme's face and text color, as every widget does,
+// under its theme's text look: one without a text look validates with
+// them, and a text look's color wins over the default.
+func TestText_TakesTheThemesDefaults(t *testing.T) {
+	is := is.New(t)
+	red := color.NRGBA{255, 0, 0, 255}
+	face := loadFont(t)
+	x := widget.NewText(widget.TextOpts.TextLabel("t"))
+	x.GetWidget().SetTheme(&widget.Theme{DefaultFace: face, DefaultTextColor: color.White})
+	x.Validate()
+	is.Equal([]any{x.ComputedParams().Face, x.ComputedParams().Color}, []any{face, color.Color(color.White)})
+	x.GetWidget().SetTheme(&widget.Theme{DefaultFace: face, DefaultTextColor: color.White, TextTheme: &widget.TextParams{Color: red}})
+	x.Validate()
+	is.Equal(x.ComputedParams().Color, color.Color(red))
+}
+
+// A text's setters give it what Validate would with the same options: a
+// value its own, nil its theme's.
+func TestText_SettersFallBackToTheTheme(t *testing.T) {
+	is := is.New(t)
+	face := loadFont(t)
+	theme := &widget.TextParams{Color: color.White, Face: loadFont(t), Padding: widget.NewInsetsSimple(3),
+		Position: &widget.TextPositioning{HTextPosition: widget.TextPositionEnd}}
+	parent := widget.NewContainer()
+	parent.GetWidget().SetTheme(&widget.Theme{TextTheme: theme})
+	tx := newText(t, "a")
+	parent.AddChild(tx)
+	tx.Validate()
+
+	red, pad, pos := color.NRGBA{255, 0, 0, 255}, widget.NewInsetsSimple(9), &widget.TextPositioning{VTextPosition: widget.TextPositionEnd}
+	tx.SetColor(red)
+	tx.SetFace(face)
+	tx.SetPadding(pad)
+	tx.SetPosition(pos)
+	p := tx.ComputedParams()
+	is.Equal(p.Color, red)
+	is.True(p.Face == face && p.Padding == pad && p.Position == pos)
+
+	tx.SetColor(nil)
+	tx.SetFace(nil)
+	tx.SetPadding(nil)
+	tx.SetPosition(nil)
+	p = tx.ComputedParams()
+	is.Equal(p.Color, theme.Color)
+	is.True(p.Face == theme.Face && p.Padding == theme.Padding && p.Position == theme.Position)
 }
 
 // visibleGlyphs returns the glyphs text.AppendGlyphs lays out for s, without
@@ -230,6 +376,34 @@ func newText(t *testing.T, label string, opts ...widget.TextOpt) *widget.Text {
 	tw := widget.NewText(append(opts, widget.TextOpts.Text(label, loadFont(t), color.White))...)
 	render(tw, t)
 	return tw
+}
+
+// A text prefers the size of its lines, as wide as its widest, with its
+// padding around them: one line or more, processing BBCode or wrapping
+// within a MaxWidth, or none.
+func TestText_PreferredSize(t *testing.T) {
+	pad := widget.Insets{Left: 10, Right: 30, Top: 5, Bottom: 15}
+	for name, tc := range map[string]struct {
+		label  string
+		opts   []widget.TextOpt
+		widest string
+	}{
+		"empty":           {"", nil, ""},
+		"a line":          {"go", nil, "go"},
+		"lines":           {"go\nlonger line", nil, "longer line"},
+		"BBCode":          {"[color=#ff0000]go[/color] on\nup", []widget.TextOpt{widget.TextOpts.ProcessBBCode(true)}, "go on"},
+		"within MaxWidth": {"go\nlonger line", []widget.TextOpt{widget.TextOpts.MaxWidth(1000)}, "longer line"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			w, h := newText(t, tc.label, tc.opts...).PreferredSize()
+			pw, ph := newText(t, tc.label, append(tc.opts, widget.TextOpts.Padding(&pad))...).PreferredSize()
+			wide, _ := text.Measure(tc.widest, *loadFont(t), 0)
+			is.Equal(w, int(math.Ceil(wide)))  // as wide as its widest line
+			is.Equal(pw-w, pad.Left+pad.Right) // its padding at the sides
+			is.Equal(ph-h, pad.Top+pad.Bottom) // and above and below
+		})
+	}
 }
 
 // A link scrolled out of a scroll container's view is neither hovered nor
@@ -335,4 +509,191 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	is.True(!relayout()) // set to what it was
 	tw.MaxWidth = 60
 	is.True(relayout()) // wrapped onto more lines
+}
+
+// A text's color stack holds its own color alone between draws, however
+// often it is validated, as on each change of theme.
+func TestText_ColorStackAcrossValidations(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true),
+		widget.TextOpts.Text("[color=ff0000]red[/color] plain", nil, nil))
+	ui, drv := column(t, txt)
+	for _, theme := range []*widget.Theme{themes.GetBasicLightTheme(), themes.GetBasicDarkTheme(), themes.GetBasicLightTheme()} {
+		ui.PrimaryTheme = theme
+		drv.Frames(1)
+	}
+	is.Equal(txt.ColorStackSize(), 1)
+}
+
+// tagged is a word of a text processing BBCode as last measured: its
+// color and the link it is in, "" for none.
+type tagged struct {
+	color color.Color
+	link  string
+}
+
+// taggedWord returns how word, a piece of txt's lines but for spaces, is
+// tagged.
+func taggedWord(t *testing.T, txt *widget.Text, word string) tagged {
+	t.Helper()
+	for _, line := range txt.Measurements().ProcessedLines() {
+		for _, piece := range line {
+			if strings.TrimSpace(piece.Text()) == word {
+				return tagged{piece.Color(), piece.Link()}
+			}
+		}
+	}
+	t.Fatalf("no piece %q", word)
+	return tagged{}
+}
+
+// shownLines returns the text of each of txt's lines, its pieces joined.
+func shownLines(txt *widget.Text) []string {
+	lines := make([]string, 0, len(txt.Measurements().ProcessedLines()))
+	for _, line := range txt.Measurements().ProcessedLines() {
+		lines = append(lines, widget.JoinPieces(line))
+	}
+	return lines
+}
+
+// A color or a link goes on over the lines after the one it opens on until
+// its tag ends it; a color tag naming no color keeps the color it is in
+// until it closes.
+func TestText_TaggedWords(t *testing.T) {
+	red := color.NRGBA{255, 0, 0, 255}
+	for name, tc := range map[string]struct {
+		label string
+		want  map[string]tagged // each word's color and link
+	}{
+		"over lines": {"[color=#ff0000]one\ntwo [link=a]three[/color] four\nfive[/link] six", map[string]tagged{
+			"one": {red, ""}, "two": {red, ""}, "three": {red, "a"}, "four": {color.White, "a"}, "five": {color.White, "a"}, "six": {color.White, ""}}},
+		"a color naming none": {"[color=#ff0000]one [color=none]two[/color] three[/color] four", map[string]tagged{
+			"one": {red, ""}, "two": {red, ""}, "three": {red, ""}, "four": {color.White, ""}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			txt := newText(t, tc.label, widget.TextOpts.ProcessBBCode(true))
+			for word, want := range tc.want {
+				is.Equal(taggedWord(t, txt, word), want) // the word's color and link
+			}
+		})
+	}
+}
+
+// Colors and links a label leaves open end with it: the next label is in
+// the text's own color, in no link, the text's color alone on its stack.
+func TestText_TagsLeftOpenEndWithTheLabel(t *testing.T) {
+	is := is.New(t)
+	txt := newText(t, "[color=#ff0000]red [link=a]linked", widget.TextOpts.ProcessBBCode(true))
+	is.Equal(taggedWord(t, txt, "linked"), tagged{color.NRGBA{255, 0, 0, 255}, "a"})
+	txt.Label = "plain"
+	render(txt, t)
+	is.Equal(taggedWord(t, txt, "plain"), tagged{color.White, ""})
+	is.Equal(txt.ColorStackSize(), 1)
+}
+
+// A text shows tags other than color and link as written, in a link when
+// in one, unless it strips them; stripping, it shows no tag, wrapping or
+// not, processing BBCode or not, and as soon as it is set.
+func TestText_OtherTagsShownUnlessStripped(t *testing.T) {
+	const label = "[b]bold[/b] [link=a]in [i]it[/i][/link]"
+	for name, tc := range map[string]struct {
+		opts []widget.TextOpt
+		want string
+	}{
+		"processed":                 {[]widget.TextOpt{widget.TextOpts.ProcessBBCode(true)}, "[b]bold[/b] in [i]it[/i]"},
+		"processed, stripped":       {[]widget.TextOpt{widget.TextOpts.ProcessBBCode(true), widget.TextOpts.StripBBCode(true)}, "bold in it"},
+		"stripped":                  {[]widget.TextOpt{widget.TextOpts.StripBBCode(true)}, "bold in it"},
+		"stripped, within MaxWidth": {[]widget.TextOpt{widget.TextOpts.StripBBCode(true), widget.TextOpts.MaxWidth(1000)}, "bold in it"},
+		"as written":                {nil, label},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			txt := newText(t, label, tc.opts...)
+			is.Equal(shownLines(txt), []string{tc.want})
+		})
+	}
+	t.Run("in a link", func(t *testing.T) {
+		is := is.New(t)
+		txt := newText(t, label, widget.TextOpts.ProcessBBCode(true))
+		is.Equal(taggedWord(t, txt, "[i]").link, "a") // a tag shown in the link
+	})
+	t.Run("stripped once shown", func(t *testing.T) {
+		is := is.New(t)
+		txt := newText(t, label)
+		txt.StripBBCode = true
+		render(txt, t)
+		is.Equal(shownLines(txt), []string{"bold in it"})
+	})
+}
+
+// heldPast reports whether s holds anything in the room past its length,
+// which it keeps for reuse: what it dropped, kept from the collector.
+func heldPast[E comparable](s []E) bool {
+	var zero E
+	return slices.ContainsFunc(s[len(s):cap(s)], func(e E) bool { return e != zero })
+}
+
+// A text measures a new label, or a wrapping text a new room, into the
+// slices and pieces it keeps: nothing allocated once it has measured one
+// as long, whole, wrapped within a width or to its room.
+func TestText_MeasuresWithoutAllocating(t *testing.T) {
+	if raceEnabled {
+		t.Skip("text/v2 lays text out through pools, which drop items at random under the race detector")
+	}
+	const long = "Loading the terrain of the whole map, 41% of it so far"
+	labels := [2]string{long, strings.Replace(long, "41", "42", 1)}
+	relabel := func(txt *widget.Text, i int) { txt.Label = labels[i%2] }
+	for _, c := range []struct {
+		name   string
+		opts   []widget.TextOpt
+		change func(txt *widget.Text, i int)
+	}{
+		{"relabeled", nil, relabel},
+		{"relabeled within a width", []widget.TextOpt{widget.TextOpts.MaxWidth(150)}, relabel},
+		{"resized wrapping", []widget.TextOpt{widget.TextOpts.Overflow(widget.TextOverflowWrap)},
+			func(txt *widget.Text, i int) { txt.SetLocation(image.Rect(0, 0, 150+i%2*20, 200)) }},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			txt := newText(t, labels[0], c.opts...)
+			txt.SetLocation(image.Rect(0, 0, 150, 200))
+			i := 0
+			measure := func() {
+				i++
+				c.change(txt, i)
+				txt.PreferredSize()
+			}
+			measure()
+			measure() // each way once
+			if n := testing.AllocsPerRun(20, measure); n != 0 {
+				t.Errorf("%v allocations a measure", n)
+			}
+		})
+	}
+}
+
+// The slices a widget reuses keep nothing they dropped: a text's glyphs,
+// lines and pieces once its label is shorter, a checklist's items and rows
+// once it has fewer.
+func TestReuse_KeepsNothingDropped(t *testing.T) {
+	txt := widget.NewText(widget.TextOpts.Text(strings.Repeat("a long label ", 8), loadFont(t), color.White), widget.TextOpts.MaxWidth(120))
+	txt.Validate()
+	screen := ebiten.NewImage(300, 400) // every line drawn, its glyphs laid out
+	txt.Render(screen)
+	is.New(t).True(len(txt.Measurements().ProcessedLineGlyphs()) > 2 && txt.Measurements().ProcessedLineGlyphs()[2] != nil)
+	txt.Label = "short"
+	txt.Render(screen)
+	list := newChecklist(t, 200, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "a"}, widget.ChecklistItem{Label: "b"}, widget.ChecklistItem{Label: "c"}))
+	list.SetItems([]widget.ChecklistItem{{Label: "a"}})
+	render(list, t)
+	for name, held := range map[string]bool{
+		"glyphs": heldPast(txt.Glyphs()), "line pieces": heldPast(txt.LinePieces()),
+		"line texts": heldPast(txt.Measurements().ProcessedLineTexts()), "lines": txt.Measurements().LinesHeld(),
+		"spare pieces": txt.SparePiecesHold(),
+		"items":        heldPast(list.ItemsHeld()), "rows": heldPast(list.RowsHeld()),
+	} {
+		if held {
+			t.Errorf("the %s held past their length", name)
+		}
+	}
 }

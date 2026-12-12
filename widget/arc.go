@@ -61,8 +61,12 @@ type arcDraw struct {
 
 // draw draws the arc in r along the outline of r less half the arc's
 // width, its corners radius round, width wide, from start, in turns from
-// the top clockwise, as far round as turns, in c, in s's UI.
+// the top clockwise, as far round as turns, in c, in s's UI; nothing in an
+// empty r.
 func (a *arcDraw) draw(screen *ebiten.Image, s *UIState, r img.Rectangle, radius, width, start, turns float32, c color.Color) {
+	if r.Empty() {
+		return
+	}
 	if a.op.Uniforms == nil {
 		a.box, a.arc, a.color = make([]float32, 4), make([]float32, 4), make([]float32, 4)
 		a.op.Uniforms = map[string]any{"Box": a.box, "Arc": a.arc, "Color": a.color}

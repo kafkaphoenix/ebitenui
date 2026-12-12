@@ -30,7 +30,9 @@ type TabBook struct {
 	init         *MultiOnce
 	container    *Container
 	btnContainer *Container
+	btnRow       *RowLayout
 	gridLayout   *GridLayout
+	padding      Insets // the pages' padding, ContentPadding's
 
 	// A row of buttons' bar, its grid, the view they scroll in, the arrows
 	// either side, and whether they overflow it (tabbook_strip.go); nil for
@@ -44,6 +46,7 @@ type TabBook struct {
 	flipBook    *FlipBook
 	tab         *TabBookTab
 	initialTab  *TabBookTab
+	tabInView   bool // the strip scrolled to the tab shown: false until it is laid out
 }
 
 type TabBookOpt func(t *TabBook)
@@ -99,12 +102,6 @@ func (t *TabBook) Validate() {
 	if len(t.tabs) == 0 {
 		panic("TabBook: At least one tab is required.")
 	}
-	if t.computedParams.TabButton == nil {
-		panic("TabBook: TabButton parameters are required.")
-	}
-	if t.computedParams.TabButton.TextColor == nil {
-		panic("TabBook: TabButtonText Color is required.")
-	}
 	if t.computedParams.TabButton.TextColor.Idle == nil {
 		panic("TabBook: TabButtonText Color.Idle is required.")
 	}
@@ -121,7 +118,37 @@ func (t *TabBook) Validate() {
 		panic("TabBook: TabButtonImage.Pressed is required.")
 	}
 
-	t.initTabBook()
+	p := t.computedParams
+	if t.tabPosition.vertical() {
+		t.gridLayout.columnSpacing = *p.ContentSpacing
+	} else {
+		t.gridLayout.rowSpacing = *p.ContentSpacing
+	}
+	t.btnRow.spacing = *p.TabSpacing
+	t.padding = *p.ContentPadding
+	for tab, b := range t.tabToButton {
+		b.definedParams = *p.TabButton // the whole look, the tab's own image over its graphic
+		b.definedParams.GraphicImage = first(tab.image, p.TabButton.GraphicImage)
+	}
+	if t.tabView != nil {
+		t.lookArrows()
+	}
+	for _, tab := range t.tabs {
+		if tab != t.tab { // the one shown, as the flip book's page
+			tab.Validate()
+		}
+	}
+	t.container.Validate()
+	t.container.RequestRelayout()
+}
+
+// earlyParams computes the tab book's params from its options and the
+// theme that reaches it, if it isn't validated yet, as before it joins a
+// UI.
+func (t *TabBook) earlyParams() {
+	if t.computedParams.ContentSpacing == nil {
+		t.populateComputedParams()
+	}
 }
 
 func (t *TabBook) populateComputedParams() {
@@ -216,6 +243,8 @@ func (o TabBookOptions) Tabs(tabs ...*TabBookTab) TabBookOpt {
 	}
 }
 
+// InitialTab sets the tab the book opens on, unless disabled: then it opens
+// on its first enabled tab, as without one.
 func (o TabBookOptions) InitialTab(tab *TabBookTab) TabBookOpt {
 	return func(t *TabBook) {
 		t.initialTab = tab
@@ -224,11 +253,7 @@ func (o TabBookOptions) InitialTab(tab *TabBookTab) TabBookOpt {
 
 func (o TabBookOptions) TabSelectedHandler(f TabBookTabSelectedHandlerFunc) TabBookOpt {
 	return func(t *TabBook) {
-		t.TabSelectedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*TabBookTabSelectedEventArgs); ok {
-				f(arg)
-			}
-		})
+		t.TabSelectedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -237,10 +262,13 @@ func (t *TabBook) GetWidget() *Widget {
 	return t.container.GetWidget()
 }
 
+func (t *TabBook) takesPointerAt(x, y int) bool { return takesPointer(t.container, x, y) }
+
 // PreferredSize is room for the largest page and the buttons, beside the
 // pages or above or below them, ContentSpacing apart.
 func (t *TabBook) PreferredSize() (int, int) {
 	t.init.Do()
+	t.earlyParams()
 	x, y := t.container.PreferredSize()
 	bcX, bcY := t.btnContainer.PreferredSize()
 	spacing := *t.computedParams.ContentSpacing
@@ -272,6 +300,7 @@ func (t *TabBook) SetupInputLayer(layers *input.Layers) {
 }
 
 func (t *TabBook) GetDropTargets() []HasWidget {
+	t.init.Do()
 	return t.container.GetDropTargets()
 }
 
@@ -284,12 +313,11 @@ func (t *TabBook) Render(screen *ebiten.Image) {
 func (t *TabBook) Update(updObj *UpdateObject) {
 	t.init.Do()
 
-	d := t.container.GetWidget().Disabled
 	for tab, b := range t.tabToButton {
-		b.GetWidget().Disabled = d || tab.Disabled
+		b.GetWidget().Disabled = tab.Disabled
 	}
 	t.container.Update(updObj)
-	if updObj != nil && t.GetWidget().holdsFocus() { // after what it holds, so a tab book inside it turns first
+	if t.GetWidget().holdsFocus() { // after what it holds, so a tab book inside it turns first
 		if updObj.Actions.Take(ActionPreviousTab) {
 			t.turn(-1)
 		}
@@ -297,7 +325,7 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 			t.turn(1)
 		}
 	}
-	if t.fitStrip() && updObj != nil {
+	if t.fitStrip() {
 		updObj.RelayoutRequested = true // the arrows showed or hid: laid out again before it draws
 	}
 }
@@ -337,93 +365,31 @@ func (t *TabBook) buttonFocused() bool {
 
 // createWidget lays the buttons and the pages out in a grid: one column
 // with the buttons above or below the pages, or one row with them beside
-// the pages, which take the room left.
+// the pages, which take the room left. Its buttons, in a radio group, get
+// their look as it is validated; it shows the tab chosen first.
 func (t *TabBook) createWidget() {
 	stretch := []bool{false, true} // the buttons, then the pages
 	if !t.tabPosition.first() {
 		stretch = []bool{true, false}
 	}
+	direction, buttonLayout := DirectionHorizontal, RowLayoutData{}
 	if t.tabPosition.vertical() {
 		t.gridLayout = NewGridLayout(GridLayoutOpts.Columns(2), GridLayoutOpts.Stretch(stretch, []bool{true}))
+		direction, buttonLayout = DirectionVertical, RowLayoutData{Stretch: true} // as wide as the widest
 	} else {
 		t.gridLayout = NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, stretch))
 	}
-
 	t.container = NewContainer(append(t.containerOpts, []ContainerOpt{ContainerOpts.Layout(t.gridLayout)}...)...)
 	t.containerOpts = nil
-}
 
-func (t *TabBook) initTabBook() {
-	t.init.Do()
-	t.container.RemoveChildren()
-
-	direction, buttonLayout := DirectionHorizontal, RowLayoutData{}
-	if t.tabPosition.vertical() {
-		t.gridLayout.columnSpacing = *t.computedParams.ContentSpacing
-		direction, buttonLayout = DirectionVertical, RowLayoutData{Stretch: true} // as wide as the widest
-	} else {
-		t.gridLayout.rowSpacing = *t.computedParams.ContentSpacing
-	}
-	t.btnContainer = NewContainer(
-		ContainerOpts.Layout(NewRowLayout(
-			RowLayoutOpts.Direction(direction),
-			RowLayoutOpts.Spacing(*t.computedParams.TabSpacing))))
-
-	btnElements := make([]RadioGroupElement, 0, len(t.tabs))
-	currentTab := t.tab
-
-	for i := range t.tabs {
-		t.tabs[i].GetWidget().parent = t.GetWidget()
-		t.tabs[i].Validate()
-		btnOpts := []ButtonOpt{
-			ButtonOpts.Image(t.computedParams.TabButton.Image),
-			ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(buttonLayout)),
-		}
-		if t.tabs[i].image != nil {
-			btnOpts = append(btnOpts, ButtonOpts.TextAndImage(t.tabs[i].label, t.computedParams.TabButton.TextFace, t.tabs[i].image, t.computedParams.TabButton.TextColor))
-		} else {
-			btnOpts = append(btnOpts, ButtonOpts.Text(t.tabs[i].label, t.computedParams.TabButton.TextFace, t.computedParams.TabButton.TextColor))
-		}
-		if t.computedParams.TabButton.MinSize != nil {
-			btnOpts = append(btnOpts, ButtonOpts.WidgetOpts(WidgetOpts.MinSize(t.computedParams.TabButton.MinSize.X, t.computedParams.TabButton.MinSize.Y)))
-		}
-		if t.computedParams.TabButton.TextPadding != nil {
-			btnOpts = append(btnOpts, ButtonOpts.TextPadding(t.computedParams.TabButton.TextPadding))
-		}
-		btn := NewButton(append(btnOpts, ButtonOpts.WidgetOpts(WidgetOpts.CustomData(t.tabs[i])))...)
-		btnElements = append(btnElements, btn)
-		t.btnContainer.AddChild(btn)
-		t.tabToButton[t.tabs[i]] = btn
-		if currentTab == nil {
-			if t.initialTab == nil && !t.tabs[i].Disabled {
-				currentTab = t.tabs[i]
-			} else if t.initialTab == t.tabs[i] && !t.tabs[i].Disabled {
-				currentTab = t.initialTab
-			}
-		}
-	}
-	// If we cannot find an initial tab default to to the first one
-	if currentTab == nil {
-		currentTab = t.tabs[0]
-	}
-
-	NewRadioGroup(
-		RadioGroupOpts.Elements(btnElements...),
-		RadioGroupOpts.InitialElement(t.tabToButton[currentTab]),
-		RadioGroupOpts.ChangedHandler(func(args *RadioGroupChangedEventArgs) {
-			if hasWidget, ok := args.Active.(HasWidget); ok {
-				if tab, ok := hasWidget.GetWidget().CustomData.(*TabBookTab); ok {
-					t.SetTab(tab)
-				}
-			}
-		}))
+	t.btnRow = NewRowLayout(RowLayoutOpts.Direction(direction))
+	t.btnContainer = NewContainer(ContainerOpts.Layout(t.btnRow))
+	elements := t.makeTabButtons(buttonLayout)
 
 	t.flipBook = NewFlipBook(
-		FlipBookOpts.ContainerOpts(ContainerOpts.AutoDisableChildren()),
-		FlipBookOpts.Padding(t.computedParams.ContentPadding),
+		FlipBookOpts.Padding(&t.padding),
 	)
 	var bar PreferredSizeLocateableWidget = t.btnContainer
-	t.strip, t.tabView = nil, nil
 	if !t.tabPosition.vertical() { // a row scrolls in its bar
 		t.makeStrip()
 		bar = t.strip
@@ -433,47 +399,95 @@ func (t *TabBook) initTabBook() {
 	} else {
 		t.container.AddChild(t.flipBook, bar)
 	}
-
-	t.tab = nil
-	t.SetTab(currentTab)
+	if t.tab != nil {
+		t.flipBook.SetPage(t.tab)
+	}
+	NewRadioGroup(
+		RadioGroupOpts.Elements(elements...),
+		RadioGroupOpts.InitialElement(t.tabToButton[t.tab]),
+		RadioGroupOpts.ChangedHandler(func(args *RadioGroupChangedEventArgs) {
+			if hasWidget, ok := args.Active.(HasWidget); ok {
+				if tab, ok := hasWidget.GetWidget().CustomData.(*TabBookTab); ok {
+					t.SetTab(tab)
+				}
+			}
+		}))
 }
 
-// Set the current tab for the tab book.
-//
-//		Note: This method should only be called after the
-//	 ui is running. To set the initial tab please use the
-//	 TabBookOptions.InitialTab method during tabbook creation.
+// makeTabButtons makes a button for each tab, laid out as layout has it,
+// and picks the tab shown first: InitialTab's, else the first enabled,
+// else the first.
+func (t *TabBook) makeTabButtons(layout RowLayoutData) []RadioGroupElement {
+	elements := make([]RadioGroupElement, 0, len(t.tabs))
+	for _, tab := range t.tabs {
+		tab.GetWidget().parent = t.container.GetWidget() // not t.GetWidget: in its init
+		label := ButtonOpts.Text(tab.label, nil, nil)
+		if tab.image != nil {
+			label = ButtonOpts.TextAndImage(tab.label, nil, tab.image, nil)
+		}
+		b := NewButton(label, ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(layout), WidgetOpts.CustomData(tab)))
+		elements = append(elements, b)
+		t.btnContainer.AddChild(b)
+		t.tabToButton[tab] = b
+	}
+	if t.tab == nil {
+		t.tab = startTab(t.tabs, t.initialTab)
+	}
+	return elements
+}
+
+// startTab returns the tab a book of tabs opens on: initial, one of them
+// and enabled, else the first enabled, else the first; nil for none.
+func startTab(tabs []*TabBookTab, initial *TabBookTab) *TabBookTab {
+	enabled := func(tab *TabBookTab) bool { return !tab.Disabled }
+	if initial != nil && enabled(initial) && slices.Contains(tabs, initial) {
+		return initial
+	}
+	if i := slices.IndexFunc(tabs, enabled); i >= 0 {
+		return tabs[i]
+	}
+	if len(tabs) > 0 {
+		return tabs[0]
+	}
+	return nil
+}
+
+// SetTab shows tab, unless it is disabled, and tells it; before the first
+// frame too.
 func (t *TabBook) SetTab(tab *TabBookTab) {
-	if tab.Disabled {
+	t.init.Do()
+	if tab == nil || tab.Disabled || tab == t.tab {
 		return
 	}
-	t.init.Do()
-
-	if tab != t.tab {
-		btn := t.GetTabButton(tab)
-		if btn != nil {
-			previousTab := t.tab
-
-			tab.widget.parent = t.GetWidget()
-			t.tab = tab
-			t.flipBook.SetPage(tab)
-
-			btn.SetState(Checked)
-			if t.tabView != nil {
-				t.tabView.ScrollVisible(btn, 0.5)
-			}
-
-			t.TabSelectedEvent.Fire(&TabBookTabSelectedEventArgs{
-				TabBook:     t,
-				Tab:         tab,
-				PreviousTab: previousTab,
-			})
-		}
+	btn := t.GetTabButton(tab)
+	if btn == nil {
+		return // not one of its tabs
 	}
+	previousTab := t.tab
+	t.tab = tab
+	t.flipBook.SetPage(tab)
+	btn.SetState(Checked)
+	t.tabInView = false // the strip scrolls to it as it is laid out
+	t.TabSelectedEvent.Fire(&TabBookTabSelectedEventArgs{
+		TabBook:     t,
+		Tab:         tab,
+		PreviousTab: previousTab,
+	})
 }
 
-// Return the currently selected tab.
+// scrollToTab scrolls the strip to the tab shown's button, once the strip
+// is laid out.
+func (t *TabBook) scrollToTab() {
+	if t.tabInView || t.tabView == nil || t.tabView.ViewRect().Empty() {
+		return
+	}
+	t.tabView.ScrollVisible(t.tabToButton[t.tab], 0.5)
+	t.tabInView = true
+}
+
+// Tab returns the tab shown.
 func (t *TabBook) Tab() *TabBookTab {
+	t.init.Do()
 	return t.tab
 }
 

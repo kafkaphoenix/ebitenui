@@ -1,7 +1,7 @@
 package widget
 
 import (
-	"image/color"
+	"image/draw"
 	"image/gif"
 	"time"
 
@@ -99,49 +99,50 @@ func (o GraphicOptions) Images(i *GraphicImage) GraphicOpt {
 	}
 }
 
-// GIF shows an animated GIF, each frame for its delay, counted in updates.
-// It pauses while the graphic is hidden.
+// GIF shows an animated GIF, each frame for its delay, counted in updates,
+// as a browser shows it: on the GIF's screen, each frame over what the
+// frames before it left, as their disposal says. It pauses while the
+// graphic is hidden.
 func (o GraphicOptions) GIF(gif *gif.GIF) GraphicOpt {
 	return func(g *Graphic) {
 		g.gif = gif
 		g.gifImages = make([]*ebiten.Image, len(gif.Image))
-		images := make([]img.Image, len(gif.Image))
-		rect := gif.Image[0].Rect
-		for i := 0; i < len(gif.Image); i++ {
-			if i == 0 {
-				g.gifImages[i] = ebiten.NewImageFromImage(gif.Image[i])
-				images[i] = gif.Image[i]
-				continue
-			}
-			img := restoreFrame(gif.Image[i], images[i-1], rect)
-			g.gifImages[i] = ebiten.NewImageFromImage(img)
-			images[i] = img
-		}
+		eachGIFFrame(gif, func(i int, frame *img.RGBA) {
+			g.gifImages[i] = ebiten.NewImageFromImage(frame)
+		})
 	}
 }
 
-func restoreFrame(current *img.Paletted, prev img.Image, rect img.Rectangle) img.Image {
-	img := img.NewRGBA(rect)
-	for x := 0; x < rect.Dx(); x++ {
-		for y := 0; y < rect.Dy(); y++ {
-			if isInRect(x, y, current.Rect) && isOpaque(current.At(x, y)) {
-				img.Set(x, y, current.At(x, y))
-			} else {
-				img.Set(x, y, prev.At(x, y))
-			}
+// eachGIFFrame calls f with each of g's frames as shown, on the GIF's
+// screen, or on its frames' bounds for a GIF made without one: drawn over
+// what the frames before left, as their disposal says. The frame is f's
+// only for the call.
+func eachGIFFrame(g *gif.GIF, f func(i int, frame *img.RGBA)) {
+	screen := img.Rect(0, 0, g.Config.Width, g.Config.Height)
+	if screen.Empty() {
+		for _, p := range g.Image {
+			screen = screen.Union(p.Rect)
 		}
 	}
-	return img
-}
-
-func isOpaque(c color.Color) bool {
-	_, _, _, a := c.RGBA()
-	return a > 0
-}
-
-func isInRect(x, y int, r img.Rectangle) bool {
-	return r.Min.X <= x && x < r.Max.X &&
-		r.Min.Y <= y && y < r.Max.Y
+	canvas := img.NewRGBA(screen)
+	var before []uint8
+	for i, p := range g.Image {
+		var disposal byte
+		if i < len(g.Disposal) {
+			disposal = g.Disposal[i]
+		}
+		if disposal == gif.DisposalPrevious {
+			before = append(before[:0], canvas.Pix...)
+		}
+		draw.Draw(canvas, p.Rect, p, p.Rect.Min, draw.Over)
+		f(i, canvas)
+		switch disposal {
+		case gif.DisposalBackground: // cleared to the background: transparent, as browsers show it
+			draw.Draw(canvas, p.Rect, img.Transparent, img.Point{}, draw.Src)
+		case gif.DisposalPrevious:
+			copy(canvas.Pix, before)
+		}
+	}
 }
 
 func (o GraphicOptions) ImageNineSlice(i *image.NineSlice) GraphicOpt {
@@ -173,11 +174,11 @@ func (g *Graphic) PreferredSize() (int, int) {
 		i = g.gifImages[0]
 	case g.images != nil && g.images.Idle != nil:
 		i = g.images.Idle
-	default:
-		return 50, 50
+	default: // a nine-slice, drawn to the room it is given
+		return g.widget.atLeastMin(50, 50)
 	}
 	s := i.Bounds().Size()
-	return s.X, s.Y
+	return g.widget.atLeastMin(s.X, s.Y)
 }
 
 func (g *Graphic) Validate() {
@@ -230,7 +231,7 @@ func (g *Graphic) image() *ebiten.Image {
 		return g.Image
 	case g.gif != nil:
 		return g.gifImages[g.gifCurrentImage]
-	case g.widget.Disabled:
+	case g.widget.IsDisabled():
 		if g.images.Disabled != nil {
 			return g.images.Disabled
 		}

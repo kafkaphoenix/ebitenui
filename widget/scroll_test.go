@@ -6,7 +6,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -32,12 +31,21 @@ func scrolled(sc *widget.ScrollContainer) int {
 	return sc.ViewRect().Min.Y - sc.ContentRect().Min.Y
 }
 
-// scrollList fires the list's scrolled event with a wheel's notches and
-// the pixels the platform makes of them, and lays the list out again.
-func scrollList(l *widget.List, screen *ebiten.Image, notches, pixels float64) {
-	sc := l.ScrollContainer().GetWidget()
-	sc.ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc, Y: notches, DY: pixels})
-	event.ExecuteDeferred()
+// wheel turns d's wheel notches over w, the platform making pixels of
+// them, for an update of w.
+func wheel(d *uitest.Devices, w interface {
+	widget.Updater
+	widget.HasWidget
+}, notches, pixels float64) {
+	d.Cursor = center(w.GetWidget().Rect)
+	d.WheelY, d.ScrollY = notches, pixels
+	updateOnce(w, &widget.UpdateObject{})
+}
+
+// scrollList turns d's wheel over the list, as wheel does, and lays the
+// list out again.
+func scrollList(l *widget.List, d *uitest.Devices, screen *ebiten.Image, notches, pixels float64) {
+	wheel(d, l, notches, pixels)
 	for range 2 {
 		l.Render(screen)
 	}
@@ -64,12 +72,13 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 // fractions add up rather than round away.
 func TestList_FractionsOfAPixelAddUp(t *testing.T) {
 	l, screen := longList(t, 10_000)
-	scrollList(l, screen, -0.1, -0.4)
+	d := uitest.Use(t)
+	scrollList(l, d, screen, -0.1, -0.4)
 	if got := scrolled(l.ScrollContainer()); got != 0 {
 		t.Errorf("0.4 pixels scrolled %d", got)
 	}
-	scrollList(l, screen, -0.1, -0.4)
-	scrollList(l, screen, -0.1, -0.4)
+	scrollList(l, d, screen, -0.1, -0.4)
+	scrollList(l, d, screen, -0.1, -0.4)
 	if got := scrolled(l.ScrollContainer()); got != 1 {
 		t.Errorf("1.2 pixels scrolled %d, want 1", got)
 	}
@@ -78,20 +87,19 @@ func TestList_FractionsOfAPixelAddUp(t *testing.T) {
 // A slider moves a page a notch of the wheel; half a notch, as a touchpad
 // gives, waits for the other half.
 func TestSlider_HalfNotchesAddUp(t *testing.T) {
-	s := newSlider(t, widget.SliderOpts.Direction(widget.DirectionVertical), widget.SliderOpts.MinMax(0, 100),
-		widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
+	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
+	r := s.GetWidget().Rect
 	scroll := func(notches float64) {
-		w := s.GetWidget()
-		w.ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: w, Y: notches})
-		event.ExecuteDeferred()
+		drv.Cursor, drv.WheelY = img.Pt(r.Min.X+2, center(r).Y), notches // on the track, off the handle
+		drv.Frames(1)
 	}
 	scroll(-0.5)
 	if s.Current != 50 {
 		t.Errorf("half a notch down moved it to %d", s.Current)
 	}
 	scroll(-0.5)
-	if s.Current != 60 {
-		t.Errorf("two halves down moved it to %d, want a page, 60", s.Current)
+	if s.Current != 40 {
+		t.Errorf("two halves down moved it to %d, want a page, 40", s.Current)
 	}
 }
 
@@ -108,10 +116,8 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	if span <= 0 {
 		t.Fatalf("the text scrolls %d pixels: it fits in view", span)
 	}
-	w := a.ScrollContainer().GetWidget()
 	from := scrolled(a.ScrollContainer())
-	w.ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: w, Y: -1, DY: -float64(span) / 4})
-	event.ExecuteDeferred()
+	wheel(uitest.Use(t), a, -1, -float64(span)/4)
 	render(a, t)
 	if got, want := scrolled(a.ScrollContainer())-from, span/4; got != want {
 		t.Errorf("a quarter of the span scrolled %d pixels, want %d", got, want)

@@ -9,24 +9,32 @@ import (
 	"github.com/matryer/is"
 )
 
+// A radio group has its initial member active, checked, as soon as it is
+// made, the first one unless InitialElement chose another, and tells
+// nothing of it.
 func TestRadioGroup_Active_Initial(t *testing.T) {
-	is := is.New(t)
+	for name, tc := range map[string]struct {
+		opts   func(cbs []*widget.Checkbox) []widget.RadioGroupOpt
+		active int
+	}{
+		"the first": {func([]*widget.Checkbox) []widget.RadioGroupOpt { return nil }, 0},
+		"chosen": {func(cbs []*widget.Checkbox) []widget.RadioGroupOpt {
+			return []widget.RadioGroupOpt{widget.RadioGroupOpts.InitialElement(cbs[2])}
+		}, 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
+			told := 0
+			r := widget.NewRadioGroup(append(tc.opts(cbs), widget.RadioGroupOpts.Elements(cbs[0], cbs[1], cbs[2]),
+				widget.RadioGroupOpts.ChangedHandler(func(*widget.RadioGroupChangedEventArgs) { told++ }))...)
 
-	cbs := make([]*widget.Checkbox, 0, 3)
-	for range 3 {
-		c := newCheckbox(t)
-		cbs = append(cbs, c)
+			is.True(r.Active() == cbs[tc.active])
+			is.Equal(cbs[tc.active].State(), widget.Checked)
+			event.ExecuteDeferred()
+			is.Equal(told, 0)
+		})
 	}
-
-	var eventArgs *widget.RadioGroupChangedEventArgs
-
-	r := newRadioGroup(t, cbs, widget.RadioGroupOpts.ChangedHandler(func(args *widget.RadioGroupChangedEventArgs) {
-		eventArgs = args
-	}))
-
-	is.Equal(r.Active(), cbs[0])
-	is.Equal(eventArgs.Active, cbs[0])
-	is.Equal(cbs[0].State(), widget.Checked)
 }
 
 // The game setting a member active, or a click on it, makes it the active
@@ -47,7 +55,7 @@ func TestRadioGroup_Activate(t *testing.T) {
 			var told []widget.RadioGroupElement
 			r.ChangedEvent.AddHandler(func(args any) { told = append(told, args.(*widget.RadioGroupChangedEventArgs).Active) })
 			_, drv := column(t, cbs[0], cbs[1], cbs[2])
-			told = nil
+			is.Equal(len(told), 0) // laid out: nothing to tell
 
 			activate(drv, r, cbs[1])
 
@@ -67,7 +75,6 @@ func newRadioGroup(t *testing.T, cbs []*widget.Checkbox, opts ...widget.RadioGro
 		elements = append(elements, cb)
 	}
 	r := widget.NewRadioGroup(append(opts, widget.RadioGroupOpts.Elements(elements...))...)
-	event.ExecuteDeferred()
 	for _, c := range cbs {
 		render(c, t)
 	}

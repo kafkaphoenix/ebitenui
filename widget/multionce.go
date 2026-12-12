@@ -14,9 +14,8 @@ func (m *MultiOnce) Append(f func()) {
 	m.funcs = append(m.funcs, f)
 }
 
-// Do executes all functions added using Append.
-//
-// Do executes the list of functions exactly once. Calling Do a second time will do nothing.
+// Do runs the functions added with Append, in order, once: calling it
+// again does nothing.
 func (m *MultiOnce) Do() {
 	m.once.Do(func() {
 		defer func() {

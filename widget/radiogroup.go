@@ -52,13 +52,7 @@ func NewRadioGroup(opts ...RadioGroupOpt) *RadioGroup {
 		o(r)
 	}
 
-	// use deferred event to initialize
-	e := &event.Event{}
-	event.AddEventHandlerOneShot(e, func(_ any) {
-		r.create()
-	})
-	e.Fire(nil)
-
+	r.create()
 	return r
 }
 
@@ -75,16 +69,12 @@ func (o RadioGroupOptions) Elements(e ...RadioGroupElement) RadioGroupOpt {
 
 func (o RadioGroupOptions) ChangedHandler(f RadioGroupChangedHandlerFunc) RadioGroupOpt {
 	return func(r *RadioGroup) {
-		r.ChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*RadioGroupChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		r.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
-// This function allows you to select which element should be selected initialially.
-// Otherwise it will select the first element in the Elements array.
+// InitialElement makes e the active element as the group is made, checked
+// and untold; else the first element is.
 func (o RadioGroupOptions) InitialElement(e RadioGroupElement) RadioGroupOpt {
 	return func(r *RadioGroup) {
 		r.initial = e
@@ -96,8 +86,19 @@ func (r *RadioGroup) Active() RadioGroupElement {
 }
 
 func (r *RadioGroup) SetActive(a RadioGroupElement) {
-	r.listen = false
 	oldActive := r.active
+	r.check(a)
+	if a != oldActive {
+		r.ChangedEvent.Fire(&RadioGroupChangedEventArgs{
+			Active: a,
+		})
+	}
+}
+
+// check makes a the active element, checked, and the others unchecked,
+// untold.
+func (r *RadioGroup) check(a RadioGroupElement) {
+	r.listen = false
 	for _, c := range r.elements {
 		if c == a {
 			r.active = c
@@ -114,12 +115,6 @@ func (r *RadioGroup) SetActive(a RadioGroupElement) {
 		r.listen = true
 	})
 	r.doneEvent.Fire(nil)
-
-	if a != oldActive {
-		r.ChangedEvent.Fire(&RadioGroupChangedEventArgs{
-			Active: a,
-		})
-	}
 }
 
 func (r *RadioGroup) create() {
@@ -137,9 +132,9 @@ func (r *RadioGroup) create() {
 		})
 	}
 
-	if r.initial != nil {
-		r.SetActive(r.initial)
+	if r.initial != nil { // the first element active: checked, not told
+		r.check(r.initial)
 	} else if len(r.elements) > 0 {
-		r.SetActive(r.elements[0])
+		r.check(r.elements[0])
 	}
 }

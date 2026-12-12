@@ -2,6 +2,7 @@ package widget_test
 
 import (
 	img "image"
+	stdcolor "image/color"
 	"testing"
 
 	"github.com/ebitenui/ebitenui/widget"
@@ -31,22 +32,6 @@ func TestCheckbox_InitialState(t *testing.T) {
 		is.Equal(c0.State(), c.want)
 		is.Equal(told, 0)
 	}
-}
-
-func TestCheckbox_State_SetInitialPanic(t *testing.T) {
-	is := is.New(t)
-
-	defer func() {
-		if r := recover(); r == nil {
-			t.Errorf("The code did not panic")
-		}
-	}()
-
-	newCheckbox(t,
-		widget.CheckboxOpts.InitialState(widget.Greyed),
-		widget.CheckboxOpts.StateChangedHandler(func(_ *widget.CheckboxChangedEventArgs) {
-			is.Fail() // event fired without previous action
-		}))
 }
 
 // A click, by the mouse or the game, checks a checkbox and tells of it.
@@ -124,7 +109,7 @@ func TestCheckbox_State_Cycle_TriState(t *testing.T) {
 }
 
 // A focused checkbox toggles once each time Enter or Space goes down, as the
-// input package reports the keys.
+// input package reports the keys; with its default keys off, never.
 func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 	is := is.New(t)
 
@@ -145,6 +130,71 @@ func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 		updateOnce(c, &widget.UpdateObject{})
 		is.Equal([]any{i, c.State()}, []any{i, s.state})
 	}
+
+	off := newCheckbox(t, widget.CheckboxOpts.DisableDefaultKeys())
+	off.Focus(true)
+	for _, k := range []ebiten.Key{ebiten.KeyEnter, ebiten.KeySpace} {
+		d.Keys[k] = true
+		updateOnce(off, &widget.UpdateObject{})
+		d.Keys[k] = false
+		updateOnce(off, &widget.UpdateObject{})
+	}
+	is.Equal(off.State(), widget.Unchecked)
+}
+
+// A labeled checkbox keeps its box at its image's size, centered on its
+// height, and its label beside it, Spacing apart, in its rectangle, made
+// larger too; LabelFirst puts the label first. A click on the label
+// toggles it, once.
+func TestCheckbox_PlacesItsBoxAndLabel(t *testing.T) {
+	for _, tc := range []struct {
+		name       string
+		opts       []widget.CheckboxOpt
+		labelFirst bool
+		spacing    int
+	}{
+		{"box first", nil, false, 8},
+		{"label first", []widget.CheckboxOpt{widget.CheckboxOpts.LabelFirst()}, true, 8},
+		{"spaced", []widget.CheckboxOpt{widget.CheckboxOpts.Spacing(20)}, false, 20},
+		{"made larger", []widget.CheckboxOpt{widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60))}, false, 8},
+		{"made larger, label first", []widget.CheckboxOpt{widget.CheckboxOpts.LabelFirst(),
+			widget.CheckboxOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60))}, true, 8},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			is := is.New(t)
+			told := 0
+			c := widget.NewCheckbox(append(tc.opts, widget.CheckboxOpts.TextLabel("Sound"),
+				widget.CheckboxOpts.StateChangedHandler(func(*widget.CheckboxChangedEventArgs) { told++ }))...)
+			ui, drv := column(t, c)
+			r, box, label := c.GetWidget().Rect, c.BoxRect(), c.Text().GetWidget().Rect
+			bw, bh := ui.PrimaryTheme.CheckboxTheme.Image.Unchecked.MinSize()
+			is.Equal(box.Size(), img.Pt(bw, bh))                // its image's size
+			is.Equal(box.Min.Y-r.Min.Y, r.Max.Y-box.Max.Y)      // centered
+			is.True(label.In(r) && label.Dx() > 0 && box.In(r)) // inside
+			if tc.labelFirst {
+				is.Equal([]int{label.Min.X, box.Min.X}, []int{r.Min.X, label.Max.X + tc.spacing})
+			} else {
+				is.Equal([]int{box.Min.X, label.Min.X}, []int{r.Min.X, box.Max.X + tc.spacing})
+			}
+
+			drv.Click(center(label))
+			is.Equal(c.State(), widget.Checked)
+			is.Equal(told, 1)
+		})
+	}
+}
+
+// A checkbox's label takes the face and color given, over its theme's.
+func TestCheckbox_LabelTakesItsFaceAndColor(t *testing.T) {
+	is := is.New(t)
+	face := loadFont(t)
+	color := &widget.LabelColor{Idle: stdcolor.NRGBA{1, 2, 3, 255}, Disabled: stdcolor.NRGBA{4, 5, 6, 255}}
+	c := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Sound"), widget.CheckboxOpts.TextFace(face), widget.CheckboxOpts.TextColor(color))
+	column(t, c)
+	p := c.Text().ComputedParams()
+	is.True(p.Face == face)
+	is.Equal(p.Color, color.Idle)
+	is.True(widget.NewCheckbox().Text() == nil) // none without a label
 }
 
 func newCheckbox(t *testing.T, opts ...widget.CheckboxOpt) *widget.Checkbox {

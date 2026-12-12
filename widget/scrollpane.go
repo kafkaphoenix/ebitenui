@@ -4,6 +4,7 @@ import (
 	img "image"
 	"math"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -203,6 +204,9 @@ func (p *ScrollPane) SetLocation(rect img.Rectangle) {
 }
 
 func (p *ScrollPane) Validate() {
+	if p.content == nil {
+		panic("ScrollPane: Content is required.")
+	}
 	p.init.Do()
 	p.container.Validate()
 }
@@ -213,7 +217,7 @@ func (p *ScrollPane) RequestRelayout() {
 	p.container.RequestRelayout()
 }
 
-// SetupInputLayer implements InputLayerer.
+// SetupInputLayer implements input.Layerer.
 func (p *ScrollPane) SetupInputLayer(layers *input.Layers) {
 	p.init.Do()
 	p.container.SetupInputLayer(layers)
@@ -225,20 +229,13 @@ func (p *ScrollPane) Render(screen *ebiten.Image) {
 	p.container.Render(screen)
 }
 
-// Update hands the pane's Disabled to the view and the scrollbars, updates
-// them, then fits the scrollbars to the last layout and keeps them and the
-// view's scroll together, so what is drawn next shows both as they are.
+// Update updates the view and the scrollbars, then fits the scrollbars to
+// the last layout and keeps them and the view's scroll together, so what
+// is drawn next shows both as they are.
 func (p *ScrollPane) Update(updObj *UpdateObject) {
 	p.init.Do()
-	d := p.container.GetWidget().Disabled
-	p.view.GetWidget().Disabled = d
-	for _, bar := range p.bars {
-		if bar != nil {
-			bar.GetWidget().Disabled, bar.DrawTrackDisabled = d, d
-		}
-	}
 	p.container.Update(updObj)
-	if p.fit() && updObj != nil {
+	if p.fit() {
 		updObj.RelayoutRequested = true // the pane's size changed: laid out again before it draws
 	}
 }
@@ -365,19 +362,24 @@ func (p *ScrollPane) newBar(a int) *Slider {
 	if a == axisX {
 		dir = DirectionHorizontal
 	}
+	view := func() int { // the view's size that way
+		if a == axisX {
+			return max(1, p.view.ViewRect().Dx())
+		}
+		return max(1, p.view.ViewRect().Dy())
+	}
 	bar := NewSlider(append(p.sliderOpts,
 		SliderOpts.Direction(dir),
 		SliderOpts.MinMax(0, 1),
-		// A page is the view's size that way: a press on the track scrolls
-		// a view, and a handle sized by the page is to the track what the
-		// view is to the content.
-		SliderOpts.PageSizeFunc(func() int {
-			if a == axisX {
-				return max(1, p.view.ViewRect().Dx())
-			}
-			return max(1, p.view.ViewRect().Dy())
-		}),
+		// A page is a view: a press on the track scrolls a view.
+		SliderOpts.PageSizeFunc(view),
 	)...)
+	// The handle is to the track what the view is to the content: the view
+	// and the pixels past it, the bar's range.
+	bar.handleShare = func() float64 {
+		v := float64(view())
+		return v / (v + float64(p.span[a]))
+	}
 	switch p.policies[a] {
 	case ScrollbarAuto, ScrollbarNever: // fitting until fitted
 		bar.GetWidget().SetVisibility(VisibilityHide)
@@ -391,11 +393,7 @@ func (p *ScrollPane) newBar(a int) *Slider {
 // wheel scrolls, for the view's ScrolledEvent, the pixels the platform's
 // settings give, or, from a device that gives only the wheel's units, a
 // notch's step. Less than a pixel waits for more.
-func (p *ScrollPane) wheel(args any) {
-	a, ok := args.(*ScrolledEventArgs)
-	if !ok {
-		return
-	}
+func (p *ScrollPane) wheel(a *ScrolledEventArgs) {
 	dy, dx := a.DY, a.DX
 	if dy == 0 {
 		dy = a.Y * p.view.notch(axisY)
@@ -419,12 +417,12 @@ func (p *ScrollPane) createWidget() {
 			p.bars[a] = p.newBar(a)
 		}
 	}
-	p.view.GetWidget().ScrolledEvent.AddHandler(p.wheel)
-	p.view.GetWidget().FocusEvent.AddHandler(func(args any) {
-		if a, ok := args.(*FocusEventArgs); ok && a.Focused && a.Widget != nil {
+	p.view.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(p.wheel))
+	p.view.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *FocusEventArgs) {
+		if a.Focused && a.Widget != nil {
 			p.view.ScrollVisible(a.Widget, p.focusAt)
 		}
-	})
+	}))
 
 	columns := 1
 	if p.bars[axisY] != nil && p.policies[axisY] != ScrollbarAutoReflow {
@@ -435,7 +433,8 @@ func (p *ScrollPane) createWidget() {
 		GridLayoutOpts.Spacing(p.spacing, p.spacing),
 		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}),
 	)
-	p.container = NewContainer(append(p.containerOpts, ContainerOpts.Layout(p.grid))...)
+	p.container = NewContainer(append(append([]ContainerOpt{ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true))}, p.containerOpts...),
+		ContainerOpts.Layout(p.grid))...)
 	p.container.AddChild(p.view)
 	for _, bar := range p.bars {
 		if bar != nil {
@@ -459,7 +458,7 @@ func (p *ScrollPane) keepScroll(old *ScrollPane) {
 }
 
 // scrollbarOpts returns a list's or a text area's scrollbar options from
-// its slider params: a handle sized by the page unless they fix its size,
+// its slider params: a handle sized by the view unless they fix its size,
 // and their images and track; none for no params, which leaves the theme's.
 func scrollbarOpts(params *SliderParams) []SliderOpt {
 	if params == nil {

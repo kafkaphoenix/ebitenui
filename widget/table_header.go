@@ -70,31 +70,21 @@ func (h *tableHeader) PreferredSize() (int, int) {
 // x0 returns where the first column starts: where the body's rows do,
 // scrolled sideways with them.
 func (h *tableHeader) x0() int {
-	if l := h.table.list; l.pane != nil {
-		return l.view().ContentRect().Min.X
-	}
-	return h.widget.Rect.Min.X
+	return h.table.list.view().ContentRect().Min.X
 }
 
 // clip returns the part of the header the cells show in: across the
 // body's view.
 func (h *tableHeader) clip() img.Rectangle {
-	r := h.widget.Rect
-	if l := h.table.list; l.pane != nil {
-		v := l.view().ViewRect()
-		r.Min.X, r.Max.X = max(r.Min.X, v.Min.X), min(r.Max.X, v.Max.X)
-	}
+	r, v := h.widget.Rect, h.table.list.view().ViewRect()
+	r.Min.X, r.Max.X = max(r.Min.X, v.Min.X), min(r.Max.X, v.Max.X)
 	return r
 }
 
 // span is the header as wide as the body under it: its view, and its
 // vertical scrollbar while shown.
 func (h *tableHeader) span() img.Rectangle {
-	r := h.widget.Rect
-	l := h.table.list
-	if l.pane == nil {
-		return r
-	}
+	r, l := h.widget.Rect, h.table.list
 	v := l.view().GetWidget().Rect
 	r.Min.X, r.Max.X = max(r.Min.X, v.Min.X), min(r.Max.X, v.Max.X)
 	if bar := l.pane.bars[axisY]; bar != nil && bar.GetWidget().IsVisible() {
@@ -136,10 +126,14 @@ func (h *tableHeader) columnAt(x int) (int, bool) {
 // Update follows the pointer: a press on a cell and its release there
 // sorts by the column, with the AddSortKey command held by one more; a
 // press at a column's edge drags its width. Hidden or disabled, it takes
-// no pointer, and forgets a press.
+// no pointer, and forgets a press, as it does one from before an update it
+// missed.
 func (h *tableHeader) Update(updObj *UpdateObject) {
 	h.widget.Update(updObj)
-	if !h.widget.IsVisible() || h.widget.Disabled {
+	if h.widget.resumed {
+		h.pressed, h.resizing = -1, -1
+	}
+	if !h.widget.IsVisible() || h.widget.IsDisabled() {
 		h.hover, h.pressed, h.resizing = -1, -1, -1
 		return
 	}
@@ -184,8 +178,8 @@ func (h *tableHeader) Render(screen *ebiten.Image) {
 	t := h.table
 	p := t.computedParams
 	span := h.span()
-	area, ok := screen.SubImage(span).(*ebiten.Image)
-	if !ok || area.Bounds().Empty() {
+	area, _ := screen.SubImage(span).(*ebiten.Image) // always one
+	if area.Bounds().Empty() {
 		return
 	}
 	for i := range t.columns {
@@ -208,7 +202,7 @@ func (h *tableHeader) Render(screen *ebiten.Image) {
 		}
 		if room != h.fitW[i] {
 			h.fitW[i] = room
-			h.texts[i].Label = fitText(t.columns[i].Header, p.Face, room)
+			h.texts[i].Label = t.ellipsis.fit(t.columns[i].Header, p.Face, room)
 		}
 		h.texts[i].SetLocation(img.Rect(cell.Min.X+p.CellPadding.Left, cell.Min.Y, cell.Min.X+p.CellPadding.Left+max(room, 0), cell.Max.Y))
 		h.texts[i].Render(area)
@@ -240,7 +234,7 @@ func (h *tableHeader) face(i int) *image.NineSlice {
 		return nil
 	}
 	switch {
-	case h.widget.Disabled && faces.Disabled != nil:
+	case h.widget.IsDisabled() && faces.Disabled != nil:
 		return faces.Disabled
 	case i == h.pressed && faces.Pressed != nil:
 		return faces.Pressed
@@ -269,7 +263,7 @@ func (h *tableHeader) hold(on bool) {
 // enabled, and taking its default keys.
 func (h *tableHeader) takesKeys() bool {
 	l := h.table.list
-	return l.focused && !l.GetWidget().Disabled && !*l.computedParams.DisableDefaultKeys
+	return l.focused && !l.GetWidget().IsDisabled() && !*l.computedParams.DisableDefaultKeys
 }
 
 // takeUp moves the keys to the header as the body leaves Up, at its first
@@ -338,11 +332,7 @@ func (h *tableHeader) takeKeys(a *Actions) {
 // showChosen scrolls the body sideways as little as shows the chosen
 // column, as of its last layout.
 func (h *tableHeader) showChosen() {
-	l := h.table.list
-	if l.pane == nil {
-		return
-	}
-	v := l.view()
+	v := h.table.list.view()
 	cell, vrect, crect := h.cellRect(h.chosen), v.ViewRect(), v.ContentRect()
 	v.ScrollLeft = scrollTarget(cell.Min.X, cell.Max.X, vrect.Min.X, vrect.Max.X, crect.Min.X, crect.Dx()-vrect.Dx(), v.ScrollLeft)
 }

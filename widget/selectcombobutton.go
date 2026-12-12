@@ -57,9 +57,6 @@ func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
 
 func (s *SelectComboButton) Validate() {
 	s.init.Do()
-	if len(s.buttonOpts) == 0 {
-		panic("SelectComboButton: ButtonOpts are required.")
-	}
 	if s.entryLabelFunc == nil {
 		panic("SelectComboButton: EntryLabelFunc is required.")
 	}
@@ -74,11 +71,7 @@ func (o SelectComboButtonOptions) ComboButtonOpts(opts ...ComboButtonOpt) Select
 
 func (o SelectComboButtonOptions) EntrySelectedHandler(f SelectComboButtonEntrySelectedHandlerFunc) SelectComboButtonOpt {
 	return func(s *SelectComboButton) {
-		s.EntrySelectedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*SelectComboButtonEntrySelectedEventArgs); ok {
-				f(arg)
-			}
-		})
+		s.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -129,18 +122,22 @@ func (s *SelectComboButton) createWidget() {
 
 func (s *SelectComboButton) SetSelectedEntry(e any) {
 	if e != s.selectedEntry {
-		s.init.Do()
-
 		prev := s.selectedEntry
-		s.selectedEntry = e
-
-		s.button.SetLabel(s.entryLabelFunc(e))
-
+		s.showEntry(e)
 		s.EntrySelectedEvent.Fire(&SelectComboButtonEntrySelectedEventArgs{
 			Button:        s,
 			Entry:         e,
 			PreviousEntry: prev,
 		})
+	}
+}
+
+// showEntry selects e and shows it on the button, untold.
+func (s *SelectComboButton) showEntry(e any) {
+	s.init.Do()
+	s.selectedEntry = e
+	if s.entryLabelFunc != nil {
+		s.button.SetLabel(s.entryLabelFunc(e))
 	}
 }
 
@@ -159,5 +156,6 @@ func (s *SelectComboButton) ContentVisible() bool {
 }
 
 func (s *SelectComboButton) Label() string {
+	s.init.Do()
 	return s.button.Label()
 }

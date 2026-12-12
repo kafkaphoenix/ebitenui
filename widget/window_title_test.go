@@ -183,3 +183,29 @@ func TestWindow_TitleParams(t *testing.T) {
 	plain.GetContainer().Validate() // validated again, as on a change of theme
 	is.True(iconOf(drawn) == icon)  // the same, not drawn again
 }
+
+// A click on a draggable window's title bar moves it nowhere, and tells of
+// no move.
+func TestWindow_TitleClickTellsOfNoMove(t *testing.T) {
+	is := is.New(t)
+	moves := 0
+	w, _, drv := titledWindow(t, widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
+	r := rectOf(w)
+	drv.Click(center(w.TitleText().GetWidget().Rect))
+	is.Equal(rectOf(w), r)
+	is.Equal(moves, 0)
+}
+
+// A window whose title has no minimize button collapses to its title bar
+// all the same as the game minimizes it, telling of it.
+func TestWindow_MinimizedWithoutItsButton(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	w, _, drv := placedWindow(t, image.Pt(50, 50), image.Pt(240, 160), widget.WindowOpts.Title("Settings"),
+		widget.WindowOpts.MinimizedHandler(func(*widget.WindowMinimizedEventArgs) { told++ }))
+	w.SetMinimized(true)
+	drv.Frames(1)
+	_, h := w.TitleBar.PreferredSize()
+	is.Equal(rectOf(w).Dy(), h)
+	is.Equal(told, 1)
+}

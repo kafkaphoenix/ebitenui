@@ -89,6 +89,14 @@ func TestAnchorLayout_Layout(t *testing.T) {
 			},
 			image.Rect(prect.Min.X, prect.Min.Y+(prect.Dy()-wh)/2, prect.Max.X, prect.Min.Y+(prect.Dy()-wh)/2+wh),
 		},
+		{ // its own padding, within the layout's
+			widget.AnchorLayoutData{
+				StretchHorizontal: true,
+				StretchVertical:   true,
+				Padding:           &widget.Insets{Left: 3, Top: 4, Right: 5, Bottom: 6},
+			},
+			image.Rect(prect.Min.X+3, prect.Min.Y+4, prect.Max.X-5, prect.Max.Y-6),
+		},
 	}
 
 	for i, test := range tests {

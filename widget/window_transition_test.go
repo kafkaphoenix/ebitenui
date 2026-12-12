@@ -143,3 +143,17 @@ func shownOpacity(w *widget.Window) float32 {
 	c, _ := w.GetContainer().(*widget.Container)
 	return c.Opacity()
 }
+
+// A transition of no duration does nothing: the window shows at its place,
+// opaque, and goes at once as it closes.
+func TestWindow_TransitionOfNoDuration(t *testing.T) {
+	is := is.New(t)
+	w := newTransitionWindow(t, widget.WindowTransition{In: rising.In, Out: rising.Out})
+	removed := 0
+	w.SetCloseFunction(func() { removed++ })
+	is.Equal(shownRect(w), transitionPlace)
+	is.Equal(shownOpacity(w), float32(1))
+	w.Close()
+	is.True(!w.Closing())
+	is.Equal(removed, 1)
+}

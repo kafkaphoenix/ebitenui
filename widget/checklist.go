@@ -237,11 +237,11 @@ func (o ChecklistOptions) TabOrder(order int) ChecklistOpt {
 }
 
 func (o ChecklistOptions) ItemChangedHandler(f ChecklistItemChangedHandlerFunc) ChecklistOpt {
-	return func(c *Checklist) { c.ItemChangedEvent.AddHandler(handle(f)) }
+	return func(c *Checklist) { c.ItemChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 func (o ChecklistOptions) CompletedHandler(f ChecklistCompletedHandlerFunc) ChecklistOpt {
-	return func(c *Checklist) { c.CompletedEvent.AddHandler(handle(f)) }
+	return func(c *Checklist) { c.CompletedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 func (o ChecklistOptions) Marks(m *ChecklistMarks) ChecklistOpt {
@@ -291,6 +291,8 @@ func (c *Checklist) Items() []ChecklistItem { return slices.Clone(c.items) }
 
 // SetItems replaces the items.
 func (c *Checklist) SetItems(items []ChecklistItem) {
+	c.init.Do()
+	clear(c.items)
 	c.items = append(c.items[:0], items...)
 	c.hover, c.pressed = -1, -1
 	c.refresh()
@@ -298,12 +300,14 @@ func (c *Checklist) SetItems(items []ChecklistItem) {
 
 // AddItem adds item at the end.
 func (c *Checklist) AddItem(item ChecklistItem) {
+	c.init.Do()
 	c.items = append(c.items, item)
 	c.refresh()
 }
 
 // RemoveItem removes item i.
 func (c *Checklist) RemoveItem(i int) {
+	c.init.Do()
 	if i < 0 || i >= len(c.items) {
 		return
 	}
@@ -317,6 +321,7 @@ func (c *Checklist) RemoveItem(i int) {
 
 // SetItem replaces item i, telling of a change of its state.
 func (c *Checklist) SetItem(i int, item ChecklistItem) {
+	c.init.Do()
 	if i < 0 || i >= len(c.items) || c.items[i] == item {
 		return
 	}
@@ -350,6 +355,7 @@ func (c *Checklist) SetDetail(i int, detail string) {
 // Toggle ticks item i if it isn't done, else unticks it, as the player
 // does a tickable item.
 func (c *Checklist) Toggle(i int) {
+	c.init.Do()
 	if i < 0 || i >= len(c.items) {
 		return
 	}
@@ -363,6 +369,7 @@ func (c *Checklist) Toggle(i int) {
 // SetTitle sets the title shown above the items; "" shows none, unless
 // the progress shows.
 func (c *Checklist) SetTitle(title string) {
+	c.init.Do()
 	if title != c.title {
 		c.title = title
 		c.refresh()
@@ -448,7 +455,7 @@ func (c *Checklist) syncRows() {
 	for len(c.rows) < len(c.items) {
 		c.rows = append(c.rows, checklistRow{label: c.newText(p.Face, TextPositionStart), detail: c.newText(p.Face, TextPositionEnd)})
 	}
-	c.rows = c.rows[:len(c.items)]
+	c.rows = slices.Delete(c.rows, len(c.items), len(c.rows)) // the texts of items gone, gone
 	for i, it := range c.items {
 		r := &c.rows[i]
 		r.label.Label, r.detail.Label = it.Label, it.Detail
@@ -571,17 +578,8 @@ func (c *Checklist) computeParams() ChecklistParams {
 	p.RowPadding = first(d.RowPadding, p.RowPadding, &Insets{Left: 4, Right: 4, Top: 2, Bottom: 2})
 	p.Spacing = first(d.Spacing, p.Spacing, new(6))
 
-	var mine, theirs ChecklistMarks
-	if d.Marks != nil {
-		mine = *d.Marks
-	}
-	if p.Marks != nil {
-		theirs = *p.Marks
-	}
-	p.Marks = &ChecklistMarks{
-		Pending: first(mine.Pending, theirs.Pending),
-		Done:    first(mine.Done, theirs.Done),
-		Failed:  first(mine.Failed, theirs.Failed),
+	if p.Marks = d.Marks.over(p.Marks); p.Marks == nil {
+		p.Marks = &ChecklistMarks{} // each drawn
 	}
 
 	var given, themed ChecklistColors
@@ -716,7 +714,7 @@ func (c *Checklist) layout() {
 func (c *Checklist) PreferredSize() (int, int) {
 	c.init.Do()
 	c.layout()
-	return max(c.prefW, c.widget.MinWidth), max(c.prefH, c.widget.MinHeight)
+	return c.widget.atLeastMin(c.prefW, c.prefH)
 }
 
 // rowAt returns the row shown at y pixels below the checklist's top, or -1.
@@ -758,7 +756,7 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 	c.layout()
 	c.widget.Update(updObj)
 	hover := -1
-	if c.hovering && !c.widget.Disabled {
+	if c.hovering && !c.widget.IsDisabled() {
 		_, y := c.widget.Input().CursorPosition()
 		if i := c.rowAt(y - c.widget.Rect.Min.Y); i >= 0 && c.items[i].Tickable {
 			hover = i
@@ -768,7 +766,7 @@ func (c *Checklist) Update(updObj *UpdateObject) {
 		c.hover = hover
 		c.widget.markChanged()
 	}
-	if c.hasFocus && !c.widget.Disabled {
+	if c.hasFocus && !c.widget.IsDisabled() {
 		c.handleKeys(updObj.Actions)
 	}
 }
@@ -884,7 +882,7 @@ func (c *Checklist) trailingSpace(i, k int) float64 {
 // sequential list, or nil.
 func (c *Checklist) background(i int) *image.NineSlice {
 	switch {
-	case !c.widget.Disabled && (i == c.hover || c.hasFocus && i == c.focused):
+	case !c.widget.IsDisabled() && (i == c.hover || c.hasFocus && i == c.focused):
 		return c.computedParams.HoverImage
 	case c.sequential && i == c.current:
 		return c.computedParams.CurrentImage
@@ -939,7 +937,7 @@ func (c *Checklist) createWidget() {
 		}),
 		WidgetOpts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
 			i := c.rowAt(a.OffsetY)
-			if a.Button == ebiten.MouseButtonLeft && !c.widget.Disabled && i >= 0 && i == c.pressed && c.items[i].Tickable {
+			if a.Button == ebiten.MouseButtonLeft && !c.widget.IsDisabled() && i >= 0 && i == c.pressed && c.items[i].Tickable {
 				c.focused = i
 				c.Toggle(i)
 			}

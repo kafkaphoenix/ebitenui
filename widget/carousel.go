@@ -119,21 +119,7 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 		o(c)
 	}
 	c.done = make([]bool, len(c.pages))
-	for _, p := range c.pages {
-		c.passFocus(p.GetWidget())
-	}
 	return c
-}
-
-// passFocus passes the focus events of w, a page or an arrow, on to the
-// carousel's own widget, as a container does its children's, so its UI
-// follows the focus they take.
-func (c *Carousel) passFocus(w *Widget) {
-	w.FocusEvent.AddHandler(func(args any) {
-		if a, ok := args.(*FocusEventArgs); ok {
-			c.widget.FireFocusEvent(a.Widget, a.Focused, a.Location)
-		}
-	})
 }
 
 func (o CarouselOptions) WidgetOpts(opts ...WidgetOpt) CarouselOpt {
@@ -193,7 +179,7 @@ func (o CarouselOptions) AdvanceWhenDone() CarouselOpt {
 }
 
 func (o CarouselOptions) PageChangedHandler(f CarouselPageChangedHandlerFunc) CarouselOpt {
-	return func(c *Carousel) { c.PageChangedEvent.AddHandler(handle(f)) }
+	return func(c *Carousel) { c.PageChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 func (o CarouselOptions) ArrowImage(i *ButtonImage) CarouselOpt {
@@ -239,6 +225,7 @@ func (c *Carousel) Page() int { return c.current }
 
 // Next moves to the next page, round to the first with Loop, if it may.
 func (c *Carousel) Next() {
+	c.init.Do()
 	to := c.current + 1
 	if to == len(c.pages) {
 		if !c.loop || c.steps {
@@ -338,9 +325,9 @@ func (c *Carousel) updateArrows() {
 	prev.Disabled = few || c.neighbor(-1) < 0
 	next.Disabled = few || !c.canGo(c.neighbor(1))
 	switch {
-	case prev.Disabled && c.prev.IsFocused() && !next.Disabled:
+	case prev.IsDisabled() && c.prev.IsFocused() && !next.IsDisabled():
 		c.next.Focus(true)
-	case next.Disabled && c.next.IsFocused() && !prev.Disabled:
+	case next.IsDisabled() && c.next.IsFocused() && !prev.IsDisabled():
 		c.prev.Focus(true)
 	}
 }
@@ -363,36 +350,12 @@ func (c *Carousel) SetLocation(rect img.Rectangle) {
 	c.widget.Rect = rect
 }
 
-// Validate takes the look from the options, then the theme, then defaults:
-// translucent arrows' buttons, white arrows and dots.
+// Validate takes its look, draws its dot, makes its arrows' buttons once
+// and validates its pages.
 func (c *Carousel) Validate() {
 	c.init.Do()
-	p := CarouselParams{}
-	if theme := c.widget.GetTheme(); theme != nil && theme.CarouselTheme != nil {
-		p = *theme.CarouselTheme
-	}
-	d := c.definedParams
-	p.ArrowImage = first(d.ArrowImage, p.ArrowImage, &ButtonImage{
-		Idle:     image.NewNineSliceColor(color.NRGBA{0, 0, 0, 96}),
-		Hover:    image.NewNineSliceColor(color.NRGBA{0, 0, 0, 128}),
-		Pressed:  image.NewNineSliceColor(color.NRGBA{0, 0, 0, 160}),
-		Disabled: image.NewNineSliceColor(color.NRGBA{0, 0, 0, 32}),
-	})
-	p.ArrowColor = first(d.ArrowColor, p.ArrowColor, color.Color(color.White))
-	p.ArrowSize = first(d.ArrowSize, p.ArrowSize, &img.Point{24, 32})
-	p.DotColor = first(d.DotColor, p.DotColor, color.Color(color.White))
-	p.DotDoneColor = first(d.DotDoneColor, p.DotDoneColor, color.Color(color.NRGBA{120, 200, 120, 255}))
-	p.PrevGraphic = first(d.PrevGraphic, p.PrevGraphic)
-	p.NextGraphic = first(d.NextGraphic, p.NextGraphic)
-	p.DotImage = first(d.DotImage, p.DotImage)
-	dotSize := 8
-	if p.DotImage != nil {
-		dotSize = p.DotImage.Bounds().Dx()
-	}
-	p.DotSize = first(d.DotSize, p.DotSize, &dotSize)
-	p.DotSpacing = first(d.DotSpacing, p.DotSpacing, new(6))
-	c.computedParams = p
-
+	c.populateComputedParams()
+	p := c.computedParams
 	c.dot = p.DotImage
 	if c.dot == nil {
 		c.dot = c.drawnDot(*p.DotSize)
@@ -406,8 +369,47 @@ func (c *Carousel) Validate() {
 		c.updateArrows()
 	}
 	for _, pg := range c.pages {
-		pg.GetWidget().parent = c.widget
 		pg.Validate()
+	}
+}
+
+// populateComputedParams takes the look from the options, then the theme,
+// then defaults: translucent arrows' buttons, white arrows and dots.
+func (c *Carousel) populateComputedParams() {
+	p := CarouselParams{}
+	if theme := c.widget.GetTheme(); theme != nil && theme.CarouselTheme != nil {
+		p = *theme.CarouselTheme
+	}
+	d := c.definedParams
+	if p.ArrowImage = d.ArrowImage.over(p.ArrowImage); p.ArrowImage == nil {
+		p.ArrowImage = &ButtonImage{
+			Idle:     image.NewNineSliceColor(color.NRGBA{0, 0, 0, 96}),
+			Hover:    image.NewNineSliceColor(color.NRGBA{0, 0, 0, 128}),
+			Pressed:  image.NewNineSliceColor(color.NRGBA{0, 0, 0, 160}),
+			Disabled: image.NewNineSliceColor(color.NRGBA{0, 0, 0, 32}),
+		}
+	}
+	p.ArrowColor = first(d.ArrowColor, p.ArrowColor, color.Color(color.White))
+	p.ArrowSize = first(d.ArrowSize, p.ArrowSize, &img.Point{24, 32})
+	p.DotColor = first(d.DotColor, p.DotColor, color.Color(color.White))
+	p.DotDoneColor = first(d.DotDoneColor, p.DotDoneColor, color.Color(color.NRGBA{120, 200, 120, 255}))
+	p.PrevGraphic, p.NextGraphic = d.PrevGraphic.over(p.PrevGraphic), d.NextGraphic.over(p.NextGraphic)
+	p.DotImage = first(d.DotImage, p.DotImage)
+	dotSize := 8
+	if p.DotImage != nil {
+		dotSize = p.DotImage.Bounds().Dx()
+	}
+	p.DotSize = first(d.DotSize, p.DotSize, &dotSize)
+	p.DotSpacing = first(d.DotSpacing, p.DotSpacing, new(6))
+	c.computedParams = p
+}
+
+// earlyParams computes the carousel's params from its options and the
+// theme that reaches it, if it isn't validated yet, as before it joins a
+// UI.
+func (c *Carousel) earlyParams() {
+	if c.computedParams.DotSpacing == nil {
+		c.populateComputedParams()
 	}
 }
 
@@ -420,12 +422,12 @@ func (c *Carousel) arrowButton(move func()) *Button {
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { move() }),
 	)
 	b.GetWidget().parent = c.widget
-	c.passFocus(b.GetWidget())
+	b.GetWidget().passEventsTo(c.widget)
 	return b
 }
 
 // lookArrow gives an arrow's button the carousel's look, as the carousel
-// is validated: its box, its size, and icon or else an arrow pointing left
+// is validated: its box, and its icon or else an arrow pointing left
 // or right, drawn once for its color and size.
 func (c *Carousel) lookArrow(b *Button, left bool, icon *GraphicImage) {
 	p := c.computedParams
@@ -433,7 +435,6 @@ func (c *Carousel) lookArrow(b *Button, left bool, icon *GraphicImage) {
 		icon = c.drawnArrow(left)
 	}
 	b.definedParams.Image, b.definedParams.GraphicImage = p.ArrowImage, icon
-	b.widget.MinWidth, b.widget.MinHeight = p.ArrowSize.X, p.ArrowSize.Y
 	b.Validate()
 }
 
@@ -504,13 +505,14 @@ func (c *Carousel) dotRow() int {
 // PreferredSize is its largest page's size, and the dots' row under it.
 func (c *Carousel) PreferredSize() (int, int) {
 	c.init.Do()
+	c.earlyParams()
 	w, h := 0, 0
 	for _, p := range c.pages {
 		pw, ph := p.PreferredSize()
 		w, h = max(w, pw), max(h, ph)
 	}
 	h += c.dotRow()
-	return max(w, c.widget.MinWidth), max(h, c.widget.MinHeight)
+	return c.widget.atLeastMin(w, h)
 }
 
 // pageRect returns the page area: the widget above the dots' row.
@@ -552,6 +554,7 @@ func (c *Carousel) place() {
 // PlaceChildren places the page shown, its children and the arrows.
 func (c *Carousel) PlaceChildren() {
 	c.init.Do()
+	c.earlyParams()
 	c.place()
 	if len(c.pages) > 0 {
 		PlaceChildren(c.pages[c.current])
@@ -561,7 +564,8 @@ func (c *Carousel) PlaceChildren() {
 func (c *Carousel) Update(updObj *UpdateObject) {
 	c.init.Do()
 	c.widget.Update(updObj)
-	if len(c.pages) == 0 || !c.widget.IsVisible() { // paused while hidden
+	if len(c.pages) == 0 || !c.widget.IsVisible() { // paused while hidden, a swipe going let go of
+		c.dropSwipe()
 		return
 	}
 	if c.prev != nil {
@@ -614,7 +618,11 @@ func (c *Carousel) autoAdvance() {
 // letting go move to the page that way when it went over a fifth of the
 // page, else spring back.
 func (c *Carousel) updateSwipe() {
-	if c.noSwipe || len(c.pages) < 2 {
+	if c.widget.resumed {
+		c.dropSwipe()
+	}
+	if c.noSwipe || len(c.pages) < 2 || c.widget.IsDisabled() {
+		c.dropSwipe() // disabled, a swipe going springs back
 		return
 	}
 	s := &c.swipe
@@ -644,6 +652,20 @@ func (c *Carousel) followSwipe(off int) {
 		s.moving = true
 		c.widget.cancelPresses()
 	}
+}
+
+// dropSwipe springs a swipe going back, the page where it was: hidden or
+// disabled, the carousel takes no swipe, nor one from before an update it
+// missed.
+func (c *Carousel) dropSwipe() {
+	s := &c.swipe
+	if !s.down {
+		return
+	}
+	if s.offset != 0 && c.widget.IsVisible() {
+		c.widget.markChanged()
+	}
+	s.down, s.moving, s.offset = false, false, 0
 }
 
 // endSwipe lets go of the swipe on a page width pixels wide: past a fifth
@@ -692,8 +714,7 @@ func (c *Carousel) neighbor(dir int) int {
 
 // onArrow reports whether x, y is on an arrow.
 func (c *Carousel) onArrow(x, y int) bool {
-	p := img.Pt(x, y)
-	return c.prev != nil && (p.In(c.prev.GetWidget().Rect) || p.In(c.next.GetWidget().Rect))
+	return c.prev != nil && (c.prev.GetWidget().In(x, y) || c.next.GetWidget().In(x, y))
 }
 
 func (c *Carousel) Render(screen *ebiten.Image) {
@@ -721,15 +742,12 @@ func (c *Carousel) Render(screen *ebiten.Image) {
 // got to, within the page area.
 func (c *Carousel) renderMoving(screen *ebiten.Image) {
 	pr := c.pageRect()
-	area, ok := screen.SubImage(pr).(*ebiten.Image)
-	if !ok || pr.Empty() {
+	if pr.Empty() {
 		return
 	}
+	area, _ := screen.SubImage(pr).(*ebiten.Image) // always one
 	w := pr.Dx()
-	draw := func(i, off int) {
-		if i < 0 {
-			return
-		}
+	draw := func(i, off int) { // a page there: a swipe never moves toward none (clampSwipe)
 		p := c.pages[i]
 		p.SetLocation(pr.Add(img.Pt(off, 0)))
 		if r, ok := p.(Renderer); ok {
@@ -737,7 +755,7 @@ func (c *Carousel) renderMoving(screen *ebiten.Image) {
 		}
 	}
 	if c.from >= 0 {
-		t := float64(c.slid) / float64(max(1, updatesIn(c.slideTime)))
+		t := float64(c.slid) / float64(updatesIn(c.slideTime))
 		t = t * t * (3 - 2*t) // eased in and out
 		off := int(float64(c.dir*w) * (1 - t))
 		draw(c.from, off-c.dir*w)
@@ -774,11 +792,9 @@ func (c *Carousel) renderDots(screen *ebiten.Image) {
 	}
 }
 
-// dotAt returns the dot at x, y, -1 for none.
+// dotAt returns the dot at x, y, -1 for none; without dots, their row is
+// under the widget, out of its clicks.
 func (c *Carousel) dotAt(x, y int) int {
-	if c.noDots {
-		return -1
-	}
 	for i := range c.pages {
 		if img.Pt(x, y).In(c.dotRect(i)) {
 			return i
@@ -807,7 +823,7 @@ func (c *Carousel) GetFocusers() []Focuser {
 	c.init.Do()
 	var fs []Focuser
 	for _, a := range [...]*Button{c.prev, c.next} {
-		if a != nil && !a.GetWidget().Disabled {
+		if a != nil && !a.GetWidget().IsDisabled() {
 			fs = append(fs, a)
 		}
 	}
@@ -825,6 +841,7 @@ func (c *Carousel) GetFocusers() []Focuser {
 
 func (c *Carousel) createWidget() {
 	c.widget = NewWidget(append([]WidgetOpt{
+		WidgetOpts.TrackHover(true),
 		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }),
 		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { c.hovering = false }),
 		WidgetOpts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
@@ -838,4 +855,8 @@ func (c *Carousel) createWidget() {
 		}),
 	}, c.widgetOpts...)...)
 	c.widgetOpts = nil
+	for _, pg := range c.pages { // in the carousel's UI, under it: their menus, tooltips, drags and focus reach it
+		pg.GetWidget().parent = c.widget
+		pg.GetWidget().passEventsTo(c.widget)
+	}
 }

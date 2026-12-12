@@ -21,7 +21,7 @@ func TestRowLayout_PreferredSize(t *testing.T) {
 		Bottom: 40,
 	}
 
-	l := newRowLayout(t,
+	l := widget.NewRowLayout(
 		widget.RowLayoutOpts.Padding(padding),
 		widget.RowLayoutOpts.Spacing(spacing))
 
@@ -82,7 +82,7 @@ func TestRowLayout_PreferredSize(t *testing.T) {
 func TestRowLayout_Layout(t *testing.T) {
 	is := is.New(t)
 
-	l := newRowLayout(t,
+	l := widget.NewRowLayout(
 		widget.RowLayoutOpts.Padding(&widget.Insets{
 			Top:    10,
 			Left:   20,
@@ -132,8 +132,14 @@ func TestRowLayout_Layout(t *testing.T) {
 	}
 }
 
-func newRowLayout(t *testing.T, opts ...widget.RowLayoutOpt) widget.Layouter {
-	t.Helper()
-	l := widget.NewRowLayout(opts...)
-	return l
+// In a vertical row, Center and End place a widget across: in the middle
+// of the row's width, or at its end.
+func TestRowLayout_VerticalPositions(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))
+	center := newSimpleWidget(20, 10, widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
+	end := newSimpleWidget(30, 10, widget.RowLayoutData{Position: widget.RowLayoutPositionEnd})
+	l.Layout([]widget.PreferredSizeLocateableWidget{center, end}, image.Rect(0, 0, 100, 50))
+	is.Equal(center.GetWidget().Rect, image.Rect(40, 0, 60, 10))
+	is.Equal(end.GetWidget().Rect, image.Rect(70, 10, 100, 20))
 }

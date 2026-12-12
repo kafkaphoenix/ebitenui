@@ -156,32 +156,6 @@ func TestList_SelectFocusInTheUpdate(t *testing.T) {
 	is.Equal(chosen, []any{"b"})
 }
 
-// A list and a text area disabled hand it to their scroll container in
-// the update, for its content to draw disabled.
-func TestScrolling_DisabledHandedDownInTheUpdate(t *testing.T) {
-	is := is.New(t)
-	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
-	ta := widget.NewTextArea(widget.TextAreaOpts.Text("text"), widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
-		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways))
-	ui, _ := column(t, l, ta)
-	l.GetWidget().Disabled, ta.GetWidget().Disabled = true, true
-	ui.Update()
-	is.True(l.ScrollContainer().GetWidget().Disabled)
-	is.True(ta.ScrollContainer().GetWidget().Disabled)
-	is.True(l.VSlider().DrawTrackDisabled && l.HSlider().DrawTrackDisabled)   // their tracks drawn disabled
-	is.True(ta.VSlider().DrawTrackDisabled && ta.HSlider().DrawTrackDisabled) // too
-}
-
-// A button disabled hands it to its text in the update.
-func TestButton_DisabledTextInTheUpdate(t *testing.T) {
-	is := is.New(t)
-	b := widget.NewButton(widget.ButtonOpts.Text("OK", nil, nil))
-	ui, _ := column(t, b)
-	b.GetWidget().Disabled = true
-	ui.Update()
-	is.True(b.Text().GetWidget().Disabled)
-}
-
 // dragHandle presses on s's handle, moves the pointer by dx and keeps the
 // button held, an update each, with the handle drawn where it is first.
 func dragHandle(ui *ebitenui.UI, drv *uitest.Driver, s *widget.Slider, dx int) {

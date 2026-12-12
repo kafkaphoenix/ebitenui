@@ -67,12 +67,13 @@ func TestKnob_Drag(t *testing.T) {
 func TestKnob_WheelAndKeys(t *testing.T) {
 	is := is.New(t)
 	var told []int
-	k, _, _ := knobUI(t, &told, widget.KnobOpts.Step(5))
-	k.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Y: 1})
-	event.ExecuteDeferred()
+	k, _, drv := knobUI(t, &told, widget.KnobOpts.Step(5))
+	drv.Cursor = center(k.GetWidget().Rect)
+	drv.WheelY = 1
+	drv.Frames(1)
 	is.Equal(k.Current, 55)
-	k.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Y: -2})
-	event.ExecuteDeferred()
+	drv.WheelY = -2
+	drv.Frames(1)
 	is.Equal(k.Current, 45)
 
 	a := given(widget.ActionRight)
@@ -103,8 +104,9 @@ func TestKnob_Disabled(t *testing.T) {
 	drv.Frames(1)
 	drv.Cursor = at.Add(image.Pt(0, -40))
 	drv.Frames(1)
-	k.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Y: 1})
-	event.ExecuteDeferred()
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Cursor, drv.WheelY = at, 1
+	drv.Frames(1)
 	k.Focus(true)
 	k.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
 	is.Equal(k.Current, 50)
@@ -202,4 +204,13 @@ func TestKnob_CircularDrag(t *testing.T) {
 		drv.Frames(1)
 		is.Equal([2]any{step.at, k.Current}, [2]any{step.at, step.want})
 	}
+}
+
+// A knob whose range is empty points at its start, and one drawn before it
+// is validated draws nothing and doesn't panic.
+func TestKnob_EmptyRangeAndEarlyRender(t *testing.T) {
+	is := is.New(t)
+	k := widget.NewKnob(widget.KnobOpts.MinMax(5, 5), widget.KnobOpts.InitialCurrent(5))
+	k.Render(ebiten.NewImage(10, 10)) // before it is validated
+	is.Equal(k.Angle(), widget.NewKnob(widget.KnobOpts.MinMax(0, 10)).Angle())
 }

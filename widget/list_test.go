@@ -7,10 +7,11 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
-
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
@@ -261,6 +262,34 @@ func shownLabel(l *widget.List, i int) string {
 // and clicks there.
 func clickListEntry(l *widget.List, d *uitest.Devices, i int) {
 	clickAt(l, d, center(l.Rows().RowRect(i)))
+}
+
+// A list selects the entry it is clicked on as the button is let go, or,
+// with SelectPressed, as it goes down, once either way, even where it
+// tells of an entry chosen again (AllowReselect).
+func TestList_SelectsOnReleaseOrPress(t *testing.T) {
+	for _, tc := range []struct {
+		name    string
+		opts    []widget.ListOpt
+		pressed any // selected while the button is down
+	}{
+		{"on release", nil, nil},
+		{"pressed", []widget.ListOpt{widget.ListOpts.SelectPressed()}, "b"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			is := is.New(t)
+			d := uitest.Use(t)
+			told := 0
+			l := newList(t, append(tc.opts, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label),
+				widget.ListOpts.AllowReselect(), widget.ListOpts.EntrySelectedHandler(func(*widget.ListEntrySelectedEventArgs) { told++ }))...)
+			p := center(l.Rows().RowRect(1))
+			pointAt(l, d, p, true)
+			is.Equal(l.SelectedEntry(), tc.pressed)
+			pointAt(l, d, p, false)
+			is.Equal(l.SelectedEntry(), "b")
+			is.Equal(told, 1)
+		})
+	}
 }
 
 // Entries can be widgets, built per entry, with neither a label function nor
@@ -577,21 +606,9 @@ func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 // On a long list a wheel notch scrolls three rows, not a share of the
 // whole list, and the vertical scrollbar counts the pixels.
 func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
-	entries := make([]any, 10_000)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label))
-	screen := ebiten.NewImage(200, 300)
-	for range 2 {
-		l.Render(screen) // laid out, as a list the wheel turns over is
-	}
+	l, screen := longList(t, 10_000)
+	scrollList(l, uitest.Use(t), screen, -1, 0)
 	sc := l.ScrollContainer()
-	sc.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -1})
-	event.ExecuteDeferred()
-	for range 2 {
-		l.Render(screen)
-	}
 	row, _ := l.Rows().RowSpan(1)
 	if got := scrolled(sc); got != 3*row {
 		t.Errorf("the view is %d pixels down, want three rows, %d", got, 3*row)
@@ -600,4 +617,62 @@ func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 	if got := l.VSlider().Current; got != 3*row {
 		t.Errorf("the scrollbar is %d pixels down, want three rows, %d", got, 3*row)
 	}
+}
+
+// A list scrolled to an entry before its first frame shows it from the
+// first frame.
+func TestList_ScrollToIndexBeforeItIsLaidOut(t *testing.T) {
+	is := is.New(t)
+	entries := make([]any, 40)
+	for i := range entries {
+		entries[i] = strconv.Itoa(i)
+	}
+	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 100),
+			widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))))
+	l.ScrollToIndex(30)
+	column(t, l)
+	is.True(l.ScrollContainer().ScrollTop > 0)
+	is.True(l.Rows().RowRect(30).In(l.ScrollContainer().ViewRect())) // in view
+}
+
+// A list's selection follows its entries: removing an entry or setting new
+// ones leaves it as it was, nothing selected included, while its entry
+// stays; its entry gone, it clears, told once.
+func TestList_SelectionFollowsTheEntries(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	l := newList(t, widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label),
+		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	step := func(f func()) {
+		told = nil
+		f()
+		event.ExecuteDeferred()
+	}
+	step(func() { l.RemoveEntry("b") })
+	is.Equal([]any{l.SelectedEntry(), len(told)}, []any{nil, 0}) // nothing selected stays so
+	step(func() { l.SetSelectedEntry("c") })
+	step(func() { l.RemoveEntry("a"); l.RemoveEntry("z") })
+	is.Equal([]any{l.SelectedEntry(), len(told)}, []any{"c", 0})
+	step(func() { l.SetEntries([]any{"c", "d"}) })
+	is.Equal([]any{l.SelectedEntry(), len(told)}, []any{"c", 0})
+	step(func() { l.RemoveEntry("c") })
+	is.Equal([]any{l.SelectedEntry(), told}, []any{nil, []any{nil}})
+	step(func() { l.SetSelectedEntry("d") })
+	step(func() { l.SetEntries([]any{"e"}) })
+	is.Equal([]any{l.SelectedEntry(), told}, []any{nil, []any{nil}})
+}
+
+// A list's scrollbars, given no slider params of the list's own nor in its
+// theme's lists, take the theme's slider look.
+func TestList_ScrollbarsInTheThemesSliderLook(t *testing.T) {
+	is := is.New(t)
+	theme := themes.GetBasicDarkTheme()
+	theme.ListTheme.Slider = nil
+	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(l)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
+	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(2)
+	is.True(l.VSlider().ComputedParams().HandleImage.Idle == theme.SliderTheme.HandleImage.Idle)
 }

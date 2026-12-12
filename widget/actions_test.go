@@ -173,3 +173,11 @@ func TestListComboButton_TakesActions(t *testing.T) {
 	off.Update(&widget.UpdateObject{Actions: a})
 	is.True(a.Left(widget.ActionActivate) && !off.ContentVisible()) // default keys off
 }
+
+// A nil *Actions gives none: nothing to take, nothing given or left.
+func TestActions_NilGivesNone(t *testing.T) {
+	var a *widget.Actions
+	if a.Take(widget.ActionBack) || a.Any() || a.Left(widget.ActionBack) {
+		t.Error("a nil *Actions gave an action")
+	}
+}

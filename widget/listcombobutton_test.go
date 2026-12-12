@@ -5,27 +5,34 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
 )
 
+// A list combo shows its InitialEntry, by default its first, selected in
+// its list too, without telling it.
 func TestListComboButton_SelectedEntry_Initial(t *testing.T) {
 	is := is.New(t)
 
 	entries := []any{"first", "second", "third"}
-
-	l := newListComboButton(t,
-		widget.ListComboButtonOpts.Entries(entries),
-
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				result, _ := e.(string)
-				return "label " + result
-			}, label))
-
-	is.Equal(l.SelectedEntry(), entries[0])
-	is.Equal(l.Label(), "label first")
+	labels := widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return "label " + e.(string) }, label)
+	for _, c := range []struct {
+		opts []widget.ListComboButtonOpt
+		want string
+	}{
+		{nil, "first"},
+		{[]widget.ListComboButtonOpt{widget.ListComboButtonOpts.InitialEntry("second")}, "second"},
+	} {
+		told := 0
+		l := newListComboButton(t, append(c.opts, widget.ListComboButtonOpts.Entries(entries), labels,
+			widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))...)
+		is.Equal(l.SelectedEntry(), c.want)
+		is.Equal(l.Label(), "label "+c.want)
+		is.Equal(l.List().SelectedEntry(), c.want)
+		is.Equal(told, 0)
+	}
 }
 
 func TestListComboButton_SetSelectedEntry(t *testing.T) {
@@ -60,7 +67,7 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 
 	l.SetSelectedEntry(entries[1])
 	event.ExecuteDeferred()
-	is.Equal(numEvents, 2)
+	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
 }
 
 func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
@@ -101,7 +108,7 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 
 	choose(1)
 
-	is.Equal(numEvents, 3)
+	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
 }
 
 // The game, or a click on the button, opens a list combo button's list and
@@ -194,4 +201,31 @@ func TestListComboButton_MeasureLabels(t *testing.T) {
 	}
 	lazy, all := width(), width(widget.ListComboButtonOpts.MeasureLabels())
 	is.True(all > 2*lazy) // the wide entry, out of view, counted
+}
+
+// A theme switch keeps a list combo button's list open, its focus and its
+// entry, tells nothing, and gives it the new theme's look.
+func TestListComboButton_ThemeSwitchKeepsItsState(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	l := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
+	l.SetSelectedEntry("second")
+	ui, drv := column(t, l)
+	is.Equal(told, 1) // the entry set, and nothing more as it is laid out
+	told = 0
+	l.Focus(true)
+	l.SetContentVisible(true)
+	drv.Frames(1)
+	button := l.Button()
+
+	light := themes.GetBasicLightTheme()
+	ui.PrimaryTheme = light
+	drv.Frames(2)
+	is.True(l.Button() == button) // the same button
+	is.True(l.ContentVisible() && l.IsFocused())
+	is.Equal(l.SelectedEntry(), "second")
+	is.Equal(told, 0)
+	is.True(button.Button().Button().ComputedParams().Image.Idle == light.ListComboButtonTheme.Button.Image.Idle) // in the new look
 }

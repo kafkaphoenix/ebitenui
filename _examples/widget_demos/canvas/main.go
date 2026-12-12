@@ -46,23 +46,15 @@ func smoothMap() *widget.Canvas {
 	view := image.Rect(0, 0, 64, 48) // the part of the world in view, in world pixels
 
 	var canvas *widget.Canvas
-	moveView := func(x, y int) { // x, y from the canvas's corner
+	moveView := func(p image.Point) { // p on the screen
 		r := canvas.GetWidget().Rect
-		wx := x * world.Bounds().Dx() / max(1, r.Dx())
-		wy := y * world.Bounds().Dy() / max(1, r.Dy())
+		wx := (p.X - r.Min.X) * world.Bounds().Dx() / max(1, r.Dx())
+		wy := (p.Y - r.Min.Y) * world.Bounds().Dy() / max(1, r.Dy())
 		view = view.Sub(view.Min).Add(image.Pt(wx-view.Dx()/2, wy-view.Dy()/2))
 		canvas.MarkChanged()
 	}
 	canvas = widget.NewCanvas(
-		widget.CanvasOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(200, 200),
-			widget.WidgetOpts.MouseButtonPressedHandler(func(a *widget.MouseButtonPressedEventArgs) { moveView(a.OffsetX, a.OffsetY) }),
-			widget.WidgetOpts.CursorMoveHandler(func(a *widget.CursorMoveEventArgs) {
-				if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-					moveView(a.OffsetX, a.OffsetY)
-				}
-			}),
-		),
+		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.WidgetOpts.MinSize(200, 200))...),
 		widget.CanvasOpts.DrawFunc(func(screen *ebiten.Image, rect image.Rectangle) {
 			sx := float64(rect.Dx()) / float64(world.Bounds().Dx())
 			sy := float64(rect.Dy()) / float64(world.Bounds().Dy())
@@ -84,34 +76,55 @@ func pixelMap() *widget.Canvas {
 	view := image.Rect(0, 0, 16, 12) // in picture pixels
 
 	var canvas *widget.Canvas
-	moveView := func(x, y int) { // x, y from the canvas's corner
-		r := canvas.GetWidget().Rect
-		p, ok := canvas.ToPicture(image.Pt(r.Min.X+x, r.Min.Y+y))
-		if !ok { // in the bars beside the picture
+	moveView := func(p image.Point) { // p on the screen
+		q, ok := canvas.ToPicture(p)
+		if !ok { // in the bars beside the picture, or off it
 			return
 		}
-		view = view.Sub(view.Min).Add(image.Pt(p.X-view.Dx()/2, p.Y-view.Dy()/2))
+		view = view.Sub(view.Min).Add(image.Pt(q.X-view.Dx()/2, q.Y-view.Dy()/2))
 		canvas.MarkChanged()
 	}
 	op := &ebiten.DrawImageOptions{}
 	canvas = widget.NewCanvas(
 		widget.CanvasOpts.Size(64, 48),
 		widget.CanvasOpts.Scale(widget.CanvasScaleInteger),
-		widget.CanvasOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(128, 96),
-			widget.WidgetOpts.MouseButtonPressedHandler(func(a *widget.MouseButtonPressedEventArgs) { moveView(a.OffsetX, a.OffsetY) }),
-			widget.WidgetOpts.CursorMoveHandler(func(a *widget.CursorMoveEventArgs) {
-				if ebiten.IsMouseButtonPressed(ebiten.MouseButtonLeft) {
-					moveView(a.OffsetX, a.OffsetY)
-				}
-			}),
-		),
+		widget.CanvasOpts.WidgetOpts(append(followDrag(moveView), widget.WidgetOpts.MinSize(128, 96))...),
 		widget.CanvasOpts.DrawFunc(func(screen *ebiten.Image, _ image.Rectangle) {
 			screen.DrawImage(world, op) // at the picture's size: the canvas scales it
 			vector.StrokeRect(screen, float32(view.Min.X)+0.5, float32(view.Min.Y)+0.5, float32(view.Dx()-1), float32(view.Dy()-1), 1, color.White, false)
 		}),
 	)
 	return canvas
+}
+
+// followDrag returns the options moving a minimap's view, with moveView,
+// to a press on it with the left button, then to the pointer as it moves
+// while the button stays down. The pointer moving tells a widget of moves
+// only with the button up, so the drag is followed as the widget updates.
+func followDrag(moveView func(p image.Point)) []widget.WidgetOpt {
+	dragging, last := false, image.Point{}
+	return []widget.WidgetOpt{
+		widget.WidgetOpts.MouseButtonPressedHandler(func(a *widget.MouseButtonPressedEventArgs) {
+			if a.Button == ebiten.MouseButtonLeft {
+				dragging, last = true, a.Widget.Rect.Min.Add(image.Pt(a.OffsetX, a.OffsetY))
+				moveView(last)
+			}
+		}),
+		widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) {
+			if a.Button == ebiten.MouseButtonLeft {
+				dragging = false
+			}
+		}),
+		widget.WidgetOpts.OnUpdate(func(w widget.HasWidget) {
+			if !dragging {
+				return
+			}
+			if p := image.Pt(w.GetWidget().Input().CursorPosition()); p != last { // moved: the view follows
+				last = p
+				moveView(p)
+			}
+		}),
+	}
 }
 
 // window shows a canvas, stretched over its contents, in a window titled

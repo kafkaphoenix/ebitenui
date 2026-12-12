@@ -4,6 +4,7 @@ import (
 	image2 "image"
 	"image/color"
 	"reflect"
+	"slices"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
@@ -15,8 +16,14 @@ import (
 // What the external tests reach inside the package.
 
 type ColorSwatch = colorSwatch
+type Ellipsis = ellipsis
 
+// Fit cuts s as a Text's or a Table's ellipsis does.
+func (e *ellipsis) Fit(s string, face *text.Face, width int) string { return e.fit(s, face, width) }
+
+var EachGIFFrame = eachGIFFrame
 var FontAdvanceAt = fontAdvanceAt
+var FontStringIndex = fontStringIndex
 var FreeTextSlot = freeTextSlot
 var HsvToRGB = hsvToRGB
 var HueTrack = hueTrack
@@ -40,9 +47,12 @@ func (x *Button) AttentionTick() int                                  { return x
 func (x *Button) AttentionLevel() float64                             { return x.attentionLevel() }
 func (x *Button) TextColorShown() color.Color                         { return x.text.computedParams.Color }
 func (x *Button) Graphic() *Graphic                                   { return x.graphic }
-func (x *Button) Hovering() bool                                      { return x.hovering }
+func (x *Button) Hovering() bool                                      { return x.hover.on }
+func (x *Button) ImageShown() *image.NineSlice                        { return x.imageShown() }
+func (x *Checkbox) BoxRect() image2.Rectangle                         { return x.box }
 func (x *Button) TextLabel() string                                   { return x.textLabel }
 func (x *Caret) Visible() bool                                        { return x.visible }
+func (x *UIState) Raised() int                                        { return len(x.raised) }
 func (x *Checkbox) ComputedParams() *CheckboxParams                   { return &x.computedParams }
 func (x *Checkbox) CurrentImage() *image.NineSlice                    { return x.currentImage() }
 func (x *ColorPicker) Container() *Container                          { return x.container }
@@ -51,6 +61,7 @@ func (x *ColorPicker) Slider() *Slider                                { return x
 func (x *ColorPicker) Square() *colorSquare                           { return x.square }
 func (x *ColorPicker) SwatchFrames() [2][2]*image.NineSlice           { return x.swatchFrames }
 func (x *ColorPicker) Wheel() *colorWheel                             { return x.wheel }
+func (x *ComboButton) Button() *Button                                { return x.button }
 func (x *ComboButton) Content() HasWidget                             { return x.content }
 func (x *Container) ChildrenForTest() []PreferredSizeLocateableWidget { return x.children }
 func (x *Container) EffectBuffer() *ebiten.Image                      { return x.effectBuffer }
@@ -123,6 +134,7 @@ func (x *Table) RowHighlighted(i int) bool {
 	return false
 }
 func (x *tableHeader) CellRect(i int) image2.Rectangle { return x.cellRect(i) }
+func (x *tableHeader) Text(i int) string               { return x.texts[i].Label }
 
 // Hover and Pressed are the header's columns hovered and pressed, -1 for
 // none; Span the header as wide as the body; CutTip the table's tooltip
@@ -139,13 +151,18 @@ func (x *TabBook) FlipBook() *FlipBook                                  { return
 func (x *TabBook) TabToButton() map[*TabBookTab]*Button                 { return x.tabToButton }
 func (x *TabBook) Tabs() []*TabBookTab                                  { return x.tabs }
 func (x *TextInput) Pane() *ScrollPane                                  { return x.pane }
+func (x *Text) ColorStackSize() int                                     { return x.colorList.Size() }
 func (x *Text) Cache() *textCache                                       { return x.cache }
 func (x *Text) ComputedParams() *TextParams                             { return &x.computedParams }
+func (x *Text) LinePieces() []*bbCodeText                               { return x.linePieces }
+func (x *Checklist) ItemsHeld() []ChecklistItem                         { return x.items }
+func (x *Checklist) RowsHeld() []checklistRow                           { return x.rows }
 func (x *Text) Glyphs() []text.Glyph                                    { return x.glyphs }
 func (x *Text) Measurements() *textMeasurements                         { return &x.measurements }
 func (x *TextArea) HSlider() *Slider                                    { return x.pane.bars[axisX] }
 func (x *TextArea) ScrollContainer() *ScrollContainer                   { return x.pane.view }
 func (x *TextArea) VSlider() *Slider                                    { return x.pane.bars[axisY] }
+func (x *TextArea) Text() *Text                                         { return x.text }
 func (x *TextInput) CaretRect() image2.Rectangle                        { return x.caretRect }
 func (x *TextInput) RenderBuffer() *image.MaskedRenderBuffer            { return x.renderBuf }
 func (x *TextInput) CommitIME(a0 string, a1 bool, a2 string, a3 string) { x.commitIME(a0, a1, a2, a3) }
@@ -155,6 +172,7 @@ func (x *TextInput) ComputedParams() *TextInputParams                   { return
 func (x *TextInput) CursorPosition() int                                { return x.cursorPosition }
 func (x *TextInput) ImeSession() *textinput.SessionOptions              { return x.imeSession() }
 func (x *TextInput) StateImage() *image.NineSlice                       { return x.stateImage() }
+func (x *TextInput) CaretColor() color.Color                            { return x.caret.Color }
 func (x *TextInput) Text() *Text                                        { return x.text }
 func (x *TextInput) Wrap()                                              { x.wrappedLines() }
 func (x *TextInput) WrappedLines() []string {
@@ -165,11 +183,20 @@ func (x *TextInput) WrappedLines() []string {
 	}
 	return s
 }
-func (x *ToolTip) Content() Containerer                                 { return x.content }
-func (x *Widget) LongPressDuration() int                                { return updatesIn(x.longPressDuration) }
-func (x *Window) Layer() *input.Layer                                   { return &x.layer }
-func (x *bbCodeText) Glyphs() []text.Glyph                              { return x.glyphs }
-func (x *bbCodeText) Text() string                                      { return x.text }
+func (x *ToolTip) Content() Containerer    { return x.content }
+func (x *Widget) LongPressDuration() int   { return updatesIn(x.longPressDuration) }
+func (x *Window) Layer() *input.Layer      { return &x.layer }
+func (x *bbCodeText) Glyphs() []text.Glyph { return x.glyphs }
+func (x *bbCodeText) Text() string         { return x.text }
+func (x *bbCodeText) Color() color.Color   { return x.color }
+
+// Link is the id of the link the block is in, "" for none.
+func (x *bbCodeText) Link() string {
+	if x.linkValue == nil {
+		return ""
+	}
+	return x.linkValue.id
+}
 func (x *colorSquare) Widget() *Widget                                  { return x.widget }
 func (x *colorSwatch) Chosen() bool                                     { return x.chosen() }
 func (x *colorSwatch) Fill() *image.NineSlice                           { return x.fill }
@@ -204,7 +231,7 @@ func (x *textSlot) Freed() bool                                         { return
 func (x *textSlot) Page() *textPage                                     { return x.page }
 func (x *textSlot) Rect() image2.Rectangle                              { return x.rect }
 func (x *themedPanel) ChildrenForTest() []PreferredSizeLocateableWidget { return x.children }
-func (x *themedPanel) ComputedParams() *PanelParams                     { return &x.computedParams }
+func (x *Container) ComputedParams() *PanelParams                       { return &x.computedParams }
 
 // CachingUI returns the state of a UI whose texts draw from images of
 // themselves, with text pages of its own.
@@ -226,8 +253,12 @@ func TextPageUsed(ui *UIState, i int) int { return ui.textPages.pages[i].used }
 // keeps.
 func KeepTextSlot(s *textSlot) { s.page.pool.kept = append(s.page.pool.kept, s) }
 
-// SetPreviousLink sets the link a text last had under the pointer.
-func (x *Text) SetPreviousLink(b *bbCodeText) { x.previousLink = b }
+// SetHoveredLink sets the link a text last had under the pointer.
+func (x *Text) SetHoveredLink(b *bbCodeText) { x.hoveredLink = b.linkValue }
+
+// ShownHovered reports whether the text draws b, a piece of a link, in the
+// link's hover color.
+func (x *Text) ShownHovered(b *bbCodeText) bool { return b.linkValue != nil && x.hovers(b.linkValue) }
 
 // SetCursorPosition puts the caret before rune i.
 func (x *TextInput) SetCursorPosition(i int) { x.cursorPosition = i }
@@ -247,7 +278,8 @@ func UseIME(update func(*textinput.Composer) (bool, error), end func(*textinput.
 }
 
 // Handle returns the slider's handle.
-func (x *Slider) Handle() *Button { return x.handle }
+func (x *Slider) Handle() *Button              { return x.handle }
+func (x *Slider) TrackShown() *image.NineSlice { return x.trackImage() }
 
 func (x *Checklist) ComputedParams() *ChecklistParams { return &x.computedParams }
 func (x *Checklist) RowRect(i int) image2.Rectangle   { x.layout(); return x.rowRect(i) }
@@ -286,6 +318,19 @@ func (x *GlyphCache) Len() int { return len(x.texts) }
 // UIStateOf returns the state of the UI x is in, at the top of its tree;
 // nil in no UI.
 func (x *Widget) UIStateOf() *UIState { return x.uiStateOf() }
+
+// SetMask gives the widget a mask, as a button ignoring its transparent
+// pixels reads one from its image.
+func (x *Widget) SetMask(mask []byte) { x.mask = mask }
+
+// ComputedParams return the merged looks of the widgets whose looks the
+// option table checks.
+func (x *Label) ComputedParams() *LabelParams                     { return &x.computedParams }
+func (x *ProgressBar) ComputedParams() *ProgressBarParams         { return &x.computedParams }
+func (x *Slider) ComputedParams() *SliderParams                   { return &x.computedParams }
+func (x *TabBook) ComputedParams() *TabBookParams                 { return &x.computedParams }
+func (x *TextArea) ComputedParams() *TextAreaParams               { return &x.computedParams }
+func (x *ListComboButton) ComputedParams() *ListComboButtonParams { return &x.computedParams }
 
 // Overs are the looks' merges, by type, to test them alike: given over base.
 var Overs = map[reflect.Type]func(given, base any) any{
@@ -365,3 +410,19 @@ func (x *Window) Grip() *Widget {
 	return x.grip.widget
 }
 func (x *Window) GripIcon() *ebiten.Image { return x.grip.icon }
+
+// SparePiecesHold reports whether a piece a text keeps for reuse, not in
+// use, holds anything.
+func (x *Text) SparePiecesHold() bool {
+	return slices.ContainsFunc(x.pieces[x.used:], func(p *bbCodeText) bool {
+		return p.text != "" || p.glyphs != nil || p.color != nil || p.linkValue != nil || p.width != 0
+	})
+}
+
+// LinesHeld reports whether a text's lines or their glyphs hold anything
+// past their length.
+func (x *textMeasurements) LinesHeld() bool {
+	lines, glyphs := x.processedLines, x.processedLineGlyphs
+	return slices.ContainsFunc(lines[len(lines):cap(lines)], func(l []*bbCodeText) bool { return l != nil }) ||
+		slices.ContainsFunc(glyphs[len(glyphs):cap(glyphs)], func(g []text.Glyph) bool { return g != nil })
+}

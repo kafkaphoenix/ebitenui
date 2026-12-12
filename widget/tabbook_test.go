@@ -3,29 +3,82 @@ package widget_test
 import (
 	img "image"
 	"image/color"
+	"strconv"
 	"testing"
 
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
+// A tab book shows from the start, before its first frame, its InitialTab
+// unless disabled, else its first enabled tab, else its first, and tells
+// nothing of it.
 func TestTabBook_Tab_Initial(t *testing.T) {
-	is := is.New(t)
+	tab := func(name string, disabled bool) *widget.TabBookTab {
+		tb := widget.NewTabBookTab(widget.TabBookTabOpts.Label(name), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+		tb.Disabled = disabled
+		return tb
+	}
+	for _, c := range []struct {
+		name    string
+		tabs    []*widget.TabBookTab
+		initial int // -1 for none, len(tabs) for a tab not one of them
+		want    int
+	}{
+		{"the first", []*widget.TabBookTab{tab("1", false), tab("2", false)}, -1, 0},
+		{"the initial", []*widget.TabBookTab{tab("1", false), tab("2", false)}, 1, 1},
+		{"the first enabled", []*widget.TabBookTab{tab("1", true), tab("2", false)}, -1, 1},
+		{"the initial disabled", []*widget.TabBookTab{tab("1", true), tab("2", false), tab("3", true)}, 2, 1},
+		{"the initial not its own", []*widget.TabBookTab{tab("1", true), tab("2", false)}, 2, 1},
+		{"all disabled", []*widget.TabBookTab{tab("1", true), tab("2", true)}, -1, 0},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			told := 0
+			opts := []widget.TabBookOpt{widget.TabBookOpts.Tabs(c.tabs...),
+				widget.TabBookOpts.TabSelectedHandler(func(*widget.TabBookTabSelectedEventArgs) { told++ })}
+			if c.initial == len(c.tabs) {
+				opts = append(opts, widget.TabBookOpts.InitialTab(tab("other", false)))
+			} else if c.initial >= 0 {
+				opts = append(opts, widget.TabBookOpts.InitialTab(c.tabs[c.initial]))
+			}
+			tb := widget.NewTabBook(opts...)
+			is.Equal(tb.Tab(), c.tabs[c.want]) // before its first frame
+			column(t, tb)
+			is.Equal(tb.Tab(), c.tabs[c.want])
+			is.Equal(told, 0)
+		})
+	}
+}
 
+// A tab book with its tabs down a side, whose buttons never scroll, turns
+// to a tab clicked as one with them across the top.
+func TestTabBook_TabsDownItsSideTurn(t *testing.T) {
+	is := is.New(t)
 	tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
 	tab2 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 2"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+	tb := newTabBook(t, widget.TabBookOpts.Tabs(tab1, tab2), widget.TabBookOpts.TabPosition(widget.TabPositionLeft))
+	_, drv := column(t, tb)
+	drv.ClickIn(tb.GetTabButton(tab2).GetWidget().Rect)
+	is.True(tb.Tab() == tab2)
+}
 
-	tb := newTabBook(t,
-		widget.TabBookOpts.Tabs(tab1, tab2),
-		widget.TabBookOpts.TabSelectedHandler(func(e *widget.TabBookTabSelectedEventArgs) {
-			is.Equal(e.Tab, tab1)
-			is.Equal(e.PreviousTab, nil)
-		}))
-
+// Set to a tab not its own, a tab book stays on its tab and tells nothing.
+func TestTabBook_SetTabNotItsOwn(t *testing.T) {
+	is := is.New(t)
+	tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+	told := 0
+	tb := newTabBook(t, widget.TabBookOpts.Tabs(tab1),
+		widget.TabBookOpts.TabSelectedHandler(func(*widget.TabBookTabSelectedEventArgs) { told++ }))
+	column(t, tb)
+	tb.SetTab(widget.NewTabBookTab(widget.TabBookTabOpts.Label("other")))
+	event.ExecuteDeferred()
 	is.Equal(tb.Tab(), tab1)
+	is.Equal(told, 0)
 }
 
 // The game setting a tab, or a click on its button, turns the book to it
@@ -50,7 +103,7 @@ func TestTabBook_TurnToATab(t *testing.T) {
 			tb := newTabBook(t, widget.TabBookOpts.Tabs(tab1, tab2),
 				widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) { told = append(told, *args) }))
 			_, drv := column(t, tb)
-			told = nil
+			is.Equal(len(told), 0) // laid out: nothing to tell
 
 			turn(drv, tb, tab2)
 			is.True(tb.Tab() == tab2)
@@ -182,4 +235,45 @@ func TestTabBook_PreferredSizeByPosition(t *testing.T) {
 			is.Equal([]int{w, h}, []int{bw + 5 + 100, max(120, bh)})
 		}
 	}
+}
+
+// A tab book set to a tab before its first frame shows it from the first
+// frame, telling it once; a theme switch keeps the tab, its buttons and the
+// focus on one, tells nothing, and gives the buttons the new theme's look.
+func TestTabBook_SetBeforeTheFirstFrameAndThemeSwitch(t *testing.T) {
+	is := is.New(t)
+	tab1 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 1"))
+	tab2 := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab 2"))
+	var told []*widget.TabBookTab
+	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tab1, tab2),
+		widget.TabBookOpts.TabSelectedHandler(func(a *widget.TabBookTabSelectedEventArgs) { told = append(told, a.Tab) }))
+	tb.SetTab(tab2)
+	ui, drv := column(t, tb)
+	is.Equal(tb.Tab(), tab2)
+	is.Equal(told, []*widget.TabBookTab{tab2})
+
+	b := tb.GetTabButton(tab2)
+	b.Focus(true)
+	light := themes.GetBasicLightTheme()
+	ui.PrimaryTheme = light
+	drv.Frames(2)
+	is.Equal(tb.Tab(), tab2)
+	is.True(tb.GetTabButton(tab2) == b) // the same button
+	is.True(b.IsFocused())
+	is.Equal(len(told), 1)
+	is.True(b.ComputedParams().Image.Idle == light.TabbookTheme.TabButton.Image.Idle) // in the new look
+}
+
+// A tab book's strip, its tabs wider than it, shows the tab shown first.
+func TestTabBook_StripShowsTheFirstTab(t *testing.T) {
+	is := is.New(t)
+	tabs := make([]*widget.TabBookTab, 8)
+	for i := range tabs {
+		tabs[i] = widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab " + strconv.Itoa(i+1)))
+	}
+	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...), widget.TabBookOpts.InitialTab(tabs[7]), widget.TabBookOpts.ContainerOpts(
+		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
+	_, drv := column(t, tb)
+	drv.Frames(2)
+	is.True(tb.GetTabButton(tabs[7]).GetWidget().Rect.In(tb.TabView().ViewRect())) // scrolled into view
 }
