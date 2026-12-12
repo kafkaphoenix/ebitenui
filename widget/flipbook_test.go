@@ -63,3 +63,11 @@ func TestFlipBook_ValidatesItsPage(t *testing.T) {
 	drv.Frames(1)
 	is.True(b.ComputedParams().Image.Idle == light.ButtonTheme.Image.Idle)
 }
+
+// A flip book straight from NewFlipBook, not built yet, holds no widget
+// taking the focus or a drop.
+func TestFlipBook_FocusersAndDropTargetsBeforeItIsBuilt(t *testing.T) {
+	is := is.New(t)
+	is.Equal(len(widget.NewFlipBook().GetFocusers()), 0)
+	is.Equal(len(widget.NewFlipBook().GetDropTargets()), 0)
+}

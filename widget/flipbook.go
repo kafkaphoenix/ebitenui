@@ -123,12 +123,14 @@ func (f *FlipBook) WidgetAt(x int, y int) HasWidget {
 // GetFocusers returns what the page shown holds that takes the focus, so
 // keys and gamepads reach it.
 func (f *FlipBook) GetFocusers() []Focuser {
+	f.init.Do()
 	return f.container.GetFocusers()
 }
 
 // GetDropTargets returns the drop targets the flip book and its page are
 // and hold.
 func (f *FlipBook) GetDropTargets() []HasWidget {
+	f.init.Do()
 	return f.container.GetDropTargets()
 }
 
