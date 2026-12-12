@@ -39,10 +39,10 @@ const (
 // Delay; on a finger's long press; or while keys or a gamepad have moved
 // the focus onto the widget or a widget inside it, after Delay too.
 type ToolTip struct {
-	Position ToolTipPosition
-	// WidgetOriginVertical was renamed to AnchorOriginVertical to make the it more generic and reuse it for ToolTipPositionScreen
-	AnchorOriginVertical Anchor
-	// WidgetOriginHorizontal was renamed to AnchorOriginHorizontal to make the it more generic and reuse it for ToolTipPositionScreen
+	// Position, the origins, Delay, Offset and KeepOnHover are as the
+	// options of the same names set them (ToolTipOpts).
+	Position                ToolTipPosition
+	AnchorOriginVertical    Anchor
 	AnchorOriginHorizontal  Anchor
 	ContentOriginVertical   Anchor
 	ContentOriginHorizontal Anchor
@@ -54,9 +54,9 @@ type ToolTip struct {
 	visible                 bool
 
 	state          toolTipState
-	armedUpdates   int  // the updates the pointer has rested since the tooltip armed
-	waitOut        bool // hidden by a press over its widget: shown again once the pointer has left it
-	ToolTipUpdater ToolTipUpdater
+	armedUpdates   int            // the updates the pointer has rested since the tooltip armed
+	waitOut        bool           // hidden by a press over its widget: shown again once the pointer has left it
+	ToolTipUpdater ToolTipUpdater // as its option sets it
 }
 
 // ToolTipOpt is an option of NewToolTip: it configures the tooltip.
