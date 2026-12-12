@@ -194,3 +194,14 @@ func TestTextInput_MultilineWrapsOnce(t *testing.T) {
 	ti.Wrap()
 	is.Equal(testing.AllocsPerRun(10, ti.Wrap), 0.0)
 }
+
+// SelectAll in a multiline input selects its whole text, every line, the
+// caret on any line.
+func TestTextInput_MultilineSelectAll(t *testing.T) {
+	is := is.New(t)
+	ti := linesInput(t, "first\nsecond\nthird", 70, 100)
+	ti.CursorMoveUp()
+	ti.CursorMoveUp() // on the first line
+	ti.SelectAll()
+	is.Equal(ti.SelectedText(), "first\nsecond\nthird")
+}
