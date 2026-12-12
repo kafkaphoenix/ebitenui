@@ -62,6 +62,12 @@ func (s *simpleWidget) Validate() {
 
 }
 
+// gone returns w out of its layout, with VisibilityNone.
+func gone(w *simpleWidget) *simpleWidget {
+	w.GetWidget().SetVisibility(widget.VisibilityNone)
+	return w
+}
+
 func loadFont(t *testing.T) *text.Face {
 	t.Helper()
 

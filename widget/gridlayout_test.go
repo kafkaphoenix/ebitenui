@@ -119,6 +119,24 @@ func TestGridLayout_MeasuresWithoutAllocating(t *testing.T) {
 	is.Equal(h, 10)
 }
 
+// A grid layout shared by nested containers that both have widgets out of
+// the grid measures and lays out each in its own: the inner container's
+// widgets don't take the outer's places.
+func TestGridLayout_SharedWithWidgetsOutOfTheGrid(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewGridLayout(widget.GridLayoutOpts.Columns(1))
+	inner := widget.NewContainer(widget.ContainerOpts.Layout(l))
+	inner.AddChild(gone(newSimpleWidget(500, 500, nil)), newSimpleWidget(10, 10, nil), newSimpleWidget(20, 10, nil))
+	outer := widget.NewContainer(widget.ContainerOpts.Layout(l))
+	last := newSimpleWidget(40, 10, nil)
+	outer.AddChild(gone(newSimpleWidget(500, 500, nil)), inner, last)
+
+	w, h := outer.PreferredSize()
+	is.Equal([2]int{w, h}, [2]int{40, 30})
+	l.Layout(outer.Children(), image.Rect(0, 0, 40, 30))
+	is.Equal(last.GetWidget().Rect, image.Rect(0, 20, 40, 30))
+}
+
 // Weighted columns and rows share the space left after padding and spacing
 // in proportion to their weights, also after a resize, wherever the
 // container is.

@@ -24,7 +24,7 @@ type GridLayout struct {
 	// The column widths and row heights of the last measure, for the next
 	// to reuse; nil while a measure holds them.
 	spareWidths, spareHeights []int
-	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none
+	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none; nil while a measure holds them
 }
 
 // GridLayoutOpt is a function that configures g.
@@ -154,9 +154,9 @@ func (o GridLayoutOptions) DefaultStretch(c bool, r bool) GridLayoutOpt {
 
 // PreferredSize implements Layouter.
 func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
-	widgets = withRoom(widgets, &g.room)
-	defer clear(g.room)
-	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
+	room := withRoom(widgets, &g.room)
+	defer keepRoom(&g.room, room, widgets)
+	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(room)
 	defer g.keep(colWidths, rowHeights)
 	return g.padding.Dx() + g.columnSpacing*(len(colWidths)-1) + sumInts(colWidths),
 		g.padding.Dy() + g.rowSpacing*(len(rowHeights)-1) + sumInts(rowHeights)
@@ -165,8 +165,9 @@ func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int
 // Layout implements Layouter.
 func (g *GridLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.Rectangle) {
 	rect = g.padding.Apply(rect)
+	all := widgets
 	widgets = withRoom(widgets, &g.room) // with VisibilityNone, out of the grid: the next take its cell
-	defer clear(g.room)
+	defer keepRoom(&g.room, widgets, all)
 
 	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
 	defer g.keep(colWidths, rowHeights)
