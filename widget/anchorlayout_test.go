@@ -113,6 +113,23 @@ func TestAnchorLayout_Layout(t *testing.T) {
 	}
 }
 
+// A widget's own padding is part of the layout's preferred size: laid out in
+// it, the widget gets its preferred size, within its padding.
+func TestAnchorLayout_PreferredSizeHoldsTheWidgetsPadding(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewAnchorLayout()
+	wi := newSimpleWidget(35, 45, widget.AnchorLayoutData{
+		HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
+		Padding: &widget.Insets{Left: 3, Top: 4, Right: 5, Bottom: 6},
+	})
+	widgets := []widget.PreferredSizeLocateableWidget{wi}
+
+	w, h := l.PreferredSize(widgets)
+	is.Equal([2]int{w, h}, [2]int{43, 55})
+	l.Layout(widgets, image.Rect(0, 0, w, h))
+	is.Equal(wi.GetWidget().Rect, image.Rect(3, 4, 38, 49))
+}
+
 func newAnchorLayout(t *testing.T, opts ...widget.AnchorLayoutOpt) widget.Layouter {
 	t.Helper()
 	l := widget.NewAnchorLayout(opts...)

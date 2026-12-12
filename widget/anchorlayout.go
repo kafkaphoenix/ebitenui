@@ -113,6 +113,9 @@ func (a *AnchorLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (i
 	for _, widget := range widgets {
 		if takesRoom(widget) {
 			ww, wh := widget.PreferredSize()
+			if ald, ok := widget.GetWidget().LayoutData.(AnchorLayoutData); ok && ald.Padding != nil {
+				ww, wh = ww+ald.Padding.Dx(), wh+ald.Padding.Dy()
+			}
 			w, h = max(w, ww), max(h, wh)
 		}
 	}
