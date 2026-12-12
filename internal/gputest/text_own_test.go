@@ -5,6 +5,8 @@ package gputest_test
 import (
 	"image"
 	"image/color"
+	"runtime"
+	"runtime/debug"
 	"strings"
 	"testing"
 
@@ -16,8 +18,12 @@ import (
 
 // A cached text too tall for the cache's pages draws on a texture of its
 // own; grown past it, it takes another, and emptied, it gives each back:
-// the GPU's image memory as before it drew on them.
+// the GPU's image memory as before it drew on them. A collection gives back
+// the images other tests left, so they go first, and none runs while it
+// measures.
 func TestText_OwnTexturesGivenBack(t *testing.T) {
+	defer debug.SetGCPercent(debug.SetGCPercent(-1))
+	runtime.GC()
 	face := glyphFace(t)
 	txt := widget.NewText(widget.TextOpts.TextFace(&face), widget.TextOpts.TextColor(color.White))
 	root := widget.NewContainer()
