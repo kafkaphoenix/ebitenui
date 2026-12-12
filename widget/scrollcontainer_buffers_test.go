@@ -138,3 +138,59 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 		is.Equal([]any{h.name, h.buffer.Allocated()}, []any{h.name, false})
 	}
 }
+
+// The widgets holding the game's widgets pass it on: a button's content, a
+// combo button's content open and its button's, a select or list combo
+// button's open content, a list's entry widgets and rows, a toast's and a
+// notice's content, each hidden.
+func TestBuffers_HoldersOfOtherWidgetsPassItOn(t *testing.T) {
+	is := is.New(t)
+
+	in := make([]*widget.ScrollContainer, 9)
+	for i := range in {
+		in[i] = newMaskedScroll()
+	}
+	button := widget.NewButton(widget.ButtonOpts.Content(in[0]))
+	labeled := widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("open"))
+	combo := widget.NewComboButton(labeled, widget.ComboButtonOpts.Content(in[1]))
+	comboButton := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(in[2])), widget.ComboButtonOpts.Content(widget.NewContainer()))
+	selectCombo := widget.NewSelectComboButton(widget.SelectComboButtonOpts.ComboButtonOpts(labeled, widget.ComboButtonOpts.Content(in[3])),
+		widget.SelectComboButtonOpts.EntryLabelFunc(label))
+	listCombo := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
+		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[4] }))
+	size := widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
+	entries := widget.NewList(widget.ListOpts.Entries([]any{"a"}), size,
+		widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[5] }))
+	made := 0
+	rows := widget.NewList(widget.ListOpts.Entries([]any{"a"}), size, widget.ListOpts.EntryRows(func() widget.PreferredSizeLocateableWidget {
+		made++
+		if made == 1 {
+			return in[6]
+		}
+		return newMaskedScroll()
+	}, func(widget.PreferredSizeLocateableWidget, any) {}))
+	toast := widget.NewToast()
+	notices := widget.NewNotifications()
+	_, _, frame := newBufferUI(t, button, combo, comboButton, selectCombo, listCombo, entries, rows, toast, notices)
+	combo.ContentVisible = true
+	selectCombo.SetContentVisible(true)
+	listCombo.SetContentVisible(true)
+	toast.ShowContent(in[7])
+	notices.Push(in[8])
+	frame()
+	frame()
+
+	for i, h := range []struct {
+		name   string
+		holder widget.HasWidget
+	}{
+		{"button", button}, {"combo button", combo}, {"combo button's button", comboButton}, {"select combo button", selectCombo},
+		{"list combo button", listCombo}, {"list entry", entries}, {"list row", rows}, {"toast", toast}, {"notifications", notices},
+	} {
+		if !in[i].RenderBuffer().Allocated() {
+			t.Fatalf("%s: drawn, it holds no images", h.name)
+		}
+		h.holder.GetWidget().SetVisibility(widget.VisibilityNone)
+		is.Equal([]any{h.name, in[i].RenderBuffer().Allocated()}, []any{h.name, false})
+	}
+}

@@ -66,6 +66,32 @@ func (c *Carousel) releaseBuffers() {
 	}
 }
 
+func (b *Button) releaseBuffers() { releaseBuffers(b.content) }
+
+func (c *ComboButton) releaseBuffers() {
+	releaseBuffers(c.button)
+	releaseBuffers(c.content)
+}
+
+func (s *SelectComboButton) releaseBuffers() { releaseBuffers(s.button) }
+
+func (l *ListComboButton) releaseBuffers() { releaseBuffers(l.button) }
+
+func (t *Toast) releaseBuffers() { releaseBuffers(t.container) }
+
+func (n *Notifications) releaseBuffers() { releaseBuffers(n.container) }
+
+// releaseBuffers passes it on to the entries' widgets and the rows of
+// EntryRows, in view or not.
+func (r *listRows) releaseBuffers() {
+	for _, w := range r.widgets {
+		releaseBuffers(w)
+	}
+	for i := range r.labels {
+		releaseBuffers(r.labels[i].row)
+	}
+}
+
 // ReleaseBuffers gives back the images the window's widgets draw through,
 // a scroll container's or a text input's; its UI calls it as the window
 // goes. A widget drawn again makes its own anew.
