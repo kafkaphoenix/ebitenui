@@ -67,7 +67,7 @@ func main() {
 			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 220}))),
 		widget.ListOpts.Entries(entries),
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
-		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }), //nolint:forcetypeassert // strings
+		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
 		widget.ListOpts.DragToScroll(),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
 			status.Label = fmt.Sprint("Chose ", args.Entry)

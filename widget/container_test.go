@@ -92,18 +92,19 @@ func TestContainer_Replace(t *testing.T) {
 func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
 	is := is.New(t)
 	child := widget.NewContainer()
-	c := widget.NewContainer()
-	c.AddChild(child)
 	told := 0
-	c.GetWidget().FocusEvent.AddHandler(func(any) { told++ })
-	event.ExecuteDeferred()
-	c.RemoveChild(child)
+	gone := func() weak.Pointer[widget.Container] { // the container's last reference the child's, if any
+		c := widget.NewContainer()
+		c.AddChild(child)
+		c.GetWidget().FocusEvent.AddHandler(func(any) { told++ })
+		event.ExecuteDeferred()
+		c.RemoveChild(child)
+		return weak.Make(c)
+	}()
 	child.GetWidget().FireFocusEvent(nil, false, image.Point{})
 	event.ExecuteDeferred()
 	is.Equal(told, 0)
 
-	gone := weak.Make(c)
-	c = nil //nolint:wastedassign // its last reference gone
 	runtime.GC()
 	is.True(gone.Value() == nil)
 	runtime.KeepAlive(child)

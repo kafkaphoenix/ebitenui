@@ -34,7 +34,7 @@ func main() {
 	help := widget.NewText(widget.TextOpts.WidgetOpts(stretch), widget.TextOpts.MaxWidth(460))
 	help.Label = "Arrow keys, or a gamepad's D-pad or left stick. A activates, B or Escape goes back."
 	status := widget.NewText(widget.TextOpts.WidgetOpts(stretch))
-	label := func(e any) string { return e.(string) } //nolint:forcetypeassert // the entries are strings
+	label := func(e any) string { return e.(string) } // the entries are strings
 
 	entries := make([]any, 30)
 	for i := range entries {

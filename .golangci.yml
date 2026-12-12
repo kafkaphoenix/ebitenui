@@ -55,6 +55,9 @@ linters:
       default-signifies-exhaustive: false
     gocognit:
       min-complexity: 20
+    # fieldalignment would order most structs by size, apart from how they
+    # read; a struct crossing an allocator size class is ordered by hand
+    # where measured.
     govet:
       enable-all: true
       disable:

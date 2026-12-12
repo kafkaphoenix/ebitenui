@@ -148,7 +148,7 @@ func (o ColorPickerOptions) Spacing(spacing int) ColorPickerOpt {
 // Its alpha is ignored.
 func (o ColorPickerOptions) InitialColor(c color.Color) ColorPickerOpt {
 	return func(p *ColorPicker) {
-		p.h, p.s, p.v = rgbToHSV(color.NRGBAModel.Convert(c).(color.NRGBA)) //nolint:forcetypeassert // NRGBAModel returns color.NRGBA
+		p.h, p.s, p.v = rgbToHSV(toNRGBA(c))
 	}
 }
 
@@ -159,7 +159,7 @@ func (o ColorPickerOptions) Swatches(size int, colors ...color.Color) ColorPicke
 	return func(p *ColorPicker) {
 		p.swatchSize = size
 		for _, c := range colors {
-			p.presets = append(p.presets, color.NRGBAModel.Convert(c).(color.NRGBA)) //nolint:forcetypeassert // NRGBAModel returns color.NRGBA
+			p.presets = append(p.presets, toNRGBA(c))
 		}
 	}
 }
@@ -234,7 +234,7 @@ func (p *ColorPicker) Color() color.NRGBA {
 func (p *ColorPicker) SetColor(c color.Color) {
 	p.init.Do()
 	before := p.Color()
-	p.take(color.NRGBAModel.Convert(c).(color.NRGBA)) //nolint:forcetypeassert // NRGBAModel returns color.NRGBA
+	p.take(toNRGBA(c))
 	p.updateTrack()
 	p.slider.Current = p.sliderValue()
 	if p.Color() != before {

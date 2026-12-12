@@ -39,12 +39,13 @@ func (*held) Do() {}
 
 // The queue keeps none of the actions it has run, nor what they hold.
 func TestExecuteDeferred_KeepsNothingItRan(t *testing.T) {
-	a := &held{}
-	w := weak.Make(a)
-	event.AddDeferred(a)
+	w := func() weak.Pointer[held] { // the action's last reference the queue's
+		a := &held{}
+		event.AddDeferred(a)
+		return weak.Make(a)
+	}()
 	event.AddDeferred(action(func() { event.AddDeferred(&held{}) })) // one deferred as they run
 	event.ExecuteDeferred()
-	a = nil //nolint:ineffassign,wastedassign // its last reference gone
 	runtime.GC()
 	if w.Value() != nil {
 		t.Error("the queue keeps an action it ran")

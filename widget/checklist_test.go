@@ -92,7 +92,8 @@ func TestChecklist_States(t *testing.T) {
 }
 
 // Each state has its mark, drawn when the game gives none, and its text
-// color: done and failed items fade.
+// color: done and failed items fade, a translucent pending color by its
+// own opacity.
 func TestChecklist_MarksAndColors(t *testing.T) {
 	is := is.New(t)
 
@@ -118,6 +119,10 @@ func TestChecklist_MarksAndColors(t *testing.T) {
 		widget.ChecklistOpts.Marks(&widget.ChecklistMarks{Done: tick}))
 	is.Equal(own.MarkOf(0), tick)
 	is.True(own.DrawnMarks().Pending != nil) // the others drawn
+
+	glass := newChecklist(t, 300, widget.ChecklistOpts.Colors(&widget.ChecklistColors{Pending: color.NRGBA{200, 200, 200, 200}}))
+	col = glass.ComputedParams().Colors
+	is.Equal([]color.Color{col.Done, col.Upcoming}, []color.Color{color.NRGBA{200, 200, 200, 100}, color.NRGBA{200, 200, 200, 80}})
 }
 
 // The rows stack down under the title's line, each its mark, its label
