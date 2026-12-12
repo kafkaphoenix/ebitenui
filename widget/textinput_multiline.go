@@ -3,6 +3,7 @@ package widget
 import (
 	"image/color"
 	"math"
+	"slices"
 	"strings"
 
 	img "image"
@@ -272,9 +273,9 @@ func lineBreak(runes []rune, line string, start, from, end int, face *text.Face,
 // lineAt returns the line the rune index cursor is on and its column in
 // it.
 func lineAt(lines []wrappedLine, cursor int) (int, int) {
-	for i := len(lines) - 1; i >= 0; i-- {
-		if cursor >= lines[i].start {
-			return i, min(cursor-lines[i].start, len([]rune(lines[i].text)))
+	for i, l := range slices.Backward(lines) {
+		if cursor >= l.start {
+			return i, min(cursor-l.start, len([]rune(l.text)))
 		}
 	}
 	return 0, 0

@@ -3,7 +3,7 @@ version: "2"
 # Strict: the standard linters with govet's every check, and copyloopvar,
 # decorder, dupl, durationcheck, errorlint, exhaustive, forcetypeassert,
 # gochecknoinits, gocognit, goconst, gocritic, godot, gosec, iface,
-# inamedparam, misspell, nilerr, nolintlint, perfsprint, prealloc,
+# inamedparam, misspell, modernize, nilerr, nolintlint, perfsprint, prealloc,
 # predeclared, reassign, revive, testpackage, unconvert, unparam, usestdlibvars,
 # whitespace and wrapcheck.
 # The exclusions say why each is there; the last ones list what was over
@@ -34,6 +34,7 @@ linters:
     - iface
     - inamedparam
     - misspell
+    - modernize
     - nilerr
     - nolintlint
     - perfsprint

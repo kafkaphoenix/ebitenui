@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"slices"
 	"unicode"
 	"unicode/utf8"
 )
@@ -164,7 +165,7 @@ func trueSlice(n int) []bool {
 
 // key returns a key labeled label that calls press when clicked.
 func (k *OnScreenKeyboard) key(label string, press func()) *Button {
-	return NewButton(append(k.keyOpts[:len(k.keyOpts):len(k.keyOpts)],
+	return NewButton(append(slices.Clip(k.keyOpts),
 		ButtonOpts.TextLabel(label),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { press() }))...)
 }
