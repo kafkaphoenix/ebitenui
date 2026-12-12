@@ -403,6 +403,39 @@ func TestDragAndDrop_DropsOnAnyWidget(t *testing.T) {
 	is.Equal(dropped, []string{"button", "view"})
 }
 
+// A drop target without CanDrop takes every drag.
+func TestDragAndDrop_ATargetWithoutCanDropTakesEveryDrag(t *testing.T) {
+	is := is.New(t)
+	s := newDragScene(t, &textDrag{})
+	var dropped []string
+	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { dropped = append(dropped, "target") })))
+	s.root.RemoveChildren()
+	s.root.AddChild(s.source, target)
+	s.drv.Frames(1)
+	s.dropAt(center(target.GetWidget().Rect))
+	is.Equal(dropped, []string{"target"})
+}
+
+// A target whose CanDrop refuses the drag takes no drop: the target under
+// it that takes it does.
+func TestDragAndDrop_ATargetRefusingTheDragTakesNoDrop(t *testing.T) {
+	is := is.New(t)
+	s := newDragScene(t, &textDrag{})
+	var dropped []string
+	child := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return false }),
+		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { dropped = append(dropped, "child") })))
+	parent := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
+		widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "parent")...))
+	parent.AddChild(child)
+	s.root.RemoveChildren()
+	s.root.AddChild(s.source, parent)
+	s.drv.Frames(1)
+	s.dropAt(center(child.GetWidget().Rect))
+	is.Equal(dropped, []string{"parent"})
+}
+
 // Of the targets under the pointer the topmost takes the drop, and of
 // those holding one another the innermost: a child before its parent, the
 // parent beside it, of two stacked the one drawn last.

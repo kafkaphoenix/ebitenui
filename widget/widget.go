@@ -650,7 +650,7 @@ func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
 }
 
 // CanDrop sets the function telling whether the widget, a drop target,
-// takes a drag: true to take it.
+// takes a drag: true to take it. Without one, it takes every drag.
 func (o WidgetOptions) CanDrop(candropFunc CanDropFunc) WidgetOpt {
 	return func(w *Widget) {
 		w.canDrop = candropFunc
@@ -658,7 +658,7 @@ func (o WidgetOptions) CanDrop(candropFunc CanDropFunc) WidgetOpt {
 }
 
 // Dropped makes the widget a drop target: f takes a drag dropped on it, one
-// CanDrop takes.
+// CanDrop takes, or any without CanDrop.
 func (o WidgetOptions) Dropped(dropFunc DropFunc) WidgetOpt {
 	return func(w *Widget) {
 		w.drop = dropFunc
