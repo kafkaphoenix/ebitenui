@@ -4,6 +4,7 @@ import (
 	"image/color"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -185,6 +186,30 @@ func TestListComboButton_EntryWidgets(t *testing.T) {
 
 	is.Equal(built, []any{"a", "b"})
 	is.Equal(len(l.List().Rows().Widgets()), 2) // widgets in place of labels
+}
+
+// The widgets of a list combo button's entries (EntryWidgetFunc) show their
+// tooltips while its list is open.
+func TestListComboButton_EntryWidgetsShowTheirToolTips(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("tip")
+	var entry *widget.Container
+	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, nil),
+		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget {
+			entry = widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30), widget.WidgetOpts.ToolTip(tip)))
+			return entry
+		}))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	root.AddChild(l)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(1)
+	l.SetContentVisible(true)
+	drv.Frames(2)
+	drv.Cursor = center(entry.GetWidget().Rect)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
 }
 
 // With MeasureLabels its list measures every label as it is made, so the

@@ -323,6 +323,13 @@ func (l *ListComboButton) GetWidget() *Widget {
 	return l.widget
 }
 
+// GetDropTargets returns the drop targets the button is and its open list
+// holds: the widgets of its entries in view (EntryWidgetFunc).
+func (l *ListComboButton) GetDropTargets() []HasWidget {
+	l.init.Do()
+	return l.button.button.appendHeldDropTargets(appendDropTarget(nil, l))
+}
+
 func (l *ListComboButton) takesPointerAt(x, y int) bool { return takesPointer(l.button, x, y) }
 
 // PreferredSize is the preferred size of the combo button's button, at
@@ -403,9 +410,11 @@ func (l *ListComboButton) createWidget() {
 		),
 		SelectComboButtonOpts.EntryLabelFunc(l.buttonLabelFunc),
 	)
-	// Its parts pass no events on: it is the focuser, telling its own focus,
-	// and holds no widget of the user's.
+	// Its parts pass on the menus, tooltips and drags of the widgets in its
+	// list (EntryWidgetFunc), not their focus: it is the focuser, telling
+	// its own.
 	l.button.GetWidget().parent = l.widget
+	l.button.GetWidget().passEventsButFocusTo(l.widget)
 
 	l.button.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
 		l.EntrySelectedEvent.Fire(&ListComboButtonEntrySelectedEventArgs{

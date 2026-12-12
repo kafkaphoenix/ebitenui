@@ -171,7 +171,15 @@ func closeWidget(child HasWidget) {
 // as to's, until it leaves to (unforward): a widget holding others passes
 // theirs on so, a container its children's, up to their UI, which shows
 // their menus, tooltips and drags and follows their focus.
-func (w *Widget) passEventsTo(to *Widget) {
+func (w *Widget) passEventsTo(to *Widget) { w.forward(to, true) }
+
+// passEventsButFocusTo passes w's context menu, tooltip and drag events on
+// as to's, as passEventsTo does, but not its focus events: the parts of a
+// widget that tells its own focus, as a list combo button does.
+func (w *Widget) passEventsButFocusTo(to *Widget) { w.forward(to, false) }
+
+// forward passes w's events on as to's: its focus events too, with focus.
+func (w *Widget) forward(to *Widget, focus bool) {
 	w.unforward()
 	// One handler for the four, told apart by their arguments: a widget
 	// held costs one closure, not one each.
@@ -189,9 +197,12 @@ func (w *Widget) passEventsTo(to *Widget) {
 	})
 	w.forwards = [4]event.RemoveHandlerFunc{
 		w.ContextMenuEvent.AddHandler(pass),
-		w.FocusEvent.AddHandler(pass),
+		nil,
 		w.ToolTipEvent.AddHandler(pass),
 		w.DragAndDropEvent.AddHandler(pass),
+	}
+	if focus {
+		w.forwards[1] = w.FocusEvent.AddHandler(pass)
 	}
 }
 

@@ -582,6 +582,17 @@ func TestDragAndDrop_DropsOnWhatAWidgetHolds(t *testing.T) {
 				widget.SelectComboButtonOpts.EntryLabelFunc(func(any) string { return "" }))
 			return c, func() { c.SetContentVisible(true) }
 		},
+		"list combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{0, 1}),
+				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "" }, nil),
+				widget.ListComboButtonOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+					if e == 0 {
+						return s.source
+					}
+					return target
+				}))
+			return c, func() { c.SetContentVisible(true) }
+		},
 		"carousel": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			return widget.NewCarousel(widget.CarouselOpts.Pages(target), widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots(),
 				widget.CarouselOpts.WidgetOpts(size)), nil
@@ -653,6 +664,11 @@ func TestDragAndDrop_AHolderTakingDropsIsTheirTarget(t *testing.T) {
 		},
 		"select combo button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
 			return newSelectComboButton(t, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...)))), nil
+		},
+		"list combo button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
+				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, func(any) string { return "a" }),
+				widget.ListComboButtonOpts.WidgetOpts(opts...)), nil
 		},
 		"carousel": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
 			return widget.NewCarousel(widget.CarouselOpts.Pages(page()), widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots(),
