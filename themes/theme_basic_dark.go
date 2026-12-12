@@ -22,6 +22,7 @@ func darkPalette() palette {
 	dim := color.NRGBA{127, 122, 126, 255}
 	return palette{
 		text:          color.White,
+		link:          widget.TextLinkColor{Idle: color.NRGBA{140, 195, 255, 255}, Hover: color.NRGBA{190, 220, 255, 255}},
 		labelDisabled: grey(122),
 		inputDisabled: dim,
 		entry: widget.ListEntryColor{
