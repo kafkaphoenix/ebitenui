@@ -209,3 +209,31 @@ func TestWindow_MinimizedWithoutItsButton(t *testing.T) {
 	is.Equal(rectOf(w).Dy(), h)
 	is.Equal(told, 1)
 }
+
+// A window dragged by its title bar tells of each move as it moves, with
+// how far the pointer moved, and of nothing while the pointer rests; once
+// let go, MoveEvent tells of the drag.
+func TestWindow_DragTellsOfEachMove(t *testing.T) {
+	is := is.New(t)
+	var dragged []*widget.Window
+	var diffs []image.Point
+	moves := 0
+	w, _, drv := titledWindow(t,
+		widget.WindowOpts.DragHandler(func(a *widget.WindowDraggedEventArgs) {
+			dragged, diffs = append(dragged, a.Window), append(diffs, a.Diff)
+		}),
+		widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
+	r := rectOf(w)
+	from := center(w.TitleText().GetWidget().Rect)
+	drv.Drag(from, from.Add(image.Pt(40, 30)), 4) // a press, four moves, a release
+	is.Equal(rectOf(w), r.Add(image.Pt(40, 30)))
+	is.Equal(len(diffs), 4)
+	sum := image.Point{}
+	for i, d := range diffs {
+		is.Equal(dragged[i], w)
+		is.True(d != image.Point{})
+		sum = sum.Add(d)
+	}
+	is.Equal(sum, image.Pt(40, 30))
+	is.Equal(moves, 1)
+}

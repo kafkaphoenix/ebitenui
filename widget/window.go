@@ -21,6 +21,15 @@ const (
 
 type RemoveWindowFunc func()
 
+// WindowDraggedEventArgs are the arguments of a window's DragEvent: how
+// far the pointer dragging it moved since the last.
+type WindowDraggedEventArgs struct {
+	Window *Window
+	Diff   image.Point
+}
+
+type WindowDraggedHandlerFunc func(args *WindowDraggedEventArgs)
+
 type WindowChangedEventArgs struct {
 	Window *Window
 	Rect   image.Rectangle
@@ -38,6 +47,10 @@ type Window struct {
 	layer input.Layer // the window's input layer, kept from frame to frame
 
 	ResizeEvent *event.Event
+	// DragEvent tells of each move of a drag by the title bar, as the
+	// window moves, with WindowDraggedEventArgs; MoveEvent tells of the
+	// drag once it ends.
+	DragEvent   *event.Event
 	MoveEvent   *event.Event
 	ClosedEvent *event.Event
 	// MinimizedEvent tells of the window minimized or shown again
@@ -108,6 +121,7 @@ var WindowOpts WindowOptions
 
 func NewWindow(opts ...WindowOpt) *Window {
 	w := &Window{
+		DragEvent:      &event.Event{},
 		MoveEvent:      &event.Event{},
 		ResizeEvent:    &event.Event{},
 		ClosedEvent:    &event.Event{},
@@ -282,6 +296,14 @@ func (o WindowOptions) CloseMode(mode WindowCloseMode) WindowOpt {
 func (o WindowOptions) MoveHandler(f WindowChangedHandlerFunc) WindowOpt {
 	return func(w *Window) {
 		w.MoveEvent.AddHandler(event.WrapHandler(f))
+	}
+}
+
+// DragHandler sets a function told of each move of a drag by the title
+// bar (DragEvent).
+func (o WindowOptions) DragHandler(f WindowDraggedHandlerFunc) WindowOpt {
+	return func(w *Window) {
+		w.DragEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -503,9 +525,15 @@ func (w *Window) followPointer() {
 func (w *Window) moveWithPointer(x, y int) {
 	if w.dragging {
 		if w.startingPoint.X != x || w.startingPoint.Y != y {
-			newRect := w.placeRect().Add(image.Point{x - w.startingPoint.X, y - w.startingPoint.Y})
-			w.SetLocation(newRect)
-			w.startingPoint = image.Point{x, y}
+			m := image.Point{x, y}
+			diff := m.Sub(w.startingPoint)
+			w.SetLocation(w.placeRect().Add(diff))
+			w.startingPoint = m
+
+			w.DragEvent.Fire(&WindowDraggedEventArgs{
+				Window: w,
+				Diff:   diff,
+			})
 		}
 	}
 	if w.resizing && w.startingPoint != image.Pt(x, y) {
