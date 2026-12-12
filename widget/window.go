@@ -709,6 +709,8 @@ func (w *Window) Update(updObj *UpdateObject) {
 	}
 }
 
+// createWidget builds the window's container: its title bar, if it has
+// one, over its contents, and its grip over them.
 func (w *Window) createWidget() {
 	if w.title != nil {
 		w.title.build(w.titleButtons.close, w.titleButtons.minimize)
@@ -722,23 +724,7 @@ func (w *Window) createWidget() {
 		w.TitleBar.GetWidget().LayoutData = GridLayoutData{MaxHeight: w.titleBarHeight}
 		w.TitleBar.GetWidget().MinHeight = w.titleBarHeight
 		if w.Draggable {
-			w.TitleBar.GetWidget().MouseButtonPressedEvent.AddHandler(func(a any) {
-				if args, ok := a.(*MouseButtonPressedEventArgs); ok {
-					x, y := w.container.GetWidget().Input().CursorPosition()
-					if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
-						w.startDrag(x, y)
-						w.dragging = true
-					}
-				}
-			})
-			w.TitleBar.GetWidget().MouseButtonReleasedEvent.AddHandler(func(a any) {
-				if args, ok := a.(*MouseButtonReleasedEventArgs); ok {
-					if w.dragging && args.Button == ebiten.MouseButtonLeft {
-						w.dragging = false
-						w.endDrag(w.MoveEvent)
-					}
-				}
-			})
+			w.dragByTitleBar()
 		}
 		w.container.AddChild(w.TitleBar)
 		w.container.AddChild(w.Contents)
@@ -761,6 +747,29 @@ func (w *Window) createWidget() {
 	w.container.GetWidget().MouseButtonPressedEvent.AddHandler(func(_ any) {
 		if !w.DisableRelayering {
 			w.FocusedWindow = true
+		}
+	})
+}
+
+// dragByTitleBar has the left button's press on the title bar, off its
+// buttons, start dragging the window, and its release end the drag.
+func (w *Window) dragByTitleBar() {
+	bar := w.TitleBar.GetWidget()
+	bar.MouseButtonPressedEvent.AddHandler(func(a any) {
+		if args, ok := a.(*MouseButtonPressedEventArgs); ok {
+			x, y := w.container.GetWidget().Input().CursorPosition()
+			if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
+				w.startDrag(x, y)
+				w.dragging = true
+			}
+		}
+	})
+	bar.MouseButtonReleasedEvent.AddHandler(func(a any) {
+		if args, ok := a.(*MouseButtonReleasedEventArgs); ok {
+			if w.dragging && args.Button == ebiten.MouseButtonLeft {
+				w.dragging = false
+				w.endDrag(w.MoveEvent)
+			}
 		}
 	})
 }

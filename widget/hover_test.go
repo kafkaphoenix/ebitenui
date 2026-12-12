@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -149,4 +150,36 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 			is.Equal(step(off, false), []string{"exited"})
 		})
 	}
+}
+
+// Held, the pointer pressed on a widget shows its CursorPressed shape only
+// while over it, and moving over it is no CursorMoveEvent and shows no
+// CursorHovered: a press's drag is no hover. Let go, a move is one.
+func TestWidget_HeldPointerIsNoHover(t *testing.T) {
+	is := is.New(t)
+	moves := 0
+	b := widget.NewButton(widget.ButtonOpts.TextLabel("Play"), widget.ButtonOpts.WidgetOpts(
+		widget.WidgetOpts.CursorHovered(input.CursorPointer), widget.WidgetOpts.CursorPressed(input.CursorMove),
+		widget.WidgetOpts.CursorMoveHandler(func(*widget.CursorMoveEventArgs) { moves++ })))
+	ui, drv := column(t, b)
+	on := b.GetWidget().Rect.Min.Add(image.Pt(5, 5))
+	drv.Cursor = on
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	is.Equal(ui.Input().CursorShape(), input.CursorMove)
+	drv.Cursor = on.Add(image.Pt(3, 0))
+	drv.Frames(1)
+	is.Equal(moves, 0)
+	is.Equal(ui.Input().CursorShape(), input.CursorMove)
+	drv.Cursor = image.Pt(630, 470) // off it, still held
+	drv.Frames(1)
+	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
+
+	drv.Cursor, drv.Mouse[ebiten.MouseButtonLeft] = on, false
+	drv.Frames(1)
+	drv.Cursor = on.Add(image.Pt(3, 0))
+	drv.Frames(1)
+	is.Equal(moves, 1)
+	is.Equal(ui.Input().CursorShape(), input.CursorPointer)
 }

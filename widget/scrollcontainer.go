@@ -513,16 +513,7 @@ func (s *ScrollContainer) updateDrag() {
 		return
 	}
 	if d.pressed && s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
-		dx, dy := x-d.startX, y-d.startY
-		if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
-			d.dragging = true
-			s.widget.cancelPresses()
-		}
-		if d.dragging {
-			d.vx, d.vy = float64(d.lastX-x), float64(d.lastY-y)
-			s.scrollTo(d.startLeft-float64(dx), d.startTop-float64(dy), spanX, spanY)
-		}
-		d.lastX, d.lastY = x, y
+		s.followDrag(x, y, spanX, spanY)
 		return
 	}
 	if d.pressed {
@@ -531,6 +522,31 @@ func (s *ScrollContainer) updateDrag() {
 		}
 		d.pressed, d.dragging = false, false
 	}
+	s.fling(spanX, spanY)
+}
+
+// followDrag scrolls the content with the pointer, held at x, y since the
+// press: once it has gone dragThreshold along a way the content scrolls,
+// the drag takes the press over, so it clicks nothing.
+func (s *ScrollContainer) followDrag(x, y, spanX, spanY int) {
+	d := &s.drag
+	dx, dy := x-d.startX, y-d.startY
+	if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
+		d.dragging = true
+		s.widget.cancelPresses()
+	}
+	if d.dragging {
+		d.vx, d.vy = float64(d.lastX-x), float64(d.lastY-y)
+		s.scrollTo(d.startLeft-float64(dx), d.startTop-float64(dy), spanX, spanY)
+	}
+	d.lastX, d.lastY = x, y
+}
+
+// fling moves the content on after a drag lets go, at the speed it was
+// dragged, slowing by dragFriction each update until it stops or reaches
+// an end.
+func (s *ScrollContainer) fling(spanX, spanY int) {
+	d := &s.drag
 	if d.vx == 0 && d.vy == 0 {
 		d.finger = false
 		return
