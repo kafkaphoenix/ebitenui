@@ -8,6 +8,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// ComboButton is a button that opens its content, any widget, under it and
+// over the UI's other widgets: a click opens and closes it, and so do the
+// Open command and Back while the focus is on it. ContentVisible is whether
+// it is open.
 type ComboButton struct {
 	ContentVisible bool
 
@@ -25,6 +29,8 @@ type ComboButton struct {
 	setupContentLayer input.SetupInputLayerFunc
 }
 
+// ComboButtonOpt is an option of NewComboButton: it configures the combo
+// button.
 type ComboButtonOpt func(c *ComboButton)
 
 // ComboWidth is how wide a combo button's open content is: a width in
@@ -40,11 +46,16 @@ const (
 	ComboWidthContent ComboWidth = -1
 )
 
+// ComboButtonOptions is the type of ComboButtonOpts, whose methods are the
+// options of NewComboButton.
 type ComboButtonOptions struct {
 }
 
+// ComboButtonOpts holds the options of NewComboButton.
 var ComboButtonOpts ComboButtonOptions
 
+// NewComboButton makes a combo button with the given options; Content and
+// ButtonOpts are required.
 func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
 	c := &ComboButton{
 		init: &MultiOnce{},
@@ -59,6 +70,8 @@ func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
 	return c
 }
 
+// Validate validates the button and the content; it panics without content
+// or without the button's options.
 func (c *ComboButton) Validate() {
 	c.init.Do()
 	if c.content == nil {
@@ -73,18 +86,23 @@ func (c *ComboButton) Validate() {
 	}
 }
 
+// ButtonOpts sets the options of the combo button's button; they are
+// required.
 func (o ComboButtonOptions) ButtonOpts(opts ...ButtonOpt) ComboButtonOpt {
 	return func(c *ComboButton) {
 		c.buttonOpts = append(c.buttonOpts, opts...)
 	}
 }
 
+// Content sets the widget the combo button opens; it is required.
 func (o ComboButtonOptions) Content(c HasWidget) ComboButtonOpt {
 	return func(cb *ComboButton) {
 		cb.content = c
 	}
 }
 
+// MaxContentHeight sets the greatest height of the open content, in pixels;
+// 0 for none.
 func (o ComboButtonOptions) MaxContentHeight(h int) ComboButtonOpt {
 	return func(c *ComboButton) {
 		c.maxContentHeight = h
@@ -99,16 +117,19 @@ func (o ComboButtonOptions) ContentWidth(w ComboWidth) ComboButtonOpt {
 	}
 }
 
+// GetWidget returns the widget of the combo button's button.
 func (c *ComboButton) GetWidget() *Widget {
 	c.init.Do()
 	return c.button.GetWidget()
 }
 
+// SetLocation places the combo button's button in rect.
 func (c *ComboButton) SetLocation(rect image.Rectangle) {
 	c.init.Do()
 	c.button.GetWidget().Rect = rect
 }
 
+// PreferredSize is the button's preferred size.
 func (c *ComboButton) PreferredSize() (int, int) {
 	c.init.Do()
 	return c.button.PreferredSize()
@@ -128,6 +149,8 @@ func (c *ComboButton) Label() string {
 	return c.button.textLabel
 }
 
+// SetupInputLayer adds the button's input layers and, while open, the
+// content's, over the widgets it covers.
 func (c *ComboButton) SetupInputLayer(layers *input.Layers) {
 	c.init.Do()
 
@@ -159,6 +182,8 @@ func (c *ComboButton) setupContentInputLayer(layers *input.Layers) {
 	}
 }
 
+// Render draws the button and, while open, the content, over the UI's other
+// widgets.
 func (c *ComboButton) Render(screen *ebiten.Image) {
 	c.init.Do()
 
@@ -177,6 +202,8 @@ func (c *ComboButton) Render(screen *ebiten.Image) {
 	}
 }
 
+// Update updates the button and the open content, and opens and closes the
+// content by a click and by the keys and a gamepad.
 func (c *ComboButton) Update(updObj *UpdateObject) {
 	c.init.Do()
 

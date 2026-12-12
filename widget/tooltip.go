@@ -11,20 +11,26 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// ToolTipPosition is where a tooltip shows (ToolTipOpts.Position): at the
+// pointer, at its widget, at a point of the screen, or at its offset.
 type ToolTipPosition int
 
 const (
-	// The tooltip will follow the cursor around while visible.
+	// ToolTipPositionCursorFollow shows the tooltip at the pointer,
+	// following it while it shows; the default.
 	ToolTipPositionCursorFollow ToolTipPosition = iota
-	// The tooltip will stick to where the cursor was when the tooltip was made visible.
+	// ToolTipPositionCursorSticky shows the tooltip where the pointer
+	// rested as it came to show.
 	ToolTipPositionCursorSticky
-	// The tooltip will display based on the Widget and Content anchor settings.
-	// It defaults to opening right aligned and directly under the widget.
+	// ToolTipPositionWidget shows the tooltip at the point of its widget
+	// the anchor origins name: by default under it, right-aligned with it.
 	ToolTipPositionWidget
-	// The tooltip will display based on x/y (offset is required).
+	// ToolTipPositionAbsolute shows the tooltip at its offset from the
+	// screen's top left corner.
 	ToolTipPositionAbsolute
-	// The tooltip will display at the screen's point the anchor origins
-	// name, its content's origin there. It defaults to the bottom right.
+	// ToolTipPositionScreen shows the tooltip at the point of the screen
+	// the anchor origins name, its content's origin there: by default the
+	// bottom right.
 	ToolTipPositionScreen
 )
 
@@ -52,14 +58,22 @@ type ToolTip struct {
 	waitOut        bool // hidden by a press over its widget: shown again once the pointer has left it
 	ToolTipUpdater ToolTipUpdater
 }
+
+// ToolTipOpt is an option of NewToolTip: it configures the tooltip.
 type ToolTipOpt func(t *ToolTip)
+
+// ToolTipOptions is the type of ToolTipOpts, whose methods are the options
+// of NewToolTip.
 type ToolTipOptions struct {
 }
 
+// ToolTipOpts holds the options of NewToolTip.
 var ToolTipOpts ToolTipOptions
 
 type toolTipState func(*Widget) toolTipState
 
+// ToolTipUpdater is called with a tooltip's content each update it shows,
+// to update what it shows (ToolTipOpts.ToolTipUpdater).
 type ToolTipUpdater func(Containerer)
 
 // NewToolTip makes a tool tip from opts, its content and every aspect of
@@ -87,6 +101,7 @@ func NewToolTip(opts ...ToolTipOpt) *ToolTip {
 	return t
 }
 
+// Validate panics if the tooltip has no content.
 func (t *ToolTip) Validate() {
 	if t.content == nil {
 		panic("ToolTip: Contents is required.")
@@ -140,69 +155,75 @@ func newTextToolTip(label string, face *text.Face, color color.Color, background
 	), txt
 }
 
-// The container to be displayed.
+// Content sets the container the tooltip shows; it is required.
 func (o ToolTipOptions) Content(c Containerer) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.content = c
 	}
 }
 
-// The X/Y offsets from the Tooltip anchor point. Where the tooltip would
-// cross an edge of the screen it shows on the other side: of its widget,
-// with ToolTipPositionWidget, the offset the gap; else of its anchor
-// point, the offset mirrored.
+// Offset sets how far from its anchor point the tooltip shows; 10, 10 by
+// default. Where the tooltip would cross an edge of the screen it shows on
+// the other side: of its widget, with ToolTipPositionWidget, the offset the
+// gap; else of its anchor point, the offset mirrored.
 func (o ToolTipOptions) Offset(off image.Point) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.Offset = off
 	}
 }
 
-// The vertical position of the anchor on the widget, or the screen. Only
-// used with ToolTipPositionWidget and ToolTipPositionScreen.
+// AnchorOriginVertical sets where the anchor point is up and down on the
+// widget, or the screen, with ToolTipPositionWidget and
+// ToolTipPositionScreen; at the end by default.
 func (o ToolTipOptions) AnchorOriginVertical(anchorOriginVertical Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginVertical = anchorOriginVertical
 	}
 }
 
-// The horizontal position of the anchor on the widget, or the screen.
-// Only used with ToolTipPositionWidget and ToolTipPositionScreen.
+// AnchorOriginHorizontal sets where the anchor point is across the widget,
+// or the screen, with ToolTipPositionWidget and ToolTipPositionScreen; at
+// the end by default.
 func (o ToolTipOptions) AnchorOriginHorizontal(anchorOriginHorizontal Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginHorizontal = anchorOriginHorizontal
 	}
 }
 
-// The vertical position of the anchor on the tooltip.
+// ContentOriginVertical sets which point of the tooltip, up and down, goes
+// at its anchor point; its start by default.
 func (o ToolTipOptions) ContentOriginVertical(contentOriginVertical Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ContentOriginVertical = contentOriginVertical
 	}
 }
 
-// The horizontal position of the anchor on the tooltip.
+// ContentOriginHorizontal sets which point of the tooltip, across, goes at
+// its anchor point; its end by default.
 func (o ToolTipOptions) ContentOriginHorizontal(contentOriginHorizontal Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ContentOriginHorizontal = contentOriginHorizontal
 	}
 }
 
-// Where to display the tooltip.
+// Position sets where the tooltip shows; at the pointer, following it, by
+// default.
 func (o ToolTipOptions) Position(position ToolTipPosition) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.Position = position
 	}
 }
 
-// How long to wait before displaying the tooltip.
+// Delay sets how long the pointer rests on the widget, or the focus stays
+// on it, before the tooltip shows.
 func (o ToolTipOptions) Delay(d time.Duration) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.Delay = d
 	}
 }
 
-// A function called with the tooltip's content on each update it shows,
-// to update what it shows.
+// ToolTipUpdater sets a function called with the tooltip's content each
+// update it shows, to update what it shows.
 func (o ToolTipOptions) ToolTipUpdater(toolTipUpdater ToolTipUpdater) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ToolTipUpdater = toolTipUpdater
@@ -217,6 +238,8 @@ func (o ToolTipOptions) KeepOnHover(b bool) ToolTipOpt {
 	}
 }
 
+// Update shows or hides the tooltip of parent, its widget, as the pointer,
+// a touch and the focus go; a widget's Update calls it.
 func (t *ToolTip) Update(parent *Widget) {
 	newState := t.state(parent)
 	if newState != nil {

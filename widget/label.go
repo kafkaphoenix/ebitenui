@@ -8,12 +8,17 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// LabelParams are a label's look: its face, colors and padding. A field
+// left nil takes its theme's (Theme.LabelTheme), then the theme's face and
+// text color.
 type LabelParams struct {
 	Face    *text.Face
 	Color   *LabelColor
 	Padding *Insets
 }
 
+// Label shows a text, Label, in its color, or its disabled color while
+// disabled.
 type Label struct {
 	Label string
 
@@ -25,6 +30,7 @@ type Label struct {
 	text     *Text
 }
 
+// LabelOpt is an option of NewLabel: it configures the label.
 type LabelOpt func(l *Label)
 
 // LabelColor is a label's text's color: Idle, or Disabled while it is
@@ -34,11 +40,17 @@ type LabelColor struct {
 	Disabled color.Color
 }
 
+// LabelOptions is the type of LabelOpts, whose methods are the options of
+// NewLabel.
 type LabelOptions struct {
 }
 
+// LabelOpts holds the options of NewLabel.
 var LabelOpts LabelOptions
 
+// NewLabel makes a label with the given options. Its look comes from its
+// options, then its UI's theme; Validate panics without a face or an idle
+// color.
 func NewLabel(opts ...LabelOpt) *Label {
 	l := &Label{
 		init: &MultiOnce{},
@@ -53,6 +65,9 @@ func NewLabel(opts ...LabelOpt) *Label {
 	return l
 }
 
+// Validate takes the label's look from its options, its theme and the
+// defaults, and gives it to its text; it panics without a face or an idle
+// color.
 func (l *Label) Validate() {
 	l.init.Do()
 	l.populateComputedParams()
@@ -90,7 +105,7 @@ func (o LabelOptions) TextOpts(opts ...TextOpt) LabelOpt {
 	}
 }
 
-// Set the label text, font, and font colors.
+// Text sets the label's text, face and colors.
 func (o LabelOptions) Text(label string, face *text.Face, color *LabelColor) LabelOpt {
 	return func(l *Label) {
 		l.Label = label
@@ -99,34 +114,36 @@ func (o LabelOptions) Text(label string, face *text.Face, color *LabelColor) Lab
 	}
 }
 
-// Set the label text.
+// LabelText sets the label's text.
 func (o LabelOptions) LabelText(label string) LabelOpt {
 	return func(l *Label) {
 		l.Label = label
 	}
 }
 
-// Set the label font.
+// LabelFace sets the label's face; it is required, here or by the theme.
 func (o LabelOptions) LabelFace(face *text.Face) LabelOpt {
 	return func(l *Label) {
 		l.definedParams.Face = face
 	}
 }
 
-// Set the label font colors.
+// LabelColor sets the label's colors; Idle is required, here or by the
+// theme.
 func (o LabelOptions) LabelColor(color *LabelColor) LabelOpt {
 	return func(l *Label) {
 		l.definedParams.Color = color
 	}
 }
 
-// Set the label padding.
+// LabelPadding sets the room around the label's text.
 func (o LabelOptions) LabelPadding(padding *Insets) LabelOpt {
 	return func(l *Label) {
 		l.definedParams.Padding = padding
 	}
 }
 
+// GetWidget returns the label's widget.
 func (l *Label) GetWidget() *Widget {
 	l.init.Do()
 	return l.text.GetWidget()
@@ -134,16 +151,19 @@ func (l *Label) GetWidget() *Widget {
 
 func (l *Label) takesPointerAt(x, y int) bool { return l.text.takesPointerAt(x, y) }
 
+// SetLocation places the label in rect.
 func (l *Label) SetLocation(rect image.Rectangle) {
 	l.init.Do()
 	l.text.SetLocation(rect)
 }
 
+// PreferredSize is the preferred size of the label's text.
 func (l *Label) PreferredSize() (int, int) {
 	l.init.Do()
 	return l.text.PreferredSize()
 }
 
+// Render draws the label's text, in its color for the label's state.
 func (l *Label) Render(screen *ebiten.Image) {
 	l.init.Do()
 
@@ -160,6 +180,7 @@ func (l *Label) Render(screen *ebiten.Image) {
 	l.text.Render(screen)
 }
 
+// Update updates the label's text.
 func (l *Label) Update(updObj *UpdateObject) {
 	l.init.Do()
 	l.text.Update(updObj)

@@ -75,8 +75,12 @@ const (
 // loadingTipGap is the space between the indicator and its tips.
 const loadingTipGap = 4
 
+// LoadingOpt is an option of NewLoading: it configures the loading
+// indicator.
 type LoadingOpt func(l *Loading)
 
+// LoadingOptions is the type of LoadingOpts, whose methods are the options
+// of NewLoading.
 type LoadingOptions struct{}
 
 // LoadingOpts holds the options of NewLoading.
@@ -101,6 +105,7 @@ func NewLoading(opts ...LoadingOpt) *Loading {
 	return l
 }
 
+// WidgetOpts sets the options of the loading indicator's widget.
 func (o LoadingOptions) WidgetOpts(opts ...WidgetOpt) LoadingOpt {
 	return func(l *Loading) { l.widgetOpts = append(l.widgetOpts, opts...) }
 }
@@ -138,10 +143,12 @@ func (o LoadingOptions) Tips(tips []string, every time.Duration) LoadingOpt {
 	return func(l *Loading) { l.tips, l.tipEvery = tips, every }
 }
 
+// TrackImage sets the image of a bar's track.
 func (o LoadingOptions) TrackImage(i *image.NineSlice) LoadingOpt {
 	return func(l *Loading) { l.definedParams.TrackImage = i }
 }
 
+// FillImage sets the image of a bar's band, sweeping along the track.
 func (o LoadingOptions) FillImage(i *image.NineSlice) LoadingOpt {
 	return func(l *Loading) { l.definedParams.FillImage = i }
 }
@@ -164,19 +171,23 @@ func (o LoadingOptions) SpinnerImage(i *ebiten.Image) LoadingOpt {
 	return func(l *Loading) { l.definedParams.SpinnerImage = i }
 }
 
+// TipFace sets the face of the tips.
 func (o LoadingOptions) TipFace(f *text.Face) LoadingOpt {
 	return func(l *Loading) { l.definedParams.TipFace = f }
 }
 
+// TipColor sets the color of the tips.
 func (o LoadingOptions) TipColor(c color.Color) LoadingOpt {
 	return func(l *Loading) { l.definedParams.TipColor = c }
 }
 
+// GetWidget returns the loading indicator's widget.
 func (l *Loading) GetWidget() *Widget {
 	l.init.Do()
 	return l.widget
 }
 
+// SetLocation places the loading indicator in rect.
 func (l *Loading) SetLocation(rect img.Rectangle) {
 	l.init.Do()
 	l.widget.Rect = rect
@@ -329,6 +340,8 @@ func (l *Loading) Update(updObj *UpdateObject) {
 	}
 }
 
+// Render draws the bar or the spinner where it has got to, and the tip
+// shown under it.
 func (l *Loading) Render(screen *ebiten.Image) {
 	l.init.Do()
 	l.widget.Render(screen)

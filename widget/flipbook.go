@@ -21,6 +21,8 @@ type FlipBook struct {
 // FlipBookOpt is a function that configures f.
 type FlipBookOpt func(f *FlipBook)
 
+// FlipBookOptions is the type of FlipBookOpts, whose methods are the
+// options of NewFlipBook.
 type FlipBookOptions struct {
 }
 
@@ -42,14 +44,14 @@ func NewFlipBook(opts ...FlipBookOpt) *FlipBook {
 	return f
 }
 
-// WithContainerOpts configures a FlipBook with opts.
+// ContainerOpts sets the options of the flip book's container.
 func (o FlipBookOptions) ContainerOpts(opts ...ContainerOpt) FlipBookOpt {
 	return func(f *FlipBook) {
 		f.containerOpts = append(f.containerOpts, opts...)
 	}
 }
 
-// WithPadding configures a FlipBook with padding i.
+// Padding sets the room between the flip book's edges and its page.
 func (o FlipBookOptions) Padding(i *Insets) FlipBookOpt {
 	return func(f *FlipBook) {
 		f.anchorLayoutOpts = append(f.anchorLayoutOpts, AnchorLayoutOpts.Padding(i))
@@ -101,6 +103,7 @@ func (f *FlipBook) Render(screen *ebiten.Image) {
 	f.container.Render(screen)
 }
 
+// Update updates the flip book and the page shown.
 func (f *FlipBook) Update(updObj *UpdateObject) {
 	f.init.Do()
 	f.container.Update(updObj)
@@ -117,10 +120,14 @@ func (f *FlipBook) WidgetAt(x int, y int) HasWidget {
 	return w
 }
 
+// GetFocusers returns what the page shown holds that takes the focus, so
+// keys and gamepads reach it.
 func (f *FlipBook) GetFocusers() []Focuser {
 	return f.container.GetFocusers()
 }
 
+// GetDropTargets returns the drop targets the flip book and its page are
+// and hold.
 func (f *FlipBook) GetDropTargets() []HasWidget {
 	return f.container.GetDropTargets()
 }

@@ -57,10 +57,14 @@ func (w *Window) look(theme *Theme) WindowParams {
 type WindowIcon int
 
 const (
-	WindowIconClose    WindowIcon = iota // a cross
-	WindowIconMinimize                   // a line at the bottom: collapse to the title
-	WindowIconRestore                    // a square: show the contents again
-	WindowIconGrip                       // three lines across the bottom right corner: resize
+	// WindowIconClose is a cross: close.
+	WindowIconClose WindowIcon = iota
+	// WindowIconMinimize is a line at the bottom: collapse to the title.
+	WindowIconMinimize
+	// WindowIconRestore is a square: show the contents again.
+	WindowIconRestore
+	// WindowIconGrip is three lines across the bottom right corner: resize.
+	WindowIconGrip
 )
 
 // NewWindowIcon draws icon once into a new image size pixels square, in c:

@@ -167,6 +167,9 @@ type Renderer interface {
 	Render(screen *ebiten.Image)
 }
 
+// UpdateObject is what the UI passes down an update: what its widgets ask
+// of it (a relayout, ephemeral windows closed), its debug mode, the
+// update's navigation actions, and its double-click and repeat settings.
 type UpdateObject struct {
 	RelayoutRequested     bool
 	CloseEphemeralWindows bool
@@ -186,11 +189,19 @@ type Updater interface {
 	Update(updObj *UpdateObject)
 }
 
+// FocusDirection is where the focus moves: on or back in the focus order,
+// or to the nearest widget a way on the screen (UI.ChangeFocus).
 type FocusDirection int
 
+// The ways the focus moves.
 const (
+	// FocusNext moves the focus on in the focus order.
 	FocusNext FocusDirection = iota
+	// FocusPrevious moves the focus back in the focus order.
 	FocusPrevious
+	// FocusNorth to FocusNorthwest move the focus to the nearest widget
+	// that way on the screen, north up, unless the focused widget sets one
+	// (Focuser.AddFocus).
 	FocusNorth
 	FocusNortheast
 	FocusEast
@@ -201,6 +212,10 @@ const (
 	FocusNorthwest
 )
 
+// Focuser is a widget that takes the focus: the keys and a gamepad act on
+// it while it has it. TabOrder places it in the focus order, below 0 out of
+// it; AddFocus sets where the focus moves from it a way, in place of the
+// nearest widget, and GetFocus returns it.
 type Focuser interface {
 	HasWidget
 	Focus(focused bool)
@@ -210,6 +225,8 @@ type Focuser interface {
 	AddFocus(direction FocusDirection, focus Focuser)
 }
 
+// Dropper holds drop targets: GetDropTargets returns those it and what it
+// holds are, for a drag to find.
 type Dropper interface {
 	GetDropTargets() []HasWidget
 }
@@ -266,8 +283,11 @@ func keepRoom(buf *[]PreferredSizeLocateableWidget, room, widgets []PreferredSiz
 	}
 }
 
+// RenderFunc draws on screen (UI.PreRenderHook, UI.PostRenderHook,
+// Widget.DeferRender).
 type RenderFunc func(screen *ebiten.Image)
 
+// UpdateFunc is called with a widget each update (WidgetOpts.OnUpdate).
 type UpdateFunc func(w HasWidget)
 
 // PreferredSizer may be implemented by concrete widget types that can report a preferred size.
@@ -275,6 +295,9 @@ type PreferredSizer interface {
 	PreferredSize() (int, int)
 }
 
+// Containerer is a widget holding others, which it lays out, updates, draws
+// and gives input: a container, or a widget made of one. A UI's container
+// and its windows' are.
 type Containerer interface {
 	Updater
 	Renderer
@@ -392,28 +415,42 @@ type ScrolledEventArgs struct {
 	DX, DY float64
 }
 
+// FocusEventArgs are the arguments of a widget's FocusEvent: the widget
+// that took or lost the focus, whether it took it, and where a click gave
+// or took it, or -1, -1.
 type FocusEventArgs struct {
 	Widget   Focuser
 	Focused  bool
 	Location image.Point
 }
 
+// ContextMenuEventArgs are the arguments of a widget's ContextMenuEvent:
+// the widget whose context menu opens, and where on the screen.
 type ContextMenuEventArgs struct {
 	Widget   *Widget
 	Location image.Point
 }
 
+// ToolTipEventArgs are the arguments of a widget's ToolTipEvent: the window
+// of a tooltip to show, or to hide.
 type ToolTipEventArgs struct {
 	Window *Window
 	Show   bool
 }
 
+// DragAndDropEventArgs are the arguments of a widget's DragAndDropEvent:
+// the window of a drag's contents to show, or to hide, and the drag and
+// drop.
 type DragAndDropEventArgs struct {
 	Window *Window
 	Show   bool
 	DnD    *DragAndDrop
 }
 
+// DragAndDropDroppedEventArgs tell a drop target of a drag over it or
+// dropped on it: the widget dragged from and where the drag began, where
+// the pointer is, on the screen, and the drag's data; Target is the target,
+// set as the drag drops.
 type DragAndDropDroppedEventArgs struct {
 	Source  HasWidget
 	SourceX int
@@ -424,7 +461,11 @@ type DragAndDropDroppedEventArgs struct {
 	Data    any
 }
 
+// CanDropFunc reports whether a drop target takes the drag args tells of
+// (WidgetOpts.CanDrop).
 type CanDropFunc func(args *DragAndDropDroppedEventArgs) bool
+
+// DropFunc takes a drag dropped on a drop target (WidgetOpts.Dropped).
 type DropFunc func(args *DragAndDropDroppedEventArgs)
 
 // CursorEnterHandlerFunc is a function that handles cursor enter events.
@@ -451,6 +492,8 @@ type MouseButtonClickedHandlerFunc func(args *MouseButtonClickedEventArgs)
 // ScrolledHandlerFunc is a function that handles mouse wheel scroll events.
 type ScrolledHandlerFunc func(args *ScrolledEventArgs)
 
+// WidgetOptions is the type of WidgetOpts, whose methods are the options of
+// NewWidget.
 type WidgetOptions struct {
 }
 
@@ -556,6 +599,8 @@ func (o WidgetOptions) CustomData(cd any) WidgetOpt {
 	}
 }
 
+// MinSize sets the widget's least preferred width and height (MinWidth,
+// MinHeight).
 func (o WidgetOptions) MinSize(minWidth int, minHeight int) WidgetOpt {
 	return func(w *Widget) {
 		w.MinWidth = minWidth
@@ -563,18 +608,24 @@ func (o WidgetOptions) MinSize(minWidth int, minHeight int) WidgetOpt {
 	}
 }
 
+// ContextMenu sets the container shown as the widget's menu at the pointer,
+// opened by a right click or a long touch.
 func (o WidgetOptions) ContextMenu(contextMenu *Container) WidgetOpt {
 	return func(w *Widget) {
 		w.ContextMenu = contextMenu
 	}
 }
 
+// ContextMenuCloseMode sets whether a click closes the widget's context
+// menu: anywhere, the default, outside it, or none.
 func (o WidgetOptions) ContextMenuCloseMode(contextMenuCloseMode WindowCloseMode) WidgetOpt {
 	return func(w *Widget) {
 		w.ContextMenuCloseMode = contextMenuCloseMode
 	}
 }
 
+// ToolTip adds tooltips to the widget, shown as the pointer rests on it;
+// nil ones are left out.
 func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
 	return func(w *Widget) {
 		for _, tt := range toolTips {
@@ -588,7 +639,7 @@ func (o WidgetOptions) ToolTip(toolTips ...*ToolTip) WidgetOpt {
 	}
 }
 
-// This sets the source of a Drag and Drop action.
+// EnableDragAndDrop makes the widget the source of d's drags.
 func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
 	return func(w *Widget) {
 		w.DragAndDrop = d
@@ -598,16 +649,16 @@ func (o WidgetOptions) EnableDragAndDrop(d *DragAndDrop) WidgetOpt {
 	}
 }
 
-// This sets the widget as a target of a Drag and Drop action
-//
-//	The Drop function must return true if it accepts this drop and false if it does not accept the drop.
+// CanDrop sets the function telling whether the widget, a drop target,
+// takes a drag: true to take it.
 func (o WidgetOptions) CanDrop(candropFunc CanDropFunc) WidgetOpt {
 	return func(w *Widget) {
 		w.canDrop = candropFunc
 	}
 }
 
-// This is the function that is run if an item is dropped on this widget.
+// Dropped makes the widget a drop target: f takes a drag dropped on it, one
+// CanDrop takes.
 func (o WidgetOptions) Dropped(dropFunc DropFunc) WidgetOpt {
 	return func(w *Widget) {
 		w.drop = dropFunc
@@ -694,13 +745,16 @@ func (w *Widget) EffectiveInputLayer() *input.Layer {
 	return l
 }
 
-// always call this method first before rendering themselves.
+// Render draws the widget's outline while the pointer is over it in debug
+// mode; a widget's Render calls it first.
 func (w *Widget) Render(screen *ebiten.Image) {
 	if w.lastUpdateCursorEntered && w.debugMode {
 		vector.StrokeRect(screen, float32(w.Rect.Min.X), float32(w.Rect.Min.Y), float32(w.Rect.Dx()), float32(w.Rect.Dy()), 2, color.White, false)
 	}
 }
 
+// Update fires the widget's pointer events, updates its drag and drop and
+// its tooltips, and calls OnUpdate; a widget's Update calls it.
 func (w *Widget) Update(updObj *UpdateObject) {
 	w.doubleClick = updObj.DoubleClick
 	s := w.uiStateOf()
@@ -1068,10 +1122,13 @@ func (w *Widget) ElevateToNewInputLayer(layers *input.Layers, l *input.Layer) {
 	w.raise(l)
 }
 
+// Parent returns the widget holding this one, or nil.
 func (w *Widget) Parent() *Widget {
 	return w.parent
 }
 
+// FireFocusEvent tells of focuser taking or losing the focus (FocusEvent),
+// clicked at location or -1, -1; a widget's Focus calls it on a change.
 func (w *Widget) FireFocusEvent(focuser Focuser, focused bool, location image.Point) {
 	w.FocusEvent.Fire(&FocusEventArgs{
 		Widget:   focuser,
@@ -1080,6 +1137,9 @@ func (w *Widget) FireFocusEvent(focuser Focuser, focused bool, location image.Po
 	})
 }
 
+// FireContextMenuEvent asks for target's context menu at l on the screen
+// (ContextMenuEvent); a nil target is this widget. A target with no context
+// menu asks nothing.
 func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 	if target == nil {
 		target = w
@@ -1092,6 +1152,8 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 	}
 }
 
+// FireToolTipEvent asks the UI to show a tooltip's window, or to hide it
+// (ToolTipEvent).
 func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 	w.markChanged()
 	w.ToolTipEvent.Fire(&ToolTipEventArgs{
@@ -1100,6 +1162,8 @@ func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 	})
 }
 
+// FireDragAndDropEvent asks the UI to show the window of dnd's drag, or to
+// hide it (DragAndDropEvent).
 func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDrop) {
 	w.DragAndDropEvent.Fire(&DragAndDropEventArgs{
 		Window: window,
@@ -1167,6 +1231,8 @@ func (w *Widget) In(x, y int) bool {
 	return w.mask[p.Y*dx+p.X] > 0
 }
 
+// SetTheme sets the widget's own theme, over its parent's and its UI's
+// (GetTheme).
 func (w *Widget) SetTheme(theme *Theme) {
 	w.theme = theme
 }

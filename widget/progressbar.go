@@ -131,19 +131,29 @@ type ProgressBar struct {
 	widget *Widget
 }
 
+// ProgressBarImage is a progress bar's track or fill image: Idle, and
+// Disabled while the bar is disabled, Idle without one. Hover isn't drawn.
 type ProgressBarImage struct {
 	Idle     *image.NineSlice
 	Hover    *image.NineSlice
 	Disabled *image.NineSlice
 }
 
+// ProgressBarOpt is an option of NewProgressBar: it configures the progress
+// bar.
 type ProgressBarOpt func(s *ProgressBar)
 
+// ProgressBarOptions is the type of ProgressBarOpts, whose methods are the
+// options of NewProgressBar.
 type ProgressBarOptions struct {
 }
 
+// ProgressBarOpts holds the options of NewProgressBar.
 var ProgressBarOpts ProgressBarOptions
 
+// NewProgressBar makes a progress bar with the given options, from 1 to 100
+// and at 1 unless they say otherwise. Its look comes from its options, then
+// its UI's theme; Validate panics without a track image.
 func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 	pb := &ProgressBar{
 		Min:     1,
@@ -167,6 +177,9 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 	return pb
 }
 
+// Validate takes the progress bar's look from its options, its theme and
+// the defaults, and gives its label its face and color; it panics without a
+// track image or its Idle.
 func (p *ProgressBar) Validate() {
 	p.init.Do()
 	p.populateComputedParams()
@@ -194,6 +207,7 @@ func (p *ProgressBar) populateComputedParams() {
 	p.computedParams = *p.definedParams.over(themed.over(defaults))
 }
 
+// WidgetOpts sets the options of the progress bar's widget.
 func (o ProgressBarOptions) WidgetOpts(opts ...WidgetOpt) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
@@ -216,6 +230,8 @@ func (o ProgressBarOptions) Inverted(inverted bool) ProgressBarOpt {
 	}
 }
 
+// Images sets the track's images, which are required, here or by the theme,
+// and the fill's.
 func (o ProgressBarOptions) Images(track *ProgressBarImage, fill *ProgressBarImage) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.definedParams.TrackImage = track
@@ -223,18 +239,22 @@ func (o ProgressBarOptions) Images(track *ProgressBarImage, fill *ProgressBarIma
 	}
 }
 
+// TrackImage sets the track's images; Idle is required, here or by the
+// theme.
 func (o ProgressBarOptions) TrackImage(track *ProgressBarImage) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.definedParams.TrackImage = track
 	}
 }
 
+// FillImage sets the fill's images: drawn over the track up to the value.
 func (o ProgressBarOptions) FillImage(fill *ProgressBarImage) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.definedParams.FillImage = fill
 	}
 }
 
+// TrackPadding sets the room between the track's edges and the fill.
 func (o ProgressBarOptions) TrackPadding(i *Insets) ProgressBarOpt {
 	return func(s *ProgressBar) {
 		s.definedParams.TrackPadding = i
@@ -333,11 +353,14 @@ func (o ProgressBarOptions) LevelChangedHandler(f func(args *ProgressBarLevelCha
 	}
 }
 
+// GetWidget returns the progress bar's widget.
 func (p *ProgressBar) GetWidget() *Widget {
 	p.init.Do()
 	return p.widget
 }
 
+// PreferredSize is the least size of the track's idle image, at least its
+// widget's minimum size.
 func (p *ProgressBar) PreferredSize() (int, int) {
 	p.init.Do()
 	if p.computedParams.TrackPadding == nil { // not validated yet, as before it joins a UI
@@ -350,17 +373,21 @@ func (p *ProgressBar) PreferredSize() (int, int) {
 	return p.widget.atLeastMin(w, h)
 }
 
+// SetLocation places the progress bar in rect.
 func (p *ProgressBar) SetLocation(rect img.Rectangle) {
 	p.init.Do()
 	p.widget.Rect = rect
 }
 
+// Render draws the track, the fill up to the value, the marks over it and
+// the label over all.
 func (p *ProgressBar) Render(screen *ebiten.Image) {
 	p.init.Do()
 	p.widget.Render(screen)
 	p.draw(screen)
 }
 
+// Update updates the progress bar's widget.
 func (p *ProgressBar) Update(updObj *UpdateObject) {
 	p.init.Do()
 
@@ -559,6 +586,7 @@ func (p *ProgressBar) tellMarksPassed(old int) {
 	}
 }
 
+// GetCurrent returns the progress bar's value.
 func (p *ProgressBar) GetCurrent() int {
 	return p.current
 }

@@ -123,10 +123,15 @@ func (m *searchMatcher) matches(text string) bool {
 	return strings.Contains(text, m.query)
 }
 
+// SearchBarChangedHandlerFunc is a function told of the search changed
+// (SearchBarOpts.ChangedHandler).
 type SearchBarChangedHandlerFunc func(args *SearchBarChangedEventArgs)
 
+// SearchBarOpt is an option of NewSearchBar: it configures the search bar.
 type SearchBarOpt func(s *SearchBar)
 
+// SearchBarOptions is the type of SearchBarOpts, whose methods are the
+// options of NewSearchBar.
 type SearchBarOptions struct{}
 
 // SearchBarOpts holds the options of NewSearchBar.
@@ -148,6 +153,7 @@ func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 	return s
 }
 
+// WidgetOpts sets the options of the search bar's widget.
 func (o SearchBarOptions) WidgetOpts(opts ...WidgetOpt) SearchBarOpt {
 	return func(s *SearchBar) { s.widgetOpts = append(s.widgetOpts, opts...) }
 }
@@ -164,6 +170,8 @@ func (o SearchBarOptions) Delay(d time.Duration) SearchBarOpt {
 	return func(s *SearchBar) { s.delay = d }
 }
 
+// ChangedHandler sets a function told of the search changed, once the text
+// has stood for Delay (ChangedEvent).
 func (o SearchBarOptions) ChangedHandler(f SearchBarChangedHandlerFunc) SearchBarOpt {
 	return func(s *SearchBar) { s.ChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
@@ -305,26 +313,33 @@ func visibleIf(shown bool) Visibility {
 	return VisibilityHide
 }
 
+// GetWidget returns the widget of the search bar's container.
 func (s *SearchBar) GetWidget() *Widget {
 	s.init.Do()
 	return s.container.GetWidget()
 }
 
+// SetLocation places the search bar in rect.
 func (s *SearchBar) SetLocation(rect img.Rectangle) {
 	s.init.Do()
 	s.container.SetLocation(rect)
 }
 
+// PreferredSize is the preferred size of the search bar's icon, input,
+// clear button and toggles in a row.
 func (s *SearchBar) PreferredSize() (int, int) {
 	s.init.Do()
 	return s.container.PreferredSize()
 }
 
+// RequestRelayout marks the search bar to be laid out again.
 func (s *SearchBar) RequestRelayout() {
 	s.init.Do()
 	s.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the search bar's input, clear
+// button and toggles.
 func (s *SearchBar) SetupInputLayer(layers *input.Layers) {
 	s.init.Do()
 	s.container.SetupInputLayer(layers)
@@ -366,6 +381,8 @@ func (s *SearchBar) Validate() {
 	s.container.Validate()
 }
 
+// Render draws the search bar's background, icon, input, clear button and
+// toggles.
 func (s *SearchBar) Render(screen *ebiten.Image) {
 	s.init.Do()
 	s.container.Render(screen)

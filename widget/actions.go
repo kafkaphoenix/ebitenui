@@ -8,10 +8,12 @@ package widget
 // buttons each action comes from below are the defaults.
 type Action int
 
+// The actions.
 const (
-	// The directions (input.CommandUp...): arrow keys, and a gamepad's D-pad
-	// and left stick with ebitenui.UI.GamepadFocus on. Left by the focused
-	// widget, a gamepad's move the focus.
+	// ActionUp to ActionRight are the directions (input.CommandUp...):
+	// arrow keys, and a gamepad's D-pad and left stick with
+	// ebitenui.UI.GamepadFocus on. Left by the focused widget, a gamepad's
+	// move the focus.
 	ActionUp Action = iota
 	ActionDown
 	ActionLeft

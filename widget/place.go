@@ -40,11 +40,14 @@ func (s *ScrollContainer) PlaceChildren() {
 	PlaceChildren(s.content)
 }
 
+// PlaceChildren places the page shown, and its children.
 func (f *FlipBook) PlaceChildren() {
 	f.init.Do()
 	f.container.PlaceChildren()
 }
 
+// PlaceChildren places the tab buttons and the tab shown, and their
+// children.
 func (t *TabBook) PlaceChildren() {
 	t.init.Do()
 	t.container.PlaceChildren()
@@ -56,6 +59,7 @@ func (p *ScrollPane) PlaceChildren() {
 	p.container.PlaceChildren()
 }
 
+// PlaceChildren places the text area's scroll pane and its text.
 func (t *TextArea) PlaceChildren() {
 	t.init.Do()
 	t.container.PlaceChildren()

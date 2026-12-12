@@ -97,10 +97,15 @@ type CarouselPageChangedEventArgs struct {
 	Page, Previous int
 }
 
+// CarouselPageChangedHandlerFunc is a function told of the page shown
+// changed (CarouselOpts.PageChangedHandler).
 type CarouselPageChangedHandlerFunc func(args *CarouselPageChangedEventArgs)
 
+// CarouselOpt is an option of NewCarousel: it configures the carousel.
 type CarouselOpt func(c *Carousel)
 
+// CarouselOptions is the type of CarouselOpts, whose methods are the
+// options of NewCarousel.
 type CarouselOptions struct{}
 
 // CarouselOpts holds the options of NewCarousel.
@@ -122,6 +127,7 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 	return c
 }
 
+// WidgetOpts sets the options of the carousel's widget.
 func (o CarouselOptions) WidgetOpts(opts ...WidgetOpt) CarouselOpt {
 	return func(c *Carousel) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
@@ -178,18 +184,23 @@ func (o CarouselOptions) AdvanceWhenDone() CarouselOpt {
 	return func(c *Carousel) { c.advanceWhenDone = true }
 }
 
+// PageChangedHandler sets a function told of the page shown changed
+// (PageChangedEvent).
 func (o CarouselOptions) PageChangedHandler(f CarouselPageChangedHandlerFunc) CarouselOpt {
 	return func(c *Carousel) { c.PageChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
+// ArrowImage sets the images of the arrows' buttons.
 func (o CarouselOptions) ArrowImage(i *ButtonImage) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.ArrowImage = i }
 }
 
+// ArrowColor sets the color of the arrows the carousel draws.
 func (o CarouselOptions) ArrowColor(col color.Color) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.ArrowColor = col }
 }
 
+// ArrowSize sets the arrows' size, w by h pixels; 24 by 32 by default.
 func (o CarouselOptions) ArrowSize(w, h int) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.ArrowSize = &img.Point{w, h} }
 }
@@ -208,14 +219,18 @@ func (o CarouselOptions) DotImage(i *ebiten.Image) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.DotImage = i }
 }
 
+// DotColor sets the color of the dots, one a page.
 func (o CarouselOptions) DotColor(col color.Color) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.DotColor = col }
 }
 
+// DotDoneColor sets the color of a done step's dot, in Steps mode.
 func (o CarouselOptions) DotDoneColor(col color.Color) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.DotDoneColor = col }
 }
 
+// DotSize sets the dots' size and the room between them, in pixels; 8, or
+// DotImage's width, and 6 by default.
 func (o CarouselOptions) DotSize(size, spacing int) CarouselOpt {
 	return func(c *Carousel) { c.definedParams.DotSize, c.definedParams.DotSpacing = &size, &spacing }
 }
@@ -340,11 +355,13 @@ func (c *Carousel) arrowFocused() bool {
 // Sliding reports whether a page is sliding in.
 func (c *Carousel) Sliding() bool { return c.from >= 0 }
 
+// GetWidget returns the carousel's widget.
 func (c *Carousel) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// SetLocation places the carousel in rect.
 func (c *Carousel) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	c.widget.Rect = rect
@@ -561,6 +578,9 @@ func (c *Carousel) PlaceChildren() {
 	}
 }
 
+// Update updates the arrows and the page shown, turns the pages by Left and
+// Right while an arrow holds the focus, and runs the slide, the swipe and
+// AutoAdvance; hidden, it pauses.
 func (c *Carousel) Update(updObj *UpdateObject) {
 	c.init.Do()
 	c.widget.Update(updObj)
@@ -717,6 +737,8 @@ func (c *Carousel) onArrow(x, y int) bool {
 	return c.prev != nil && (c.prev.GetWidget().In(x, y) || c.next.GetWidget().In(x, y))
 }
 
+// Render draws the page shown, or the pages a slide or a swipe shows, the
+// arrows and the dots.
 func (c *Carousel) Render(screen *ebiten.Image) {
 	c.init.Do()
 	c.widget.Render(screen)

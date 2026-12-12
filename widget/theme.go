@@ -6,6 +6,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// Theme is a look for widgets: each kind's look, of which a widget takes
+// the parts its options leave out, and the face and text color its text
+// takes where neither gives them. A UI has one (UI.PrimaryTheme); a widget
+// may have its own over its parent's (Widget.SetTheme).
 type Theme struct {
 	DefaultFace      *text.Face
 	DefaultTextColor color.Color

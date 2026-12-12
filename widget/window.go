@@ -8,17 +8,23 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// WindowCloseMode is whether a click closes a window
+// (WindowOpts.CloseMode).
 type WindowCloseMode int
 
 const (
-	// The window will not automatically close.
+	// WindowCloseNone closes the window on no click: only as told, by
+	// Window.Close or its close button.
 	WindowCloseNone WindowCloseMode = iota
-	// The window will close when you click anywhere.
+	// WindowCloseClick closes the window on a click anywhere: a press it
+	// saw shown, released.
 	WindowCloseClick
-	// The window will close when you click outside the window.
+	// WindowCloseClickOut closes the window on a click outside it: a press
+	// it saw shown, released out of it.
 	WindowCloseClickOut
 )
 
+// RemoveWindowFunc closes a window, as UI.AddWindow returns it.
 type RemoveWindowFunc func()
 
 // WindowDraggedEventArgs are the arguments of a window's DragEvent: how
@@ -28,21 +34,35 @@ type WindowDraggedEventArgs struct {
 	Diff   image.Point
 }
 
+// WindowDraggedHandlerFunc is a function told of each move of a window's
+// drag (WindowOpts.DragHandler).
 type WindowDraggedHandlerFunc func(args *WindowDraggedEventArgs)
 
+// WindowChangedEventArgs are the arguments of a window's MoveEvent and
+// ResizeEvent: the window and its rectangle on the screen.
 type WindowChangedEventArgs struct {
 	Window *Window
 	Rect   image.Rectangle
 }
 
+// WindowChangedHandlerFunc is a function told of a window moved or resized
+// (WindowOpts.MoveHandler, WindowOpts.ResizeHandler).
 type WindowChangedHandlerFunc func(args *WindowChangedEventArgs)
 
+// WindowClosedEventArgs are the arguments of a window's ClosedEvent: the
+// window closed.
 type WindowClosedEventArgs struct {
 	Window *Window
 }
 
+// WindowClosedHandlerFunc is a function told of a window closed
+// (WindowOpts.ClosedHandler).
 type WindowClosedHandlerFunc func(args *WindowClosedEventArgs)
 
+// Window shows its contents over the UI's container, under a title bar if
+// it has one; UI.AddWindow opens it. It can be dragged by its title bar,
+// resized by its edges, modal, kept at a place on the screen, and eased in
+// and out.
 type Window struct {
 	layer input.Layer // the window's input layer, kept from frame to frame
 
@@ -115,13 +135,19 @@ type Window struct {
 	remove          func()      // removes the window from its UI, once out
 }
 
+// WindowOpt is an option of NewWindow: it configures the window.
 type WindowOpt func(w *Window)
 
+// WindowOptions is the type of WindowOpts, whose methods are the options of
+// NewWindow.
 type WindowOptions struct {
 }
 
+// WindowOpts holds the options of NewWindow.
 var WindowOpts WindowOptions
 
+// NewWindow makes a window with the given options; Contents is required.
+// UI.AddWindow opens it.
 func NewWindow(opts ...WindowOpt) *Window {
 	w := &Window{
 		DragEvent:      &event.Event{},
@@ -143,6 +169,7 @@ func NewWindow(opts ...WindowOpt) *Window {
 	return w
 }
 
+// Validate panics if the window has no contents.
 func (w *Window) Validate() {
 	if w.Contents == nil {
 		panic("Window: Contents is required.")
@@ -173,14 +200,15 @@ func (w *Window) closeOnClick() {
 	}
 }
 
-// This is the container with the body of this window.
+// Contents sets the container of the window's body; it is required.
 func (o WindowOptions) Contents(c Containerer) WindowOpt {
 	return func(w *Window) {
 		w.Contents = c
 	}
 }
 
-// Sets the container for the TitleBar and its fixed height.
+// TitleBar sets the container of the window's title bar, height pixels
+// tall.
 func (o WindowOptions) TitleBar(tb Containerer, height int) WindowOpt {
 	return func(w *Window) {
 		w.TitleBar = tb
@@ -188,52 +216,54 @@ func (o WindowOptions) TitleBar(tb Containerer, height int) WindowOpt {
 	}
 }
 
-// Sets the window to be modal. Blocking UI interactions on anything else.
+// Modal makes the window modal: while it is open, nothing under it takes
+// input.
 func (o WindowOptions) Modal() WindowOpt {
 	return func(w *Window) {
 		w.Modal = true
 	}
 }
 
-// Sets the window to be draggable. The handle for this is the titleBar.
-// If you haven't provided a titleBar this option is ignored.
+// Draggable lets the window be dragged by its title bar; a window with no
+// title bar can't be.
 func (o WindowOptions) Draggable() WindowOpt {
 	return func(w *Window) {
 		w.Draggable = true
 	}
 }
 
-// Sets the window to be resizeable.
+// Resizeable lets the window be resized by dragging its right or bottom
+// edge, or its corner.
 func (o WindowOptions) Resizeable() WindowOpt {
 	return func(w *Window) {
 		w.Resizeable = true
 	}
 }
 
-// Sets whether the window should block input beneath the window or not.
-// Default: true.
+// BlockLower sets whether the window keeps input from what is under it; it
+// does by default.
 func (o WindowOptions) BlockLower(blockLower bool) WindowOpt {
 	return func(w *Window) {
 		w.blockLower = blockLower
 	}
 }
 
-// Sets whether the window should move to the top of the draw order when clicked
-// Default: false.
+// DisableRelayering keeps the window in its place in the draw order when
+// clicked; by default it moves to the top.
 func (o WindowOptions) DisableRelayering(disableRelayering bool) WindowOpt {
 	return func(w *Window) {
 		w.DisableRelayering = disableRelayering
 	}
 }
 
-// Sets the minimum size that the window can be reszied to.
+// MinSize sets the smallest size the window can be resized or placed at.
 func (o WindowOptions) MinSize(width int, height int) WindowOpt {
 	return func(w *Window) {
 		w.MinSize = &image.Point{X: width, Y: height}
 	}
 }
 
-// Set the maximum size that the window can be resized to.
+// MaxSize sets the largest size the window can be resized or placed at.
 func (o WindowOptions) MaxSize(width int, height int) WindowOpt {
 	return func(w *Window) {
 		w.MaxSize = &image.Point{X: width, Y: height}
@@ -288,14 +318,16 @@ func (o WindowOptions) Centered() WindowOpt {
 	return o.Anchor(AnchorCenter, AnchorCenter, Insets{})
 }
 
-// Set the way this window should close.
+// CloseMode sets whether a click closes the window: anywhere, outside it,
+// or none (the default).
 func (o WindowOptions) CloseMode(mode WindowCloseMode) WindowOpt {
 	return func(w *Window) {
 		w.closeMode = mode
 	}
 }
 
-// This handler is triggered when a move event is completed.
+// MoveHandler sets a function told of the window moved by a drag of its
+// title bar, once the drag ends (MoveEvent).
 func (o WindowOptions) MoveHandler(f WindowChangedHandlerFunc) WindowOpt {
 	return func(w *Window) {
 		w.MoveEvent.AddHandler(event.WrapHandler(f))
@@ -310,55 +342,51 @@ func (o WindowOptions) DragHandler(f WindowDraggedHandlerFunc) WindowOpt {
 	}
 }
 
-// This handler is triggered when a resize event is completed.
+// ResizeHandler sets a function told of the window resized by a drag of an
+// edge, once the drag ends (ResizeEvent).
 func (o WindowOptions) ResizeHandler(f WindowChangedHandlerFunc) WindowOpt {
 	return func(w *Window) {
 		w.ResizeEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
-// This handler is triggered when window is closed.
-// The window can be closed by either calling [Window.Close] or
-// by invoking an [UI.AddWindow] returned close function.
-//
-// This handler is called after the window is closed.
-// The provided Window object is still accessible, but the window
-// is already removed from UI.
+// ClosedHandler sets a function told of the window closed (ClosedEvent), by
+// Window.Close or the function UI.AddWindow returns. It runs once the
+// window is out of the UI; the window is still at hand.
 func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
 	return func(w *Window) {
 		w.ClosedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
-// This option sets the size and location of the window.
-// This method will account for specified MinSize and MaxSize values.
+// Location sets the window's size and place on the screen, kept within
+// MinSize and MaxSize.
 func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 	return func(w *Window) {
 		w.init.Append(func() { w.container.SetLocation(rect) })
 	}
 }
 
-// This option sets order the window will be drawn
-//   - &lt; 0 will have the window drawn before the container
-//   - &gt;= 0 will have the window drawn after the container
+// DrawLayer sets where the window draws among the UI's windows, in order of
+// their layers: those below 0 before the UI's container, those at 0 and
+// above (the default) after it.
 func (o WindowOptions) DrawLayer(layer int) WindowOpt {
 	return func(w *Window) {
 		w.DrawLayer = layer
 	}
 }
 
-// This method is used to be able to close the window. A window with a
-// transition closes once it has run its way out.
+// Close closes the window; one with a transition closes once it has run its
+// way out.
 func (w *Window) Close() {
 	if w.closeFunc != nil {
 		w.closeFunc()
 	}
 }
 
-// This method will set the size and location of this window.
-// This method will account for specified MinSize and MaxSize values.
-// During a transition, the window shows off this place by the transition's
-// offset.
+// SetLocation sets the window's size and place on the screen, kept within
+// MinSize and MaxSize. During a transition the window shows off this place
+// by the transition's offset.
 func (w *Window) SetLocation(rect image.Rectangle) {
 	if rect != w.placeRect() {
 		if w.MinSize != nil {
@@ -383,9 +411,8 @@ func (w *Window) SetLocation(rect image.Rectangle) {
 	}
 }
 
-// Typically used internally.
-//
-//	Returns the root container that holds the provided titlebar and contents.
+// GetContainer returns the container holding the window's title bar and
+// contents.
 func (w *Window) GetContainer() Containerer {
 	return w.container
 }
@@ -440,12 +467,14 @@ func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
 	}
 }
 
-// Typically used internally.
+// GetCloseFunction returns the function closing the window, set as its UI
+// opens it (SetCloseFunction); nil before.
 func (w *Window) GetCloseFunction() RemoveWindowFunc {
 	return w.closeFunc
 }
 
-// Typically used internally.
+// RequestRelayout marks the window to be laid out again before it is next
+// drawn.
 func (w *Window) RequestRelayout() {
 	w.container.RequestRelayout()
 }
@@ -505,7 +534,8 @@ func (w *Window) raiseEdges(layers *input.Layers) {
 	}
 }
 
-// Typically used internally.
+// Render draws the window: sized to its contents first when Dynamic, and
+// placed at its anchor when it has one.
 func (w *Window) Render(screen *ebiten.Image) {
 	w.fitContents()
 	w.anchor(screen.Bounds())
@@ -667,6 +697,8 @@ func (w *Window) fitContents() {
 	}
 }
 
+// Update updates the window's contents, moves or resizes it as dragged,
+// closes it on a click as its CloseMode says, and runs its transition.
 func (w *Window) Update(updObj *UpdateObject) {
 	w.init.Do()
 	w.container.Update(updObj)

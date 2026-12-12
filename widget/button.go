@@ -12,6 +12,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// ButtonParams are a button's look: its images, graphic, text color, face
+// and placing, padding, least size and attention color. A field left nil
+// takes its theme's (Theme.ButtonTheme), then the default.
 type ButtonParams struct {
 	Image        *ButtonImage
 	GraphicImage *GraphicImage
@@ -29,6 +32,10 @@ type ButtonParams struct {
 	AttentionColor color.Color
 }
 
+// Button is pressed and clicked by the pointer, or by a key or gamepad
+// while it has the focus. It shows an image for its state, with a text, a
+// graphic or both, or any content. In ToggleMode a click checks and
+// unchecks it.
 type Button struct {
 	definedParams           ButtonParams
 	computedParams          ButtonParams
@@ -76,8 +83,13 @@ type Button struct {
 	focusMap map[FocusDirection]Focuser
 }
 
+// ButtonOpt is an option of NewButton: it configures the button.
 type ButtonOpt func(b *Button)
 
+// ButtonImage is a button's image in each state; Idle and Pressed are
+// required. A state with none of its own shows another: hovered or focused,
+// the idle one; pressed and hovered, the pressed one; disabled, the idle
+// one, faded.
 type ButtonImage struct {
 	Idle            *image.NineSlice
 	Hover           *image.NineSlice
@@ -97,12 +109,17 @@ type ButtonTextColor struct {
 	Pressed  color.Color
 }
 
+// ButtonPressedEventArgs are the arguments of a button's PressedEvent: the
+// button and where it was pressed, off its top left corner.
 type ButtonPressedEventArgs struct {
 	Button  *Button
 	OffsetX int
 	OffsetY int
 }
 
+// ButtonReleasedEventArgs are the arguments of a button's ReleasedEvent:
+// the button, whether it was let go over it, and where, off its top left
+// corner.
 type ButtonReleasedEventArgs struct {
 	Button  *Button
 	Inside  bool
@@ -110,12 +127,19 @@ type ButtonReleasedEventArgs struct {
 	OffsetY int
 }
 
+// ButtonClickedEventArgs are the arguments of a button's ClickedEvent: the
+// button and where it was clicked, off its top left corner, or -1, -1 by
+// Click.
 type ButtonClickedEventArgs struct {
 	Button  *Button
 	OffsetX int
 	OffsetY int
 }
 
+// ButtonHoverEventArgs are the arguments of a button's CursorEnteredEvent,
+// CursorMovedEvent and CursorExitedEvent: the button, whether the pointer
+// entered, where it is off the button's top left corner and, as it moves,
+// how far since the last.
 type ButtonHoverEventArgs struct {
 	Button  *Button
 	Entered bool
@@ -125,6 +149,9 @@ type ButtonHoverEventArgs struct {
 	DiffY   int
 }
 
+// ButtonChangedEventArgs are the arguments of a button's StateChangedEvent:
+// the button, its new state, and where it was clicked to change it, off its
+// top left corner, or -1, -1 by SetState.
 type ButtonChangedEventArgs struct {
 	Button  *Button
 	State   CheckState
@@ -132,21 +159,37 @@ type ButtonChangedEventArgs struct {
 	OffsetY int
 }
 
+// ButtonPressedHandlerFunc is a function told of a button pressed
+// (ButtonOpts.PressedHandler).
 type ButtonPressedHandlerFunc func(args *ButtonPressedEventArgs)
 
+// ButtonReleasedHandlerFunc is a function told of a button let go
+// (ButtonOpts.ReleasedHandler).
 type ButtonReleasedHandlerFunc func(args *ButtonReleasedEventArgs)
 
+// ButtonClickedHandlerFunc is a function told of a button clicked
+// (ButtonOpts.ClickedHandler).
 type ButtonClickedHandlerFunc func(args *ButtonClickedEventArgs)
 
+// ButtonCursorHoverHandlerFunc is a function told of the pointer entering,
+// moving over or leaving a button (ButtonOpts.CursorEnteredHandler,
+// ButtonOpts.CursorMovedHandler, ButtonOpts.CursorExitedHandler).
 type ButtonCursorHoverHandlerFunc func(args *ButtonHoverEventArgs)
 
+// ButtonChangedHandlerFunc is a function told of a button's state changed
+// (ButtonOpts.StateChangedHandler).
 type ButtonChangedHandlerFunc func(args *ButtonChangedEventArgs)
 
+// ButtonOptions is the type of ButtonOpts, whose methods are the options of
+// NewButton.
 type ButtonOptions struct {
 }
 
+// ButtonOpts holds the options of NewButton.
 var ButtonOpts ButtonOptions
 
+// NewButton makes a button with the given options. Its look comes from its
+// options, then its UI's theme; Validate panics if one it needs is missing.
 func NewButton(opts ...ButtonOpt) *Button {
 	b := &Button{
 		PressedEvent:       &event.Event{},
@@ -171,6 +214,9 @@ func NewButton(opts ...ButtonOpt) *Button {
 	return b
 }
 
+// Validate takes the button's look from its options, its theme and the
+// defaults, and builds its contents. It panics if the look lacks Image, its
+// Idle or Pressed, or, with a text label, a face or an idle text color.
 func (b *Button) Validate() {
 	b.init.Do()
 	b.populateComputedParams()
@@ -225,12 +271,15 @@ func (b *Button) populateComputedParams() {
 	b.computedParams = *b.definedParams.over(themed.over(defaults))
 }
 
+// WidgetOpts sets the options of the button's widget.
 func (o ButtonOptions) WidgetOpts(opts ...WidgetOpt) ButtonOpt {
 	return func(b *Button) {
 		b.widgetOpts = append(b.widgetOpts, opts...)
 	}
 }
 
+// Image sets the button's images; Idle and Pressed are required, here or by
+// the theme.
 func (o ButtonOptions) Image(i *ButtonImage) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.Image = i
@@ -267,18 +316,21 @@ func (o ButtonOptions) Content(w PreferredSizeLocateableWidget) ButtonOpt {
 	}
 }
 
+// TextLabel sets the button's text.
 func (o ButtonOptions) TextLabel(label string) ButtonOpt {
 	return func(b *Button) {
 		b.textLabel = label
 	}
 }
 
+// TextFace sets the face of the button's text.
 func (o ButtonOptions) TextFace(face *text.Face) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.TextFace = face
 	}
 }
 
+// TextColor sets the color of the button's text in each of its states.
 func (o ButtonOptions) TextColor(color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.TextColor = color
@@ -322,12 +374,16 @@ func (o ButtonOptions) TextPosition(h TextPosition, v TextPosition) ButtonOpt {
 	}
 }
 
+// TextPadding sets the room between the button's edges and its text, or its
+// content.
 func (o ButtonOptions) TextPadding(p *Insets) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.TextPadding = p
 	}
 }
 
+// Graphic sets the button's graphic: an image in each of its states, alone
+// or beside its text.
 func (o ButtonOptions) Graphic(image *GraphicImage) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.GraphicImage = image
@@ -342,83 +398,108 @@ func (o ButtonOptions) GraphicBeforeText() ButtonOpt {
 	}
 }
 
+// GraphicPadding sets the room around the button's graphic.
 func (o ButtonOptions) GraphicPadding(i Insets) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.GraphicPadding = &i
 	}
 }
 
+// KeepPressedOnExit keeps the button shown pressed when the pointer
+// pressing it leaves it.
 func (o ButtonOptions) KeepPressedOnExit() ButtonOpt {
 	return func(b *Button) {
 		b.KeepPressedOnExit = true
 	}
 }
 
+// ToggleMode makes a click check the button and the next uncheck it; it
+// shows pressed while checked, and StateChangedEvent tells of each change.
 func (o ButtonOptions) ToggleMode() ButtonOpt {
 	return func(b *Button) {
 		b.ToggleMode = true
 	}
 }
 
-// This option will disable enter and space from submitting a focused button.
+// DisableDefaultKeys keeps the Press command, Enter or Space by default,
+// from pressing the button while it has the focus.
 func (o ButtonOptions) DisableDefaultKeys() ButtonOpt {
 	return func(b *Button) {
 		b.DisableDefaultKeys = true
 	}
 }
 
+// PressedHandler sets a function told of the button pressed (PressedEvent).
 func (o ButtonOptions) PressedHandler(f ButtonPressedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.PressedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// ReleasedHandler sets a function told of the button let go after a press
+// (ReleasedEvent).
 func (o ButtonOptions) ReleasedHandler(f ButtonReleasedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.ReleasedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// ClickedHandler sets a function told of the button clicked: pressed and
+// let go over it (ClickedEvent).
 func (o ButtonOptions) ClickedHandler(f ButtonClickedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.ClickedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// CursorEnteredHandler sets a function told of the pointer entering the
+// button, or of the button enabled under it (CursorEnteredEvent).
 func (o ButtonOptions) CursorEnteredHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.CursorEnteredEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// CursorMovedHandler sets a function told of the pointer moving over the
+// button (CursorMovedEvent).
 func (o ButtonOptions) CursorMovedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.CursorMovedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// CursorExitedHandler sets a function told of the pointer leaving the
+// button, or of the button disabled under it (CursorExitedEvent).
 func (o ButtonOptions) CursorExitedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.CursorExitedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// StateChangedHandler sets a function told of the button's state changed,
+// by a click in ToggleMode or by SetState (StateChangedEvent).
 func (o ButtonOptions) StateChangedHandler(f ButtonChangedHandlerFunc) ButtonOpt {
 	return func(b *Button) {
 		b.StateChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// TabOrder sets the button's place in the focus order; below 0 it takes no
+// focus.
 func (o ButtonOptions) TabOrder(tabOrder int) ButtonOpt {
 	return func(b *Button) {
 		b.tabOrder = tabOrder
 	}
 }
 
+// State returns the button's state: checked or unchecked, as ToggleMode
+// sets it.
 func (b *Button) State() CheckState {
 	return b.state
 }
 
+// SetState sets the button's state, telling of a change
+// (StateChangedEvent).
 func (b *Button) SetState(state CheckState) {
 	if state != b.state {
 		b.state = state
@@ -438,6 +519,7 @@ func (b *Button) getStateChangedEvent() *event.Event {
 
 /** Focuser Interface - Start **/
 
+// Focus gives the button the focus, or takes it away.
 func (b *Button) Focus(focused bool) {
 	b.init.Do()
 	if focused != b.focused { // a change of the focus only
@@ -446,29 +528,38 @@ func (b *Button) Focus(focused bool) {
 	b.focused = focused
 }
 
+// IsFocused reports whether the button has the focus.
 func (b *Button) IsFocused() bool {
 	return b.focused
 }
 
+// TabOrder returns the button's place in the focus order.
 func (b *Button) TabOrder() int {
 	return b.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the button in
+// direction, as AddFocus set it, or nil.
 func (b *Button) GetFocus(direction FocusDirection) Focuser {
 	return b.focusMap[direction]
 }
 
+// AddFocus sets the widget the focus moves to from the button in direction.
 func (b *Button) AddFocus(direction FocusDirection, focus Focuser) {
 	b.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/
 
+// GetWidget returns the button's widget.
 func (b *Button) GetWidget() *Widget {
 	b.init.Do()
 	return b.widget
 }
 
+// PreferredSize is the size of the button's text and graphic, or content,
+// 50 by 50 with none: at least its widget's minimum size and its idle
+// image's.
 func (b *Button) PreferredSize() (int, int) {
 	b.init.Do()
 	if !b.validated {
@@ -498,11 +589,13 @@ func (b *Button) PreferredSize() (int, int) {
 	return w, h
 }
 
+// SetLocation places the button in rect.
 func (b *Button) SetLocation(rect img.Rectangle) {
 	b.init.Do()
 	b.widget.Rect = rect
 }
 
+// RequestRelayout marks the button's content to be laid out again.
 func (b *Button) RequestRelayout() {
 	b.init.Do()
 
@@ -511,6 +604,7 @@ func (b *Button) RequestRelayout() {
 	}
 }
 
+// SetupInputLayer adds the input layers of the button's content.
 func (b *Button) SetupInputLayer(layers *input.Layers) {
 	b.init.Do()
 
@@ -519,6 +613,8 @@ func (b *Button) SetupInputLayer(layers *input.Layers) {
 	}
 }
 
+// Render draws the button's image for its state, its attention, and its
+// text and graphic, or its content.
 func (b *Button) Render(screen *ebiten.Image) {
 	b.init.Do()
 
@@ -543,6 +639,9 @@ func (b *Button) Render(screen *ebiten.Image) {
 	}
 }
 
+// Update tells of the pointer entering or leaving the button, runs its
+// attention, updates its content, and presses and lets go of it by the
+// Press command while it has the focus.
 func (b *Button) Update(updObj *UpdateObject) {
 	b.init.Do()
 	b.widget.Update(updObj)
@@ -714,11 +813,14 @@ func (b *Button) drawImageOptions(opts *ebiten.DrawImageOptions) {
 	}
 }
 
+// Text returns the widget showing the button's text, or nil when it has
+// none: it shows content, has no text color, or isn't validated yet.
 func (b *Button) Text() *Text {
 	b.init.Do()
 	return b.text
 }
 
+// SetText sets the button's text.
 func (b *Button) SetText(text string) {
 	b.init.Do()
 	b.textLabel = text
@@ -727,9 +829,9 @@ func (b *Button) SetText(text string) {
 	}
 }
 
-// This returns the currently defined GraphicImage object.
-// This may be nil. Any changes to this reference will be reflected by the button
-// but may be overwritten if the button is re-validated.
+// GraphicImage returns the button's graphic images, its own over its
+// theme's, or nil. Changes to them show on the button until it is validated
+// again.
 func (b *Button) GraphicImage() *GraphicImage {
 	b.init.Do()
 	return b.computedParams.GraphicImage
@@ -748,9 +850,8 @@ func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 	}
 }
 
-// This returns the currently defined Image object.
-// This may be nil. Any changes to this reference will be reflected by the button
-// but may be overwritten if the button is re-validated.
+// Image returns the button's images, its own over its theme's. Changes to
+// them show on the button until it is validated again.
 func (b *Button) Image() *ButtonImage {
 	b.init.Do()
 	return b.computedParams.Image

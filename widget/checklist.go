@@ -155,12 +155,19 @@ type ChecklistCompletedEventArgs struct {
 }
 
 type (
+	// ChecklistItemChangedHandlerFunc is a function told of an item's state
+	// changed (ChecklistOpts.ItemChangedHandler).
 	ChecklistItemChangedHandlerFunc func(args *ChecklistItemChangedEventArgs)
-	ChecklistCompletedHandlerFunc   func(args *ChecklistCompletedEventArgs)
+	// ChecklistCompletedHandlerFunc is a function told of a checklist
+	// complete (ChecklistOpts.CompletedHandler).
+	ChecklistCompletedHandlerFunc func(args *ChecklistCompletedEventArgs)
 )
 
+// ChecklistOpt is an option of NewChecklist: it configures the checklist.
 type ChecklistOpt func(c *Checklist)
 
+// ChecklistOptions is the type of ChecklistOpts, whose methods are the
+// options of NewChecklist.
 type ChecklistOptions struct{}
 
 // ChecklistOpts holds the options of NewChecklist.
@@ -187,6 +194,7 @@ func NewChecklist(opts ...ChecklistOpt) *Checklist {
 	return c
 }
 
+// WidgetOpts sets the options of the checklist's widget.
 func (o ChecklistOptions) WidgetOpts(opts ...WidgetOpt) ChecklistOpt {
 	return func(c *Checklist) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
@@ -232,50 +240,68 @@ func (o ChecklistOptions) MaxWidth(width int) ChecklistOpt {
 	return func(c *Checklist) { c.maxWidth = width }
 }
 
+// TabOrder sets the checklist's place in the focus order while it has a
+// tickable item; below 0 it takes no focus.
 func (o ChecklistOptions) TabOrder(order int) ChecklistOpt {
 	return func(c *Checklist) { c.tabOrder = order }
 }
 
+// ItemChangedHandler sets a function told of an item's state changed
+// (ItemChangedEvent).
 func (o ChecklistOptions) ItemChangedHandler(f ChecklistItemChangedHandlerFunc) ChecklistOpt {
 	return func(c *Checklist) { c.ItemChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
+// CompletedHandler sets a function told of the checklist complete: its last
+// item that isn't optional done (CompletedEvent).
 func (o ChecklistOptions) CompletedHandler(f ChecklistCompletedHandlerFunc) ChecklistOpt {
 	return func(c *Checklist) { c.CompletedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
+// Marks sets the marks shown before the items, one a state, over the
+// theme's.
 func (o ChecklistOptions) Marks(m *ChecklistMarks) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Marks = m }
 }
 
+// Colors sets the checklist's colors, over the theme's.
 func (o ChecklistOptions) Colors(col *ChecklistColors) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Colors = col }
 }
 
+// Face sets the face of the items' labels and details.
 func (o ChecklistOptions) Face(f *text.Face) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Face = f }
 }
 
+// TitleFace sets the face of the title and the progress.
 func (o ChecklistOptions) TitleFace(f *text.Face) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.TitleFace = f }
 }
 
+// HoverImage sets the image behind a tickable item hovered or focused.
 func (o ChecklistOptions) HoverImage(i *image.NineSlice) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.HoverImage = i }
 }
 
+// CurrentImage sets the image behind the current item of a sequential list.
 func (o ChecklistOptions) CurrentImage(i *image.NineSlice) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.CurrentImage = i }
 }
 
+// Padding sets the room around the checklist's title and items.
 func (o ChecklistOptions) Padding(p *Insets) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Padding = p }
 }
 
+// RowPadding sets the room inside each item's row; 4 pixels across and 2 up
+// and down by default.
 func (o ChecklistOptions) RowPadding(p *Insets) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.RowPadding = p }
 }
 
+// Spacing sets the room between a row's mark, label and detail, in pixels;
+// 6 by default.
 func (o ChecklistOptions) Spacing(s int) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Spacing = &s }
 }
@@ -513,11 +539,13 @@ func (c *Checklist) shown(i int) bool {
 	return !c.hideUpcoming || c.current < 0 || i <= c.current
 }
 
+// GetWidget returns the checklist's widget.
 func (c *Checklist) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// SetLocation places the checklist in rect.
 func (c *Checklist) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	c.widget.Rect = rect
@@ -751,6 +779,9 @@ func (c *Checklist) nextFocusable(from, dir int) int {
 	return -1
 }
 
+// Update lays the checklist out if it changed, follows the item hovered,
+// and moves through and ticks the tickable items by the keys and a gamepad
+// while it has the focus.
 func (c *Checklist) Update(updObj *UpdateObject) {
 	c.init.Do()
 	c.layout()
@@ -906,6 +937,7 @@ func (c *Checklist) Focus(focused bool) {
 	c.widget.markChanged()
 }
 
+// IsFocused reports whether the checklist has the focus.
 func (c *Checklist) IsFocused() bool { return c.hasFocus }
 
 // TabOrder is the checklist's place in the focus order, or -1, not
@@ -917,8 +949,12 @@ func (c *Checklist) TabOrder() int {
 	return c.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the checklist in
+// direction, as AddFocus set it, or nil.
 func (c *Checklist) GetFocus(direction FocusDirection) Focuser { return c.focusMap[direction] }
 
+// AddFocus sets the widget the focus moves to from the checklist in
+// direction.
 func (c *Checklist) AddFocus(direction FocusDirection, focus Focuser) {
 	c.focusMap[direction] = focus
 }

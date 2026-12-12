@@ -9,6 +9,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// Caret is a text input's blinking bar, Width by Height pixels, in Color.
 type Caret struct {
 	Width         int
 	Height        int
@@ -30,13 +31,19 @@ type Caret struct {
 	visible bool
 }
 
+// CaretOpt is an option of NewCaret: it configures the caret.
 type CaretOpt func(c *Caret)
 
+// CaretOptions is the type of CaretOpts, whose methods are the options of
+// NewCaret.
 type CaretOptions struct {
 }
 
+// CaretOpts holds the options of NewCaret.
 var CaretOpts CaretOptions
 
+// NewCaret makes a caret with the given options, shown, blinking every 450
+// ms.
 func NewCaret(opts ...CaretOpt) *Caret {
 	c := &Caret{
 		blinkInterval: 450 * time.Millisecond,
@@ -54,16 +61,19 @@ func NewCaret(opts ...CaretOpt) *Caret {
 	return c
 }
 
+// Validate does nothing: a caret needs nothing of a theme.
 func (c *Caret) Validate() {
 
 }
 
+// Color sets the caret's color.
 func (o CaretOptions) Color(c color.Color) CaretOpt {
 	return func(ca *Caret) {
 		ca.Color = c
 	}
 }
 
+// Size sets the caret's height and width, in pixels.
 func (o CaretOptions) Size(height int, width int) CaretOpt {
 	return func(c *Caret) {
 		c.Height = height
@@ -71,21 +81,25 @@ func (o CaretOptions) Size(height int, width int) CaretOpt {
 	}
 }
 
+// GetWidget returns the caret's widget.
 func (c *Caret) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// SetLocation places the caret in rect.
 func (c *Caret) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	c.widget.Rect = rect
 }
 
+// PreferredSize is the caret's width and height.
 func (c *Caret) PreferredSize() (int, int) {
 	c.init.Do()
 	return c.Width, c.Height
 }
 
+// Render draws the caret while it shows.
 func (c *Caret) Render(screen *ebiten.Image) {
 	c.init.Do()
 
@@ -115,6 +129,7 @@ func (c *Caret) Update(updObj *UpdateObject) {
 	c.widget.Update(updObj)
 }
 
+// ResetBlinking shows the caret and starts its blink over.
 func (c *Caret) ResetBlinking() {
 	c.init.Do()
 	c.resetBlinking()

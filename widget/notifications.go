@@ -41,8 +41,12 @@ type notice struct {
 	message string
 }
 
+// NotificationsOpt is an option of NewNotifications: it configures the
+// notifications.
 type NotificationsOpt func(n *Notifications)
 
+// NotificationsOptions is the type of NotificationsOpts, whose methods are
+// the options of NewNotifications.
 type NotificationsOptions struct{}
 
 // NotificationsOpts holds the options of NewNotifications.
@@ -139,6 +143,8 @@ func (n *Notifications) SetLocation(rect img.Rectangle) {
 	n.container.SetLocation(rect)
 }
 
+// Validate validates the notifications and the notices they show in the
+// UI's theme.
 func (n *Notifications) Validate() {
 	n.init.Do()
 	n.container.Validate()

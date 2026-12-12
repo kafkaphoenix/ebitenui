@@ -66,8 +66,11 @@ type ToastDismissedEventArgs struct {
 	Content PreferredSizeLocateableWidget // the content dismissed; nil for a message
 }
 
+// ToastOpt is an option of NewToast: it configures the toast.
 type ToastOpt func(t *Toast)
 
+// ToastOptions is the type of ToastOpts, whose methods are the options of
+// NewToast.
 type ToastOptions struct{}
 
 // ToastOpts holds the options of NewToast.
@@ -216,6 +219,7 @@ func (t *Toast) SetLocation(rect img.Rectangle) {
 	t.container.SetLocation(rect)
 }
 
+// Validate validates the toast and what it shows in the UI's theme.
 func (t *Toast) Validate() {
 	t.init.Do()
 	t.container.Validate()

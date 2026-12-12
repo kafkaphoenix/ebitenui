@@ -2,20 +2,21 @@ package widget
 
 import "image"
 
-// AnchorLayout layouts widgets anchored to either a corner or edge of a rectangle,
-// optionally stretching it in one or both directions.
-//
-// AnchorLayout will layout all widgets  in the container to the specified locations regardless of overlap.
-// The widgets in the container will be drawn in the order they were added to the container.
-//
-// Widget.LayoutData of widgets being layouted by AnchorLayout need to be of type AnchorLayoutData.
+// AnchorLayout places each widget of its container at an Anchor of the
+// container across and down, inside the layout's padding, stretched across,
+// down or both as the widget's LayoutData, an AnchorLayoutData, says. It
+// places every widget so, overlapping or not; they are drawn in the order
+// they were added.
 type AnchorLayout struct {
 	padding *Insets
 }
 
-// AnchorLayoutOpt is a function that configures a.
+// AnchorLayoutOpt is an option of NewAnchorLayout: it configures the
+// layout.
 type AnchorLayoutOpt func(a *AnchorLayout)
 
+// AnchorLayoutOptions is the type of AnchorLayoutOpts, whose methods are
+// the options of NewAnchorLayout.
 type AnchorLayoutOptions struct {
 }
 

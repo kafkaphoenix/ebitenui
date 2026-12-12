@@ -46,15 +46,23 @@ type DialogChoiceEventArgs struct {
 	Label  string
 }
 
+// DialogChoiceHandlerFunc is a function told of a choice made in a dialog
+// (DialogOpts.ChoiceHandler).
 type DialogChoiceHandlerFunc func(args *DialogChoiceEventArgs)
 
+// DialogOpt is an option of NewDialog: it configures the dialog.
 type DialogOpt func(d *Dialog)
 
+// DialogOptions is the type of DialogOpts, whose methods are the options of
+// NewDialog.
 type DialogOptions struct {
 }
 
+// DialogOpts holds the options of NewDialog.
 var DialogOpts DialogOptions
 
+// NewDialog makes a dialog from opts and builds its window; add Window to a
+// UI to show it.
 func NewDialog(opts ...DialogOpt) *Dialog {
 	d := &Dialog{
 		ChoiceEvent: &event.Event{},
@@ -160,6 +168,7 @@ func (o DialogOptions) KeepOpen() DialogOpt {
 	}
 }
 
+// ChoiceHandler is told of each choice made (ChoiceEvent).
 func (o DialogOptions) ChoiceHandler(f DialogChoiceHandlerFunc) DialogOpt {
 	return func(d *Dialog) {
 		d.ChoiceEvent.AddHandler(event.WrapHandler(f))

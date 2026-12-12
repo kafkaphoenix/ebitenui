@@ -4,19 +4,29 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 )
 
+// CheckState is the state of a checkbox or a toggle button: unchecked,
+// checked, or greyed, between them, for a tri-state checkbox.
 type CheckState int
 
 const (
+	// Unchecked is not checked.
 	Unchecked = CheckState(iota)
+	// Checked is checked.
 	Checked
+	// Greyed is neither checked nor unchecked: a tri-state checkbox's third
+	// state.
 	Greyed
 )
 
+// RadioGroupElement is a radio group's element: a checkbox, or a button,
+// which the group makes a toggle button.
 type RadioGroupElement interface {
 	SetState(state CheckState)
 	getStateChangedEvent() *event.Event
 }
 
+// RadioGroup keeps one of its elements checked, its active one, the others
+// unchecked: checking one makes it active.
 type RadioGroup struct {
 	ChangedEvent *event.Event
 
@@ -27,19 +37,30 @@ type RadioGroup struct {
 	doneEvent *event.Event
 }
 
+// RadioGroupOpt is an option of NewRadioGroup: it configures the radio
+// group.
 type RadioGroupOpt func(r *RadioGroup)
 
+// RadioGroupOptions is the type of RadioGroupOpts, whose methods are the
+// options of NewRadioGroup.
 type RadioGroupOptions struct {
 }
 
+// RadioGroupChangedEventArgs are the arguments of a radio group's
+// ChangedEvent: the element now active.
 type RadioGroupChangedEventArgs struct {
 	Active RadioGroupElement
 }
 
+// RadioGroupChangedHandlerFunc is a function told of a radio group's active
+// element changed (RadioGroupOpts.ChangedHandler).
 type RadioGroupChangedHandlerFunc func(args *RadioGroupChangedEventArgs)
 
+// RadioGroupOpts holds the options of NewRadioGroup.
 var RadioGroupOpts RadioGroupOptions
 
+// NewRadioGroup makes a radio group with the given options, its first
+// element active, or InitialElement's, checked and not told of.
 func NewRadioGroup(opts ...RadioGroupOpt) *RadioGroup {
 	r := &RadioGroup{
 		ChangedEvent: &event.Event{},
@@ -56,6 +77,7 @@ func NewRadioGroup(opts ...RadioGroupOpt) *RadioGroup {
 	return r
 }
 
+// Elements sets the group's elements, making its buttons toggle buttons.
 func (o RadioGroupOptions) Elements(e ...RadioGroupElement) RadioGroupOpt {
 	return func(r *RadioGroup) {
 		for idx := range e {
@@ -67,6 +89,8 @@ func (o RadioGroupOptions) Elements(e ...RadioGroupElement) RadioGroupOpt {
 	}
 }
 
+// ChangedHandler sets a function told of the active element changed
+// (ChangedEvent).
 func (o RadioGroupOptions) ChangedHandler(f RadioGroupChangedHandlerFunc) RadioGroupOpt {
 	return func(r *RadioGroup) {
 		r.ChangedEvent.AddHandler(event.WrapHandler(f))
@@ -81,10 +105,13 @@ func (o RadioGroupOptions) InitialElement(e RadioGroupElement) RadioGroupOpt {
 	}
 }
 
+// Active returns the active element.
 func (r *RadioGroup) Active() RadioGroupElement {
 	return r.active
 }
 
+// SetActive makes a the active element, checked, and the others unchecked,
+// telling of a change (ChangedEvent).
 func (r *RadioGroup) SetActive(a RadioGroupElement) {
 	oldActive := r.active
 	r.check(a)
