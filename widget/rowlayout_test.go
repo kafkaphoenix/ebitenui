@@ -132,6 +132,33 @@ func TestRowLayout_Layout(t *testing.T) {
 	}
 }
 
+// A row's preferred size holds every widget as it lays them out, empty ones
+// too: each takes its spacing, and a widget with no height still its width.
+// For ebitenui/ebitenui#215.
+func TestRowLayout_PreferredSizeHoldsEmptyWidgets(t *testing.T) {
+	for name, tc := range map[string]struct {
+		widgets      []widget.PreferredSizeLocateableWidget
+		wantW, wantH int
+	}{
+		"empty first": {[]widget.PreferredSizeLocateableWidget{newSimpleWidget(0, 0, nil), newSimpleWidget(40, 20, nil)}, 40, 30},
+		"empty last":  {[]widget.PreferredSizeLocateableWidget{newSimpleWidget(40, 20, nil), newSimpleWidget(0, 0, nil)}, 40, 30},
+		"no height":   {[]widget.PreferredSizeLocateableWidget{newSimpleWidget(50, 0, nil), newSimpleWidget(40, 20, nil)}, 50, 30},
+		"all empty":   {[]widget.PreferredSizeLocateableWidget{newSimpleWidget(0, 0, nil), newSimpleWidget(0, 0, nil)}, 0, 10},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			l := widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))
+			w, h := l.PreferredSize(tc.widgets)
+			is.Equal([2]int{w, h}, [2]int{tc.wantW, tc.wantH})
+			l.Layout(tc.widgets, image.Rect(0, 0, w, h))
+			for _, x := range tc.widgets {
+				r := x.GetWidget().Rect
+				is.True(r.Max.X <= w && r.Max.Y <= h) // laid out in the size measured
+			}
+		})
+	}
+}
+
 // In a vertical row, Center and End place a widget across: in the middle
 // of the row's width, or at its end.
 func TestRowLayout_VerticalPositions(t *testing.T) {

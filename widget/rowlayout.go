@@ -88,13 +88,14 @@ func (o RowLayoutOptions) Spacing(s int) RowLayoutOpt {
 	}
 }
 
-// PreferredSize implements Layouter.
+// PreferredSize implements Layouter. It holds every widget as Layout places
+// them, empty ones too.
 func (r *RowLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
-	rect := image.Rectangle{}
+	w, h := 0, 0
 	r.layout(widgets, image.Rectangle{}, false, func(_ PreferredSizeLocateableWidget, wr image.Rectangle) {
-		rect = rect.Union(wr)
+		w, h = max(w, wr.Max.X-r.padding.Left), max(h, wr.Max.Y-r.padding.Top)
 	})
-	return rect.Dx() + r.padding.Dx(), rect.Dy() + r.padding.Dy()
+	return w + r.padding.Dx(), h + r.padding.Dy()
 }
 
 // Layout implements Layouter.
