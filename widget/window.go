@@ -49,7 +49,9 @@ type Window struct {
 	ResizeEvent *event.Event
 	// DragEvent tells of each move of a drag by the title bar, as the
 	// window moves, with WindowDraggedEventArgs; MoveEvent tells of the
-	// drag once it ends.
+	// drag once it ends. A handler may place the window anew, as on a
+	// grid: the drag places it from where it was pressed, as far as the
+	// pointer moved since.
 	DragEvent   *event.Event
 	MoveEvent   *event.Event
 	ClosedEvent *event.Event
@@ -91,13 +93,14 @@ type Window struct {
 	showGrip       bool
 	grip           *windowGrip // the grip ResizeGrip shows, of a resizeable window
 
-	startingPoint  image.Point
+	startingPoint  image.Point // where the press dragging or resizing the window began
+	draggedTo      image.Point // where the pointer dragging the window last moved it
 	dragging       bool
 	resizing       bool
 	resizingWidth  bool
 	resizingHeight bool
 	blockLower     bool
-	pressRect      image.Rectangle // where the window was as the press dragging or resizing it began
+	pressRect      image.Rectangle // where the window was placed as the press dragging or resizing it began
 	edges          [3]input.Layer  // a resizeable window's right and bottom edges and its corner, over its contents
 	init           *MultiOnce
 
@@ -523,20 +526,18 @@ func (w *Window) followPointer() {
 // moveWithPointer moves the window dragged to x, y, or resizes it dragged
 // by an edge or its corner.
 func (w *Window) moveWithPointer(x, y int) {
-	if w.dragging {
-		if w.startingPoint.X != x || w.startingPoint.Y != y {
-			m := image.Point{x, y}
-			diff := m.Sub(w.startingPoint)
-			w.SetLocation(w.placeRect().Add(diff))
-			w.startingPoint = m
-
-			w.DragEvent.Fire(&WindowDraggedEventArgs{
-				Window: w,
-				Diff:   diff,
-			})
-		}
+	at := image.Pt(x, y)
+	if w.dragging && at != w.draggedTo {
+		// From where it was placed as pressed: a drag handler placing the
+		// window, as on a grid, leaves the drag where the pointer puts it.
+		w.SetLocation(w.pressRect.Add(at.Sub(w.startingPoint)))
+		w.DragEvent.Fire(&WindowDraggedEventArgs{
+			Window: w,
+			Diff:   at.Sub(w.draggedTo),
+		})
+		w.draggedTo = at
 	}
-	if w.resizing && w.startingPoint != image.Pt(x, y) {
+	if w.resizing && w.startingPoint != at {
 		newRect := w.placeRect()
 		if w.resizingWidth {
 			newRect.Max.X = w.pressRect.Max.X - (w.startingPoint.X - x)
@@ -550,14 +551,14 @@ func (w *Window) moveWithPointer(x, y int) {
 
 // startDrag begins a press dragging or resizing the window at x, y.
 func (w *Window) startDrag(x, y int) {
-	w.startingPoint, w.pressRect = image.Pt(x, y), w.container.GetWidget().Rect
+	w.startingPoint, w.draggedTo, w.pressRect = image.Pt(x, y), image.Pt(x, y), w.placeRect()
 }
 
 // endDrag ends a press dragging or resizing the window, telling e of it if
 // the window moved or changed size.
 func (w *Window) endDrag(e *event.Event) {
-	if r := w.container.GetWidget().Rect; r != w.pressRect {
-		e.Fire(&WindowChangedEventArgs{Window: w, Rect: r})
+	if w.placeRect() != w.pressRect {
+		e.Fire(&WindowChangedEventArgs{Window: w, Rect: w.container.GetWidget().Rect})
 	}
 }
 

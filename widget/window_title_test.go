@@ -237,3 +237,54 @@ func TestWindow_DragTellsOfEachMove(t *testing.T) {
 	is.Equal(sum, image.Pt(40, 30))
 	is.Equal(moves, 1)
 }
+
+// A drag handler that snaps the window to a grid of 20 pixels moves it from
+// cell to cell as the pointer moves a pixel an update: the drag places the
+// window from where it was pressed, as far as the pointer moved since, not
+// from where the handler left it.
+func TestWindow_DragSnapsToAGrid(t *testing.T) {
+	is := is.New(t)
+	snap := func(r image.Rectangle) image.Rectangle {
+		at := image.Pt((r.Min.X+10)/20*20, (r.Min.Y+10)/20*20)
+		return r.Add(at.Sub(r.Min))
+	}
+	w, _, drv := titledWindow(t, widget.WindowOpts.DragHandler(func(a *widget.WindowDraggedEventArgs) {
+		a.Window.SetLocation(snap(rectOf(a.Window)))
+	}))
+	r := rectOf(w) // at 50, 50
+	from := center(w.TitleText().GetWidget().Rect)
+	drv.Drag(from, from.Add(image.Pt(40, 0)), 40)
+	is.Equal(rectOf(w), snap(r.Add(image.Pt(40, 0)))) // at 100, 60
+}
+
+// A window dragged or resized as it eases in moves or grows by the pointer
+// alone, its transition's offset aside; clicked, it tells of no move.
+func TestWindow_DraggedWhileEasingIn(t *testing.T) {
+	slow := widget.WindowTransition{Duration: 60, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}
+	t.Run("clicked", func(t *testing.T) {
+		is := is.New(t)
+		moves := 0
+		w, _, drv := titledWindow(t, widget.WindowOpts.Transition(slow),
+			widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
+		drv.Click(center(w.TitleText().GetWidget().Rect))
+		is.Equal(moves, 0)
+	})
+	t.Run("dragged", func(t *testing.T) {
+		is := is.New(t)
+		w, _, drv := titledWindow(t, widget.WindowOpts.Transition(slow))
+		from := center(w.TitleText().GetWidget().Rect)
+		drv.Drag(from, from.Add(image.Pt(30, 0)), 3)
+		drv.Frames(60) // eased in
+		is.Equal(rectOf(w).Min, image.Pt(80, 50))
+	})
+	t.Run("resized", func(t *testing.T) {
+		is := is.New(t)
+		w, _, drv := titledWindow(t, widget.WindowOpts.Transition(slow), widget.WindowOpts.Resizeable())
+		r := rectOf(w)
+		from := image.Pt(r.Min.X+r.Dx()/2, r.Max.Y-2) // the bottom edge, as shown
+		drv.Drag(from, from.Add(image.Pt(0, 20)), 2)
+		drv.Frames(60)
+		is.Equal(rectOf(w).Min, image.Pt(50, 50))
+		is.Equal(rectOf(w).Dy(), r.Dy()+20)
+	})
+}

@@ -296,7 +296,14 @@ func createWindow(ui *ebitenui.UI, label string, titled bool) *widget.Window {
 		})),
 	))
 	// Set the titlebar for the window (Optional)
-	return widget.NewWindow(append(opts, widget.WindowOpts.TitleBar(titleContainer, 25))...)
+	return widget.NewWindow(append(opts, widget.WindowOpts.TitleBar(titleContainer, 25),
+		// Told of each move as it is dragged, it keeps to a grid of 20 pixels.
+		widget.WindowOpts.DragHandler(func(args *widget.WindowDraggedEventArgs) {
+			r := args.Window.GetContainer().GetWidget().Rect
+			at := image.Pt((r.Min.X+10)/20*20, (r.Min.Y+10)/20*20)
+			args.Window.SetLocation(r.Add(at.Sub(r.Min)))
+		}),
+	)...)
 }
 
 // Layout implements Game.
