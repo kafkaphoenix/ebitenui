@@ -188,6 +188,40 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 			cu.Update(updObj)
 		}
 	}
+	c.handleKeys(updObj.Actions)
+}
+
+// GetFocusers returns the button and, while the content shows, what the
+// content holds that takes the focus, after it.
+func (c *ComboButton) GetFocusers() []Focuser {
+	c.init.Do()
+	fs := []Focuser{c.button}
+	if c.content != nil && c.ContentVisible {
+		fs = appendFocusers(fs, c.content)
+	}
+	return fs
+}
+
+// handleKeys opens the content with the Open command while the button has
+// the focus, and closes it with Back, which the content's widgets leave,
+// while the focus is on the button or in the content. The focus in content
+// that closes, by Back, a choice made in it or the game, goes back to the
+// button.
+func (c *ComboButton) handleKeys(actions *Actions) {
+	if c.content == nil || !c.button.GetWidget().holdsFocus() {
+		return
+	}
+	if !c.button.DisableDefaultKeys {
+		switch {
+		case !c.ContentVisible && c.button.focused && c.button.GetWidget().Input().CommandJustPressed(input.CommandOpen):
+			c.ContentVisible = true
+		case c.ContentVisible && actions.Take(ActionBack):
+			c.ContentVisible = false
+		}
+	}
+	if !c.ContentVisible && c.content.GetWidget().holdsFocus() {
+		c.button.Focus(true)
+	}
 }
 
 func (c *ComboButton) handleClick() {

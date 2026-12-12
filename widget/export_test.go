@@ -57,7 +57,7 @@ func (x *Checkbox) ComputedParams() *CheckboxParams                   { return &
 func (x *Checkbox) CurrentImage() *image.NineSlice                    { return x.currentImage() }
 func (x *ColorPicker) Container() *Container                          { return x.container }
 func (x *ColorPicker) Ring() *ebiten.Image                            { return x.ring }
-func (x *ColorPicker) Slider() *Slider                                { return x.slider }
+func (x *ColorPicker) Slider() *Slider                                { x.init.Do(); return x.slider }
 func (x *ColorPicker) Square() *colorSquare                           { return x.square }
 func (x *ColorPicker) SwatchFrames() [2][2]*image.NineSlice           { return x.swatchFrames }
 func (x *ColorPicker) Wheel() *colorWheel                             { return x.wheel }

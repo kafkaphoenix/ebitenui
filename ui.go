@@ -4,7 +4,6 @@ import (
 	"cmp"
 	"image"
 	"slices"
-	"sort"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -357,6 +356,12 @@ func (u *UI) Draw(screen *ebiten.Image) {
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.Container.SetLocation(image.Rect(0, 0, width, height))
+	u.placeChildren()
+}
+
+// placeChildren lays out what changed since the UI last laid out: every
+// widget is where it shows, those in views not drawn yet too.
+func (u *UI) placeChildren() {
 	widget.PlaceChildren(u.Container)
 	for _, w := range u.windows {
 		w.PlaceChildren()
@@ -548,12 +553,7 @@ func (u *UI) handleDragAndDropEvent(a *widget.DragAndDropEventArgs) {
 // drawn under the container, whose targets the pointer never reaches where
 // the container's targets are; below a modal window, none.
 func (u *UI) getDropTargets() []widget.HasWidget {
-	modal := -1 // the topmost modal window
-	for i, w := range u.windows {
-		if w.Modal {
-			modal = i
-		}
-	}
+	modal := u.topmostModal()
 	var targets []widget.HasWidget
 	if modal < 0 {
 		targets = u.Container.GetDropTargets()
@@ -562,6 +562,38 @@ func (u *UI) getDropTargets() []widget.HasWidget {
 		targets = append(targets, w.GetContainer().GetDropTargets()...)
 	}
 	return targets
+}
+
+// topmostModal returns the index of the topmost modal window shown in the
+// UI's windows, -1 for none: a hidden one holds nothing back.
+func (u *UI) topmostModal() int {
+	for i, w := range slices.Backward(u.windows) {
+		if w.Modal && w.GetContainer().GetWidget().IsVisible() {
+			return i
+		}
+	}
+	return -1
+}
+
+// focusers returns what takes the focus in the UI, in the order it draws:
+// the windows under the container, the container, the windows over it;
+// with a modal window shown, that window and those over it only.
+func (u *UI) focusers() []widget.Focuser {
+	if modal := u.topmostModal(); modal >= 0 {
+		return windowFocusers(nil, u.windows[modal:])
+	}
+	under := u.windowsUnder()
+	fs := windowFocusers(nil, u.windows[:under])
+	fs = append(fs, u.Container.GetFocusers()...)
+	return windowFocusers(fs, u.windows[under:])
+}
+
+// windowFocusers appends what each of windows holds that takes the focus.
+func windowFocusers(to []widget.Focuser, windows []*widget.Window) []widget.Focuser {
+	for _, w := range windows {
+		to = append(to, w.GetContainer().GetFocusers()...)
+	}
+	return to
 }
 
 // handleFocusChangeRequest moves the focus on or back as the FocusNext or
@@ -582,80 +614,51 @@ func (u *UI) handleFocusChangeRequest() {
 }
 
 // ChangeFocus moves the focus. FocusNext and FocusPrevious follow the tab
-// order. A direction follows the focused widget's link for it (AddFocus)
-// when it has one that can take the focus, and otherwise goes to the
-// nearest focusable widget that way, keeping the focus where it is when
-// there is none.
+// order, round. A direction follows the focused widget's link for it
+// (AddFocus) when it has one that can take the focus, and otherwise goes
+// to the nearest focusable widget that way, keeping the focus where it is
+// when there is none; a widget scrolled out of a view is reached only from
+// inside that view. With nothing focused, it goes to the first. The scroll
+// containers holding the widget it moves to scroll to show it. It lays out
+// first what changed since the UI last drew, so it works from where the
+// widgets are.
 func (u *UI) ChangeFocus(direction widget.FocusDirection) {
-	focusableWidgets := u.Container.GetFocusers()
-	// Loop through the windows array in reverse. If we find a modal window, only loop through its focusable widgets
-	for _, v := range slices.Backward(u.windows) {
-		if !v.Modal {
-			focusableWidgets = append(focusableWidgets, v.GetContainer().GetFocusers()...)
-		} else {
-			focusableWidgets = v.GetContainer().GetFocusers()
-			break
+	u.placeChildren()
+	fs := u.focusers()
+	if direction == widget.FocusNext || direction == widget.FocusPrevious || u.focusedWidget == nil {
+		if len(fs) == 0 {
+			return
 		}
+		slices.SortStableFunc(fs, func(a, b widget.Focuser) int { return cmp.Compare(a.TabOrder(), b.TabOrder()) })
+		at, n := slices.Index(fs, u.focusedWidget), len(fs)
+		switch {
+		case at < 0:
+			u.focusOn(fs[0])
+		case direction == widget.FocusPrevious:
+			u.focusOn(fs[(at+n-1)%n])
+		default:
+			u.focusOn(fs[(at+1)%n])
+		}
+		return
 	}
-	fwLen := len(focusableWidgets)
+	next := u.focusedWidget.GetFocus(direction)
+	if next == nil || next.GetWidget().IsDisabled() || !next.GetWidget().IsVisible() {
+		next = nearestFocuser(u.focusedWidget, direction, fs)
+	}
+	if next != nil {
+		u.focusOn(next)
+	}
+}
 
-	if direction == widget.FocusNext || direction == widget.FocusPrevious {
-		if fwLen == 1 {
-			if u.focusedWidget != nil && u.focusedWidget != focusableWidgets[0] {
-				u.focusedWidget.Focus(false)
-			}
-			focusableWidgets[0].Focus(true)
-			u.focusedWidget = focusableWidgets[0]
-		} else if fwLen > 0 {
-			sort.SliceStable(focusableWidgets, func(i, j int) bool {
-				return focusableWidgets[i].TabOrder() < focusableWidgets[j].TabOrder()
-			})
-			if u.focusedWidget != nil {
-				if direction == widget.FocusPrevious {
-					for i := range fwLen {
-						if focusableWidgets[i] == u.focusedWidget {
-							u.focusedWidget.Focus(false)
-							if i == 0 {
-								focusableWidgets[fwLen-1].Focus(true)
-								u.focusedWidget = focusableWidgets[fwLen-1]
-							} else {
-								focusableWidgets[i-1].Focus(true)
-								u.focusedWidget = focusableWidgets[i-1]
-							}
-							return
-						}
-					}
-				} else {
-					for i := 0; i < fwLen-1; i++ {
-						if focusableWidgets[i] == u.focusedWidget {
-							u.focusedWidget.Focus(false)
-							focusableWidgets[i+1].Focus(true)
-							u.focusedWidget = focusableWidgets[i+1]
-							return
-						}
-					}
-				}
-				u.focusedWidget.Focus(false)
-			}
-			focusableWidgets[0].Focus(true)
-			u.focusedWidget = focusableWidgets[0]
-		}
-	} else {
-		if u.focusedWidget != nil {
-			next := u.focusedWidget.GetFocus(direction)
-			if next == nil || next.GetWidget().IsDisabled() || !next.GetWidget().IsVisible() {
-				next = nearestFocuser(u.focusedWidget, direction, focusableWidgets)
-			}
-			if next != nil {
-				u.focusedWidget.Focus(false)
-				next.Focus(true)
-				u.focusedWidget = next
-			}
-		} else if fwLen > 0 {
-			focusableWidgets[0].Focus(true)
-			u.focusedWidget = focusableWidgets[0]
-		}
+// focusOn moves the focus to f from the widget that had it, and scrolls
+// the views f is in to show it.
+func (u *UI) focusOn(f widget.Focuser) {
+	if u.focusedWidget != nil && u.focusedWidget != f {
+		u.focusedWidget.Focus(false)
 	}
+	f.Focus(true)
+	u.focusedWidget = f
+	widget.ScrollIntoView(f)
 }
 
 // AddWindow adds window w to ui for rendering. It returns a function to remove w from ui.

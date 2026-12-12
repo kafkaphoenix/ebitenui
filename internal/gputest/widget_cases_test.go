@@ -243,7 +243,7 @@ var widgetCases = []widgetCase{
 	{widget: "ComboButton", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewComboButton(widget.ComboButtonOpts.Content(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two"))),
 			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)))))
-	}, states: []caseState{idle, hovered}}, // the focus doesn't reach a combo button yet
+	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Container", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two")))
 	}, states: []caseState{idle, hovered}},
@@ -270,6 +270,13 @@ var widgetCases = []widgetCase{
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
 	}, states: []caseState{idle, hovered, focused, wheeled.allowing(10, 0)}}, // a notch: five events
+	{widget: "List", name: "entry widgets", make: func(e *caseEnv) widget.HasWidget {
+		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)),
+			widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
+				return widget.NewButton(widget.ButtonOpts.TextLabel(widgetcatalog.Label(en)))
+			}),
+			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
+	}, states: []caseState{idle, hovered, focused}},
 	{widget: "ListComboButton", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(widgetcatalog.Strings("Entry", 20)),
 			widget.ListComboButtonOpts.EntryLabelFunc(widgetcatalog.Label, widgetcatalog.Label)))
@@ -324,7 +331,7 @@ var widgetCases = []widgetCase{
 		return e.add(widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.Content(list),
 				widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick"), widget.ButtonOpts.WidgetOpts(minSize(120, 30))))))
-	}, states: []caseState{idle, hovered}}, // the focus doesn't reach a combo button yet
+	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Slider", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.WidgetOpts(minSize(200, 20))))
 	}, states: []caseState{idle, hovered, focused, dragged.allowing(2, 0)}}, // a move: its event

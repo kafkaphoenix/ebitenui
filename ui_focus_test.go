@@ -3,6 +3,7 @@ package ebitenui_test
 import (
 	"image"
 	"image/color"
+	"slices"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -277,6 +278,49 @@ func TestUI_HasFocusAndClearFocus(t *testing.T) {
 	ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Modal(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 140, 140))))
 	is.True(ui.HasFocus()) // a modal window open
+}
+
+// focusWindow opens a window in ui at rect holding a button, 40 by 20, at
+// its top left, and returns the window and the button.
+func focusWindow(ui *ebitenui.UI, rect image.Rectangle, opts ...widget.WindowOpt) (*widget.Window, *widget.Button) {
+	b := focusButton(image.Rect(rect.Min.X+5, rect.Min.Y+5, rect.Min.X+45, rect.Min.Y+25))
+	contents := widget.NewContainer()
+	contents.AddChild(b)
+	w := widget.NewWindow(append(opts, widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(rect))...)
+	ui.AddWindow(w)
+	return w, b
+}
+
+// tabRound returns the widgets FocusNext moves the focus to n times, from
+// nothing focused.
+func tabRound(ui *ebitenui.UI, n int) []widget.Focuser {
+	ui.ClearFocus()
+	got := make([]widget.Focuser, n)
+	for i := range got {
+		ui.ChangeFocus(widget.FocusNext)
+		got[i] = ui.GetFocusedWidget()
+	}
+	return got
+}
+
+// The focus order is the order the UI draws in: the windows under the
+// container, the container, the windows over it. With a modal window open,
+// it is that window's and those opened over it, as a menu opened in a
+// dialog; a hidden modal window holds no focus back.
+func TestUI_ChangeFocusFollowsTheDrawOrder(t *testing.T) {
+	is := is.New(t)
+	b := focusButton(image.Rect(0, 0, 40, 20))
+	ui := focusUI(b)
+	_, under := focusWindow(ui, image.Rect(100, 0, 160, 40), widget.WindowOpts.DrawLayer(-1))
+	_, over := focusWindow(ui, image.Rect(200, 0, 260, 40))
+	is.True(slices.Equal(tabRound(ui, 3), []widget.Focuser{under, b, over}))
+
+	modal, inModal := focusWindow(ui, image.Rect(0, 100, 60, 140), widget.WindowOpts.Modal())
+	_, menu := focusWindow(ui, image.Rect(100, 100, 160, 140))
+	is.True(slices.Equal(tabRound(ui, 3), []widget.Focuser{inModal, menu, inModal}))
+
+	modal.GetContainer().GetWidget().SetVisibility(widget.VisibilityHide)
+	is.True(slices.Equal(tabRound(ui, 4), []widget.Focuser{under, b, over, menu}))
 }
 
 // With DisableDefaultFocus the focus keys move no focus, the game moving

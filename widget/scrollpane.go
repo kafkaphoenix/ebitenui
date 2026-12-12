@@ -412,6 +412,7 @@ func (p *ScrollPane) createWidget() {
 		ScrollContainerOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)
 	p.view.wheelStep = p.wheelStep
+	p.view.focusAt = p.focusAt // the focus moved by keys and pads goes there too
 	for a := range p.bars {
 		if p.policies[a] != ScrollbarNever {
 			p.bars[a] = p.newBar(a)

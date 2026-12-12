@@ -33,13 +33,14 @@ func (u *UI) ActivateFocused() bool {
 // of the distance along the direction plus the square of the offset across
 // it, so a candidate straight ahead beats a nearer one off to the side. For
 // the diagonals it takes the nearest candidate whose center lies in that
-// quarter. Ties go to the earlier candidate.
+// quarter. Ties go to the earlier candidate. A candidate scrolled out of a
+// view is left out unless from is in that view too (shownTo).
 func nearestFocuser(from widget.Focuser, d widget.FocusDirection, candidates []widget.Focuser) widget.Focuser {
 	src := from.GetWidget().Rect
 	var best widget.Focuser
 	bestInBeam, bestScore := false, 0
 	for _, c := range candidates {
-		if c == from {
+		if c == from || !shownTo(c, from) {
 			continue
 		}
 		dst := c.GetWidget().Rect
@@ -52,6 +53,33 @@ func nearestFocuser(from widget.Focuser, d widget.FocusDirection, candidates []w
 		}
 	}
 	return best
+}
+
+// shownTo reports whether c shows to the focus moving from from: whether it
+// shows in each scroll container it is in, short of one that holds from
+// too, within which the focus goes on to widgets out of view, scrolling to
+// them. Out of a view, it lies under or over the widgets around the view.
+func shownTo(c, from widget.Focuser) bool {
+	rect := c.GetWidget().Rect
+	for s := widget.ScrollContainerHolding(c); s != nil; s = widget.ScrollContainerHolding(s) {
+		if holds(s, from) {
+			return true
+		}
+		if !rect.Overlaps(s.ViewRect()) {
+			return false
+		}
+	}
+	return true
+}
+
+// holds reports whether w is in scroll container s, or is its view.
+func holds(s *widget.ScrollContainer, w widget.HasWidget) bool {
+	for h := widget.ScrollContainerHolding(w); h != nil; h = widget.ScrollContainerHolding(h) {
+		if h == s {
+			return true
+		}
+	}
+	return false
 }
 
 // focusScore reports whether dst lies in direction d from src, whether it
