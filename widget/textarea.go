@@ -5,6 +5,7 @@ import (
 	"image/color"
 	"strings"
 
+	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -46,6 +47,7 @@ type TextArea struct {
 	scrollbars           [2]ScrollbarPolicy // vertical, horizontal
 	dragToScroll         bool
 	tabOrder             int
+	focusFrame           *eimage.NineSlice // over the link holding the focus
 
 	linkClickedFunc       LinkHandlerFunc
 	linkCursorEnteredFunc LinkHandlerFunc
@@ -210,12 +212,21 @@ func (o TextAreaOptions) DragToScroll() TextAreaOpt {
 	}
 }
 
-// TabOrder sets where the text area comes in the focus order while it
-// takes the focus, its text overflowing it (GetFocusers); below 0, it
-// never does, and its scrollbars do.
+// TabOrder sets where the text area's links come in the focus order, with
+// ProcessBBCode, or with none the text area itself while its text
+// overflows it (GetFocusers); below 0, neither takes the focus, and its
+// scrollbars do.
 func (o TextAreaOptions) TabOrder(tabOrder int) TextAreaOpt {
 	return func(l *TextArea) {
 		l.tabOrder = tabOrder
+	}
+}
+
+// FocusFrame sets the frame drawn over each piece of the link holding the
+// focus, as TextOpts.FocusFrame does.
+func (o TextAreaOptions) FocusFrame(frame *eimage.NineSlice) TextAreaOpt {
+	return func(l *TextArea) {
+		l.focusFrame = frame
 	}
 }
 
@@ -365,8 +376,9 @@ func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 	t.container.SetupInputLayer(layers)
 }
 
-// GetFocusers returns the text's view while the text overflows it: it takes
-// the focus itself, and the keys and a gamepad scroll it
+// GetFocusers returns the text's links, with ProcessBBCode, and the
+// scrollbars; with no link, the text's view while the text overflows it:
+// it takes the focus itself, and the keys and a gamepad scroll it
 // (ScrollPane.GetFocusers).
 func (t *TextArea) GetFocusers() []Focuser {
 	t.init.Do()
@@ -411,6 +423,8 @@ func (t *TextArea) initWidget() {
 		TextOpts.ProcessBBCode(t.processBBCode),
 		TextOpts.StripBBCode(*t.computedParams.StripBBCode),
 		TextOpts.LinkColor(t.computedParams.LinkColor),
+		TextOpts.TabOrder(t.tabOrder),
+		TextOpts.FocusFrame(t.focusFrame),
 		TextOpts.LinkClickedHandler(t.linkClickedFunc),
 		TextOpts.LinkCursorEnteredHandler(t.linkCursorEnteredFunc),
 		TextOpts.LinkCursorExitedHandler(t.linkCursorExitedFunc),

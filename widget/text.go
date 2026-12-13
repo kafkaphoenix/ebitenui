@@ -98,6 +98,8 @@ type Text struct {
 	ellipsis *ellipsis
 	cut      cutTip
 
+	links *textLinks // its links as focus stops, made as it first gives them or an option sets them
+
 	LinkClickedEvent       *event.Event
 	LinkCursorEnteredEvent *event.Event
 	LinkCursorExitedEvent  *event.Event
@@ -156,7 +158,8 @@ type TextLinkColor struct {
 
 // LinkEventArgs are the arguments of a text's link events: the text, the
 // link's id, text and arguments, and where the pointer is off the text's
-// top left corner.
+// top left corner; for a link the keys or a gamepad follow, where the
+// link's top left corner is.
 type LinkEventArgs struct {
 	Text    *Text
 	ID      string
@@ -490,11 +493,12 @@ func (t *Text) Render(screen *ebiten.Image) {
 	t.init.Do()
 	t.widget.Render(screen)
 	t.draw(screen)
+	t.drawLinkFocus(screen)
 }
 
 // Update asks for a layout when the text's size changed, runs its overflow
-// (the cut text's tooltip, the marquee), and tells of its links while
-// shown.
+// (the cut text's tooltip, the marquee), tells of its links while shown,
+// and follows the link holding the focus as Press goes down.
 func (t *Text) Update(updObj *UpdateObject) {
 	t.init.Do()
 
@@ -510,6 +514,7 @@ func (t *Text) Update(updObj *UpdateObject) {
 	if t.ProcessBBCode && t.widget.IsVisible() { // links take the pointer only shown
 		t.handleLinkEvents()
 	}
+	t.updateFocusedLink()
 }
 
 // relayoutIfResized asks the text's parents to lay out again, once, when
@@ -540,13 +545,13 @@ func (t *Text) handleLinkEvents() {
 		t.widget.claimHover()
 	}
 	if was != nil && (is == nil || !sameLink(is, was)) {
-		t.fireLink(t.LinkCursorExitedEvent, was)
+		t.fireLink(t.LinkCursorExitedEvent, was, t.widget.cursorOffset())
 	}
 	if is != nil && (was == nil || !sameLink(is, was)) {
-		t.fireLink(t.LinkCursorEnteredEvent, is)
+		t.fireLink(t.LinkCursorEnteredEvent, is, t.widget.cursorOffset())
 	}
 	if is != nil && t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, t.widget.EffectiveInputLayer()) {
-		t.fireLink(t.LinkClickedEvent, is)
+		t.fireLink(t.LinkClickedEvent, is, t.widget.cursorOffset())
 	}
 	t.hoveredLink = is
 }
@@ -571,29 +576,48 @@ func (t *Text) takesPointerAt(x, y int) bool {
 // linkAt returns the piece of a link at at, where draw draws it, nil for
 // none: none while the text is disabled.
 func (t *Text) linkAt(at image.Point) *bbCodeText {
-	p := t.origin()
-	shown := t.widget.Rect // where its lines show: in its parent, as negative padding moves them
+	p, shown := t.linkView()
+	if t.widget.IsDisabled() || !at.In(shown) {
+		return nil
+	}
+	var found *bbCodeText
+	t.eachLinkPiece(p, func(piece *bbCodeText, r image.Rectangle) bool {
+		if at.In(r) {
+			found = piece
+		}
+		return found == nil
+	})
+	return found
+}
+
+// linkView returns where draw starts the text's lines, a marquee's scroll
+// taken, and where they show: in its parent, as negative padding moves
+// them, and in a marquee's room.
+func (t *Text) linkView() (image.Point, image.Rectangle) {
+	p, shown := t.origin(), t.widget.Rect
 	if t.widget.parent != nil {
 		shown = t.widget.parent.Rect
 	}
 	if room, scroll, ok := t.marqueeRoom(); ok {
 		shown, p = shown.Intersect(room), p.Sub(scroll)
 	}
-	if t.widget.IsDisabled() || !at.In(shown) {
-		return nil
-	}
+	return p, shown
+}
+
+// eachLinkPiece calls f with each piece of a link, line by line, and where
+// it is with the lines starting at p, until f returns false.
+func (t *Text) eachLinkPiece(p image.Point, f func(piece *bbCodeText, r image.Rectangle) bool) {
 	m := &t.measurements
 	for i, line := range m.processedLines {
 		ly := float64(p.Y) + m.lineHeight*float64(i)
 		lx := float64(p.X) + t.lineX(i, t.widget.Rect.Dx())
 		for _, piece := range line {
-			if piece.linkValue != nil && at.In(image.Rect(int(lx), int(ly), int(lx+piece.width), int(ly+m.lineHeight))) {
-				return piece
+			if piece.linkValue != nil && !f(piece, image.Rect(int(lx), int(ly), int(lx+piece.width), int(ly+m.lineHeight))) {
+				return
 			}
 			lx += piece.width
 		}
 	}
-	return nil
 }
 
 // hovers reports whether l is the link the pointer was on as the text last
@@ -602,10 +626,9 @@ func (t *Text) hovers(l *linkData) bool {
 	return t.hoveredLink != nil && sameLink(l, t.hoveredLink)
 }
 
-// fireLink tells e of link l, and of where the pointer is from the text's
-// corner.
-func (t *Text) fireLink(e *event.Event, l *linkData) {
-	off := t.widget.cursorOffset()
+// fireLink tells e of link l, and of off, where the pointer is from the
+// text's corner.
+func (t *Text) fireLink(e *event.Event, l *linkData, off image.Point) {
 	e.Fire(t.GetWidget().Queue(), &LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: l.args, OffsetX: off.X, OffsetY: off.Y})
 }
 
@@ -801,9 +824,10 @@ func (t *Text) processTree(node *bbcode.BBCodeNode, c color.Color, link *linkDat
 	return result, c, link
 }
 
-// openTag opens the color or link tag opens, processed or stripped, a
-// color that is no color keeping c until its tag closes; else it returns
-// the tag as a block of text, unless stripped.
+// openTag opens the color tag opens, processed or stripped, a color that
+// is no color keeping c until its tag closes, and the link tag opens,
+// processed; else it returns the tag as a block of text, unless stripped:
+// a link tag stripped makes no link.
 func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) (*bbCodeText, color.Color, *linkData) {
 	taken := t.StripBBCode || t.ProcessBBCode
 	switch {
@@ -812,7 +836,7 @@ func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) 
 			c = parsed
 		}
 		t.colorList.Push(&c)
-	case tag.Name == LinkTag && taken:
+	case tag.Name == LinkTag && t.ProcessBBCode:
 		link = &linkData{id: tag.Value, args: tag.Args, n: t.measurements.links}
 		t.measurements.links++
 		t.linkStack.Push(link)
@@ -822,9 +846,9 @@ func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) 
 	return nil, c, link
 }
 
-// closeTag ends the color or link tag ends, processed or stripped, going
-// back to the one before; else it returns the tag as a block of text,
-// unless stripped.
+// closeTag ends the color tag ends, processed or stripped, and the link
+// tag ends, processed, going back to the one before; else it returns the
+// tag as a block of text, unless stripped.
 func (t *Text) closeTag(tag bbcode.BBClosingTag, c color.Color, link *linkData) (*bbCodeText, color.Color, *linkData) {
 	taken := t.StripBBCode || t.ProcessBBCode
 	switch {
@@ -833,7 +857,7 @@ func (t *Text) closeTag(tag bbcode.BBClosingTag, c color.Color, link *linkData) 
 			t.colorList.Pop()
 		}
 		return nil, *t.colorList.Top(), link
-	case tag.Name == LinkTag && taken:
+	case tag.Name == LinkTag && t.ProcessBBCode:
 		t.linkStack.Pop()
 		return nil, c, t.linkStack.Top()
 	case !t.StripBBCode:

@@ -55,11 +55,7 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 			pixels := func() []color.RGBA { return titlePixels(ui, w, at) }
 			check := func(state string, want []color.RGBA) {
 				t.Helper()
-				for i, got := range pixels()[:len(want)] {
-					if !nearRGBA(got, want[i]) {
-						t.Errorf("%s, at %v: %v, want %v", state, at[i], got, want[i])
-					}
-				}
+				pixelsAre(t, state, at, pixels()[:len(want)], want, nearRGBA)
 			}
 			unfocused := pixels()
 			ui.SetFocusedWidget(w.FocusStop())
@@ -78,14 +74,21 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 // titlePixels runs a frame of ui, an update and a draw on a cleared screen,
 // and returns the pixels at at, from the top left of w's title bar.
 func titlePixels(ui *ebitenui.UI, w *widget.Window, at []image.Point) []color.RGBA {
+	return framePixels(ui, func() image.Point { return w.TitleBar.GetWidget().Rect.Min }, at)
+}
+
+// framePixels runs a frame of ui, an update and a draw on a cleared
+// screen, and returns the pixels at at, from the point origin gives once
+// it drew.
+func framePixels(ui *ebitenui.UI, origin func() image.Point, at []image.Point) []color.RGBA {
 	got := make([]color.RGBA, len(at))
 	gputest.Frame(func(screen *ebiten.Image) {
 		screen.Clear()
 		ui.Update()
 		ui.Draw(screen)
-		origin := w.TitleBar.GetWidget().Rect.Min
+		o := origin()
 		for i, p := range at {
-			got[i] = gputest.RGBA(screen, origin.X+p.X, origin.Y+p.Y)
+			got[i] = gputest.RGBA(screen, o.X+p.X, o.Y+p.Y)
 		}
 	})
 	return got

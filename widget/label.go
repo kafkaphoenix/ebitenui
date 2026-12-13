@@ -151,6 +151,14 @@ func (l *Label) GetWidget() *Widget {
 
 func (l *Label) takesPointerAt(x, y int) bool { return l.text.takesPointerAt(x, y) }
 
+// GetFocusers returns the links of the label's text as focus stops, with
+// TextOpts.ProcessBBCode (Text.GetFocusers).
+func (l *Label) GetFocusers() []Focuser {
+	l.init.Do()
+	l.text.Label = l.Label
+	return l.text.GetFocusers()
+}
+
 // SetLocation places the label in rect.
 func (l *Label) SetLocation(rect image.Rectangle) {
 	l.init.Do()
