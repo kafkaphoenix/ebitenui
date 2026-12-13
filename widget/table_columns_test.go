@@ -149,3 +149,18 @@ func TestTable_HeaderSpansTheBody(t *testing.T) {
 	is.True(bar.IsVisible())
 	is.Equal(tb.Header().Span().Max.X, bar.Rect.Max.X)
 }
+
+// A table's column widths are there as soon as it is made, a column's own
+// or one the game set; the first validation fits the others and keeps
+// those.
+func TestTable_ColumnWidthsBeforeTheFirstFrame(t *testing.T) {
+	is := is.New(t)
+	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...))
+	is.Equal(tb.ColumnWidth(2), 70) // its own
+	is.Equal(tb.ColumnWidth(0), 0)  // to fit
+	tb.SetColumnWidth(1, 120)
+	column(t, tb)
+	is.Equal(tb.ColumnWidth(1), 120)
+	is.Equal(tb.ColumnWidth(2), 70)
+	is.True(tb.ColumnWidth(0) >= 24) // fitted
+}

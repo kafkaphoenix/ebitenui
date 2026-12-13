@@ -109,13 +109,17 @@ func (o CanvasOptions) Filter(f ebiten.Filter) CanvasOpt {
 
 // SetDrawFunc changes what draws the canvas's content.
 func (c *Canvas) SetDrawFunc(f CanvasDrawFunc) {
+	c.init.Do()
 	c.draw = f
 	c.widget.markChanged()
 }
 
 // MarkChanged tells UI.Changed the canvas's picture changed, for a game
 // drawing only frames that show something new.
-func (c *Canvas) MarkChanged() { c.widget.markChanged() }
+func (c *Canvas) MarkChanged() {
+	c.init.Do()
+	c.widget.markChanged()
+}
 
 func (c *Canvas) GetWidget() *Widget {
 	c.init.Do()
@@ -196,10 +200,7 @@ func (c *Canvas) Render(screen *ebiten.Image) {
 	if r.Empty() {
 		return
 	}
-	part, ok := screen.SubImage(r).(*ebiten.Image)
-	if !ok {
-		return
-	}
+	part, _ := screen.SubImage(r).(*ebiten.Image) // always one
 	if c.size == (img.Point{}) {
 		c.draw(part, c.widget.Rect)
 		return
@@ -229,7 +230,7 @@ func (c *Canvas) filtered() ebiten.Filter {
 }
 
 func (c *Canvas) createWidget() {
-	c.widget = NewWidget(c.widgetOpts...)
+	c.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, c.widgetOpts...)...)
 	c.widget.self = c // hidden, it gives back its picture
 	c.widgetOpts = nil
 }

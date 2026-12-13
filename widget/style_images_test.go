@@ -29,7 +29,7 @@ func TestCarousel_OwnImages(t *testing.T) {
 	themed := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(10, 10, nil)))
 	themed.GetWidget().SetTheme(&widget.Theme{CarouselTheme: &widget.CarouselParams{PrevGraphic: prev, NextGraphic: next, DotImage: dot}})
 	themed.Validate()
-	is.True(themed.PrevButton().GraphicImage() == prev)
+	is.Equal(*themed.PrevButton().GraphicImage(), *prev)
 	is.True(themed.Dot() == dot)
 
 	plain, _ := newCarousel(t, 3)

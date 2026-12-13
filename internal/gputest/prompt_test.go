@@ -5,6 +5,7 @@ package gputest_test
 import (
 	"image"
 	"image/color"
+	"math"
 	"testing"
 	"time"
 
@@ -143,5 +144,56 @@ func TestPrompt_DrawsItsBackground(t *testing.T) {
 		if corner != c.want {
 			t.Errorf("with a background %v: %v in the padding, want %v", c.background, corner, c.want)
 		}
+	}
+}
+
+// A held gamepad prompt's ring goes round its round cap as a circle, not
+// as a key's box with round corners: past the cap's bottom right on its
+// diagonal, the corner of the ring's room left empty.
+func TestPrompt_GamepadRingIsRound(t *testing.T) {
+	d := uitest.Use(t)
+	b := ebiten.StandardGamepadButtonRightLeft
+	p := widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Button(b, "X"), widget.PromptOpts.Hold(time.Second))
+	root := widget.NewContainer()
+	root.AddChild(p)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
+	p.SetLocation(image.Rect(20, 20, 220, 70))
+	d.Pads = make([]uitest.Pad, 1)
+	var shot [80][80]color.RGBA
+	frame := func() {
+		gputest.Frame(func(screen *ebiten.Image) {
+			screen.Clear()
+			ui.Update()
+			ui.Draw(screen)
+			for y := range 80 {
+				for x := range 80 {
+					shot[y][x] = screen.At(x, y).(color.RGBA)
+				}
+			}
+		})
+	}
+	frame()
+	idle := shot
+	var capBox image.Rectangle // what the cap covers, left of the text
+	for y := range 80 {
+		for x := range 70 {
+			if idle[y][x] != (color.RGBA{}) {
+				capBox = capBox.Union(image.Rect(x, y, x+1, y+1))
+			}
+		}
+	}
+	d.Pads[0].Buttons[b] = true
+	for range 40 { // two thirds held: round past the bottom right
+		frame()
+	}
+	c := capBox.Min.Add(capBox.Max).Div(2)
+	along := (float64(capBox.Dy())/2 + 3.5) / math.Sqrt2 // the ring's middle, 3 wide and 2 out, on the diagonal
+	on := c.Add(image.Pt(int(along), int(along)))
+	if shot[on.Y][on.X] == idle[on.Y][on.X] {
+		t.Errorf("no ring at %v, past the cap %v's bottom right", on, capBox)
+	}
+	corner := capBox.Inset(-5).Max.Sub(image.Pt(4, 4)) // in the ring's room
+	if got := shot[corner.Y][corner.X]; got != (color.RGBA{}) {
+		t.Errorf("%v at %v, in the corner of the ring's room: the ring a box", got, corner)
 	}
 }

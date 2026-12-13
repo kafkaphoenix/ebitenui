@@ -524,11 +524,13 @@ func (st *State) TouchCount() int {
 }
 
 // TouchGesture reports whether the touch going on, or the one that just
-// lifted, has had two fingers or more: a gesture, which clicks nothing.
+// lifted, is a gesture, which clicks nothing: one that has had two fingers
+// or more, or that the game made one (SetTouchGesture).
 func (st *State) TouchGesture() bool { return st != nil && st.touchGesture }
 
-// SetTouchGesture makes the touch going on a gesture, which clicks nothing,
-// as a long press that opened a menu does.
+// SetTouchGesture makes the touch going on a gesture, which clicks nothing
+// as it lifts: for a game that takes a touch for a gesture of its own, as
+// a press held on its map.
 func (st *State) SetTouchGesture() {
 	if st != nil {
 		st.touchGesture = true

@@ -39,6 +39,7 @@ type Checkbox struct {
 	label       *Label
 	spacing     int
 	order       LabelOrder
+	box         img.Rectangle // where a labeled checkbox draws its box (place)
 
 	// Allows the user to disable space bar and enter automatically triggering a focused checkbox.
 	DisableDefaultKeys bool
@@ -97,10 +98,6 @@ func (c *Checkbox) Validate() {
 	c.init.Do()
 	c.populateComputedParams()
 
-	if c.computedParams.Image == nil {
-		panic("Checkbox: Image is required.")
-	}
-
 	if c.computedParams.Image.Checked == nil {
 		panic("Checkbox: Image.Checked is required.")
 	}
@@ -117,6 +114,7 @@ func (c *Checkbox) Validate() {
 	}
 	if c.label != nil {
 		c.setChildComputedParams()
+		c.place() // the label measured again, in its face
 	}
 }
 
@@ -221,11 +219,7 @@ func (o CheckboxOptions) TabOrder(tabOrder int) CheckboxOpt {
 // This option allows you to specify a callback to be called when the checkbox state is changed.
 func (o CheckboxOptions) StateChangedHandler(f CheckboxChangedHandlerFunc) CheckboxOpt {
 	return func(c *Checkbox) {
-		c.StateChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*CheckboxChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		c.StateChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -284,58 +278,56 @@ func (c *Checkbox) GetWidget() *Widget {
 
 func (c *Checkbox) PreferredSize() (int, int) {
 	c.init.Do()
-
-	w, h := 0, 0
-
-	iw, ih := c.computedParams.Image.Unchecked.MinSize()
-	if w < iw {
-		w = iw
-	}
-	if h < ih {
-		h = ih
+	if c.computedParams.Image == nil { // not validated yet, as before it joins a UI
+		c.populateComputedParams()
 	}
 
+	w, h := c.boxSize()
 	if c.label != nil {
 		labelX, labelY := c.label.PreferredSize()
 		w = w + labelX + c.spacing
 		h = max(h, labelY)
 	}
 
-	if c.widget != nil && h < c.widget.MinHeight {
-		h = c.widget.MinHeight
-	}
-	if c.widget != nil && w < c.widget.MinWidth {
-		w = c.widget.MinWidth
-	}
-	return w, h
+	return c.widget.atLeastMin(w, h)
 }
 
-func (c *Checkbox) checkboxPreferredSize() (int, int) {
-	c.init.Do()
-
-	w, h := 0, 0
-
-	iw, ih := c.computedParams.Image.Unchecked.MinSize()
-	if w < iw {
-		w = iw
+// boxSize returns the size of a labeled checkbox's box: its Unchecked
+// image's.
+func (c *Checkbox) boxSize() (int, int) {
+	if i := c.computedParams.Image.Unchecked; i != nil {
+		return i.MinSize()
 	}
-	if h < ih {
-		h = ih
-	}
-
-	if c.widget != nil && h < c.widget.MinHeight {
-		h = c.widget.MinHeight
-	}
-	if c.widget != nil && w < c.widget.MinWidth {
-		w = c.widget.MinWidth
-	}
-
-	return w, h
+	return 0, 0
 }
 
+// SetLocation places the checkbox in rect: without a label its box fills
+// it; with one, the box keeps its size, centered on the height, the label
+// beside it, Spacing apart, before it with LabelFirst.
 func (c *Checkbox) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	c.widget.Rect = rect
+	c.place()
+}
+
+// place places a labeled checkbox's box and label in its rectangle.
+func (c *Checkbox) place() {
+	if c.label == nil {
+		return
+	}
+	if c.computedParams.Image == nil { // not validated yet, as before it joins a UI
+		c.populateComputedParams()
+	}
+	r := c.widget.Rect
+	lw, _ := c.label.PreferredSize()
+	bw, bh := c.boxSize()
+	bx, lx := r.Min.X, r.Min.X+bw+c.spacing
+	if c.order == LabelFirst {
+		lx, bx = r.Min.X, r.Min.X+lw+c.spacing
+	}
+	y := r.Min.Y + max(0, r.Dy()-bh)/2
+	c.box = img.Rect(bx, y, bx+bw, y+bh)
+	c.label.SetLocation(img.Rect(lx, r.Min.Y, lx+lw, r.Max.Y))
 }
 
 func (c *Checkbox) SetupInputLayer(_ *input.Layers) {
@@ -350,43 +342,20 @@ func (c *Checkbox) Render(screen *ebiten.Image) {
 	c.init.Do()
 
 	c.widget.Render(screen)
-	if c.label == nil {
-		c.currentImage().Draw(screen, c.widget.Rect.Dx(), c.widget.Rect.Dy(), func(opts *ebiten.DrawImageOptions) {
-			opts.GeoM.Translate(float64(c.widget.Rect.Min.X), float64(c.widget.Rect.Min.Y))
-		})
-	} else {
-		lx, _ := c.label.PreferredSize()
-		cx, cy := c.checkboxPreferredSize()
-
-		// If the label is larger than the checkbox, center the checkbox
-		checkboxStartY := c.widget.Rect.Min.Y
-		if cy < c.widget.Rect.Dy() {
-			checkboxStartY += ((c.widget.Rect.Dy() - cy) / 2)
-		}
-
-		if c.order == CheckboxFirst {
-			c.currentImage().Draw(screen, cx, cy, func(opts *ebiten.DrawImageOptions) {
-				opts.GeoM.Translate(float64(c.widget.Rect.Min.X), float64(checkboxStartY))
-			})
-			c.label.SetLocation(img.Rect(c.widget.Rect.Min.X+c.spacing+cx, c.widget.Rect.Min.Y, c.widget.Rect.Min.X+c.spacing+cx+lx, c.widget.Rect.Min.Y+c.widget.Rect.Dy()))
-			c.label.Render(screen)
-		} else {
-			c.label.SetLocation(img.Rect(c.widget.Rect.Min.X, c.widget.Rect.Min.Y, c.widget.Rect.Min.X+lx, c.widget.Rect.Min.Y+c.widget.Rect.Dy()))
-			c.label.Render(screen)
-			c.currentImage().Draw(screen, cx, cy, func(opts *ebiten.DrawImageOptions) {
-				opts.GeoM.Translate(float64(c.widget.Rect.Min.X+lx+c.spacing), float64(checkboxStartY))
-			})
-		}
+	box := c.widget.Rect
+	if c.label != nil {
+		box = c.box
+		c.label.Render(screen)
 	}
+	c.currentImage().Draw(screen, box.Dx(), box.Dy(), func(opts *ebiten.DrawImageOptions) {
+		opts.GeoM.Translate(float64(box.Min.X), float64(box.Min.Y))
+	})
 }
 
 func (c *Checkbox) Update(updObj *UpdateObject) {
 	c.init.Do()
 
 	c.widget.Update(updObj)
-	if c.label != nil {
-		c.label.GetWidget().Disabled = c.widget.Disabled
-	}
 	c.handleDefaultInput()
 }
 
@@ -427,7 +396,7 @@ func (c *Checkbox) AddFocus(direction FocusDirection, focus Focuser) {
 
 func (c *Checkbox) Click() {
 	c.init.Do()
-	if !c.widget.Disabled {
+	if !c.widget.IsDisabled() {
 		c.SetState(c.state.Advance(c.triState))
 	}
 }
@@ -435,35 +404,26 @@ func (c *Checkbox) Click() {
 func (c *Checkbox) createWidget() {
 	c.widget = NewWidget(append([]WidgetOpt{
 		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(_ *CursorEnterEventArgs) {
-			if !c.widget.Disabled {
-				c.hovering = true
-			}
-		}),
+		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }), // shown while enabled
 
 		WidgetOpts.CursorExitHandler(func(_ *CursorExitEventArgs) {
 			c.hovering = false
 		}),
 
 		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
-			if !c.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if args.Button == ebiten.MouseButtonLeft { // on the box or its label
 				c.Click()
 			}
 		}),
 	}, c.widgetOpts...)...)
+	c.widgetOpts = nil
 
 	if len(c.labelString) > 0 {
 		c.label = NewLabel(
-			LabelOpts.TextOpts(
-				TextOpts.Position(TextPositionStart, TextPositionCenter),
-				TextOpts.WidgetOpts(
-					WidgetOpts.MouseButtonClickedHandler(func(_ *MouseButtonClickedEventArgs) {
-						c.Click()
-					}),
-				),
-			),
+			LabelOpts.TextOpts(TextOpts.Position(TextPositionStart, TextPositionCenter)),
 			LabelOpts.LabelText(c.labelString),
 		)
+		c.label.GetWidget().parent = c.widget // in the checkbox's UI, disabled with it
 	}
 }
 
@@ -489,19 +449,18 @@ func (s CheckState) Advance(triState bool) CheckState {
 func (c *Checkbox) currentImage() *image.NineSlice {
 	i := c.computedParams.Image
 	switch c.state {
-	case Unchecked:
-		return c.imageOf(i.Unchecked, i.UncheckedDisabled, i.UncheckedHovered)
 	case Checked:
 		return c.imageOf(i.Checked, i.CheckedDisabled, i.CheckedHovered)
 	case Greyed:
 		return c.imageOf(i.Greyed, i.GreyedDisabled, i.GreyedHovered)
+	case Unchecked:
 	}
-	return i.Unchecked
+	return c.imageOf(i.Unchecked, i.UncheckedDisabled, i.UncheckedHovered)
 }
 
 func (c *Checkbox) imageOf(normal, disabled, hovered *image.NineSlice) *image.NineSlice {
 	switch {
-	case c.widget.Disabled:
+	case c.widget.IsDisabled():
 		if disabled != nil {
 			return disabled
 		}

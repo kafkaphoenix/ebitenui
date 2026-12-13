@@ -17,6 +17,8 @@ type Locateable interface {
 	SetLocation(rect image.Rectangle)
 }
 
+// A Locater finds the widget shown at a point within it: a container and
+// a flip book are.
 type Locater interface {
 	WidgetAt(x int, y int) HasWidget
 }

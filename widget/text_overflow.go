@@ -18,10 +18,11 @@ const (
 	// TextOverflowNone draws the line whole, past its room.
 	TextOverflowNone TextOverflow = iota
 	// TextOverflowEllipsis cuts the line where it fits, ending it with
-	// "…", and shows the whole text in a tooltip after the pointer rests on
-	// it half a second, wrapped to fit the screen, in the theme's text and
-	// panel, or in no theme in the text's own face and color. It cuts plain
-	// text, not BBCode.
+	// "…", or with "..." in a face without "…" or one that cannot tell,
+	// as a GoXFace within a MultiFace; it shows the whole text in a
+	// tooltip after the pointer rests on it half a second, wrapped to fit
+	// the screen, in the theme's text and panel, or in no theme in the
+	// text's own face and color. It cuts plain text, not BBCode.
 	TextOverflowEllipsis
 	// TextOverflowMarquee scrolls the text, shown within its room, to
 	// where its end shows, waits, and starts over, waiting at its start
@@ -75,10 +76,11 @@ func (t *Text) wrapRoom() float64 {
 	return float64(t.widget.Rect.Dx())
 }
 
-// fits reports whether a line w wide, its padding in it, fits: narrower
+// fits reports whether a line w wide fits: with its padding, narrower
 // than MaxWidth, and no wider than a wrapping text's room.
 func (t *Text) fits(w float64) bool {
 	m := &t.measurements
+	w += float64(t.computedParams.Padding.Left + t.computedParams.Padding.Right)
 	return (m.maxWidth <= 0 || w < m.maxWidth) && (m.wrapRoom < 0 || w <= m.wrapRoom)
 }
 
@@ -91,21 +93,23 @@ func (t *Text) cutRoom() float64 {
 }
 
 // cutLines cuts each line longer than the room the measurements were made
-// for where it fits, ending it with "…".
+// for where it fits, ending it with its ellipsis.
 func (t *Text) cutLines() {
 	m := &t.measurements
 	if m.room < 0 {
 		return
 	}
 	face := t.computedParams.Face
-	padding := float64(t.computedParams.Padding.Left + t.computedParams.Padding.Right)
 	for i, s := range m.processedLineTexts {
-		if m.processedLineWidths[i]-padding <= m.room {
+		if m.processedLineWidths[i] <= m.room {
 			continue
 		}
-		cut := fitText(s, face, int(m.room))
+		if t.ellipsis == nil {
+			t.ellipsis = &ellipsis{}
+		}
+		cut := t.ellipsis.fit(s, face, int(m.room))
 		w, _ := text.Measure(cut, *face, 0)
-		m.processedLineTexts[i], m.processedLineWidths[i], m.cut = cut, w+padding, true
+		m.processedLineTexts[i], m.processedLineWidths[i], m.cut = cut, w, true
 	}
 }
 
@@ -183,8 +187,7 @@ func (t *Text) marqueeExcess() float64 {
 	if t.overflow != TextOverflowMarquee || room < 0 || t.measurements.face == nil {
 		return 0
 	}
-	p := t.computedParams.Padding
-	return t.measurements.boundingBoxWidth - float64(p.Left+p.Right) - room
+	return t.measurements.boundingBoxWidth - room
 }
 
 // scrollMarquee moves a marquee too long for its room on by an update: it
@@ -219,14 +222,23 @@ func (t *Text) scrollMarquee() {
 // its room covers, its origin moved back by its scroll; else screen and
 // origin.
 func (t *Text) marqueeView(screen *ebiten.Image, origin image.Point) (*ebiten.Image, image.Point) {
-	if t.marqueeExcess() <= 0 {
+	room, scroll, ok := t.marqueeRoom()
+	if !ok {
 		return screen, origin
 	}
-	m := &t.marquee
+	clip, _ := screen.SubImage(room.Intersect(screen.Bounds())).(*ebiten.Image) // Ebitengine keeps each sub-image, by its rect
+	return clip, origin.Sub(scroll)
+}
+
+// marqueeRoom returns the rect a scrolling marquee shows its lines in, its
+// rect less its padding at the sides, and how far back they are scrolled;
+// ok is false when no marquee scrolls.
+func (t *Text) marqueeRoom() (room image.Rectangle, scroll image.Point, ok bool) {
+	if t.marqueeExcess() <= 0 {
+		return image.Rectangle{}, image.Point{}, false
+	}
 	p, r := t.computedParams.Padding, t.widget.Rect
-	r = image.Rect(r.Min.X+p.Left, r.Min.Y, r.Max.X-p.Right, r.Max.Y).Intersect(screen.Bounds())
-	clip, _ := screen.SubImage(r).(*ebiten.Image) // Ebitengine keeps each sub-image, by its rect
-	return clip, origin.Sub(image.Pt(int(m.offset), 0))
+	return image.Rect(r.Min.X+p.Left, r.Min.Y, r.Max.X-p.Right, r.Max.Y), image.Pt(int(t.marquee.offset), 0), true
 }
 
 // hPosition is where the text's lines start: at the start while a marquee
@@ -238,22 +250,56 @@ func (t *Text) hPosition() TextPosition {
 	return t.computedParams.Position.HTextPosition
 }
 
-// fitText returns s, or as much of it as fits in width pixels with "…"
-// after it.
-func fitText(s string, face *text.Face, width int) string {
-	n := utf8.RuneCountInString(s)
-	if fontAdvanceAt(s, n, face) <= width {
+// ellipsis cuts text short, ending it with "…", or with "..." in a face
+// that may lack "…"; it checks a face as it first cuts in it.
+type ellipsis struct {
+	face  text.Face // the face it last cut in, nil before
+	mark  string    // what ends a cut text in face
+	width float64   // mark's width in face
+}
+
+// fit returns s, or as much of it as fits in width pixels in face with
+// the ellipsis after it.
+func (e *ellipsis) fit(s string, face *text.Face, width int) string {
+	if fitsIn(s, face, width) {
 		return s
 	}
-	room := width - fontAdvanceAt("…", 1, face)
-	lo, hi := 0, n
+	if e.face != *face { // text/v2's faces are pointers, so comparable
+		e.face, e.mark = *face, "..."
+		if hasGlyph(*face, '…') {
+			e.mark = "…"
+		}
+		e.width = text.AdvanceAt(e.mark, len(e.mark), *face)
+	}
+	room := float64(width) - e.width
+	lo, hi := 0, utf8.RuneCountInString(s)
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
-		if fontAdvanceAt(s, mid, face) <= room {
+		if text.AdvanceAt(s, runeOffset(s, mid), *face) <= room {
 			lo = mid
 		} else {
 			hi = mid - 1
 		}
 	}
-	return s[:runeOffset(s, lo)] + "…"
+	return s[:runeOffset(s, lo)] + e.mark
+}
+
+// fitsIn reports whether s, drawn in face, is no wider than width pixels.
+func fitsIn(s string, face *text.Face, width int) bool {
+	return text.AdvanceAt(s, len(s), *face) <= float64(width)
+}
+
+// hasGlyph reports whether face surely draws r, not a stand-in for it. A
+// GoXFace tells it through its font. Another face lacking r lays it out
+// as it lays out U+FFFF, which no font has: as glyph 0, as U+FFFD for a
+// LimitedFace's rune outside its ranges, in a MultiFace by its last face.
+// A GoXFace within another face lays out every glyph as 0, so r counts
+// as missing there.
+func hasGlyph(face text.Face, r rune) bool {
+	if f, ok := face.(*text.GoXFace); ok {
+		_, ok := f.UnsafeInternal().GlyphAdvance(r)
+		return ok
+	}
+	g := text.AppendLazyGlyphs(nil, string(r)+"\uffff", face, nil)
+	return len(g) == 2 && g[0].GID != g[1].GID
 }

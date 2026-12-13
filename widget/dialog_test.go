@@ -182,3 +182,27 @@ func TestDialog_BackChoice(t *testing.T) {
 		is.Equal(backs, map[bool]int{true: 0, false: 1}[c.want != nil])
 	}
 }
+
+// Padding sets the room around the dialog's contents and Spacing the room
+// between them; ButtonParams is the choice buttons' whole look, their
+// least size too.
+func TestDialog_PaddingSpacingAndButtonLook(t *testing.T) {
+	is := is.New(t)
+
+	pad := &widget.Insets{Left: 30, Top: 20, Right: 5, Bottom: 5}
+	ns := newNineSliceEmpty(t)
+	d, _ := newDialog(t, widget.DialogOpts.Padding(pad), widget.DialogOpts.Spacing(25),
+		widget.DialogOpts.ButtonParams(&widget.ButtonParams{
+			Image: &widget.ButtonImage{Idle: ns, Pressed: ns}, TextFace: loadFont(t),
+			TextColor: &widget.ButtonTextColor{Idle: color.White}, MinSize: &img.Point{60, 50},
+		}))
+	openWindow(t, d.Window())
+
+	box := d.Contents().GetWidget().Rect
+	kids := d.Contents().ChildrenForTest()
+	title, message, button := kids[0].GetWidget().Rect, kids[1].GetWidget().Rect, kids[2].GetWidget().Rect
+	is.Equal(title.Min, box.Min.Add(img.Pt(30, 20)))
+	is.Equal(message.Min.Y-title.Max.Y, 25)
+	is.Equal(button.Min.Y-message.Max.Y, 25)
+	is.True(button.Dy() >= 50) // the look's least size
+}

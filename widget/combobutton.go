@@ -193,8 +193,7 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 func (c *ComboButton) handleClick() {
 	if c.button.GetWidget().Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		x, y := c.button.GetWidget().Input().CursorPosition()
-		p := image.Point{x, y}
-		if !p.In(c.button.GetWidget().Rect) && !p.In(c.content.GetWidget().Rect) {
+		if !c.button.GetWidget().In(x, y) && !c.content.GetWidget().In(x, y) {
 			c.ContentVisible = false
 		}
 	}
@@ -256,5 +255,6 @@ func (c *ComboButton) createWidget() {
 	// and input.
 	if c.content != nil {
 		c.content.GetWidget().parent = c.button.GetWidget()
+		c.content.GetWidget().passEventsTo(c.button.GetWidget()) // its menus, tooltips, drags and focus reach the UI
 	}
 }

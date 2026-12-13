@@ -12,20 +12,24 @@ import (
 	"github.com/matryer/is"
 )
 
+// A slider starting at its Min, or at InitialCurrent, tells of no change
+// as it first updates, whatever its range: where it starts is no change.
 func TestSlider_Current_Initial(t *testing.T) {
 	is := is.New(t)
 
-	var eventArgs *widget.SliderChangedEventArgs
-	s := newSlider(t,
-		widget.SliderOpts.MinMax(10, 20),
-		widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
-			eventArgs = args
-		}))
-	s.Update(&widget.UpdateObject{}) // tells of its value
-	event.ExecuteDeferred()
-
-	is.Equal(s.Current, 10)
-	is.Equal(eventArgs.Current, 10)
+	for _, opts := range [][]widget.SliderOpt{
+		{widget.SliderOpts.MinMax(10, 20)},
+		{widget.SliderOpts.MinMax(0, 10)},
+		{widget.SliderOpts.MinMax(0, 10), widget.SliderOpts.InitialCurrent(4)},
+	} {
+		told := 0
+		s := newSlider(t, append(opts, widget.SliderOpts.ChangedHandler(func(*widget.SliderChangedEventArgs) { told++ }))...)
+		start := s.Current
+		s.Update(&widget.UpdateObject{})
+		event.ExecuteDeferred()
+		is.Equal(s.Current, start)
+		is.Equal(told, 0)
+	}
 }
 
 // A slider starts at its Min, or where InitialCurrent puts it, whichever
@@ -83,4 +87,82 @@ func TestSlider_Inverted(t *testing.T) {
 	if s.Current != 60 {
 		t.Errorf("a click above the handle took it to %d, want 60", s.Current)
 	}
+}
+
+// A slider without a range, its Max not above its Min, shows its handle
+// at the track's start and keeps its value.
+func TestSlider_WithoutARange(t *testing.T) {
+	is := is.New(t)
+	s := newSlider(t, widget.SliderOpts.MinMax(5, 5), widget.SliderOpts.FixedHandleSize(16))
+	s.SetLocation(img.Rect(0, 0, 200, 20))
+	render(s, t)
+	is.Equal(s.Handle().GetWidget().Rect, img.Rect(0, 0, 16, 20))
+	s.Focus(true)
+	s.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
+	is.Equal(s.Current, 5)
+}
+
+// wheeledSlider puts a slider from 0 to 100 a page of 10, 216 by 20, at
+// 0 with opts, in the dark theme's UI.
+func wheeledSlider(t *testing.T, opts ...widget.SliderOpt) (*widget.Slider, *uitest.Driver) {
+	t.Helper()
+	s := widget.NewSlider(append([]widget.SliderOpt{
+		widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.PageSizeFunc(func() int { return 10 }),
+		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)),
+	}, opts...)...)
+	_, drv := column(t, s)
+	drv.Frames(1)
+	return s, drv
+}
+
+// A notch up moves a horizontal slider's handle right and a vertical one's
+// up, a page each.
+func TestSlider_WheelUpMovesItsHandle(t *testing.T) {
+	is := is.New(t)
+	vertical := []widget.SliderOpt{widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 216))}
+	for _, c := range []struct {
+		opts  []widget.SliderOpt
+		moved func(from, to img.Point) bool
+		want  int
+	}{
+		{nil, func(from, to img.Point) bool { return to.X > from.X }, 60},
+		{vertical, func(from, to img.Point) bool { return to.Y < from.Y }, 40},
+	} {
+		s, drv := wheeledSlider(t, append(c.opts, widget.SliderOpts.InitialCurrent(50))...)
+		from := center(s.Handle().GetWidget().Rect)
+		drv.Cursor, drv.WheelY = from, 1
+		drv.Frames(1)
+		drv.WheelY = 0
+		drv.Frames(1)
+		is.Equal(s.Current, c.want)
+		is.True(c.moved(from, center(s.Handle().GetWidget().Rect)))
+	}
+}
+
+// The wheel on a slider's handle moves it a page a notch, as on its track,
+// once; turned back at its Min, it stays there.
+func TestSlider_WheelOnItsHandle(t *testing.T) {
+	is := is.New(t)
+	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
+	drv.Cursor = center(s.Handle().GetWidget().Rect)
+	drv.WheelY = 1
+	drv.Frames(2)
+	is.Equal(s.Current, 60)
+	s.Current = 0
+	drv.Frames(1)
+	drv.Cursor = center(s.Handle().GetWidget().Rect)
+	drv.WheelY = -1
+	drv.Frames(2)
+	is.Equal(s.Current, 0)
+}
+
+// Dragged, an inverted slider takes the value its handle shows: at its
+// track's start, its Max.
+func TestSlider_InvertedDragged(t *testing.T) {
+	is := is.New(t)
+	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16), widget.SliderOpts.Inverted(),
+		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+	ui, drv := column(t, s)
+	dragHandle(ui, drv, s, -300)
+	is.Equal(s.Current, 100)
 }

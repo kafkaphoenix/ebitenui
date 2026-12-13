@@ -61,6 +61,11 @@ type Slider struct {
 	trackHeld                    int     // the updates a press on the track has been held, 0 for none
 	trackWay                     int     // which way along the track the held press pages: -1 or 1
 
+	// handleShare is the share of the track a scrollbar's handle takes, its
+	// view's of its content, the range being the pixels past the view; nil
+	// sizes the handle by the page.
+	handleShare func() float64
+
 	tabOrder    int
 	focusMap    map[FocusDirection]Focuser
 	handleLayer input.Layer // the handle's input layer, kept from frame to frame
@@ -106,8 +111,6 @@ func NewSlider(opts ...SliderOpt) *Slider {
 
 		ChangedEvent: &event.Event{},
 
-		lastCurrent: 1,
-
 		init:     &MultiOnce{},
 		focusMap: make(map[FocusDirection]Focuser),
 	}
@@ -120,6 +123,7 @@ func NewSlider(opts ...SliderOpt) *Slider {
 	if s.Current == notGiven {
 		s.Current = s.Min
 	}
+	s.lastCurrent = s.Current // where it starts: no change to tell
 
 	return s
 }
@@ -240,7 +244,6 @@ func (o SliderOptions) MinMax(minValue int, maxValue int) SliderOpt {
 func (o SliderOptions) InitialCurrent(value int) SliderOpt {
 	return func(s *Slider) {
 		s.Current = value
-		s.lastCurrent = value
 	}
 }
 
@@ -252,11 +255,7 @@ func (o SliderOptions) PageSizeFunc(f SliderPageSizeFunc) SliderOpt {
 
 func (o SliderOptions) ChangedHandler(f SliderChangedHandlerFunc) SliderOpt {
 	return func(s *Slider) {
-		s.ChangedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*SliderChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		s.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -283,6 +282,7 @@ func (s *Slider) Focus(focused bool) {
 }
 
 func (s *Slider) IsFocused() bool {
+	s.init.Do()
 	return s.handle.focused
 }
 
@@ -306,6 +306,10 @@ func (s *Slider) GetWidget() *Widget {
 }
 
 func (s *Slider) PreferredSize() (int, int) {
+	s.init.Do()
+	if s.computedParams.Orientation == nil { // not validated yet, as before it joins a UI
+		s.populateComputedParams()
+	}
 	var w, h int
 	if *s.computedParams.Orientation == DirectionHorizontal {
 		w = 0
@@ -315,14 +319,7 @@ func (s *Slider) PreferredSize() (int, int) {
 		h = 0
 	}
 
-	if s.widget != nil {
-		if w < s.widget.MinWidth {
-			w = s.widget.MinWidth
-		}
-		if h < s.widget.MinHeight {
-			h = s.widget.MinHeight
-		}
-	}
+	w, h = s.widget.atLeastMin(w, h)
 	if *s.computedParams.Orientation == DirectionHorizontal { // the mark labels' room beside the track
 		return w, h + s.labelRoom
 	}
@@ -372,7 +369,6 @@ func (s *Slider) Render(screen *ebiten.Image) {
 func (s *Slider) Update(updObj *UpdateObject) {
 	s.init.Do()
 
-	s.handle.GetWidget().Disabled = s.widget.Disabled
 	s.widget.Update(updObj)
 	s.handle.Update(updObj)
 	s.handleActions(updObj.Actions)
@@ -411,7 +407,7 @@ func (s *Slider) pageWhileHeld(repeat RepeatSettings) {
 		return
 	}
 	x, y := s.widget.Input().CursorPosition()
-	if s.widget.Disabled || !s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
+	if s.widget.IsDisabled() || !s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) ||
 		!s.widget.In(x, y) || s.pointerWay() != s.trackWay {
 		s.trackHeld = 0
 		return
@@ -443,30 +439,33 @@ func (s *Slider) drag() {
 	}
 }
 
-func (s *Slider) drawTrack(screen *ebiten.Image) {
-	if s.computedParams.TrackImage != nil {
-		i := s.computedParams.TrackImage.Idle
-		if s.widget.Disabled || s.DrawTrackDisabled {
-			if s.computedParams.TrackImage.Disabled != nil {
-				i = s.computedParams.TrackImage.Disabled
-			}
-		} else if s.hovering {
-			if s.computedParams.TrackImage.Hover != nil {
-				i = s.computedParams.TrackImage.Hover
-			}
-		}
-
-		if i != nil {
-			r := s.trackRect()
-			i.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
-				if *s.computedParams.Orientation == DirectionHorizontal {
-					opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y+*s.computedParams.TrackOffset))
-				} else {
-					opts.GeoM.Translate(float64(r.Min.X+*s.computedParams.TrackOffset), float64(r.Min.Y))
-				}
-			})
-		}
+// trackImage returns the track's image for the slider's state: Disabled
+// while disabled or DrawTrackDisabled, Hover while hovered, otherwise,
+// and for a state without an image, Idle; nil for none.
+func (s *Slider) trackImage() *image.NineSlice {
+	t := s.computedParams.TrackImage // never nil: an empty one by default
+	switch {
+	case s.widget.IsDisabled() || s.DrawTrackDisabled:
+		return first(t.Disabled, t.Idle)
+	case s.hovering:
+		return first(t.Hover, t.Idle)
 	}
+	return t.Idle
+}
+
+func (s *Slider) drawTrack(screen *ebiten.Image) {
+	i := s.trackImage()
+	if i == nil {
+		return
+	}
+	r := s.trackRect()
+	i.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
+		if *s.computedParams.Orientation == DirectionHorizontal {
+			opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y+*s.computedParams.TrackOffset))
+		} else {
+			opts.GeoM.Translate(float64(r.Min.X+*s.computedParams.TrackOffset), float64(r.Min.Y))
+		}
+	})
 }
 
 // handleActions moves the handle of the focused slider a page with the two
@@ -543,9 +542,12 @@ func (s *Slider) handleLengthAndTrackLength() (float64, float64) {
 	}
 
 	var handleLength float64
-	if *s.computedParams.FixedHandleSize != 0 {
+	switch {
+	case *s.computedParams.FixedHandleSize != 0:
 		handleLength = float64(*s.computedParams.FixedHandleSize)
-	} else {
+	case s.handleShare != nil:
+		handleLength = s.handleShare() * trackLength
+	default:
 		ps := float64(s.computedParams.PageSizeFunc())
 		length := float64(s.Max - s.Min + 1)
 		handleLength = ps / length * trackLength
@@ -619,17 +621,13 @@ func (s *Slider) clampCurrentMinMax() {
 func (s *Slider) createWidget() {
 	s.widget = NewWidget(append([]WidgetOpt{
 		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(_ *CursorEnterEventArgs) {
-			if !s.widget.Disabled {
-				s.hovering = true
-			}
-		}),
+		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { s.hovering = true }), // shown while enabled
 
 		WidgetOpts.CursorExitHandler(func(_ *CursorExitEventArgs) {
 			s.hovering = false
 		}),
 		WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
-			if !s.widget.Disabled {
+			if !s.widget.IsDisabled() {
 				s.scroll(args.Y)
 			}
 		}),
@@ -637,7 +635,7 @@ func (s *Slider) createWidget() {
 		// A press on the track pages toward the pointer, and held, pages on
 		// (pageWhileHeld).
 		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
-			if !s.widget.Disabled && args.Button == ebiten.MouseButtonLeft {
+			if !s.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				if way := s.pointerWay(); way != 0 {
 					s.trackHeld, s.trackWay = 1, way
 					s.moveAlong(way * s.computedParams.PageSizeFunc())
@@ -667,7 +665,7 @@ func (s *Slider) createWidget() {
 		}),
 
 		ButtonOpts.WidgetOpts(WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
-			if !s.widget.Disabled {
+			if !s.widget.IsDisabled() {
 				s.scroll(args.Y)
 			}
 		})),

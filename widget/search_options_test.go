@@ -115,6 +115,9 @@ func TestSearchBar_Toggles(t *testing.T) {
 
 // Matching a text allocates nothing, as a filter runs it on every row.
 func TestSearchBar_MatchesAllocatesNothing(t *testing.T) {
+	if raceEnabled {
+		t.Skip("regexp's matchers come from a pool, which drops them at random under the race detector")
+	}
 	for _, mode := range [][2]bool{{false, false}, {true, false}, {false, true}, {true, true}} {
 		s, _ := newSearchBar(t)
 		s.SetMatchCase(mode[0])
@@ -143,7 +146,7 @@ func TestSearchBar_ToggleImages(t *testing.T) {
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White})))
 	themed.GetWidget().SetTheme(&widget.Theme{SearchBarTheme: &widget.SearchBarParams{MatchCaseIcon: aa}})
 	themed.Validate()
-	is.True(themed.MatchCaseToggle().GraphicImage() == aa)
+	is.Equal(*themed.MatchCaseToggle().GraphicImage(), *aa)
 
 	plain, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle())
 	is.True(plain.MatchCaseToggle().GraphicImage().Idle != nil && plain.RegexToggle().GraphicImage().Idle != nil) // its own

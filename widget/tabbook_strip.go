@@ -3,6 +3,7 @@ package widget
 import (
 	"image/color"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/vector"
@@ -29,16 +30,14 @@ func (t *TabBook) makeStrip() {
 		ScrollContainerOpts.Image(&ScrollContainerImage{Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White)}),
 		ScrollContainerOpts.TabOrder(-1), // the tab buttons take the focus, and scroll into view
 	)
-	t.tabView.GetWidget().ScrolledEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ScrolledEventArgs); ok {
-			t.scrollTabs(-(a.X + a.Y) * tabWheelStep)
-		}
-	})
-	t.tabView.GetWidget().FocusEvent.AddHandler(func(args any) {
-		if a, ok := args.(*FocusEventArgs); ok && a.Focused && a.Widget != nil {
+	t.tabView.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(func(a *ScrolledEventArgs) {
+		t.scrollTabs(-(a.X + a.Y) * tabWheelStep)
+	}))
+	t.tabView.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *FocusEventArgs) {
+		if a.Focused && a.Widget != nil {
 			t.tabView.ScrollVisible(a.Widget, 0.5)
 		}
-	})
+	}))
 	t.arrows = [2]*Button{t.tabArrow(true), t.tabArrow(false)}
 	t.stripGrid = NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))
 	t.strip = NewContainer(ContainerOpts.Layout(t.stripGrid))
@@ -46,18 +45,17 @@ func (t *TabBook) makeStrip() {
 	t.overflows = false
 }
 
-// tabArrow returns an arrow button pointing left or right, in the tab
-// buttons' look, that scrolls the tabs its way; hidden, and out of the
-// tab order: the tabs scroll to the focus by themselves.
+// tabArrow returns an arrow button pointing left or right that scrolls the
+// tabs its way; hidden, and out of the tab order: the tabs scroll to the
+// focus by themselves. Its look comes as the tab book is validated
+// (lookArrows).
 func (t *TabBook) tabArrow(left bool) *Button {
-	p := t.computedParams.TabButton
 	step := tabArrowStep
 	if left {
 		step = -step
 	}
 	b := NewButton(
-		ButtonOpts.Image(p.Image),
-		ButtonOpts.Graphic(tabArrowImage(left, p.TextColor.Idle)),
+		ButtonOpts.Graphic(nil),
 		ButtonOpts.TabOrder(-1),
 		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(tabArrowWidth, 0)),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) {
@@ -66,6 +64,16 @@ func (t *TabBook) tabArrow(left bool) *Button {
 	)
 	b.GetWidget().SetVisibility(VisibilityNone)
 	return b
+}
+
+// lookArrows gives the arrows the tab buttons' look, their arrows drawn
+// in the buttons' text color.
+func (t *TabBook) lookArrows() {
+	p := t.computedParams.TabButton
+	for i, a := range t.arrows {
+		a.definedParams.Image = p.Image
+		a.definedParams.GraphicImage = tabArrowImage(i == 0, p.TextColor.Idle)
+	}
 }
 
 // tabArrowImage draws an arrow 8 by 12 pixels pointing left or right, in c,
@@ -114,6 +122,7 @@ func (t *TabBook) fitStrip() bool {
 	if room == 0 {
 		return false // not laid out yet
 	}
+	t.scrollToTab()
 	w, _ := t.btnContainer.PreferredSize()
 	over := w > room
 	changed := over != t.overflows
@@ -129,8 +138,7 @@ func (t *TabBook) fitStrip() bool {
 		t.stripGrid.columns, t.stripGrid.columnStretch = columns, stretch
 		t.strip.RequestRelayout()
 	}
-	d := t.container.GetWidget().Disabled
-	t.arrows[0].GetWidget().Disabled = d || t.tabView.ScrollLeft <= 0
-	t.arrows[1].GetWidget().Disabled = d || t.tabView.ScrollLeft >= 1
+	t.arrows[0].GetWidget().Disabled = t.tabView.ScrollLeft <= 0
+	t.arrows[1].GetWidget().Disabled = t.tabView.ScrollLeft >= 1
 	return changed
 }

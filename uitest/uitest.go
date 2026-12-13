@@ -6,7 +6,8 @@
 // widget events.
 //
 // The stand-in replaces the process's devices, which each UI reads; a UI's
-// cursor updater still takes the pointer's place, as it does in a game.
+// cursor updater still takes the pointer's place, as it does in a game,
+// and Pointer stands in for one.
 // Each UI's input is its own and goes with it, so each test's UIs start as
 // new windows do: nothing held, hovered, or just let go.
 package uitest

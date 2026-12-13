@@ -59,18 +59,23 @@ func TestTouch_TapLeavesNoHover(t *testing.T) {
 	is.Equal(*menus, 0)
 }
 
-// Held still for the long press's time, a touch opens the widget's context
-// menu, as a right click does, clicks nothing when it lifts, and stays as a
-// hover, so a tooltip shows, until the next touch ends.
+// Held still for the long press's time, a touch tells of a long press,
+// where it is, opens the widget's context menu, as a right click does,
+// clicks nothing when it lifts, and stays as a hover, so a tooltip shows,
+// until the next touch ends.
 func TestTouch_LongPress(t *testing.T) {
 	is := is.New(t)
 
-	b, clicks, menus, step := touchButton(t, true)
+	var long []img.Point
+	b, clicks, menus, step := touchButton(t, true, widget.WidgetOpts.MouseButtonLongPressedHandler(func(a *widget.MouseButtonLongPressedEventArgs) {
+		long = append(long, img.Pt(a.OffsetX, a.OffsetY))
+	}))
 	at := img.Pt(70, 40)
 	for range b.GetWidget().LongPressDuration() + 1 {
 		step(at)
 	}
 	is.Equal(*menus, 1)
+	is.Equal(long, []img.Point{at.Sub(b.GetWidget().Rect.Min)})
 	step()
 	step()
 	is.Equal(*clicks, 0)
@@ -116,6 +121,24 @@ func TestTouch_SecondFingerCancels(t *testing.T) {
 	is.Equal(*menus, 0)
 
 	step(at) // a tap again is a tap
+	step()
+	is.Equal(*clicks, 1)
+}
+
+// A touch the game makes a gesture of its own clicks nothing as it lifts;
+// the next tap clicks.
+func TestTouch_GameGestureClicksNothing(t *testing.T) {
+	is := is.New(t)
+
+	b, clicks, _, step := touchButton(t, true)
+	at := img.Pt(70, 40)
+	step(at)
+	b.GetWidget().Input().SetTouchGesture() // the game takes it
+	step(at)
+	step()
+	is.Equal(*clicks, 0)
+
+	step(at)
 	step()
 	is.Equal(*clicks, 1)
 }

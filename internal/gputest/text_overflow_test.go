@@ -42,7 +42,7 @@ func overflowDrawn(overflow widget.TextOverflow, h widget.TextPosition, cached b
 				return
 			}
 			for y := 10; y < 40; y++ {
-				for x := 0; x < 300; x++ {
+				for x := range 300 {
 					if _, _, _, a := screen.At(x, y).RGBA(); a > 0 {
 						if x < 10 || x >= 110 {
 							outside = true

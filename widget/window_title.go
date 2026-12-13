@@ -1,8 +1,6 @@
 package widget
 
-import (
-	"image"
-)
+import "github.com/ebitenui/ebitenui/event"
 
 // WindowMinimizedEventArgs tell of a window minimized, collapsed to its
 // title bar, or shown again.
@@ -47,11 +45,7 @@ func (o WindowOptions) Params(p *WindowParams) WindowOpt {
 // MinimizedHandler is told as the window is minimized or shown again.
 func (o WindowOptions) MinimizedHandler(f WindowMinimizedHandlerFunc) WindowOpt {
 	return func(w *Window) {
-		w.MinimizedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*WindowMinimizedEventArgs); ok {
-				f(a)
-			}
-		})
+		w.MinimizedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -139,7 +133,7 @@ func (t *windowTitle) build(withClose, withMinimize bool) {
 // over reports whether x, y is over one of the bar's buttons.
 func (t *windowTitle) over(x, y int) bool {
 	for _, b := range []*Button{t.close, t.minimize} {
-		if b != nil && image.Pt(x, y).In(b.GetWidget().Rect) {
+		if b != nil && b.GetWidget().In(x, y) {
 			return true
 		}
 	}
@@ -164,7 +158,8 @@ func (t *windowTitle) Validate() {
 		b.definedParams.Image, b.definedParams.GraphicImage = p.ButtonImage, icon
 		b.definedParams.TextPadding = NewInsetsSimple(2)
 	}
-	t.SetBackgroundImage(p.TitleBackground) // and validates the bar, its widgets' looks set
+	t.SetBackgroundImage(p.TitleBackground)
+	t.Container.Validate() // the bar and its widgets, their looks set
 }
 
 // icon returns given, or the icon kind drawn once, in the title's color at

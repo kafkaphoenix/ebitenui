@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
@@ -58,23 +59,22 @@ func TestList_MeasureLabels(t *testing.T) {
 // A list measuring its labels may have at most ListMeasureLabelsMax
 // entries: one made with more, or given more, panics.
 func TestList_MeasureLabelsAtMost(t *testing.T) {
-	panics := func(name string, f func()) {
-		t.Helper()
-		defer func() {
-			if recover() == nil {
-				t.Errorf("%s: no panic", name)
-			}
-		}()
-		f()
-	}
+	is := is.New(t)
+
 	over := entriesNamed(widget.ListMeasureLabelsMax+1, 0)
 	opts := []widget.ListOpt{widget.ListOpts.EntryLabelFunc(nameOf), widget.ListOpts.MeasureLabels()}
-	panics("made with more", func() { widget.NewList(append(opts, widget.ListOpts.Entries(over))...) })
+	is.Equal(try(func() { widget.NewList(append(opts, widget.ListOpts.Entries(over))...) }), tooMany(len(over))) // made with more
 
 	l := newList(t, append(opts, widget.ListOpts.Entries(over[:widget.ListMeasureLabelsMax]))...)
-	panics("given one more", func() { l.AddEntry(over[widget.ListMeasureLabelsMax]) })
-	panics("set to more", func() { l.SetEntries(over) })
+	is.Equal(try(func() { l.AddEntry(over[widget.ListMeasureLabelsMax]) }), tooMany(len(over))) // given one more
+	is.Equal(try(func() { l.SetEntries(over) }), tooMany(len(over)))                            // set to more
 
 	// Without it, as many as wanted.
 	newList(t, widget.ListOpts.EntryLabelFunc(nameOf), widget.ListOpts.Entries(over))
+}
+
+// tooMany is what a list measuring its labels panics with at n entries,
+// too many.
+func tooMany(n int) string {
+	return fmt.Sprintf("List: MeasureLabels takes at most %d entries (ListMeasureLabelsMax), not %d", widget.ListMeasureLabelsMax, n)
 }

@@ -11,7 +11,7 @@ import (
 // widget was activated; nothing is without a focus or for a disabled one.
 func (u *UI) ActivateFocused() bool {
 	f := u.focusedWidget
-	if f == nil || f.GetWidget().Disabled {
+	if f == nil || f.GetWidget().IsDisabled() {
 		return false
 	}
 	switch w := f.(type) {

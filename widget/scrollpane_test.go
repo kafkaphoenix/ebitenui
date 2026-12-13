@@ -3,6 +3,8 @@ package widget_test
 import (
 	"image"
 	"image/color"
+	"math"
+	"strconv"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -106,6 +108,29 @@ func TestScrollPane_WheelAndScrollbar(t *testing.T) {
 	drv.Frames(2)
 	is.Equal(pane.View().ScrollTop, 1.0)                                    // at the end
 	is.Equal(rows[29].GetWidget().Rect.Max.Y, pane.View().ViewRect().Max.Y) // the last row at the view's bottom
+}
+
+// A scrollbar's handle not of a fixed size is to its track what the view
+// is to the content, for content barely taller than the view too; one of
+// a fixed size keeps it.
+func TestScrollPane_HandleShowsTheView(t *testing.T) {
+	for _, n := range []int{30, 11} { // 600 and 220 pixels in a 200-pixel view
+		t.Run(strconv.Itoa(n), func(t *testing.T) {
+			is := is.New(t)
+			content, _ := paneRows(n)
+			pane, _ := showPane(t, content, widget.ScrollPaneOpts.SliderOpts(widget.SliderOpts.FixedHandleSize(0))) // the theme's is fixed
+			bar := pane.VerticalScrollbar()
+			pad := bar.ComputedParams().TrackPadding
+			track := float64(bar.GetWidget().Rect.Dy() - pad.Top - pad.Bottom)
+			share := float64(pane.View().ViewRect().Dy()) / float64(content.GetWidget().Rect.Dy())
+			is.True(share < 1)
+			is.True(math.Abs(float64(bar.Handle().GetWidget().Rect.Dy())-share*track) <= 1)
+
+			content, _ = paneRows(n)
+			pane, _ = showPane(t, content, widget.ScrollPaneOpts.SliderOpts(widget.SliderOpts.FixedHandleSize(30)))
+			is.Equal(pane.VerticalScrollbar().Handle().GetWidget().Rect.Dy(), 30)
+		})
+	}
 }
 
 // A widget inside given the focus is scrolled into view, halfway down it

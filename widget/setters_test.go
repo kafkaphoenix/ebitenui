@@ -8,6 +8,7 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -132,16 +133,20 @@ func setterCases() []setterCase {
 }
 
 // A setter tells of a change once, whether the game or the player makes
-// it, and of nothing when the value stays as it was: set to a new value,
-// its event fires once; set to that value again, it doesn't; set to
-// another, once more.
+// it, and of nothing when the value stays as it was: laid out, or its
+// theme changed, the widget tells nothing; set to a new value, its event
+// fires once; set to that value again, it doesn't; set to another, once
+// more.
 func TestSetters_TellOnlyOfAChange(t *testing.T) {
 	for _, c := range setterCases() {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
 			w, set, a, b, told := c.build()
-			_, drv := inTheme(t, w)
-			*told = 0
+			ui, drv := inTheme(t, w)
+			is.Equal(*told, 0) // laid out: nothing to tell
+			ui.PrimaryTheme = themes.GetBasicLightTheme()
+			drv.Frames(2)
+			is.Equal(*told, 0) // a theme change: nothing either
 			set(a)
 			drv.Frames(1)
 			is.Equal(*told, 1) // changed
@@ -181,4 +186,42 @@ func TestFocus_OneAtATime(t *testing.T) {
 	drv.Frames(1)
 	is.True(!a.IsFocused())
 	is.True(ui.GetFocusedWidget() == b)
+}
+
+// A widget's TabOrder places it in the tab order, wherever it is laid
+// out, and below 0 takes it out: Tab goes to the one ordered first, then
+// the next, and never to one out of the order.
+func TestFocus_TabOrderOfEachWidget(t *testing.T) {
+	for name, ordered := range map[string]func(order int) widget.PreferredSizeLocateableWidget{
+		"checkbox": func(o int) widget.PreferredSizeLocateableWidget {
+			return widget.NewCheckbox(widget.CheckboxOpts.TabOrder(o))
+		},
+		"knob": func(o int) widget.PreferredSizeLocateableWidget { return widget.NewKnob(widget.KnobOpts.TabOrder(o)) },
+		"slider": func(o int) widget.PreferredSizeLocateableWidget {
+			return widget.NewSlider(widget.SliderOpts.TabOrder(o))
+		},
+		"text input": func(o int) widget.PreferredSizeLocateableWidget {
+			return widget.NewTextInput(widget.TextInputOpts.TabOrder(o))
+		},
+		"list": func(o int) widget.PreferredSizeLocateableWidget {
+			return widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.TabOrder(o))
+		},
+		"list combo": func(o int) widget.PreferredSizeLocateableWidget {
+			return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),
+				widget.ListComboButtonOpts.EntryLabelFunc(label, label), widget.ListComboButtonOpts.TabOrder(o))
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			later, out := ordered(1), ordered(-1)
+			b := widget.NewButton(widget.ButtonOpts.TextLabel("b"))
+			ui, drv := column(t, later, out, b)
+			got := make([]widget.Focuser, 0, 3)
+			for range 3 {
+				drv.Key(ebiten.KeyTab)
+				got = append(got, ui.GetFocusedWidget())
+			}
+			is.Equal(got, []widget.Focuser{b, later.(widget.Focuser), b})
+		})
+	}
 }

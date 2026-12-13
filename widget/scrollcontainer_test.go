@@ -52,8 +52,9 @@ func TestScrollContainer_ScrollVisible(t *testing.T) {
 }
 
 // Without images of its own, a scroll container takes its theme's list
-// scroll images and follows the theme; given images, it keeps them; with
-// neither, it can't be laid out.
+// scroll images and follows the theme; given images, it keeps them (with
+// neither, see TestWidgets_NameTheMissingPart). Validated before anything
+// else is asked of it, it holds its content.
 func TestScrollContainer_ThemeImages(t *testing.T) {
 	is := is.New(t)
 
@@ -74,8 +75,10 @@ func TestScrollContainer_ThemeImages(t *testing.T) {
 	s = widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()), widget.ScrollContainerOpts.Image(own))
 	is.True(images(s, dark) == own)
 
-	defer func() { is.True(recover() != nil) }() // neither
-	widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer())).Validate()
+	content := widget.NewContainer()
+	first := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(own))
+	first.Validate()
+	is.True(content.GetWidget().Parent() == first.GetWidget())
 }
 
 // Validated again, as on a theme change, a scroll container still forwards

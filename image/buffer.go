@@ -152,10 +152,7 @@ func imageCovering(i **ebiten.Image, rect, screen img.Rectangle) *ebiten.Image {
 		}
 		*i = ebiten.NewImageWithOptions(rect.Inset(-margin).Intersect(screen), &ebiten.NewImageOptions{Unmanaged: true})
 	}
-	part, ok := (*i).SubImage(rect).(*ebiten.Image)
-	if !ok {
-		part = *i
-	}
+	part, _ := (*i).SubImage(rect).(*ebiten.Image) // always one
 	part.Clear()
 	return part
 }

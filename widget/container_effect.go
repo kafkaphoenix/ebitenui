@@ -96,10 +96,7 @@ func (c *Container) renderWithEffect(screen *ebiten.Image) {
 		bounds := r.Inset(-effectMargin).Intersect(screen.Bounds())
 		c.effectBuffer = ebiten.NewImageWithOptions(bounds, &ebiten.NewImageOptions{Unmanaged: true})
 	}
-	target, ok := c.effectBuffer.SubImage(r).(*ebiten.Image)
-	if !ok {
-		return
-	}
+	target, _ := c.effectBuffer.SubImage(r).(*ebiten.Image) // always one
 	target.Clear()
 	c.renderContent(target)
 

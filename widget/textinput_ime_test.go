@@ -101,9 +101,9 @@ func TestTextInput_IMEComposition(t *testing.T) {
 	is.Equal(o.TextBeforeCaret, "f")
 	is.Equal(o.TextAfterCaret, "oo")
 
-	ti.Compose("", 0)
+	ti.Composer().OnComposition(&textinput.Composition{}) // the IME clearing it
 	drawInput(ti)
-	is.Equal(ti.Text().Label, "foo") // gone when the IME clears it
+	is.Equal(ti.Text().Label, "foo")
 }
 
 // A secure input shows the composition as stars too, and keeps its text

@@ -70,9 +70,9 @@ func NewNineSliceSimple(image *ebiten.Image, borderWidthHeight int, centerWidthH
 	}
 }
 
-// NewNineSliceSimple constructs a new NineSlice from image. borderWidthHeight specifies the width of the
-// left and right column and the height of the top and bottom row. The center width and height is computed as
-// the width of image minus 2*borderWidthHeight.
+// NewNineSliceBorder constructs a new NineSlice from image. borderWidthHeight specifies the width of the
+// left and right column and the height of the top and bottom row. The center column and row take the rest
+// of the image: its width and height minus 2*borderWidthHeight.
 func NewNineSliceBorder(image *ebiten.Image, borderWidthHeight int) *NineSlice {
 	return NewNineSliceSimple(image, borderWidthHeight, image.Bounds().Dx()-borderWidthHeight*2)
 }
@@ -112,7 +112,7 @@ func NewBorderedNineSliceColor(bodyColor color.Color, borderColor color.Color, b
 	}
 }
 
-// NewBorderedNineSliceColor constructs a new NineSlice that when drawn fills with the provided image and has a border with
+// NewBorderedNineSliceImage constructs a new NineSlice that when drawn fills with the provided image and has a border with
 // the specified color and width.
 func NewBorderedNineSliceImage(img *ebiten.Image, borderColor color.Color, borderWidth int) *NineSlice {
 	i := ebiten.NewImage(borderWidth*2+img.Bounds().Dx(), borderWidth*2+img.Bounds().Dy())
@@ -135,7 +135,7 @@ func NewBorderedNineSliceImage(img *ebiten.Image, borderColor color.Color, borde
 // NewAdvancedNineSliceColor constructs a new NineSlice that when drawn fills with color c and
 // has a border defined by a Border.
 func NewAdvancedNineSliceColor(bodyColor color.Color, border Border) *NineSlice {
-	i := ebiten.NewImage(border.borderLeft+border.borderRight+1, border.borderTop+border.borderBottom*2+1)
+	i := ebiten.NewImage(border.borderLeft+border.borderRight+1, border.borderTop+border.borderBottom+1)
 	i.Fill(border.borderColor)
 	i.Set(border.borderLeft, border.borderTop, bodyColor)
 
@@ -278,9 +278,7 @@ func (n *NineSlice) createTiles() {
 			if sh > 0 && sw > 0 {
 				rect := image.Rect(0, 0, sw, sh)
 				rect = rect.Add(image.Point{sx, sy})
-				if tile, ok := n.image.SubImage(rect).(*ebiten.Image); ok {
-					n.tiles[r*3+c] = tile
-				}
+				n.tiles[r*3+c], _ = n.image.SubImage(rect).(*ebiten.Image) // always one
 			}
 			sx += sw
 		}

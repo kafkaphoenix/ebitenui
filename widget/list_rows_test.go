@@ -8,9 +8,12 @@ import (
 	"testing"
 
 	eimage "github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
+	"github.com/matryer/is"
 	"golang.org/x/image/font/gofont/goregular"
 )
 
@@ -98,4 +101,161 @@ func TestList_EntryWidgetsOfTheirHeightsInViewOnly(t *testing.T) {
 	if w := widgets[49]; w.updates != 0 || w.renders != 0 {
 		t.Errorf("the last entry's widget, out of view, was updated %d and drawn %d times, want none", w.updates, w.renders)
 	}
+}
+
+// A wheel notch over rows as tall as their entries' widgets moves three
+// rows of their mean height.
+func TestList_AWheelNotchOverEntryWidgets(t *testing.T) {
+	entries := make([]any, 100)
+	for i := range entries {
+		entries[i] = i
+	}
+	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			return &counted{widget: widget.NewWidget(), h: 20 + 20*(e.(int)%2)} // 20 and 40 pixels, in turn: 30 a row
+		}))
+	screen := ebiten.NewImage(200, 300)
+	for range 2 {
+		l.Render(screen)
+	}
+	scrollList(l, uitest.Use(t), screen, -1, 0)
+	if got := scrolled(l.ScrollContainer()); got != 90 {
+		t.Errorf("the view is %d pixels down, want three rows of 30, 90", got)
+	}
+}
+
+// bigFaced returns the light theme with a 40 pixel face of src for lists'
+// entries and buttons' texts, or an 8 pixel one if small.
+func bigFaced(src *text.GoTextFaceSource, small bool) *widget.Theme {
+	theme := themes.GetBasicLightTheme()
+	size := 40.0
+	if small {
+		size = 8
+	}
+	var face text.Face = &text.GoTextFace{Source: src, Size: size}
+	theme.ListTheme.EntryFace, theme.ButtonTheme.TextFace = &face, &face
+	return theme
+}
+
+// faceSource is the source of the dark theme's face.
+func faceSource() *text.GoTextFaceSource {
+	return (*themes.GetBasicDarkTheme().DefaultFace).(*text.GoTextFace).Source
+}
+
+// A list's entry widgets take their UI's theme, made once each: a theme
+// change styles the same widgets again, keeping what they hold, their rows
+// as tall as they now are; an entry added later takes it too.
+func TestList_EntryWidgetsTakeTheirTheme(t *testing.T) {
+	is := is.New(t)
+	made := map[any]*widget.Button{}
+	l := widget.NewList(widget.ListOpts.Entries([]any{"a", "b"}),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			b := widget.NewButton(widget.ButtonOpts.TextLabel(e.(string)), widget.ButtonOpts.ToggleMode())
+			made[e] = b
+			return b
+		}))
+	ui, drv := column(t, l) // the dark theme's
+	a := made["a"]
+	is.Equal(a.ImageShown(), ui.PrimaryTheme.ButtonTheme.Image.Idle)
+	a.SetState(widget.Checked)
+	top, bottom := l.Rows().RowSpan(0)
+	small := bottom - top
+
+	big := bigFaced(faceSource(), false)
+	ui.PrimaryTheme = big
+	drv.Frames(1)
+	is.Equal(len(made), 2)
+	is.True(made["a"] == a)                                 // the same widget
+	is.Equal(a.State(), widget.Checked)                     // holding its state
+	is.Equal(a.ImageShown(), big.ButtonTheme.Image.Pressed) // in the new theme
+	top, bottom = l.Rows().RowSpan(0)
+	is.True(bottom-top > small+15) // its row as tall as its larger text
+
+	l.SetEntries([]any{"a", "b", "c"})
+	drv.Frames(1)
+	is.Equal(made["c"].ImageShown(), big.ButtonTheme.Image.Idle) // added, in the theme
+}
+
+// A labeled list's rows take a new theme's face, as tall and as wide as
+// its labels are in it, larger or smaller, measuring every label or those
+// shown.
+func TestList_LabelsTakeANewTheme(t *testing.T) {
+	for name, opts := range map[string][]widget.ListOpt{"shown": nil, "every label": {widget.ListOpts.MeasureLabels()}} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			l := widget.NewList(append(opts, widget.ListOpts.Entries([]any{"a", "a longer label"}), widget.ListOpts.EntryLabelFunc(label))...)
+			ui, drv := column(t, l)
+			size := func() (w, h int) {
+				top, bottom := l.Rows().RowSpan(0)
+				w, _ = l.Rows().PreferredSize()
+				return w, bottom - top
+			}
+			w0, h0 := size()
+
+			ui.PrimaryTheme = bigFaced(faceSource(), false)
+			drv.Frames(1)
+			w1, h1 := size()
+			is.True(h1 > h0+15 && w1 > w0) // larger
+			is.True(l.Rows().Labels()[0].Text().ComputedParams().Face == ui.PrimaryTheme.ListTheme.EntryFace)
+
+			ui.PrimaryTheme = bigFaced(faceSource(), true)
+			drv.Frames(1)
+			w2, h2 := size()
+			is.True(h2 < h0 && w2 < w0) // smaller
+		})
+	}
+}
+
+// A list of EntryRows makes its rows again in a new theme; the rows it
+// dropped pass their events on no more.
+func TestList_RowsDroppedPassNothingOn(t *testing.T) {
+	is := is.New(t)
+	var rows []*widget.Container
+	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}),
+		widget.ListOpts.EntryRows(func() widget.PreferredSizeLocateableWidget {
+			w, _ := heldWidget()
+			rows = append(rows, w)
+			return w
+		}, func(widget.PreferredSizeLocateableWidget, any) {}))
+	ui, drv := column(t, l)
+	drv.Frames(1)
+	old := len(rows)
+	ui.PrimaryTheme = themes.GetBasicLightTheme()
+	drv.Frames(2)
+	is.True(len(rows) > old) // made again
+	passed := 0
+	ui.Container.GetWidget().ContextMenuEvent.AddHandler(func(any) { passed++ })
+	first := rows[0].GetWidget()
+	first.FireContextMenuEvent(first, center(first.Rect))
+	drv.Frames(1)
+	is.Equal(passed, 0)
+}
+
+// countedValidations is an entry widget counting its validations.
+type countedValidations struct {
+	*widget.Container
+	n int
+}
+
+func (c *countedValidations) Validate() {
+	c.n++
+	c.Container.Validate()
+}
+
+// An entry added to a list shown is validated as it is made, before it is
+// measured: the list validates no more until its theme changes.
+func TestList_EntryAddedValidated(t *testing.T) {
+	is := is.New(t)
+	made := map[any]*countedValidations{}
+	l := widget.NewList(widget.ListOpts.Entries([]any{"a"}),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			made[e] = &countedValidations{Container: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(40, 20)))}
+			return made[e]
+		}))
+	_, drv := column(t, l)
+	is.Equal(made["a"].n, 1) // validated once, with the list
+	l.SetEntries([]any{"a", "b"})
+	is.Equal(made["b"].n, 1) // as it is made
+	drv.Frames(1)
+	is.Equal(made["a"].n, 1)
 }

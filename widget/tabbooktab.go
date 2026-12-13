@@ -4,6 +4,10 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 )
 
+// TabBookTab is a tab book's page and its button's label. It is a
+// container: its content shows as its layout places it, and without one,
+// where each widget is put (ContainerOpts). Without a background of its
+// own, it draws its theme's tab background.
 type TabBookTab struct {
 	Container
 	Disabled bool
@@ -54,8 +58,9 @@ func NewTabBookTab(opts ...TabBookTabOpt) *TabBookTab {
 	c := &TabBookTab{}
 	c.init = &MultiOnce{}
 	c.init.Append(c.createWidget)
+	c.themedBackground = tabBackground // without its own
 
-	// Set a default layout so that tabs use the full container
+	// The tab fills the book's page.
 	c.widgetOpts = append(c.widgetOpts, WidgetOpts.LayoutData(AnchorLayoutData{
 		StretchHorizontal:  true,
 		StretchVertical:    true,
@@ -67,17 +72,4 @@ func NewTabBookTab(opts ...TabBookTabOpt) *TabBookTab {
 		o(c)
 	}
 	return c
-}
-
-func (t *TabBookTab) Validate() {
-	t.Container.Validate()
-
-	if t.definedParams.BackgroundImage != nil {
-		t.computedParams.BackgroundImage = t.definedParams.BackgroundImage
-	} else {
-		theme := t.widget.GetTheme()
-		if theme != nil && theme.TabTheme != nil && theme.TabTheme.BackgroundImage != nil {
-			t.computedParams.BackgroundImage = theme.TabTheme.BackgroundImage
-		}
-	}
 }

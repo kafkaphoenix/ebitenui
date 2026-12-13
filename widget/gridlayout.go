@@ -320,13 +320,7 @@ func (g *GridLayout) keep(colWidths, rowHeights []int) {
 }
 
 func (g *GridLayout) applyLayoutData(ld GridLayoutData, wx int, wy int, ww int, wh int, x int, y int, cw int, ch int) (int, int, int, int) {
-	if ld.MaxWidth > 0 && ww > ld.MaxWidth {
-		ww = ld.MaxWidth
-	}
-
-	if ld.MaxHeight > 0 && wh > ld.MaxHeight {
-		wh = ld.MaxHeight
-	}
+	ww, wh = g.applyMaxSize(ld, ww, wh)
 
 	switch ld.HorizontalPosition {
 	case GridLayoutPositionStart:

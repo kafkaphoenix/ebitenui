@@ -144,7 +144,7 @@ func (n *Notifications) RequestRelayout() {
 	n.container.RequestRelayout()
 }
 
-// SetupInputLayer implements InputLayerer.
+// SetupInputLayer implements input.Layerer.
 func (n *Notifications) SetupInputLayer(layers *input.Layers) {
 	n.init.Do()
 	n.container.SetupInputLayer(layers)

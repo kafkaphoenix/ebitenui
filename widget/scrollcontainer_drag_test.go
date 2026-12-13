@@ -111,6 +111,28 @@ func TestScrollContainer_DragKeepsMoving(t *testing.T) {
 	is.Equal(s.ScrollTop, rest)
 }
 
+// A fling that reaches the end stops there: the view scrolled back by a
+// key after it stays where the key put it.
+func TestScrollContainer_FlingStopsAtTheEnd(t *testing.T) {
+	is := is.New(t)
+
+	d := uitest.Use(t)
+	s := newDragScroll(t, nil, widget.ScrollContainerOpts.DragToScroll())
+	pointerAt(t, s, s, d, 49, true)
+	for y := 29; y >= 9; y -= 20 { // 20 px an update
+		pointerAt(t, s, s, d, y, true)
+	}
+	for range 20 { // let go: flung to the end
+		pointerAt(t, s, s, d, 9, false)
+	}
+	is.Equal(s.ScrollTop, 1.0)
+	s.ScrollBy(0, -75)
+	for range 5 {
+		pointerAt(t, s, s, d, 9, false)
+	}
+	is.True(nearly(s.ScrollTop, 0.5))
+}
+
 // A press that becomes a drag clicks nothing; one that stays put clicks.
 func TestScrollContainer_DraggedPressClicksNothing(t *testing.T) {
 	is := is.New(t)

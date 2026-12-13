@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"slices"
 	"unicode"
 	"unicode/utf8"
 )
@@ -114,9 +115,9 @@ func NewOnScreenKeyboard(opts ...OnScreenKeyboardOpt) *OnScreenKeyboard {
 		o(&cfg)
 	}
 	k := &OnScreenKeyboard{keyOpts: cfg.keyOpts}
-	k.container = &themedPanel{NewContainer(append([]ContainerOpt{ContainerOpts.Layout(NewRowLayout(
+	k.container = newThemedPanel(append([]ContainerOpt{ContainerOpts.Layout(NewRowLayout(
 		RowLayoutOpts.Direction(DirectionVertical), RowLayoutOpts.Spacing(6),
-		RowLayoutOpts.Padding(NewInsetsSimple(8))))}, cfg.containerOpts...)...)}
+		RowLayoutOpts.Padding(NewInsetsSimple(8))))}, cfg.containerOpts...)...)
 	stretch := WidgetOpts.LayoutData(RowLayoutData{Stretch: true})
 	k.preview = NewText(append(cfg.previewOpts, TextOpts.WidgetOpts(stretch))...)
 	k.preview.Label = " " // a line's height before it shows a text
@@ -164,7 +165,7 @@ func trueSlice(n int) []bool {
 
 // key returns a key labeled label that calls press when clicked.
 func (k *OnScreenKeyboard) key(label string, press func()) *Button {
-	return NewButton(append(k.keyOpts[:len(k.keyOpts):len(k.keyOpts)],
+	return NewButton(append(slices.Clip(k.keyOpts),
 		ButtonOpts.TextLabel(label),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { press() }))...)
 }

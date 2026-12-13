@@ -4,17 +4,23 @@ import (
 	"cmp"
 	img "image"
 	"image/color"
+	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
 	"unicode/utf8"
+	"weak"
 
+	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
+	"golang.org/x/image/font/basicfont"
 )
 
 // body is a row of the tables tested: a body's name, mass and the year it
@@ -136,13 +142,17 @@ func TestTable_Sorts(t *testing.T) {
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1, Descending: true}}) // unsortable: unchanged
 }
 
-// A filter shows only the rows it keeps, in their order; Rows stays every
-// row, and rows added later are sorted into place and filtered.
+// A filter, given from the start or set, shows only the rows it keeps, in
+// their order; Rows stays every row, and rows added later are sorted into
+// place and filtered.
 func TestTable_Filter(t *testing.T) {
 	is := is.New(t)
 
-	tb := newTable(t, 500, bodies(), widget.TableOpts.SortBy(widget.TableSort{Column: 0}))
-	tb.SetFilter(func(r any) bool { return strings.Contains(bodyName(r), "a") })
+	hasA := func(r any) bool { return strings.Contains(bodyName(r), "a") }
+	byName := widget.TableOpts.SortBy(widget.TableSort{Column: 0})
+	is.Equal(names(newTable(t, 500, bodies(), byName, widget.TableOpts.Filter(hasA)).ShownRows()), []string{"Earth", "Europa", "Mars"})
+	tb := newTable(t, 500, bodies(), byName)
+	tb.SetFilter(hasA)
 	is.Equal(names(tb.ShownRows()), []string{"Earth", "Europa", "Mars"})
 	is.Equal(len(tb.Rows()), 4)
 	tb.AddRow(&body{"Ganymede", 1.48e23, 1610})
@@ -164,6 +174,38 @@ func TestTable_FitsText(t *testing.T) {
 	is.True(strings.HasSuffix(s, "…"))
 	is.True(utf8.RuneCountInString(s) < 10)
 	is.Equal(widget.FontAdvanceAt(s, utf8.RuneCountInString(s), loadFont(t)) <= 50-12, true) // within the padding
+}
+
+// In a face without "…", text too long for its cell or its header ends
+// with "...".
+func TestTable_FitsTextInAFaceWithoutAnEllipsis(t *testing.T) {
+	is := is.New(t)
+
+	basic := text.Face(text.NewGoXFace(basicfont.Face7x13))
+	rows := []any{&body{"Mars and its moons, Phobos and Deimos", 6.42e23, 1659}}
+	tb := newTable(t, 500, rows, widget.TableOpts.Face(&basic))
+	tb.SetColumnWidth(0, 50)
+	tb.SetColumnWidth(1, 50)
+	drawTable(tb)
+	is.True(strings.HasSuffix(tb.CellText(0, 0), "..."))
+	is.True(strings.HasSuffix(tb.Header().Text(1), "...")) // "Mass (kg)"
+}
+
+// A column as first fitted shows its header whole beside its sort mark.
+func TestTable_FittedColumnsShowTheirHeaders(t *testing.T) {
+	headers := []string{"Semi-major axis", "Eccentricity", "Inclination", "Orbital period", "Discovered by", "Mean anomaly", "Albedo index", "Rotation"}
+	cols := make([]widget.TableColumn, len(headers))
+	sorts := make([]widget.TableSort, len(headers))
+	for i, h := range headers {
+		cols[i] = widget.TableColumn{Header: h, Text: func(any) string { return "" }, Compare: func(any, any) int { return 0 }}
+		sorts[i] = widget.TableSort{Column: len(bodyColumns) + i}
+	}
+	tb := newTable(t, 3000, nil, widget.TableOpts.Columns(cols...), widget.TableOpts.SortBy(sorts...))
+	for i, h := range headers {
+		if got := tb.Header().Text(len(bodyColumns) + i); got != h {
+			t.Errorf("%q shown as %q", h, got)
+		}
+	}
 }
 
 // Dragging a column's edge in the header resizes it, no narrower than its
@@ -305,4 +347,70 @@ func TestTable_APressMovedOffSortsNothing(t *testing.T) {
 		updateOnce(tb, &widget.UpdateObject{})
 	}
 	is.Equal(tb.SortedBy(), []widget.TableSort(nil))
+}
+
+// A table's selection follows its rows: removing a row leaves it as it
+// was; removing the row selected clears it, told once.
+func TestTable_SelectionFollowsTheRows(t *testing.T) {
+	is := is.New(t)
+	rows := bodies()
+	var told []any
+	tb := newTable(t, 400, rows, widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { told = append(told, a.Row) }))
+	tb.List().SetSelectedEntry(rows[1])
+	event.ExecuteDeferred()
+	told = nil
+	tb.RemoveRow(rows[0])
+	event.ExecuteDeferred()
+	is.Equal([]any{tb.SelectedRow(), len(told)}, []any{rows[1], 0})
+	tb.RemoveRow(rows[1])
+	event.ExecuteDeferred()
+	is.Equal([]any{tb.SelectedRow(), told}, []any{nil, []any{nil}})
+}
+
+// A table keeps none of the rows taken from it: given fewer, it holds none
+// of the others.
+func TestTable_KeepsNoRowGone(t *testing.T) {
+	is := is.New(t)
+	kept := &body{name: "Earth"}
+	var freed weak.Pointer[body]
+	tb := func() *widget.Table {
+		gone := &body{name: "Mars"}
+		freed = weak.Make(gone)
+		return newTable(t, 300, []any{kept, gone})
+	}()
+	tb.SetRows([]any{kept})
+	drawTable(tb)
+	runtime.GC()
+	is.True(freed.Value() == nil)
+	runtime.KeepAlive(tb)
+}
+
+// Set to the width it has, a column binds no row again: the game's texts
+// aren't asked again; a new width asks them.
+func TestTable_SameWidthBindsNothing(t *testing.T) {
+	is := is.New(t)
+	asked := 0
+	cols := slices.Clone(bodyColumns)
+	cols[0].Text = func(r any) string { asked++; return bodyName(r) }
+	tb := newTable(t, 500, bodies(), widget.TableOpts.Columns(cols...))
+	n := asked
+	tb.SetColumnWidth(0, tb.ColumnWidth(0))
+	drawTable(tb)
+	is.Equal(asked, n)
+	tb.SetColumnWidth(0, tb.ColumnWidth(0)+10)
+	drawTable(tb)
+	is.True(asked > n)
+}
+
+// In a theme with no button look and none given, a table's header draws
+// its titles on no face.
+func TestTable_HeaderWithoutAFace(t *testing.T) {
+	is := is.New(t)
+	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(bodies()), widget.TableOpts.Face(loadFont(t)),
+		widget.TableOpts.ListParams(&widget.ListParams{ScrollContainerImage: emptyView(t), Slider: emptySlider(t), EntryColor: clearColors()}))
+	tb.Validate()
+	tb.SetLocation(img.Rect(0, 0, 500, 200))
+	drawTable(tb)
+	is.True(tb.ComputedParams().HeaderImage == nil)
+	is.Equal(tb.CellText(0, 0), bodyName(bodies()[0]))
 }

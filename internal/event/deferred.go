@@ -23,6 +23,7 @@ func AddDeferred(d DeferredAction) {
 // ExecuteDeferred processes the queue of deferred actions and executes them.
 func ExecuteDeferred() {
 	defer func(d []DeferredAction) {
+		clear(d[:cap(d)]) // the actions done, and what they hold, go
 		deferredActions = d[:0]
 	}(deferredActions)
 

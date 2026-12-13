@@ -126,10 +126,93 @@ func TestTextArea_MaxLines(t *testing.T) {
 	log.SetText("b\nc\nd\n")
 	log.PrependText("a\n")
 	is.Equal(log.GetText(), "a\nb\nc\n") // newest first: the last went
+	log.SetText("b")
+	log.PrependText("a\n")
+	is.Equal(log.GetText(), "a\nb") // fewer: all kept, the last line open
 
 	is.Equal(newLog(t, 2, widget.TextAreaOpts.Text("x\ny\nz")).GetText(), "y\nz") // from the start
 
 	all := newLog(t, 0)
 	all.SetText("1\n2\n3\n4\n5")
 	is.Equal(all.GetText(), "1\n2\n3\n4\n5") // 0 keeps all
+	all.PrependText("0\n")
+	is.Equal(all.GetText(), "0\n1\n2\n3\n4\n5")
+}
+
+// A text area with BBCode tells its handlers of the pointer entering a
+// link, a click on it and the pointer leaving it; StripBBCode leaves out
+// the tags it would show as written, and set false, over its theme's, it
+// shows them.
+func TestTextArea_LinksAndTags(t *testing.T) {
+	is := is.New(t)
+	var told []string
+	tell := func(what string) widget.LinkHandlerFunc {
+		return func(a *widget.LinkEventArgs) { told = append(told, what+" "+a.ID) }
+	}
+	wide := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60)))
+	a := widget.NewTextArea(wide, widget.TextAreaOpts.ProcessBBCode(true), widget.TextAreaOpts.Text("[link=go]here[/link] and on"),
+		widget.TextAreaOpts.LinkCursorEnteredEvent(tell("entered")), widget.TextAreaOpts.LinkClickedEvent(tell("clicked")),
+		widget.TextAreaOpts.LinkCursorExitedEvent(tell("exited")))
+	stripped := widget.NewTextArea(wide, widget.TextAreaOpts.StripBBCode(true), widget.TextAreaOpts.Text("[b]bold[/b]"))
+	shown := widget.NewTextArea(wide, widget.TextAreaOpts.StripBBCode(false), widget.TextAreaOpts.Text("[b]bold[/b]")) // over the theme's
+	_, drv := column(t, a, stripped, shown)
+	r, pad := a.Text().GetWidget().Rect, a.Text().ComputedParams().Padding
+	drv.Click(r.Min.Add(image.Pt(pad.Left+5, pad.Top+5)))
+	drv.Cursor = image.Pt(600, 400)
+	drv.Frames(1)
+	is.Equal(told, []string{"entered go", "clicked go", "exited go"})
+	is.Equal(shownLines(stripped.Text()), []string{"bold"})
+	is.Equal(shownLines(shown.Text()), []string{"[b]bold[/b]"})
+}
+
+// Across, a text area set to scroll to the end starts at its lines' end
+// and goes there as its text changes; one set to start there only starts
+// there; one set to neither stays where the reader left it.
+func TestTextArea_HorizontalScrollMode(t *testing.T) {
+	line := strings.Repeat("a long line ", 10)
+	for name, tc := range map[string]struct {
+		mode         widget.ScrollMode
+		start, after float64
+	}{
+		"to the end":         {widget.ScrollEnd, 1, 1},
+		"only as it is made": {widget.PositionAtEnd, 1, 0.5},
+		"not at all":         {widget.None, 0, 0.5},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			a := newTextArea(t, widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways),
+				widget.TextAreaOpts.HorizontalScrollMode(tc.mode), widget.TextAreaOpts.Text(line))
+			a.GetWidget().Rect = image.Rect(0, 0, 100, 60)
+			render(a, t)
+			view := a.ScrollContainer()
+			is.Equal(view.ScrollLeft, tc.start)
+			view.ScrollLeft = 0.5
+			a.SetText(line + "more")
+			is.Equal(view.ScrollLeft, tc.after)
+		})
+	}
+}
+
+// A text area made to scroll by dragging scrolls as its text is dragged;
+// one not, doesn't. Its view and scrollbar sit ControlWidgetSpacing
+// apart, its text ScrollContainerPadding inside its view.
+func TestTextArea_DragsAndPlacesItsParts(t *testing.T) {
+	is := is.New(t)
+	text := widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40))
+	size := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+		widget.WidgetOpts.MinSize(200, 0), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
+	dragged := widget.NewTextArea(text, size, widget.TextAreaOpts.DragToScroll(),
+		widget.TextAreaOpts.ControlWidgetSpacing(9), widget.TextAreaOpts.ScrollContainerPadding(widget.NewInsetsSimple(7)))
+	still := widget.NewTextArea(text, size)
+	_, drv := column(t, dragged, still)
+	for _, a := range []*widget.TextArea{dragged, still} {
+		c := center(a.GetWidget().Rect)
+		drv.Drag(c, c.Sub(image.Pt(0, 40)), 4)
+	}
+	is.True(dragged.ScrollContainer().ScrollTop > 0)
+	is.Equal(still.ScrollContainer().ScrollTop, 0.0)
+
+	view := dragged.ScrollContainer().GetWidget().Rect
+	is.Equal(dragged.VSlider().GetWidget().Rect.Min.X-view.Max.X, 9)
+	is.Equal(dragged.ScrollContainer().ViewRect().Min.Sub(view.Min), image.Pt(7, 7))
 }

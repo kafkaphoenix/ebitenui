@@ -245,10 +245,7 @@ func (l *Loading) PreferredSize() (int, int) {
 		tw, th := l.tip.PreferredSize()
 		w, h = max(w, tw), h+loadingTipGap+th
 	}
-	if l.widget != nil {
-		w, h = max(w, l.widget.MinWidth), max(h, l.widget.MinHeight)
-	}
-	return w, h
+	return l.widget.atLeastMin(w, h)
 }
 
 // indicatorSize returns the bar's or the spinner's size in a widget span

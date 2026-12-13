@@ -152,11 +152,7 @@ func (o PromptOptions) Params(params *PromptParams) PromptOpt {
 // its hold.
 func (o PromptOptions) ActivatedHandler(f func(args *PromptActivatedEventArgs)) PromptOpt {
 	return func(p *Prompt) {
-		p.ActivatedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*PromptActivatedEventArgs); ok {
-				f(a)
-			}
-		})
+		p.ActivatedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -172,11 +168,10 @@ func (p *Prompt) GetWidget() *Widget {
 // HoldProgress is how far the input has been held, from 0 to 1 once held
 // for the hold; 0 without one.
 func (p *Prompt) HoldProgress() float64 {
-	n := updatesIn(p.hold)
-	if p.hold <= 0 || n == 0 {
+	if p.hold <= 0 {
 		return 0
 	}
-	return min(1, float64(p.held)/float64(n))
+	return min(1, float64(p.held)/float64(updatesIn(p.hold)))
 }
 
 // Validate takes the prompt's look, its PromptParams over its theme's over
@@ -184,14 +179,7 @@ func (p *Prompt) HoldProgress() float64 {
 // face and text color; it draws its caps when what they show changed.
 func (p *Prompt) Validate() {
 	p.init.Do()
-	var themed *PromptParams
-	defaults := &PromptParams{CapColor: color.White, CapTextColor: color.Black, TextColor: color.White, RingColor: color.White,
-		Spacing: new(8), RingWidth: new(3), Padding: &Insets{}}
-	if theme := p.widget.GetTheme(); theme != nil {
-		defaults.CapFace, defaults.TextFace, defaults.TextColor = theme.DefaultFace, theme.DefaultFace, theme.DefaultTextColor
-		themed = theme.PromptTheme
-	}
-	p.computedParams = *p.definedParams.over(themed.over(defaults))
+	p.populateComputedParams()
 	c := &p.computedParams
 	p.capText.SetFace(c.CapFace)
 	p.capText.SetColor(c.CapTextColor)
@@ -206,6 +194,19 @@ func (p *Prompt) Validate() {
 		p.slot = p.slot.Add(img.Pt(e, e))
 	}
 	p.place()
+}
+
+// populateComputedParams takes the look from the options, then the theme,
+// then the defaults.
+func (p *Prompt) populateComputedParams() {
+	var themed *PromptParams
+	defaults := &PromptParams{CapColor: color.White, CapTextColor: color.Black, TextColor: color.White, RingColor: color.White,
+		Spacing: new(8), RingWidth: new(3), Padding: &Insets{}}
+	if theme := p.widget.GetTheme(); theme != nil {
+		defaults.CapFace, defaults.TextFace, defaults.TextColor = theme.DefaultFace, theme.DefaultFace, theme.DefaultTextColor
+		themed = theme.PromptTheme
+	}
+	p.computedParams = *p.definedParams.over(themed.over(defaults))
 }
 
 // drawCaps draws each device's cap once for what it shows: a key's a box
@@ -238,7 +239,7 @@ func (p *Prompt) drawCaps() {
 		}
 		p.caps[d] = ebiten.NewImage(w, h)
 		var path vector.Path
-		outline(&path, 0, 0, float32(w), float32(h), r, 1)
+		outline(&path, 0, 0, float32(w), float32(h), r)
 		op := &vector.DrawPathOptions{AntiAlias: true}
 		op.ColorScale.ScaleWithColor(c.CapColor)
 		vector.FillPath(p.caps[d], &path, &vector.FillOptions{}, op)
@@ -262,10 +263,13 @@ func (p *Prompt) shows(last input.Device) input.Device {
 
 func (p *Prompt) PreferredSize() (int, int) {
 	p.init.Do()
+	if p.computedParams.Spacing == nil { // not validated yet, as before it joins a UI
+		p.populateComputedParams()
+	}
 	tw, th := p.text.PreferredSize()
 	pad := p.computedParams.Padding
 	w, h := p.slot.X+*p.computedParams.Spacing+tw+pad.Dx(), max(p.slot.Y, th)+pad.Dy()
-	return max(w, p.widget.MinWidth), max(h, p.widget.MinHeight)
+	return p.widget.atLeastMin(w, h)
 }
 
 func (p *Prompt) SetLocation(rect img.Rectangle) {
@@ -307,7 +311,7 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 		p.place()
 		p.widget.markChanged()
 	}
-	if p.widget.Disabled {
+	if p.widget.IsDisabled() {
 		p.letGo()
 		return
 	}
@@ -378,41 +382,19 @@ func (p *Prompt) Render(screen *ebiten.Image) {
 	p.text.Render(screen)
 }
 
-// outline adds to path the outline of the w by h box at x, y, its corners
-// r round, from the middle of its top clockwise t of the way round, from
-// 0 to 1, closed when all of it.
-func outline(path *vector.Path, x, y, w, h, r, t float32) {
-	q := math.Pi / 2 * r
-	lengths := [9]float32{w/2 - r, q, h - 2*r, q, w - 2*r, q, h - 2*r, q, w/2 - r}
-	var total float32
-	for _, l := range lengths {
-		total += l
-	}
-	left := t * total
-	path.MoveTo(x+w/2, y)
-	// the straight sides' ends, and the corners' centers and starting angles
-	lines := [5][4]float32{{x + w/2, y, x + w - r, y}, {x + w, y + r, x + w, y + h - r}, {x + w - r, y + h, x + r, y + h}, {x, y + h - r, x, y + r}, {x + r, y, x + w/2, y}}
-	corners := [4][3]float32{{x + w - r, y + r, -math.Pi / 2}, {x + w - r, y + h - r, 0}, {x + r, y + h - r, math.Pi / 2}, {x + r, y + r, math.Pi}}
-	for i, l := range lengths {
-		if left <= 0 {
-			break
-		}
-		f := float32(1)
-		if l > 0 {
-			f = min(1, left/l)
-		}
-		left -= l
-		if i%2 == 0 {
-			s := lines[i/2]
-			path.LineTo(s[0]+(s[2]-s[0])*f, s[1]+(s[3]-s[1])*f)
-		} else {
-			c := corners[i/2]
-			path.Arc(c[0], c[1], r, c[2], c[2]+f*math.Pi/2, vector.Clockwise)
-		}
-	}
-	if t >= 1 {
-		path.Close()
-	}
+// outline adds to path the closed outline of the w by h box at x, y, its
+// corners r round.
+func outline(path *vector.Path, x, y, w, h, r float32) {
+	path.MoveTo(x+r, y)
+	path.LineTo(x+w-r, y)
+	path.Arc(x+w-r, y+r, r, -math.Pi/2, 0, vector.Clockwise)
+	path.LineTo(x+w, y+h-r)
+	path.Arc(x+w-r, y+h-r, r, 0, math.Pi/2, vector.Clockwise)
+	path.LineTo(x+r, y+h)
+	path.Arc(x+r, y+h-r, r, math.Pi/2, math.Pi, vector.Clockwise)
+	path.LineTo(x, y+r)
+	path.Arc(x+r, y+r, r, math.Pi, 3*math.Pi/2, vector.Clockwise)
+	path.Close()
 }
 
 func (p *Prompt) createWidget() {

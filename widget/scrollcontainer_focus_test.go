@@ -332,3 +332,45 @@ func TestTabBook_StripTakesNoFocus(t *testing.T) {
 	drv.Frames(2)
 	is.Equal(len(ui.Container.(*widget.Container).GetFocusers()), 0)
 }
+
+// With the focus on nothing, the page keys scroll nothing.
+func TestScrollContainer_PageKeysWithoutTheFocus(t *testing.T) {
+	is := is.New(t)
+	v := newViewUI(t, newBlock(200, 500))
+	v.drv.Key(ebiten.KeyPageDown)
+	is.Equal(v.scrolled(), image.Point{})
+}
+
+// A link the game sets on the focused view (AddFocus), as on any widget,
+// takes the focus its way, once the view can scroll no further that way.
+func TestScrollContainer_FocusLink(t *testing.T) {
+	is := is.New(t)
+	v := newViewUI(t, newBlock(200, 300))
+	v.view.Focus(true)
+	v.drv.Frames(1)
+	v.ui.GetFocusedWidget().AddFocus(widget.FocusNorth, v.after)
+	v.drv.Button(ebiten.StandardGamepadButtonLeftTop)
+	is.True(v.ui.GetFocusedWidget() == v.after)
+}
+
+// A scroll set past its ends shows them: before its start, the start;
+// past its end, the end.
+func TestScrollContainer_ScrollSetPastItsEnds(t *testing.T) {
+	is := is.New(t)
+	v := newViewUI(t, newBlock(300, 300))
+	for _, c := range []struct{ set, shown float64 }{{-1, 0}, {2, 1}} {
+		v.view.ScrollLeft, v.view.ScrollTop = c.set, c.set
+		v.drv.Frames(1)
+		is.Equal([2]float64{v.view.ScrollLeft, v.view.ScrollTop}, [2]float64{c.shown, c.shown})
+	}
+}
+
+// A content that draws nothing is placed where it is scrolled to all the
+// same, for the input it takes there.
+func TestScrollContainer_PlacesContentThatDrawsNothing(t *testing.T) {
+	is := is.New(t)
+	content := newSimpleWidget(200, 300, nil)
+	v := newViewUI(t, content)
+	is.Equal(content.GetWidget().Rect, v.view.ContentRect())
+	is.Equal(content.GetWidget().Rect.Size(), image.Pt(200, 300))
+}

@@ -62,6 +62,7 @@ func TestUI_ChangeFocusToTheNearestInADirection(t *testing.T) {
 		{g[1][1], widget.FocusNorth, g[0][1]},
 		{g[1][1], widget.FocusSouth, g[2][1]},
 		{g[1][1], widget.FocusNortheast, g[0][2]},
+		{g[1][1], widget.FocusSoutheast, g[2][2]},
 		{g[1][1], widget.FocusSouthwest, g[2][0]},
 		{g[1][2], widget.FocusEast, g[1][2]}, // nothing further east
 		{g[0][0], widget.FocusNorthwest, g[0][0]},
@@ -130,7 +131,8 @@ func TestUI_ChangeFocusPreviousWraps(t *testing.T) {
 }
 
 // ActivateFocused clicks the focused button, as Enter does; it does nothing
-// without a focused widget or for a disabled one.
+// without a focused widget, for a disabled one, or for one that neither
+// clicks nor submits, as a slider.
 func TestUI_ActivateFocused(t *testing.T) {
 	is := is.New(t)
 
@@ -148,6 +150,9 @@ func TestUI_ActivateFocused(t *testing.T) {
 	is.True(!ui.ActivateFocused())
 	event.ExecuteDeferred()
 	is.Equal(clicks, 1)
+
+	ui.SetFocusedWidget(widget.NewSlider())
+	is.True(!ui.ActivateFocused())
 }
 
 // With GamepadFocus on, the gamepads' D-pad moves the focus and their bottom
@@ -188,4 +193,105 @@ func TestUI_GamepadFocus(t *testing.T) {
 
 	tap(ebiten.StandardGamepadButtonRightBottom, 1)
 	is.Equal(clicks, 1) // the bottom face button, on either pad
+}
+
+// The focus leaves a widget that can no longer take it as the UI next
+// updates, for the next one: one disabled, hidden, taken out of the UI, or
+// in a window closed.
+func TestUI_FocusLeavesAWidgetThatCannotTakeIt(t *testing.T) {
+	for name, lose := range map[string]func(ui *ebitenui.UI, b *widget.Button, w *widget.Window){
+		"disabled": func(_ *ebitenui.UI, b *widget.Button, _ *widget.Window) { b.GetWidget().Disabled = true },
+		"hidden": func(_ *ebitenui.UI, b *widget.Button, _ *widget.Window) {
+			b.GetWidget().SetVisibility(widget.VisibilityHide)
+		},
+		"removed": func(ui *ebitenui.UI, b *widget.Button, _ *widget.Window) { ui.Container.RemoveChild(b) },
+		"in a window closed": func(_ *ebitenui.UI, _ *widget.Button, w *widget.Window) {
+			w.Close()
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			other := focusButton(image.Rect(10, 10, 60, 30))
+			b := focusButton(image.Rect(10, 40, 60, 60))
+			ui := focusUI(other)
+			var w *widget.Window
+			if name == "in a window closed" {
+				contents := widget.NewContainer()
+				contents.AddChild(b)
+				w = widget.NewWindow(widget.WindowOpts.Contents(contents))
+				ui.AddWindow(w)
+				w.SetLocation(image.Rect(100, 100, 200, 200))
+				b.GetWidget().Rect = image.Rect(110, 110, 160, 130)
+			} else {
+				ui.Container.AddChild(b)
+			}
+			useDevices(t, ui)
+			ui.SetFocusedWidget(b)
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == b)
+
+			lose(ui, b, w)
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == other)
+			is.True(!b.IsFocused())
+		})
+	}
+}
+
+// A press on a disabled widget takes the focus away, as a press on
+// nothing that takes it does.
+func TestUI_APressOnADisabledWidgetTakesTheFocusAway(t *testing.T) {
+	is := is.New(t)
+	focused := focusButton(image.Rect(10, 10, 60, 30))
+	disabled := focusButton(image.Rect(10, 40, 60, 60))
+	disabled.GetWidget().Disabled = true
+	ui := focusUI(focused, disabled)
+	d, _ := useDevices(t, ui)
+	ui.SetFocusedWidget(focused)
+	ui.Update()
+	for _, down := range []bool{true, false} {
+		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = image.Pt(30, 50), down
+		ui.Update()
+		event.ExecuteDeferred()
+	}
+	is.True(ui.GetFocusedWidget() == nil)
+	is.True(!focused.IsFocused())
+}
+
+// The UI has the focus while a widget holds it or a modal window is open;
+// clearing it takes it off the widget, which is told.
+func TestUI_HasFocusAndClearFocus(t *testing.T) {
+	is := is.New(t)
+
+	b := focusButton(image.Rect(0, 0, 40, 20))
+	ui := focusUI(b)
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(1)
+	is.True(!ui.HasFocus())
+	ui.SetFocusedWidget(b)
+	is.True(ui.HasFocus() && b.IsFocused())
+	ui.ClearFocus()
+	is.True(!ui.HasFocus() && !b.IsFocused())
+	is.True(ui.GetFocusedWidget() == nil)
+
+	ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Modal(),
+		widget.WindowOpts.Location(image.Rect(100, 100, 140, 140))))
+	is.True(ui.HasFocus()) // a modal window open
+}
+
+// With DisableDefaultFocus the focus keys move no focus, the game moving
+// it; without, they do.
+func TestUI_DisableDefaultFocus(t *testing.T) {
+	is := is.New(t)
+
+	b := focusButton(image.Rect(0, 0, 40, 20))
+	ui := focusUI(b)
+	ui.DisableDefaultFocus = true
+	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.Key(ebiten.KeyTab)
+	is.True(ui.GetFocusedWidget() == nil)
+	ui.DisableDefaultFocus = false
+	drv.Key(ebiten.KeyTab)
+	is.True(ui.GetFocusedWidget() == b)
 }

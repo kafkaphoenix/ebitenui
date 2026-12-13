@@ -49,6 +49,7 @@ type Text struct {
 	StripBBCode    bool
 
 	widgetOpts []WidgetOpt
+	noShadow   bool // SetShadow(nil): none, whatever its theme's
 
 	init         *MultiOnce
 	widget       *Widget
@@ -59,22 +60,33 @@ type Text struct {
 	cache        *textCache // the text as an image, with its UI's TextCache
 	colorList    *datastructures.Stack[color.Color]
 	linkStack    *datastructures.Stack[linkData]
-	currentLink  *bbCodeText
-	previousLink *bbCodeText
+	hoveredLink  *linkData // the link the pointer was on as it last updated, nil for none
+	oneColor     bool      // its BBCode's colors and links drawn in its own color, as a disabled button's
 	glyphOp      ebiten.DrawImageOptions
 	segmenter    segmenter.Segmenter // finds where a wrapped line may break
 	glyphs       []text.Glyph        // every line's or piece's glyphs, reused by each measure
 
-	// Reused by wrapBlocks: a line's runes, where its blocks end, and the
-	// pieces of one segment.
-	wrapRunes  []rune
-	wrapEnds   []int
-	wrapPieces []*bbCodeText
+	// Reused by each measure: the pieces of text it lays out, pieces[:used]
+	// in use, every line's pieces in order, each line a run of them, and a
+	// line's one block when it has no tags.
+	pieces     []*bbCodeText
+	used       int
+	linePieces []*bbCodeText
+	blocks     []*bbCodeText
+
+	// Reused by wrapBlocks: a line's runes, where each starts in its block,
+	// where its blocks end, and the pieces of one segment.
+	wrapRunes []rune
+	wrapAt    []int
+	wrapEnds  []int
+	wrapParts []wrapPiece
 
 	// What it does with a line longer than its room (Overflow): a
-	// marquee's scroll, an ellipsis's tooltip with the whole text.
+	// marquee's scroll, the ellipsis cutting it and its tooltip with the
+	// whole text (the ellipsis made as it first cuts, as few texts do).
 	overflow TextOverflow
 	marquee  textMarquee
+	ellipsis *ellipsis
 	cut      cutTip
 
 	LinkClickedEvent       *event.Event
@@ -88,6 +100,8 @@ type textMeasurements struct {
 	metrics       text.Metrics // the face's metrics when measured
 	maxWidth      float64
 	ProcessBBCode bool
+	stripBBCode   bool
+	links         int     // the label's links, counted as they open
 	room          float64 // the room an ellipsis cut the lines to, -1 for none
 	wrapRoom      float64 // the width a wrapping text's lines wrapped at, -1 for none
 	cut           bool    // whether it cut a line
@@ -109,14 +123,20 @@ type bbCodeText struct {
 	glyphs    []text.Glyph // laid out when processing BBCode and first drawn
 	color     color.Color
 	linkValue *linkData
-	hovered   bool
 }
 
+// linkData is a link of a label, as measured.
 type linkData struct {
-	id         string
-	text       string
-	args       map[string]string
-	textBlocks []*bbCodeText
+	id   string
+	text string
+	args map[string]string
+	n    int // which of the label's links it is, from 0
+}
+
+// sameLink reports whether a and b, links perhaps measured apart, are the
+// same link of the label: the same of its links, by the same id.
+func sameLink(a, b *linkData) bool {
+	return a == b || a != nil && b != nil && a.n == b.n && a.id == b.id
 }
 
 type TextLinkColor struct {
@@ -166,6 +186,7 @@ func NewText(opts ...TextOpt) *Text {
 		marquee:                textMarquee{speed: 30, wait: time.Second},
 	}
 
+	t.colorList.Push(&t.computedParams.Color) // the base of the BBCode colors: the text's own
 	t.init.Append(t.createWidget)
 
 	for _, o := range opts {
@@ -185,58 +206,34 @@ func (t *Text) Validate() {
 	if t.computedParams.Face == nil {
 		panic("Text: Face is required.")
 	}
-
-	t.colorList.Push(&t.computedParams.Color)
 }
 
+// populateComputedParams merges the text's look: its options over its
+// theme's text look over the theme's face and text color; link colors
+// state by state.
 func (t *Text) populateComputedParams() {
-	txtParams := TextParams{}
-	theme := t.widget.GetTheme()
-	if theme != nil {
-		if theme.TextTheme != nil {
-			txtParams.Color = theme.TextTheme.Color
-			txtParams.Face = theme.TextTheme.Face
-			txtParams.Padding = theme.TextTheme.Padding
-			txtParams.LinkColor = theme.TextTheme.LinkColor
-			txtParams.Position = theme.TextTheme.Position
-			txtParams.Shadow = theme.TextTheme.Shadow
+	p := TextParams{}
+	if theme := t.widget.GetTheme(); theme != nil {
+		p.Face, p.Color = theme.DefaultFace, theme.DefaultTextColor
+		if tt := theme.TextTheme; tt != nil {
+			p.Face, p.Color = first(tt.Face, p.Face), first(tt.Color, p.Color)
+			p.Padding, p.LinkColor, p.Position, p.Shadow = tt.Padding, tt.LinkColor, tt.Position, tt.Shadow
 		}
 	}
-	if t.definedParams.Face != nil {
-		txtParams.Face = t.definedParams.Face
+	d := t.definedParams
+	p.Face, p.Color = first(d.Face, p.Face), first(d.Color, p.Color)
+	p.Padding, p.Position = first(d.Padding, p.Padding, &Insets{}), first(d.Position, p.Position, &TextPositioning{})
+	p.Shadow = first(d.Shadow, p.Shadow)
+	if t.noShadow {
+		p.Shadow = nil
 	}
-	if t.definedParams.Padding != nil {
-		txtParams.Padding = t.definedParams.Padding
-	}
-	if t.definedParams.Color != nil {
-		txtParams.Color = t.definedParams.Color
-	}
-	if t.definedParams.Position != nil {
-		txtParams.Position = t.definedParams.Position
-	}
-	if t.definedParams.LinkColor != nil {
-		txtParams.LinkColor = t.definedParams.LinkColor
-	}
-	if t.definedParams.Shadow != nil {
-		txtParams.Shadow = t.definedParams.Shadow
-	}
-
-	if txtParams.Padding == nil {
-		txtParams.Padding = &Insets{}
-	}
-
-	if txtParams.LinkColor == nil {
-		txtParams.LinkColor = &TextLinkColor{
+	if p.LinkColor = d.LinkColor.over(p.LinkColor); p.LinkColor == nil {
+		p.LinkColor = &TextLinkColor{
 			Idle:  color.NRGBA{R: 0, G: 0, B: 250, A: 255},
 			Hover: color.NRGBA{R: 255, G: 0, B: 250, A: 255},
 		}
 	}
-
-	if txtParams.Position == nil {
-		txtParams.Position = &TextPositioning{}
-	}
-
-	t.computedParams = txtParams
+	t.computedParams = p
 }
 
 func (o TextOptions) WidgetOpts(opts ...WidgetOpt) TextOpt {
@@ -297,19 +294,24 @@ func (o TextOptions) Position(h TextPosition, v TextPosition) TextOpt {
 	}
 }
 
-// This option tells the text object to process BBCodes.
+// ProcessBBCode sets whether the text takes these BBCode tags:
+//   - [color=#FFFFFF]text[/color] draws text in a color;
+//   - [link=id name1=value1 ... nameN=valueN]text[/link] makes text a link,
+//     telling its handlers its id, its arguments, named in lower case, and
+//     its text.
 //
-// Currently the system supports the following BBCodes:
-//   - color - [color=#FFFFFF] text [/color] - defines a color code for the enclosed text
-//   - link - [link=id arg1:value1 ... argX:valueX] text [/link] - defines a clickable section of text,
-//     that will trigger a callback.
+// A color or a link goes on over the lines after the one it opens on until
+// its tag ends it, and ends with the label. Other tags show as written,
+// unless stripped.
 func (o TextOptions) ProcessBBCode(processBBCode bool) TextOpt {
 	return func(t *Text) {
 		t.ProcessBBCode = processBBCode
 	}
 }
 
-// Set whether or not the text area should automatically strip out BBCodes from being displayed.
+// StripBBCode sets whether the text leaves out the BBCode tags it would
+// show as written: tags other than color and link, and, when it does not
+// process BBCode, those too.
 func (o TextOptions) StripBBCode(stripBBCode bool) TextOpt {
 	return func(t *Text) {
 		t.StripBBCode = stripBBCode
@@ -341,11 +343,7 @@ func (o TextOptions) MaxWidth(maxWidth float64) TextOpt {
 func (o TextOptions) LinkClickedHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkClickedEvent.AddHandler(func(args any) {
-				if arg, ok := args.(*LinkEventArgs); ok {
-					f(arg)
-				}
-			})
+			b.LinkClickedEvent.AddHandler(event.WrapHandler(f))
 		}
 	}
 }
@@ -356,11 +354,7 @@ func (o TextOptions) LinkClickedHandler(f LinkHandlerFunc) TextOpt {
 func (o TextOptions) LinkCursorEnteredHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkCursorEnteredEvent.AddHandler(func(args any) {
-				if arg, ok := args.(*LinkEventArgs); ok {
-					f(arg)
-				}
-			})
+			b.LinkCursorEnteredEvent.AddHandler(event.WrapHandler(f))
 		}
 	}
 }
@@ -371,11 +365,7 @@ func (o TextOptions) LinkCursorEnteredHandler(f LinkHandlerFunc) TextOpt {
 func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkCursorExitedEvent.AddHandler(func(args any) {
-				if arg, ok := args.(*LinkEventArgs); ok {
-					f(arg)
-				}
-			})
+			b.LinkCursorExitedEvent.AddHandler(event.WrapHandler(f))
 		}
 	}
 }
@@ -390,35 +380,47 @@ func (t *Text) SetLabelBytes(b []byte) {
 	}
 }
 
+// SetColor sets the text's color; nil takes its theme's.
 func (t *Text) SetColor(color color.Color) {
-	t.definedParams.Color = color
-	t.computedParams.Color = color
+	setTextParam(t, &t.definedParams.Color, &t.computedParams.Color, color)
+}
+
+// setTextParam sets one of t's params, as Validate would: defined and
+// computed to v, or, for nil, computed to what its theme and the defaults
+// give.
+func setTextParam[T comparable](t *Text, defined, computed *T, v T) {
+	*defined, *computed = v, v
+	var none T
+	if v == none {
+		t.init.Do()
+		t.populateComputedParams()
+	}
 }
 
 // SetFace sets the face the text is drawn in. Text lays itself out again
 // when the face's metrics change, as when its size changes in place; call
 // SetFace after other changes to the same face, such as its variations,
-// features or Unicode ranges.
+// features or Unicode ranges. Nil takes its theme's face.
 func (t *Text) SetFace(face *text.Face) {
-	t.definedParams.Face = face
-	t.computedParams.Face = face
+	setTextParam(t, &t.definedParams.Face, &t.computedParams.Face, face)
 	t.measurements.face = nil
 }
 
-// SetShadow sets the text's shadow; nil draws none.
+// SetShadow sets the text's shadow; nil draws none, whatever its theme's.
 func (t *Text) SetShadow(shadow *TextShadow) {
+	t.noShadow = shadow == nil
 	t.definedParams.Shadow = shadow
 	t.computedParams.Shadow = shadow
 }
 
+// SetPadding sets the room around the text; nil takes its theme's.
 func (t *Text) SetPadding(padding *Insets) {
-	t.definedParams.Padding = padding
-	t.computedParams.Padding = padding
+	setTextParam(t, &t.definedParams.Padding, &t.computedParams.Padding, padding)
 }
 
+// SetPosition sets where the text sits in its room; nil takes its theme's.
 func (t *Text) SetPosition(position *TextPositioning) {
-	t.definedParams.Position = position
-	t.computedParams.Position = position
+	setTextParam(t, &t.definedParams.Position, &t.computedParams.Position, position)
 }
 
 func (t *Text) GetWidget() *Widget {
@@ -433,18 +435,19 @@ func (t *Text) SetLocation(rect image.Rectangle) {
 
 func (t *Text) PreferredSize() (int, int) {
 	t.init.Do()
-	t.measure()
-	t.told, t.toldOnce = [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}, true
-	w := int(math.Ceil(t.measurements.boundingBoxWidth)) + t.computedParams.Padding.Left + t.computedParams.Padding.Right
-	h := int(math.Ceil(t.measurements.boundingBoxHeight)) + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
+	if t.computedParams.Padding == nil { // not validated yet, as before it joins a UI
+		t.populateComputedParams()
+	}
+	var tw, th float64
+	if t.computedParams.Face != nil { // with no face yet, no text to measure
+		t.measure()
+		t.told, t.toldOnce = [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}, true
+		tw, th = t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight
+	}
+	w := int(math.Ceil(tw)) + t.computedParams.Padding.Left + t.computedParams.Padding.Right
+	h := int(math.Ceil(th)) + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
 
-	if t.widget != nil && h < t.widget.MinHeight {
-		h = t.widget.MinHeight
-	}
-	if t.widget != nil && w < t.widget.MinWidth {
-		w = t.widget.MinWidth
-	}
-	return w, h
+	return t.widget.atLeastMin(w, h)
 }
 
 func (t *Text) Render(screen *ebiten.Image) {
@@ -473,12 +476,8 @@ func (t *Text) Update(updObj *UpdateObject) {
 // relayoutIfResized asks the text's parents to lay out again, once, when
 // its size is no longer the one it last told a layout, such as after a
 // change of label, face or wrapping width, or a wrapping text's room, even
-// measured as it drew; before a layout asked it, when its size changes. A
-// text not yet validated has no face to measure with, and waits.
+// measured as it drew; before a layout asked it, when its size changes.
 func (t *Text) relayoutIfResized() {
-	if t.computedParams.Face == nil {
-		return
-	}
 	before := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
 	t.measure()
 	size := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
@@ -491,123 +490,91 @@ func (t *Text) relayoutIfResized() {
 	}
 }
 
+// handleLinkEvents hovers and clicks the link under the pointer, where draw
+// draws it, telling of a link entered or left only as the pointer enters
+// or leaves it, its label changing or not.
 func (t *Text) handleLinkEvents() {
-	r := t.widget.Rect
-	w := r.Dx()
-	p := r.Min
-	// Reset Hovered
-	for linesIdx := range t.measurements.processedLines {
-		for idx := range t.measurements.processedLines[linesIdx] {
-			t.measurements.processedLines[linesIdx][idx].hovered = false
-		}
+	was, is := t.hoveredLink, (*linkData)(nil)
+	if piece := t.linkAtPointer(); piece != nil {
+		is = piece.linkValue
+		t.widget.Input().SetCursorShape(input.CursorPointer)
+		t.widget.claimHover()
 	}
+	if was != nil && (is == nil || !sameLink(is, was)) {
+		t.fireLink(t.LinkCursorExitedEvent, was)
+	}
+	if is != nil && (was == nil || !sameLink(is, was)) {
+		t.fireLink(t.LinkCursorEnteredEvent, is)
+	}
+	if is != nil && t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, t.widget.EffectiveInputLayer()) {
+		t.fireLink(t.LinkClickedEvent, is)
+	}
+	t.hoveredLink = is
+}
 
-	// Process Hovered
-	cursorX, cursorY := t.widget.Input().CursorPosition()
-	cursorPoint := image.Point{X: cursorX, Y: cursorY}
-	drawnRectangle := t.widget.Rect
+// linkAtPointer returns the piece of a link under the pointer, as linkAt,
+// none where its input layer is inactive, as outside a scroll container's
+// view or under a window.
+func (t *Text) linkAtPointer() *bbCodeText {
+	x, y := t.widget.Input().CursorPosition()
+	if !t.widget.EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAny) {
+		return nil
+	}
+	return t.linkAt(image.Pt(x, y))
+}
+
+// takesPointerAt reports whether a link is at x, y: there the text takes
+// the pointer, unless the caller turned TrackHover off (claimHover).
+func (t *Text) takesPointerAt(x, y int) bool {
+	return t.widget.hoverAllowed() && t.linkAt(image.Pt(x, y)) != nil
+}
+
+// linkAt returns the piece of a link at at, where draw draws it, nil for
+// none: none while the text is disabled.
+func (t *Text) linkAt(at image.Point) *bbCodeText {
+	p := t.origin()
+	shown := t.widget.Rect // where its lines show: in its parent, as negative padding moves them
 	if t.widget.parent != nil {
-		drawnRectangle = t.widget.parent.Rect
+		shown = t.widget.parent.Rect
 	}
-	// Links take the cursor only where the text's input layer is active, as
-	// other widgets do: not outside a scroll container's view, nor under a
-	// window.
-	layer := t.widget.EffectiveInputLayer()
-
-	if cursorPoint.In(drawnRectangle) && layer.ActiveFor(cursorX, cursorY, input.LayerEventTypeAny) {
-		for linesIdx := range t.measurements.processedLines {
-			ly := float64(p.Y) + t.measurements.lineHeight*float64(linesIdx)
-			lx := float64(p.X)
-			switch t.computedParams.Position.HTextPosition {
-			case TextPositionCenter:
-				lx += ((float64(w) - t.measurements.processedLineWidths[linesIdx]) / 2) + float64(t.computedParams.Padding.Left)
-			case TextPositionEnd:
-				lx += float64(w) - t.measurements.processedLineWidths[linesIdx] - float64(t.computedParams.Padding.Right)
-			case TextPositionStart:
-				lx += float64(t.computedParams.Padding.Left)
+	if room, scroll, ok := t.marqueeRoom(); ok {
+		shown, p = shown.Intersect(room), p.Sub(scroll)
+	}
+	if t.widget.IsDisabled() || !at.In(shown) {
+		return nil
+	}
+	m := &t.measurements
+	for i, line := range m.processedLines {
+		ly := float64(p.Y) + m.lineHeight*float64(i)
+		lx := float64(p.X) + t.lineX(i, t.widget.Rect.Dx())
+		for _, piece := range line {
+			if piece.linkValue != nil && at.In(image.Rect(int(lx), int(ly), int(lx+piece.width), int(ly+m.lineHeight))) {
+				return piece
 			}
-			hoverLX := lx
-			for idx := range t.measurements.processedLines[linesIdx] {
-				wordWidth := t.measurements.processedLines[linesIdx][idx].width
-
-				if t.measurements.processedLines[linesIdx][idx].linkValue != nil {
-					if cursorPoint.In(image.Rect(int(hoverLX), int(ly), int(hoverLX+wordWidth), int(ly+t.measurements.lineHeight))) {
-						t.widget.Input().SetCursorShape(input.CursorPointer)
-						t.currentLink = t.measurements.processedLines[linesIdx][idx]
-						t.measurements.processedLines[linesIdx][idx].hovered = true
-						for additionalIdx := range t.measurements.processedLines[linesIdx][idx].linkValue.textBlocks {
-							t.measurements.processedLines[linesIdx][idx].linkValue.textBlocks[additionalIdx].hovered = true
-						}
-					}
-				}
-				hoverLX += wordWidth
-			}
+			lx += piece.width
 		}
 	}
+	return nil
+}
 
-	if t.previousLink != nil && (t.currentLink == nil || t.currentLink.linkValue != t.previousLink.linkValue) {
-		if t.LinkCursorExitedEvent != nil {
-			off := t.getCursorOffset()
-			t.LinkCursorExitedEvent.Fire(&LinkEventArgs{
-				Text:    t,
-				Value:   t.previousLink.linkValue.text,
-				ID:      t.previousLink.linkValue.id,
-				Args:    t.previousLink.linkValue.args,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-		}
-	}
+// hovers reports whether l is the link the pointer was on as the text last
+// updated.
+func (t *Text) hovers(l *linkData) bool {
+	return t.hoveredLink != nil && sameLink(l, t.hoveredLink)
+}
 
-	if t.currentLink != nil && (t.previousLink == nil || t.currentLink.linkValue != t.previousLink.linkValue) {
-		if t.LinkCursorEnteredEvent != nil {
-			off := t.getCursorOffset()
-			t.LinkCursorEnteredEvent.Fire(&LinkEventArgs{
-				Text:    t,
-				Value:   t.currentLink.linkValue.text,
-				ID:      t.currentLink.linkValue.id,
-				Args:    t.currentLink.linkValue.args,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-		}
-	}
-
-	if t.currentLink != nil && t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) {
-		if t.LinkClickedEvent != nil {
-			off := t.getCursorOffset()
-			t.LinkClickedEvent.Fire(&LinkEventArgs{
-				Text:    t,
-				Value:   t.currentLink.linkValue.text,
-				ID:      t.currentLink.linkValue.id,
-				Args:    t.currentLink.linkValue.args,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-		}
-	}
-
-	t.previousLink = t.currentLink
-	t.currentLink = nil
+// fireLink tells e of link l, and of where the pointer is from the text's
+// corner.
+func (t *Text) fireLink(e *event.Event, l *linkData) {
+	off := t.widget.cursorOffset()
+	e.Fire(&LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: l.args, OffsetX: off.X, OffsetY: off.Y})
 }
 
 func (t *Text) draw(screen *ebiten.Image) {
 	t.measure()
 
-	r := t.widget.Rect
-	w := r.Dx()
-	p := r.Min
-
-	switch t.computedParams.Position.VTextPosition {
-	case TextPositionStart:
-		p = p.Add(image.Point{0, t.computedParams.Padding.Top})
-	case TextPositionCenter:
-		p = p.Add(image.Point{0, int((float64(r.Dy())-t.measurements.boundingBoxHeight)/2 + float64(t.computedParams.Padding.Top))})
-	case TextPositionEnd:
-		p = p.Add(image.Point{0, int(float64(r.Dy())-t.measurements.boundingBoxHeight) - t.computedParams.Padding.Bottom})
-	}
-
-	screen, p = t.marqueeView(screen, p)
+	w := t.widget.Rect.Dx()
+	screen, p := t.marqueeView(screen, t.origin())
 	if s := t.widget.uiStateOf(); s != nil && s.textCache && t.drawCached(screen, p, &s.textPages) {
 		return
 	}
@@ -637,17 +604,37 @@ func (t *Text) draw(screen *ebiten.Image) {
 	}
 }
 
-// lineX returns where line i starts, from the left of a text w pixels wide.
+// origin is where the text's lines start, its first at the top, at lineX
+// from it: its rect's corner moved down to where its vertical position
+// puts its lines in its room, its rect less its padding.
+func (t *Text) origin() image.Point {
+	r, pad := t.widget.Rect, t.computedParams.Padding
+	y := float64(pad.Top)
+	left := float64(r.Dy()-pad.Top-pad.Bottom) - t.measurements.boundingBoxHeight // the room the lines leave
+	switch t.computedParams.Position.VTextPosition {
+	case TextPositionCenter:
+		y += left / 2
+	case TextPositionEnd:
+		y += left
+	case TextPositionStart:
+	}
+	return r.Min.Add(image.Pt(0, int(y)))
+}
+
+// lineX returns where line i starts, from the left of a text w pixels wide:
+// where its position puts it in its room, the width less its padding.
 func (t *Text) lineX(i, w int) float64 {
+	pad := t.computedParams.Padding
+	x := float64(pad.Left)
+	left := float64(w-pad.Left-pad.Right) - t.measurements.processedLineWidths[i] // the room the line leaves
 	switch t.hPosition() {
 	case TextPositionCenter:
-		return (float64(w)-t.measurements.processedLineWidths[i])/2 + float64(t.computedParams.Padding.Left)
+		x += left / 2
 	case TextPositionEnd:
-		return float64(w) - t.measurements.processedLineWidths[i] - float64(t.computedParams.Padding.Right)
+		x += left
 	case TextPositionStart:
-		return float64(t.computedParams.Padding.Left)
 	}
-	return 0
+	return x
 }
 
 // drawLine draws a laid out line at (x, y), in its own colors, or all in
@@ -666,7 +653,9 @@ func (t *Text) drawLine(screen *ebiten.Image, linesIdx int, x, y float64, shadow
 		switch {
 		case shadow != nil:
 			clr = shadow
-		case piece.linkValue != nil && piece.hovered && t.computedParams.LinkColor.Hover != nil:
+		case t.oneColor:
+			clr = t.computedParams.Color
+		case piece.linkValue != nil && t.hovers(piece.linkValue) && t.computedParams.LinkColor.Hover != nil:
 			clr = t.computedParams.LinkColor.Hover
 		case piece.linkValue != nil:
 			clr = t.computedParams.LinkColor.Idle
@@ -717,136 +706,160 @@ func (t *Text) layOutGlyphs(s string, face text.Face) []text.Glyph {
 	t.glyphs = text.AppendGlyphs(t.glyphs, s, face, nil)
 	kept := slices.DeleteFunc(t.glyphs[start:], func(g text.Glyph) bool { return g.Image == nil })
 	t.glyphs = t.glyphs[:start+len(kept)]
-	return t.glyphs[start:len(t.glyphs):len(t.glyphs)]
+	return slices.Clip(t.glyphs[start:])
 }
 
+// handleBBCodeColor returns the blocks of text line makes, in the colors
+// and links its tags give; a line with no tag is one block.
 func (t *Text) handleBBCodeColor(line string) ([]*bbCodeText, color.Color, *linkData) {
 	var newColor = *t.colorList.Top()
 	var link = t.linkStack.Top()
+	if !strings.Contains(line, "[") {
+		t.blocks = append(t.blocks[:0], t.block(line, newColor, link))
+		return t.blocks, newColor, link
+	}
 	tokens := bbcode.Lex(line)
 	tree := bbcode.Parse(tokens)
 	return t.processTree(tree, newColor, link)
 }
 
-func (t *Text) processTree(node *bbcode.BBCodeNode, newColor color.Color, linkVal *linkData) ([]*bbCodeText, color.Color, *linkData) {
+// processTree returns the blocks of text node and its children make, in
+// color c and in link, none when nil, as their tags change them: color
+// and link tags, processed or stripped, open and end colors and links;
+// other tags are text, unless stripped.
+func (t *Text) processTree(node *bbcode.BBCodeNode, c color.Color, link *linkData) ([]*bbCodeText, color.Color, *linkData) {
 	var result []*bbCodeText
-
+	var tb *bbCodeText
+	var closing *bbcode.BBClosingTag // the tag closing node's, after its children
 	switch node.ID {
 	case bbcode.TEXT:
-		if nodeVal, ok := node.Value.(string); ok {
-			tb := bbCodeText{text: nodeVal, color: newColor, linkValue: linkVal}
-			if linkVal != nil {
-				linkVal.textBlocks = append(linkVal.textBlocks, &tb)
-				linkVal.text += nodeVal
-			}
-			result = append(result, &tb)
+		if s, ok := node.Value.(string); ok {
+			tb = t.block(s, c, link)
 		}
-
-		for _, child := range node.Children {
-			var iresult []*bbCodeText
-			iresult, newColor, linkVal = t.processTree(child, newColor, linkVal)
-			result = append(result, iresult...)
-		}
-	case bbcode.CLOSING_TAG:
-		// Handle changing color back.
-		if nodeVal, ok := node.Value.(bbcode.BBClosingTag); ok {
-			switch {
-			case nodeVal.Name == ColorTag && (t.StripBBCode || t.ProcessBBCode):
-				if t.colorList.Size() > 1 {
-					t.colorList.Pop()
-				}
-				newColor = *t.colorList.Top()
-			case nodeVal.Name == LinkTag && (t.StripBBCode || t.ProcessBBCode):
-				t.linkStack.Pop()
-				linkVal = t.linkStack.Top()
-			case !t.StripBBCode:
-				if nodeVal, ok := node.Value.(bbcode.BBClosingTag); ok {
-					tb := bbCodeText{text: nodeVal.Raw, color: newColor, linkValue: linkVal}
-					if linkVal != nil {
-						linkVal.textBlocks = append(linkVal.textBlocks, &tb)
-						linkVal.text += nodeVal.Raw
-					}
-					result = append(result, &tb)
-				}
-			}
-		}
-		for _, child := range node.Children {
-			var iresult []*bbCodeText
-			iresult, newColor, linkVal = t.processTree(child, newColor, linkVal)
-			result = append(result, iresult...)
+	case bbcode.CLOSING_TAG: // closing a tag opened on an earlier line, or none
+		if tag, ok := node.Value.(bbcode.BBClosingTag); ok {
+			tb, c, link = t.closeTag(tag, c, link)
 		}
 	default:
-		if node.GetOpeningTag() != nil {
-			switch {
-			case node.GetOpeningTag().Name == ColorTag && (t.StripBBCode || t.ProcessBBCode):
-				c, err := colorutil.HexToColor(node.GetOpeningTag().Value)
-				if err == nil {
-					t.colorList.Push(&c)
-					newColor = c
-				}
-			case node.GetOpeningTag().Name == LinkTag && (t.StripBBCode || t.ProcessBBCode):
-				linkVal = &linkData{id: node.GetOpeningTag().Value, args: node.GetOpeningTag().Args, textBlocks: []*bbCodeText{}}
-				t.linkStack.Push(linkVal)
-			case !t.StripBBCode:
-				if nodeVal, ok := node.Value.(bbcode.BBOpeningTag); ok {
-					tb := bbCodeText{text: nodeVal.Raw, color: newColor, linkValue: linkVal}
-					if linkVal != nil {
-						linkVal.textBlocks = append(linkVal.textBlocks, &tb)
-						linkVal.text += nodeVal.Raw
-					}
-					result = append(result, &tb)
-				}
-			}
+		if tag := node.GetOpeningTag(); tag != nil {
+			tb, c, link = t.openTag(tag, c, link)
 		}
-
-		for _, child := range node.Children {
-			var iresult []*bbCodeText
-			iresult, newColor, linkVal = t.processTree(child, newColor, linkVal)
-			result = append(result, iresult...)
-		}
-		if node.ClosingTag != nil {
-			switch {
-			case node.ClosingTag.Name == ColorTag && (t.StripBBCode || t.ProcessBBCode):
-				if t.colorList.Size() > 1 {
-					t.colorList.Pop()
-				}
-				newColor = *t.colorList.Top()
-			case node.ClosingTag.Name == LinkTag && (t.StripBBCode || t.ProcessBBCode):
-				t.linkStack.Pop()
-				linkVal = t.linkStack.Top()
-			case !t.StripBBCode:
-				tb := bbCodeText{text: node.ClosingTag.Raw, color: newColor, linkValue: linkVal}
-				if linkVal != nil {
-					linkVal.textBlocks = append(linkVal.textBlocks, &tb)
-					linkVal.text += node.ClosingTag.Raw
-				}
-				result = append(result, &tb)
-			}
+		closing = node.ClosingTag
+	}
+	if tb != nil {
+		result = append(result, tb)
+	}
+	for _, child := range node.Children {
+		var blocks []*bbCodeText
+		blocks, c, link = t.processTree(child, c, link)
+		result = append(result, blocks...)
+	}
+	if closing != nil {
+		if tb, c, link = t.closeTag(*closing, c, link); tb != nil {
+			result = append(result, tb)
 		}
 	}
-
-	return result, newColor, linkVal
+	return result, c, link
 }
 
+// openTag opens the color or link tag opens, processed or stripped, a
+// color that is no color keeping c until its tag closes; else it returns
+// the tag as a block of text, unless stripped.
+func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) (*bbCodeText, color.Color, *linkData) {
+	taken := t.StripBBCode || t.ProcessBBCode
+	switch {
+	case tag.Name == ColorTag && taken:
+		if parsed, err := colorutil.HexToColor(tag.Value); err == nil {
+			c = parsed
+		}
+		t.colorList.Push(&c)
+	case tag.Name == LinkTag && taken:
+		link = &linkData{id: tag.Value, args: tag.Args, n: t.measurements.links}
+		t.measurements.links++
+		t.linkStack.Push(link)
+	case !t.StripBBCode:
+		return t.block(tag.Raw, c, link), c, link
+	}
+	return nil, c, link
+}
+
+// closeTag ends the color or link tag ends, processed or stripped, going
+// back to the one before; else it returns the tag as a block of text,
+// unless stripped.
+func (t *Text) closeTag(tag bbcode.BBClosingTag, c color.Color, link *linkData) (*bbCodeText, color.Color, *linkData) {
+	taken := t.StripBBCode || t.ProcessBBCode
+	switch {
+	case tag.Name == ColorTag && taken:
+		if t.colorList.Size() > 1 { // the text's own color stays
+			t.colorList.Pop()
+		}
+		return nil, *t.colorList.Top(), link
+	case tag.Name == LinkTag && taken:
+		t.linkStack.Pop()
+		return nil, c, t.linkStack.Top()
+	case !t.StripBBCode:
+		return t.block(tag.Raw, c, link), c, link
+	}
+	return nil, c, link
+}
+
+// block returns a block of s in c, part of link when not nil.
+func (t *Text) block(s string, c color.Color, link *linkData) *bbCodeText {
+	if link != nil {
+		link.text += s
+	}
+	return t.piece(s, c, link)
+}
+
+// piece returns a piece of text s in c, part of link when not nil: one of
+// the text's own, reused from measure to measure.
+func (t *Text) piece(s string, c color.Color, link *linkData) *bbCodeText {
+	if t.used == len(t.pieces) {
+		t.pieces = append(t.pieces, new(bbCodeText))
+	}
+	p := t.pieces[t.used]
+	t.used++
+	*p = bbCodeText{text: s, color: c, linkValue: link}
+	return p
+}
+
+// emptied returns s with no elements, its array kept for reuse, holding
+// nothing it held.
+func emptied[S ~[]E, E any](s S) S {
+	clear(s[:cap(s)])
+	return s[:0]
+}
+
+// measure lays the label out in lines and measures them, again only when
+// the label or what lays it out changes. It reuses its slices and pieces,
+// which keep nothing of an earlier label.
 func (t *Text) measure() {
 	m := (*t.computedParams.Face).Metrics()
 	room, wrapRoom := t.cutRoom(), t.wrapRoom()
 	if t.Label == t.measurements.label && t.computedParams.Face == t.measurements.face && m == t.measurements.metrics &&
-		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && room == t.measurements.room &&
+		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && t.StripBBCode == t.measurements.stripBBCode && room == t.measurements.room &&
 		wrapRoom == t.measurements.wrapRoom {
 		return
 	}
 	t.measured++
+	old := t.measurements
 	t.measurements = textMeasurements{
-		label:         t.Label,
-		face:          t.computedParams.Face,
-		metrics:       m,
-		ProcessBBCode: t.ProcessBBCode,
-		ascent:        m.HAscent,
-		maxWidth:      t.MaxWidth,
-		room:          room,
-		wrapRoom:      wrapRoom,
+		label:               t.Label,
+		face:                t.computedParams.Face,
+		metrics:             m,
+		ProcessBBCode:       t.ProcessBBCode,
+		stripBBCode:         t.StripBBCode,
+		ascent:              m.HAscent,
+		maxWidth:            t.MaxWidth,
+		room:                room,
+		wrapRoom:            wrapRoom,
+		processedLines:      emptied(old.processedLines),
+		processedLineWidths: old.processedLineWidths[:0],
+		processedLineTexts:  emptied(old.processedLineTexts),
+		processedLineGlyphs: emptied(old.processedLineGlyphs),
+		processedLinesLaid:  old.processedLinesLaid[:0],
 	}
+	t.used, t.linePieces = 0, emptied(t.linePieces)
 
 	_, sHeight := text.Measure(" ", *t.measurements.face, 0)
 
@@ -854,41 +867,52 @@ func (t *Text) measure() {
 	t.measurements.lineHeight = sHeight
 	ld := t.measurements.lineHeight - fh
 
+	// Colors and links left open end with the label: it starts in the
+	// text's own color, in no link.
+	for t.colorList.Size() > 1 {
+		t.colorList.Pop()
+	}
+	t.linkStack.Clear()
 	for rest := t.Label; rest != ""; {
 		var line string
 		line, rest, _ = strings.Cut(rest, "\n")
 		line = strings.TrimSuffix(line, "\r")
 
-		if t.MaxWidth > 0 || t.ProcessBBCode || wrapRoom >= 0 {
+		if t.MaxWidth > 0 || t.ProcessBBCode || t.StripBBCode || wrapRoom >= 0 {
 			blocks, _, _ := t.handleBBCodeColor(line)
 			t.wrapBlocks(blocks)
 		} else {
-			t.measurements.processedLines = append(t.measurements.processedLines, []*bbCodeText{{text: line}})
 			lw, _ := text.Measure(line, *t.computedParams.Face, 0)
-			lw += float64(t.computedParams.Padding.Left + t.computedParams.Padding.Right)
-			t.measurements.processedLineWidths = append(t.measurements.processedLineWidths, lw)
-
-			if lw > t.measurements.boundingBoxWidth {
-				t.measurements.boundingBoxWidth = lw
-			}
+			t.linePieces = append(t.linePieces, t.piece(line, nil, nil))
+			t.addLine(len(t.linePieces)-1, lw)
 		}
+	}
+	for _, p := range t.pieces[t.used:] {
+		*p = bbCodeText{} // holds nothing of an earlier label
 	}
 
 	// Measure each piece and join each line once here, not on every draw;
 	// draw lays out each line's glyphs when it first draws the line.
+	clear(t.glyphs) // holds no glyph image of an earlier label
 	t.glyphs = t.glyphs[:0]
-	t.measurements.processedLinesLaid = make([]bool, len(t.measurements.processedLines))
-	for _, pieces := range t.measurements.processedLines {
-		if !t.ProcessBBCode { // pieces were measured as they were wrapped
+	n := len(t.measurements.processedLines)
+	t.measurements.processedLinesLaid = append(t.measurements.processedLinesLaid, make([]bool, n)...)
+	if !t.ProcessBBCode { // pieces were measured as they were wrapped
+		for _, pieces := range t.measurements.processedLines {
 			t.measurements.processedLineTexts = append(t.measurements.processedLineTexts, joinPieces(pieces))
 		}
-	}
-	if !t.ProcessBBCode {
 		t.cutLines()
-		t.measurements.processedLineGlyphs = make([][]text.Glyph, len(t.measurements.processedLines))
+		t.measurements.processedLineGlyphs = append(t.measurements.processedLineGlyphs, make([][]text.Glyph, n)...)
 	}
 
-	t.measurements.boundingBoxHeight = float64(len(t.measurements.processedLines))*t.measurements.lineHeight - ld
+	t.measurements.boundingBoxHeight = float64(n)*t.measurements.lineHeight - ld
+}
+
+// wrapPiece is a piece of a segment within one block: the bytes lo to hi
+// of the block's text, and how wide they are.
+type wrapPiece struct {
+	block, lo, hi int
+	width         float64
 }
 
 // wrapBlocks lays out one line of the label, given as its BBCode blocks, on
@@ -896,69 +920,88 @@ func (t *Text) measure() {
 // breaks the line only where the Unicode line breaking rules allow (after
 // spaces, between ideographs, after hyphens...), looking across the blocks,
 // so a block's edge is no break by itself. Each piece of a wrapped line
-// lies within one block. A wrapping text is as wide as the line whole.
+// lies within one block, as much of it as the line holds. A wrapping text
+// is as wide as the line whole. An empty line is a line too.
 func (t *Text) wrapBlocks(blocks []*bbCodeText) {
-	face := *t.computedParams.Face
-	padding := float64(t.computedParams.Padding.Left + t.computedParams.Padding.Right)
-
-	ends := t.wrapEnds[:0] // where each block ends, in runes
-	runes := t.wrapRunes[:0]
+	ends, at, runes := t.wrapEnds[:0], t.wrapAt[:0], t.wrapRunes[:0]
 	for _, b := range blocks {
-		for _, r := range b.text {
+		for i, r := range b.text {
 			runes = append(runes, r)
+			at = append(at, i) // where it starts in its block
 		}
 		ends = append(ends, len(runes))
 	}
-	t.wrapEnds, t.wrapRunes = ends, runes
+	t.wrapEnds, t.wrapAt, t.wrapRunes = ends, at, runes
 	t.segmenter.Init(runes)
 
-	var line []*bbCodeText
-	width, whole := padding, padding
+	from := len(t.linePieces)    // where the line laid out starts
+	last := wrapPiece{block: -1} // the line's last piece
+	var width, whole float64
 	block := 0
 	for it := t.segmenter.LineIterator(); it.Next(); {
 		seg := it.Line()
-		start, end := seg.Offset, seg.Offset+len(seg.Text)
-
-		// The segment, cut where the blocks change.
-		pieces := t.wrapPieces[:0]
 		var segWidth float64
-		for start < end {
-			for ends[block] <= start {
-				block++
-			}
-			pieceEnd := min(end, ends[block])
-			piece := &bbCodeText{text: string(runes[start:pieceEnd]), color: blocks[block].color, linkValue: blocks[block].linkValue}
-			piece.width, _ = text.Measure(piece.text, face, 0)
-			segWidth += piece.width
-			pieces = append(pieces, piece)
-			start = pieceEnd
-		}
-		t.wrapPieces = pieces
+		segWidth, block = t.cutSegment(blocks, seg.Offset, seg.Offset+len(seg.Text), block)
+		parts := t.wrapParts
 
-		if len(line) > 0 && !t.fits(width+segWidth) {
-			t.addLine(line, width)
-			line, width = nil, padding
+		if len(t.linePieces) > from && !t.fits(width+segWidth) {
+			t.addLine(from, width)
+			from, width, last = len(t.linePieces), 0, wrapPiece{block: -1}
+		}
+		for _, p := range parts {
+			b := blocks[p.block]
+			if p.block == last.block && p.lo == last.hi { // the line's last piece goes on
+				last.hi, last.width = p.hi, last.width+p.width
+				lp := t.linePieces[len(t.linePieces)-1]
+				lp.text, lp.width = b.text[last.lo:last.hi], last.width
+				continue
+			}
+			last = p
+			piece := t.piece(b.text[p.lo:p.hi], b.color, b.linkValue)
+			piece.width = p.width
+			t.linePieces = append(t.linePieces, piece)
 		}
 		whole += segWidth
-		for _, piece := range pieces {
-			if piece.linkValue != nil {
-				piece.linkValue.textBlocks = append(piece.linkValue.textBlocks, piece)
-			}
-		}
-		line = append(line, pieces...)
 		width += segWidth
 	}
-	if len(line) > 0 {
-		t.addLine(line, width)
+	if len(t.linePieces) == from { // no text: an empty line, of an empty piece
+		t.linePieces = append(t.linePieces, t.piece("", *t.colorList.Top(), nil))
 	}
+	t.addLine(from, width)
 	if t.measurements.wrapRoom >= 0 {
 		t.measurements.boundingBoxWidth = max(t.measurements.boundingBoxWidth, whole)
 	}
 }
 
-// addLine adds a laid out line of pieces, width wide with the padding.
-func (t *Text) addLine(pieces []*bbCodeText, width float64) {
-	t.measurements.processedLines = append(t.measurements.processedLines, pieces)
+// cutSegment cuts the segment of the line's runes start to end where the
+// blocks change, into t.wrapParts, each part measured, and returns how wide
+// the segment is and the block it ends in. The segment starts in block or
+// in one after it.
+func (t *Text) cutSegment(blocks []*bbCodeText, start, end, block int) (float64, int) {
+	ends, at, face := t.wrapEnds, t.wrapAt, *t.computedParams.Face
+	parts := t.wrapParts[:0]
+	var width float64
+	for start < end {
+		for ends[block] <= start {
+			block++
+		}
+		stop, hi := min(end, ends[block]), len(blocks[block].text)
+		if stop < ends[block] {
+			hi = at[stop]
+		}
+		p := wrapPiece{block: block, lo: at[start], hi: hi}
+		p.width, _ = text.Measure(blocks[block].text[p.lo:p.hi], face, 0)
+		width += p.width
+		parts = append(parts, p)
+		start = stop
+	}
+	t.wrapParts = parts
+	return width, block
+}
+
+// addLine adds a laid out line, width wide, of the pieces from from on.
+func (t *Text) addLine(from int, width float64) {
+	t.measurements.processedLines = append(t.measurements.processedLines, slices.Clip(t.linePieces[from:]))
 	t.measurements.processedLineWidths = append(t.measurements.processedLineWidths, width)
 	t.measurements.boundingBoxWidth = max(t.measurements.boundingBoxWidth, width)
 }
@@ -972,12 +1015,6 @@ func joinPieces(pieces []*bbCodeText) string {
 		b.WriteString(piece.text)
 	}
 	return b.String()
-}
-
-func (t *Text) getCursorOffset() image.Point {
-	x, y := t.widget.Input().CursorPosition()
-	p := image.Point{x, y}
-	return p.Sub(t.widget.Rect.Min)
 }
 
 func (t *Text) createWidget() {

@@ -61,6 +61,16 @@ func TestNewNineSliceColor_OwnEach(t *testing.T) {
 	is.True(eimage.NewFixedNineSlice(ebiten.NewImage(2, 2)).FillColor() == nil) // not a color's
 }
 
+// A nine-slice of a color with a border is an image of its slices alone:
+// each side's border and a pixel of the body.
+func TestNewAdvancedNineSliceColor_SizedBySlices(t *testing.T) {
+	is := is.New(t)
+	n := eimage.NewAdvancedNineSliceColor(color.White, eimage.NewBorder(1, 2, 3, 4, color.Black))
+	is.Equal(n.Widths(), [3]int{4, 1, 2})
+	is.Equal(n.Heights(), [3]int{1, 1, 3})
+	is.Equal(n.Image().Bounds().Size(), image.Pt(4+1+2, 1+1+3))
+}
+
 func Test_NewNineSliceBorder(t *testing.T) {
 	is := is.New(t)
 

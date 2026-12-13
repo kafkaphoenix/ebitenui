@@ -167,7 +167,29 @@ func TestSlider_SnapsByKeysAndWheel(t *testing.T) {
 	s.Current = 30
 	s.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
 	is.Equal(s.Current, 50)
-	s.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Y: 1})
-	event.ExecuteDeferred()
-	is.Equal(s.Current, 100)
+	wheeled, drv := wheeledSlider(t, widget.SliderOpts.Marks(thirds...), widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(30))
+	drv.Cursor = center(wheeled.GetWidget().Rect)
+	drv.WheelY = 1
+	drv.Frames(2)
+	is.Equal(wheeled.Current, 50)
+}
+
+// Snapping to marks within its range, a slider dragged past its last mark
+// takes that mark, and its keys keep it at its end marks.
+func TestSlider_SnapsWithinItsEndMarks(t *testing.T) {
+	is := is.New(t)
+	s := widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.FixedHandleSize(16),
+		widget.SliderOpts.Marks(widget.SliderMark{Value: 20}, widget.SliderMark{Value: 50}, widget.SliderMark{Value: 80}),
+		widget.SliderOpts.SnapToMarks(), widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+	ui, drv := column(t, s)
+	dragHandle(ui, drv, s, 300)
+	is.Equal(s.Current, 80)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	ui.Update()
+	s.Focus(true)
+	s.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
+	is.Equal(s.Current, 80)
+	s.Current = 20
+	s.Update(&widget.UpdateObject{Actions: given(widget.ActionLeft)})
+	is.Equal(s.Current, 20)
 }

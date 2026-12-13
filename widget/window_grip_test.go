@@ -106,3 +106,113 @@ func TestWindow_GripOnlyResizeable(t *testing.T) {
 	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.ResizeGrip())
 	is.True(w.Grip() == nil)
 }
+
+// filledBy returns the option of contents child fills, stretched over them.
+func filledBy(child widget.PreferredSizeLocateableWidget) widget.WindowOpt {
+	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	child.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
+	c.AddChild(child)
+	return widget.WindowOpts.Contents(c)
+}
+
+// Filled by a scroll view, whose content takes the presses over the view,
+// a resizeable window still resizes by its edges and its grip, by a mouse
+// and by a finger: where the cursor shows a resize, a press makes it, and
+// it tells of each.
+func TestWindow_ResizesOverWhatItHolds(t *testing.T) {
+	is := is.New(t)
+	resized := 0
+	w, ui, drv := gripWindow(t, filledBy(scrollView(t, widget.WidgetOpts.MinSize(200, 120))),
+		widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
+	for _, c := range []struct {
+		at     func(r image.Rectangle) image.Point
+		cursor string
+		grows  image.Point
+	}{
+		{func(r image.Rectangle) image.Point { return image.Pt(r.Max.X-2, r.Min.Y+50) }, input.CursorEWResize, image.Pt(30, 0)},
+		{func(r image.Rectangle) image.Point { return image.Pt(r.Min.X+50, r.Max.Y-2) }, input.CursorNSResize, image.Pt(0, 20)},
+		{func(image.Rectangle) image.Point { return w.Grip().Rect.Min.Add(image.Pt(1, 1)) }, input.CursorNWSEResize, image.Pt(30, 20)},
+	} {
+		r := rectOf(w)
+		at := c.at(r)
+		drv.Cursor = at
+		drv.Frames(1)
+		is.Equal(ui.Input().CursorShape(), c.cursor)
+		drv.Drag(at, at.Add(image.Pt(30, 20)), 2)
+		is.Equal(rectOf(w).Size(), r.Size().Add(c.grows))
+	}
+	r := rectOf(w)
+	at := image.Pt(r.Max.X-2, r.Min.Y+50)
+	drv.Swipe(at, at.Add(image.Pt(-20, 0)), 2)
+	is.Equal(rectOf(w).Size(), r.Size().Sub(image.Pt(20, 0)))
+	is.Equal(resized, 4)
+}
+
+// A press on a resizeable window's edge is the window's alone: a button
+// under it takes no click, as it does a press further in, though the wheel
+// there still reaches it; and a click changes nothing, so the window tells
+// of no resize.
+func TestWindow_EdgeTakesThePressAlone(t *testing.T) {
+	is := is.New(t)
+	clicks, wheeled, resized := 0, 0, 0
+	b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120),
+			widget.WidgetOpts.ScrolledHandler(func(*widget.ScrolledEventArgs) { wheeled++ })))
+	w, _, drv := gripWindow(t, filledBy(b), widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
+	r := rectOf(w)
+	drv.Click(image.Pt(r.Max.X-20, r.Min.Y+50))
+	is.Equal(clicks, 1)
+	edge := image.Pt(r.Max.X-2, r.Min.Y+50)
+	drv.Click(edge)
+	is.Equal(clicks, 1)
+	drv.WheelY = -1
+	drv.Frames(1)
+	is.Equal(wheeled, 1)
+	is.Equal(rectOf(w), r)
+	is.Equal(resized, 0)
+}
+
+// A minimized resizeable window has no edges to resize it by: its title
+// bar takes a press to its very corner, and drags the window.
+func TestWindow_MinimizedHasNoEdges(t *testing.T) {
+	is := is.New(t)
+	w, ui, drv := gripWindow(t, widget.WindowOpts.Title("Map"), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Draggable())
+	w.SetMinimized(true)
+	drv.Frames(2)
+	r := rectOf(w)
+	at := image.Pt(r.Min.X+40, r.Max.Y-2) // on the bar's bottom edge
+	drv.Cursor = at
+	drv.Frames(1)
+	is.Equal(ui.Input().CursorShape(), input.CursorDefault)
+	drv.Drag(at, at.Add(image.Pt(30, 20)), 2)
+	is.Equal(rectOf(w), r.Add(image.Pt(30, 20)))
+}
+
+// Resized, a window keeps within its MinSize and MaxSize, its corner where
+// it was.
+func TestWindow_ResizesWithinItsMinAndMaxSize(t *testing.T) {
+	is := is.New(t)
+	w, _, drv := gripWindow(t, widget.WindowOpts.MinSize(150, 100), widget.WindowOpts.MaxSize(260, 180))
+	at := rectOf(w).Min
+	grip := func() image.Point { return w.Grip().Rect.Min.Add(image.Pt(1, 1)) }
+	drv.Drag(grip(), grip().Add(image.Pt(200, 200)), 2)
+	is.Equal(rectOf(w), image.Rectangle{Min: at, Max: at.Add(image.Pt(260, 180))})
+	drv.Drag(grip(), grip().Sub(image.Pt(300, 300)), 2)
+	is.Equal(rectOf(w), image.Rectangle{Min: at, Max: at.Add(image.Pt(150, 100))})
+}
+
+// In a theme with neither a grip nor a title look, a ResizeGrip shows
+// nothing and takes no room.
+func TestWindow_GripWithoutALook(t *testing.T) {
+	is := is.New(t)
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120)))
+	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)))
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{}}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	ui.AddWindow(w)
+	drv.Frames(2)
+	is.True(w.GripIcon() == nil)
+	is.True(w.Grip().Rect.Empty())
+	is.Equal(contents.GetWidget().Rect, rectOf(w)) // all the window's room
+}

@@ -198,11 +198,7 @@ func (o KnobOptions) TabOrder(order int) KnobOpt {
 // ChangedHandler is told of each value the knob reaches.
 func (o KnobOptions) ChangedHandler(f func(args *KnobChangedEventArgs)) KnobOpt {
 	return func(k *Knob) {
-		k.ChangedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*KnobChangedEventArgs); ok {
-				f(a)
-			}
-		})
+		k.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -282,7 +278,7 @@ func (k *Knob) PreferredSize() (int, int) {
 	if k.computedParams.Size != nil {
 		s = *k.computedParams.Size
 	}
-	return max(s, k.widget.MinWidth), max(s, k.widget.MinHeight)
+	return k.widget.atLeastMin(s, s)
 }
 
 func (k *Knob) SetLocation(rect img.Rectangle) {
@@ -296,7 +292,7 @@ func (k *Knob) Update(updObj *UpdateObject) {
 	k.init.Do()
 	k.widget.Update(updObj)
 	in := k.widget.Input()
-	if k.dragging && (k.widget.Disabled || !k.widget.IsVisible() || !in.MouseButtonPressed(ebiten.MouseButtonLeft)) {
+	if k.dragging && (k.widget.IsDisabled() || !k.widget.IsVisible() || !in.MouseButtonPressed(ebiten.MouseButtonLeft)) {
 		k.dragging = false // disabled or hidden, it ends
 	}
 	if k.dragging {
@@ -307,7 +303,7 @@ func (k *Knob) Update(updObj *UpdateObject) {
 			k.Current = k.valueAt(k.pressedAt + float64(k.pressAt.Y-y)/knobDrag)
 		}
 	}
-	if k.focused && !k.widget.Disabled && updObj.Actions != nil {
+	if k.focused && !k.widget.IsDisabled() {
 		if updObj.Actions.Take(ActionLeft) {
 			k.Current -= k.step
 		}
@@ -360,8 +356,8 @@ func (k *Knob) face() *ebiten.Image {
 		return k.drawn.Idle
 	}
 	switch {
-	case k.widget.Disabled && f.Disabled != nil:
-		return f.Disabled
+	case k.widget.IsDisabled():
+		return first(f.Disabled, f.Idle)
 	case k.dragging && f.Pressed != nil:
 		return f.Pressed
 	case (k.hovering || k.focused) && f.Hover != nil:
@@ -415,7 +411,7 @@ func (k *Knob) createWidget() {
 			}
 		}),
 		WidgetOpts.ScrolledHandler(func(args *ScrolledEventArgs) {
-			if !k.widget.Disabled {
+			if !k.widget.IsDisabled() {
 				k.Current = min(max(k.Current+k.wheel.take(args.Y)*k.step, k.Min), k.Max)
 			}
 		}),

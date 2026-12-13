@@ -23,8 +23,8 @@ const (
 	ToolTipPositionWidget
 	// The tooltip will display based on x/y (offset is required).
 	ToolTipPositionAbsolute
-	// The tooltip will display based on the Widget and Content anchor settings.
-	// It defaults to opening right aligned and directly under the x: 0, y: 0.
+	// The tooltip will display at the screen's point the anchor origins
+	// name, its content's origin there. It defaults to the bottom right.
 	ToolTipPositionScreen
 )
 
@@ -64,8 +64,8 @@ type toolTipState func(*Widget) toolTipState
 
 type ToolTipUpdater func(Containerer)
 
-// Create a new Tooltip. This method allows you to specify
-// every aspect of the displayed tooltip's content.
+// NewToolTip makes a tool tip from opts, its content and every aspect of
+// how it shows.
 func NewToolTip(opts ...ToolTipOpt) *ToolTip {
 	t := &ToolTip{
 		Offset: image.Point{10, 10},
@@ -95,12 +95,12 @@ func (t *ToolTip) Validate() {
 	}
 }
 
-// Create a new Text Tooltip with the following defaults:
+// NewTextToolTip makes a tool tip showing label, with these defaults:
 //   - ProcessBBCode = true
 //   - Padding = Top/Bottom: 5px Left/Right: 10px
 //   - Delay = 800ms
 //   - Offset = 0, 20
-//   - ContentOriginHorizontal = AnchorEnd
+//   - ContentOriginHorizontal = AnchorStart
 //   - ContentOriginVertical = AnchorStart
 //
 // face, color and background may be nil: the tooltip then takes its theme's
@@ -113,16 +113,15 @@ func NewTextToolTip(label string, face *text.Face, color color.Color, background
 // newTextToolTip makes a text tooltip as NewTextToolTip does, its text
 // processing BBCode or not, and returns its text too.
 func newTextToolTip(label string, face *text.Face, color color.Color, background *e_image.NineSlice, bbcode bool) (*ToolTip, *Text) {
-	c := &themedPanel{NewContainer(
+	c := newThemedPanel(
 		ContainerOpts.BackgroundImage(background),
-		ContainerOpts.AutoDisableChildren(),
 		ContainerOpts.Layout(NewAnchorLayout(AnchorLayoutOpts.Padding(&Insets{
 			Top:    5,
 			Bottom: 5,
 			Left:   10,
 			Right:  10,
 		}))),
-	)}
+	)
 
 	textOpts := []TextOpt{TextOpts.ProcessBBCode(bbcode), TextOpts.TextLabel(label)}
 	if face != nil {
@@ -150,21 +149,26 @@ func (o ToolTipOptions) Content(c Containerer) ToolTipOpt {
 	}
 }
 
-// The X/Y offsets from the Tooltip anchor point.
+// The X/Y offsets from the Tooltip anchor point. Where the tooltip would
+// cross an edge of the screen it shows on the other side: of its widget,
+// with ToolTipPositionWidget, the offset the gap; else of its anchor
+// point, the offset mirrored.
 func (o ToolTipOptions) Offset(off image.Point) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.Offset = off
 	}
 }
 
-// The vertical position of the anchor on the widget. Only used when Position = WIDGET.
+// The vertical position of the anchor on the widget, or the screen. Only
+// used with ToolTipPositionWidget and ToolTipPositionScreen.
 func (o ToolTipOptions) AnchorOriginVertical(anchorOriginVertical Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginVertical = anchorOriginVertical
 	}
 }
 
-// The horizontal position of the anchor on the widget. Only used when Position = WIDGET.
+// The horizontal position of the anchor on the widget, or the screen.
+// Only used with ToolTipPositionWidget and ToolTipPositionScreen.
 func (o ToolTipOptions) AnchorOriginHorizontal(anchorOriginHorizontal Anchor) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.AnchorOriginHorizontal = anchorOriginHorizontal
@@ -199,8 +203,8 @@ func (o ToolTipOptions) Delay(d time.Duration) ToolTipOpt {
 	}
 }
 
-// A method that is called every draw call that the tooltip is visible.
-// This allows you to hook into the draw loop to update the tooltip if necessary.
+// A function called with the tooltip's content on each update it shows,
+// to update what it shows.
 func (o ToolTipOptions) ToolTipUpdater(toolTipUpdater ToolTipUpdater) ToolTipOpt {
 	return func(t *ToolTip) {
 		t.ToolTipUpdater = toolTipUpdater
@@ -248,10 +252,9 @@ func forFocus(parent *Widget) bool {
 	return parent.Input().PointerIsAway() && parent.holdsFocus()
 }
 
-// pointerOn reports whether the pointer at p is on parent, where no other
-// window's widgets take it.
+// pointerOn reports whether the pointer at p reaches parent (Widget.reaches).
 func pointerOn(parent *Widget, p image.Point) bool {
-	return p.In(parent.Rect) && parent.EffectiveInputLayer().ActiveFor(p.X, p.Y, input.LayerEventTypeAny)
+	return parent.reaches(p.X, p.Y)
 }
 
 // The tooltip shows for the pointer resting on its widget, or for the focus
@@ -261,7 +264,7 @@ func (t *ToolTip) idleState() toolTipState {
 	return func(parent *Widget) toolTipState {
 		x, y := parent.Input().CursorPosition()
 		p := image.Point{x, y}
-		over := p.In(parent.Rect)
+		over := parent.In(x, y)
 		if !over {
 			t.waitOut = false
 		}
@@ -290,9 +293,9 @@ func (t *ToolTip) gone(parent *Widget, focus bool, cp image.Point) bool {
 	switch {
 	case focus && forFocus(parent):
 	case !focus && !press && pointerOn(parent, cp):
-	case !focus && t.KeepOnHover && cp.In(t.content.GetWidget().Rect):
+	case !focus && t.KeepOnHover && t.content.GetWidget().In(cp.X, cp.Y):
 	default:
-		t.hidden(parent, press, cp.In(parent.Rect))
+		t.hidden(parent, press, parent.In(cp.X, cp.Y))
 		return true
 	}
 	return false
@@ -327,8 +330,8 @@ func (t *ToolTip) showingState(p image.Point, focus bool) toolTipState {
 		if t.gone(parent, focus, cp) {
 			return t.idleState()
 		}
-		if w := t.window.GetContainer().GetWidget(); w.GetTheme() == nil {
-			w.SetUITheme(parent.GetTheme()) // its widget's, until its window joins the UI and takes the UI's
+		if !t.visible { // opening: in its widget, for its theme, input layer, visibility and disabled state
+			t.window.GetContainer().GetWidget().parent = parent
 		}
 		sx, sy := t.content.PreferredSize()
 
@@ -339,17 +342,17 @@ func (t *ToolTip) showingState(p image.Point, focus bool) toolTipState {
 		case ToolTipPositionCursorFollow:
 			position = cp
 		case ToolTipPositionWidget:
-			position = t.processWidgetPosition(parent.Rect)
+			position = anchoredIn(parent.Rect, image.Point{}, t.AnchorOriginHorizontal, t.AnchorOriginVertical)
 		case ToolTipPositionAbsolute:
 			position = image.Point{}
 		case ToolTipPositionScreen:
-			position = t.processScreenPosition(parent.Input().Size())
+			position = anchoredIn(image.Rectangle{Max: parent.Input().Size()}, image.Point{}, t.AnchorOriginHorizontal, t.AnchorOriginVertical)
 		}
 		if focus && (t.Position == ToolTipPositionCursorFollow || t.Position == ToolTipPositionCursorSticky) {
 			position = image.Pt((parent.Rect.Min.X+parent.Rect.Max.X)/2, parent.Rect.Max.Y)
 		}
 		position = position.Add(t.Offset)
-		position = t.processContentPosition(position, sx, sy, parent.Rect, parent.Input().Size())
+		position = t.placed(position, image.Pt(sx, sy), parent.Rect, parent.Input().Size())
 
 		if t.ToolTipUpdater != nil {
 			t.ToolTipUpdater(t.content)
@@ -359,7 +362,7 @@ func (t *ToolTip) showingState(p image.Point, focus bool) toolTipState {
 		r = r.Add(position)
 		t.window.SetLocation(r)
 		t.content.SetLocation(r)
-		if !t.visible {
+		if !t.visible || !t.window.inUI() { // opening, or closed by its UI as it changed
 			parent.FireToolTipEvent(t.window, true)
 			t.visible = true
 		}
@@ -377,139 +380,39 @@ func (t *ToolTip) hide(parent *Widget) {
 	t.state = t.idleState()
 }
 
-func (t *ToolTip) processWidgetPosition(widgetRect image.Rectangle) image.Point {
-	p := image.Point{}
-	switch t.AnchorOriginVertical {
-	case AnchorStart:
-		switch t.AnchorOriginHorizontal {
-		case AnchorStart:
-			p.X = widgetRect.Min.X
-			p.Y = widgetRect.Min.Y
-		case AnchorCenter:
-			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
-			p.Y = widgetRect.Min.Y
-		case AnchorEnd:
-			p.X = widgetRect.Max.X
-			p.Y = widgetRect.Min.Y
-		}
-	case AnchorCenter:
-		switch t.AnchorOriginHorizontal {
-		case AnchorStart:
-			p.X = widgetRect.Min.X
-			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
-		case AnchorCenter:
-			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
-			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
-		case AnchorEnd:
-			p.X = widgetRect.Max.X
-			p.Y = widgetRect.Min.Y + (widgetRect.Dy() / 2)
-		}
-	case AnchorEnd:
-		switch t.AnchorOriginHorizontal {
-		case AnchorStart:
-			p.X = widgetRect.Min.X
-			p.Y = widgetRect.Max.Y
-		case AnchorCenter:
-			p.X = widgetRect.Min.X + (widgetRect.Dx() / 2)
-			p.Y = widgetRect.Max.Y
-		case AnchorEnd:
-			p.X = widgetRect.Max.X
-			p.Y = widgetRect.Max.Y
-		}
+// placed returns where the tooltip's content, size big, starts with its
+// origin at p. Where it would cross an edge of the screen it goes on the
+// other side: of its widget, placed by it, the offset the gap; else of p,
+// the offset mirrored. It stays within the screen.
+func (t *ToolTip) placed(p, size image.Point, widget image.Rectangle, screen image.Point) image.Point {
+	h, v := t.ContentOriginHorizontal, t.ContentOriginVertical
+	at := originAt(p, size, h, v)
+	switch {
+	case at.X+size.X > screen.X:
+		h, p.X = AnchorEnd, t.flipped(p.X, widget.Min.X, t.Offset.X)
+	case at.X < 0:
+		h, p.X = AnchorStart, t.flipped(p.X, widget.Max.X, t.Offset.X)
 	}
-	return p
+	switch {
+	case at.Y+size.Y > screen.Y:
+		v, p.Y = AnchorEnd, t.flipped(p.Y, widget.Min.Y, t.Offset.Y)
+	case at.Y < 0:
+		v, p.Y = AnchorStart, t.flipped(p.Y, widget.Max.Y, t.Offset.Y)
+	}
+	at = originAt(p, size, h, v)
+	// A tooltip wider or taller than the room on both sides starts at the
+	// screen's edge.
+	at.X = max(0, min(at.X, screen.X-size.X))
+	at.Y = max(0, min(at.Y, screen.Y-size.Y))
+	return at
 }
 
-func (t *ToolTip) processScreenPosition(screen image.Point) image.Point {
-	windowSize := screen
-	p := image.Point{}
-	switch t.AnchorOriginHorizontal {
-	case AnchorStart:
-		p.X = 0
-	case AnchorCenter:
-		p.X = windowSize.X / 2
-	case AnchorEnd:
-		p.X = windowSize.X
+// flipped returns where along an axis the tooltip's origin goes on the
+// other side: off before the widget's edge, placed by its widget; else
+// off before p, the point it was offset from.
+func (t *ToolTip) flipped(p, edge, off int) int {
+	if t.Position == ToolTipPositionWidget {
+		return edge - off
 	}
-	switch t.AnchorOriginVertical {
-	case AnchorStart:
-		p.Y = 0
-	case AnchorCenter:
-		p.Y = windowSize.Y / 2
-	case AnchorEnd:
-		p.Y = windowSize.Y
-	}
-	return p
-}
-
-func (t *ToolTip) processContentPosition(p image.Point, sx, sy int, widgetRect image.Rectangle, screen image.Point) image.Point {
-	result := processContentPositionWorker(p, sx, sy, t.ContentOriginHorizontal, t.ContentOriginVertical)
-	windowSize := screen
-	horizontalAnchor := t.ContentOriginHorizontal
-	if result.X+sx > windowSize.X {
-		horizontalAnchor = AnchorEnd
-		if t.Position == ToolTipPositionWidget {
-			p.X = widgetRect.Min.X
-		}
-		p.X -= 2 * t.Offset.X
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, t.ContentOriginVertical)
-	} else if result.X < 0 {
-		p.X -= 2 * t.Offset.X
-		horizontalAnchor = AnchorStart
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, t.ContentOriginVertical)
-	}
-
-	if result.Y+sy > windowSize.Y {
-		if t.Position == ToolTipPositionWidget {
-			p.Y = widgetRect.Min.Y
-		}
-		p.Y -= 2 * t.Offset.Y
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, AnchorEnd)
-	} else if result.Y < 0 {
-		p.Y -= 2 * t.Offset.Y
-		result = processContentPositionWorker(p, sx, sy, horizontalAnchor, AnchorStart)
-	}
-
-	// Within the screen still: a tooltip wider or taller than the room on
-	// both sides of the pointer starts at the screen's edge.
-	result.X = max(0, min(result.X, windowSize.X-sx))
-	result.Y = max(0, min(result.Y, windowSize.Y-sy))
-	return result
-}
-
-func processContentPositionWorker(p image.Point, sx int, sy int, originHorizontal Anchor, originVertical Anchor) image.Point {
-	switch originVertical {
-	case AnchorStart:
-		switch originHorizontal {
-		case AnchorStart:
-			// Do nothing
-		case AnchorCenter:
-			p.X -= (sx / 2)
-		case AnchorEnd:
-			p.X -= sx
-		}
-	case AnchorCenter:
-		switch originHorizontal {
-		case AnchorStart:
-			p.Y -= (sy / 2)
-		case AnchorCenter:
-			p.X -= (sx / 2)
-			p.Y -= (sy / 2)
-		case AnchorEnd:
-			p.X -= sx
-			p.Y -= (sy / 2)
-		}
-	case AnchorEnd:
-		switch originHorizontal {
-		case AnchorStart:
-			p.Y -= sy
-		case AnchorCenter:
-			p.X -= (sx / 2)
-			p.Y -= sy
-		case AnchorEnd:
-			p.X -= sx
-			p.Y -= sy
-		}
-	}
-	return p
+	return p - 2*off
 }

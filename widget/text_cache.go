@@ -35,12 +35,13 @@ type textCacheKey struct {
 	position   TextPosition
 	padding    Insets
 	color      [4]uint32
+	oneColor   bool
 	shadow     bool
 	shadowRGBA [4]uint32
 	shadowAt   [2]float64
 	linkIdle   [4]uint32
 	linkHover  [4]uint32
-	hovered    *bbCodeText // the hovered link's piece
+	hovered    int // the hovered link's number, -1 for none
 }
 
 // glyphBox is the box glyphs cover, in pixels.
@@ -64,7 +65,11 @@ func (t *Text) cacheKey(w int) textCacheKey {
 		position: t.hPosition(),
 		padding:  *p.Padding,
 		color:    rgba(p.Color),
-		hovered:  t.previousLink,
+		oneColor: t.oneColor,
+		hovered:  -1,
+	}
+	if t.hoveredLink != nil {
+		k.hovered = t.hoveredLink.n
 	}
 	if k.position != TextPositionStart {
 		k.width = w
@@ -168,18 +173,14 @@ func (t *Text) cacheTarget(sw, sh int) *ebiten.Image {
 	}
 	t.dropSlot()
 	if s := c.pool.alloc(sw, sh); s != nil {
-		img, ok := s.page.image.SubImage(s.rect).(*ebiten.Image)
-		if ok {
-			t.keepSlot(s)
-			if c.own != nil {
-				c.own.Deallocate()
-				c.own = nil
-			}
-			c.image = img
-			c.image.Clear()
-			return c.image
+		t.keepSlot(s)
+		if c.own != nil {
+			c.own.Deallocate()
+			c.own = nil
 		}
-		freeTextSlot(s)
+		c.image, _ = s.page.image.SubImage(s.rect).(*ebiten.Image) // always one
+		c.image.Clear()
+		return c.image
 	}
 	if c.own == nil || !fitsWell(c.own.Bounds().Size(), sw, sh) {
 		if c.own != nil {

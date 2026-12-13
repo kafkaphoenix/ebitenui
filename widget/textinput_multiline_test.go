@@ -116,7 +116,8 @@ func TestTextInput_MultilineShiftSelects(t *testing.T) {
 }
 
 // A click places the caret on the line it lands on, nearest between two
-// letters; above the text, at its start, below it, at its end.
+// letters, past a line's end at its end, under the last line on it. A drag
+// above the input selects to its start, below it to its end.
 func TestTextInput_MultilineClick(t *testing.T) {
 	is := is.New(t)
 
@@ -134,6 +135,13 @@ func TestTextInput_MultilineClick(t *testing.T) {
 		pointAt(ti, d, image.Pt(s.x, s.y), false)
 		is.Equal(ti.CursorPosition(), s.at)
 	}
+
+	pointAt(ti, d, image.Pt(10, 18), true) // t|wo
+	pointAt(ti, d, image.Pt(10, -10), true)
+	is.Equal(ti.SelectedText(), "one\nt")
+	pointAt(ti, d, image.Pt(10, 150), true)
+	is.Equal(ti.SelectedText(), "wo\nthree")
+	pointAt(ti, d, image.Pt(10, 150), false)
 }
 
 // A multiline input scrolls to keep the caret in view, and its caret is

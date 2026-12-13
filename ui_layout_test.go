@@ -91,3 +91,15 @@ func TestUI_Layout(t *testing.T) {
 		is.Equal(w.GetWidget().Rect, laidOut[i]) // where Draw puts it
 	}
 }
+
+// UI.Layout keeps a hidden container's children where they are, as Draw
+// does.
+func TestUI_LayoutKeepsHiddenChildren(t *testing.T) {
+	is := is.New(t)
+	inHidden := box(30, 30)
+	hidden := column(inHidden)
+	hidden.GetWidget().SetVisibility(widget.VisibilityHide)
+	ui := &ebitenui.UI{Container: column(hidden, box(10, 10)), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.Layout(400, 600)
+	is.True(inHidden.GetWidget().Rect.Empty())
+}

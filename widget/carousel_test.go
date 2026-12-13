@@ -99,6 +99,30 @@ func TestCarousel_Slides(t *testing.T) {
 	is.Equal(count(), from) // still again
 }
 
+// A page moved to slides in from its side: a later page from the right,
+// an earlier one, as SetPage goes back, from the left. A move to the page
+// shown, as a looping carousel of one page moving on, is no move.
+func TestCarousel_SlidesFromItsSide(t *testing.T) {
+	is := is.New(t)
+	c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
+	area := c.PageRect()
+	c.SetPage(2)
+	updateCarousel(c, 3)
+	is.True(pages[2].GetWidget().Rect.Min.X > area.Min.X) // from the right
+	updateCarousel(c, ebiten.TPS())
+	c.SetPage(0)
+	updateCarousel(c, 3)
+	is.True(pages[0].GetWidget().Rect.Min.X < area.Min.X) // from the left
+
+	moves := 0
+	one, _ := newCarousel(t, 1, widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(500*time.Millisecond),
+		widget.CarouselOpts.PageChangedHandler(func(*widget.CarouselPageChangedEventArgs) { moves++ }))
+	one.Next()
+	event.ExecuteDeferred()
+	is.Equal(moves, 0)
+	is.True(!one.Sliding())
+}
+
 // AutoAdvance moves on every while, round to the start with Loop, and
 // waits while the pointer is over the carousel.
 func TestCarousel_AutoAdvance(t *testing.T) {
@@ -229,6 +253,19 @@ func TestCarousel_Swipe(t *testing.T) {
 	still, _ := newCarousel(t, 3, widget.CarouselOpts.NoSwipe(), widget.CarouselOpts.SlideTime(0))
 	drag(still, d, 200, 50)
 	is.Equal(still.Page(), 0)
+}
+
+// A swipe let go past a fifth slides the page on from where the swipe
+// left it: let go half way, the new page is about half way in.
+func TestCarousel_SwipeSlidesOnFromWhereItIs(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
+	area := c.PageRect()
+	drag(c, d, 250, 100) // 150 left: half the page
+	is.Equal(c.Page(), 1)
+	x := pages[1].GetWidget().Rect.Min.X - area.Min.X
+	is.True(x > 100 && x < 170) // about half way in, not at the edge
 }
 
 // The page shown takes updates; the others don't.
@@ -401,7 +438,7 @@ func TestCarousel_Theme(t *testing.T) {
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(10, 10, nil)))
 	c.GetWidget().SetTheme(&widget.Theme{CarouselTheme: &widget.CarouselParams{ArrowImage: arrow, DotColor: color.Black}})
 	c.Validate()
-	is.True(c.ComputedParams().ArrowImage == arrow)
+	is.Equal(*c.ComputedParams().ArrowImage, *arrow)
 	is.Equal(c.ComputedParams().DotColor, color.Black)
 }
 
@@ -420,4 +457,21 @@ func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
 	d.Unfocused = false
 	updateCarousel(c, ebiten.TPS()/2)
 	is.Equal(c.Page(), 1) // its second, half before and half after
+}
+
+// A carousel without dots takes no click on its bottom row, where they
+// would be, for a page.
+func TestCarousel_NoDotsNoDotClicks(t *testing.T) {
+	d := uitest.Use(t)
+	dotted, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0))
+	dot := center(dotted.DotRect(2)).Sub(dotted.GetWidget().Rect.Max) // from the bottom right corner
+	c, _ := newCarousel(t, 3, widget.CarouselOpts.NoDots(), widget.CarouselOpts.SlideTime(0))
+	d.Cursor = c.GetWidget().Rect.Max.Add(dot)
+	d.Mouse[ebiten.MouseButtonLeft] = true
+	updateCarousel(c, 1)
+	d.Mouse[ebiten.MouseButtonLeft] = false
+	updateCarousel(c, 1)
+	if c.Page() != 0 {
+		t.Errorf("page %d, want 0", c.Page())
+	}
 }

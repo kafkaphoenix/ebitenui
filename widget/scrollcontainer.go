@@ -37,7 +37,6 @@ type ScrollContainer struct {
 
 	init      *MultiOnce
 	widget    *Widget
-	validated bool
 	renderBuf *image.MaskedRenderBuffer
 }
 
@@ -127,6 +126,7 @@ func (s *ScrollContainer) Validate() {
 	if s.content == nil {
 		panic("ScrollContainer: Content is required.")
 	}
+	s.init.Do()
 	// Without images of its own, a scroll container looks like its
 	// theme's lists.
 	s.image = s.definedImage
@@ -147,39 +147,12 @@ func (s *ScrollContainer) Validate() {
 
 	s.content.GetWidget().parent = s.widget
 	s.content.GetWidget().self = s.content
-	if s.forwarding != s.content {
-		s.forwardContentEvents()
+	if s.forwarding != s.content { // once per content: validated again, it makes no handlers again
+		s.forwarding = s.content
+		s.content.GetWidget().passEventsTo(s.widget)
 	}
 
 	s.content.Validate()
-	s.validated = true
-}
-
-// forwardContentEvents passes the content's context menu, focus, tooltip
-// and drag and drop events on as the scroll container's, once however
-// often it is validated.
-func (s *ScrollContainer) forwardContentEvents() {
-	s.forwarding = s.content
-	s.content.GetWidget().ContextMenuEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ContextMenuEventArgs); ok {
-			s.GetWidget().FireContextMenuEvent(a.Widget, a.Location)
-		}
-	})
-	s.content.GetWidget().FocusEvent.AddHandler(func(args any) {
-		if a, ok := args.(*FocusEventArgs); ok {
-			s.GetWidget().FireFocusEvent(a.Widget, a.Focused, a.Location)
-		}
-	})
-	s.content.GetWidget().ToolTipEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ToolTipEventArgs); ok {
-			s.GetWidget().FireToolTipEvent(a.Window, a.Show)
-		}
-	})
-	s.content.GetWidget().DragAndDropEvent.AddHandler(func(args any) {
-		if a, ok := args.(*DragAndDropEventArgs); ok {
-			s.GetWidget().FireDragAndDropEvent(a.Window, a.Show, a.DnD)
-		}
-	})
 }
 
 func (o ScrollContainerOptions) WidgetOpts(opts ...WidgetOpt) ScrollContainerOpt {
@@ -244,20 +217,8 @@ func (s *ScrollContainer) SetLocation(rect img.Rectangle) {
 
 func (s *ScrollContainer) PreferredSize() (int, int) {
 	s.init.Do()
-	if !s.validated {
-		s.Validate()
-	}
-	if s.content == nil {
-		return 50, 50
-	}
-
-	p, ok := s.content.(PreferredSizer)
-	if !ok {
-		return 50, 50
-	}
-
-	w, h := p.PreferredSize()
-	return w + s.padding.Dx(), h + s.padding.Dy()
+	w, h := s.content.PreferredSize()
+	return s.widget.atLeastMin(w+s.padding.Dx(), h+s.padding.Dy())
 }
 
 func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
@@ -298,15 +259,11 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 
 	s.widget.Update(updObj)
 
-	if s.content == nil {
-		return
-	}
 	s.updateDrag()
-	if s.focus.focused && updObj != nil {
+	if s.focus.focused {
 		s.takeDirections(updObj.Actions)
 	}
 
-	s.content.GetWidget().Disabled = s.widget.Disabled
 	r, ok := s.content.(Updater)
 	if !ok {
 		return
@@ -318,29 +275,9 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 // none, the view itself while the content overflows it (Focus).
 func (s *ScrollContainer) GetFocusers() []Focuser {
 	s.init.Do()
-	result := []Focuser{}
-	switch v := s.content.(type) {
-	case Focuser:
-		if widget, ok := v.(HasWidget); ok {
-			if v.TabOrder() >= 0 && !widget.GetWidget().Disabled && widget.GetWidget().IsVisible() {
-				result = append(result, v)
-			}
-		}
-	case *Container:
-		result = append(result, v.GetFocusers()...)
-	case *FlipBook:
-		result = append(result, v.GetFocusers()...)
-	case *TabBook:
-		result = append(result, v.container.GetFocusers()...)
-	case *TabBookTab:
-		result = append(result, v.GetFocusers()...)
-	case *ScrollContainer:
-		result = append(result, v.GetFocusers()...)
-	case *TextArea:
-		result = append(result, v.GetFocusers()...)
-	}
-	if len(result) == 0 && s.takesFocus() {
-		result = append(result, &s.focus)
+	result := appendFocusers(nil, s.content)
+	if len(result) == 0 && s.overflows() {
+		result = appendFocusers(result, &s.focus) // as any focuser: shown, enabled, in the focus order
 	}
 	return result
 }
@@ -361,7 +298,7 @@ func (s *ScrollContainer) GetDropTargets() []HasWidget {
 func (s *ScrollContainer) draw(screen *ebiten.Image) {
 	i := s.image.Idle
 	switch {
-	case s.widget.Disabled:
+	case s.widget.IsDisabled():
 		if s.image.Disabled != nil {
 			i = s.image.Disabled
 		}
@@ -378,22 +315,18 @@ func (s *ScrollContainer) draw(screen *ebiten.Image) {
 }
 
 func (s *ScrollContainer) drawImageOptions(opts *ebiten.DrawImageOptions) {
-	if s.widget.Disabled && s.image.Disabled == nil {
+	if s.widget.IsDisabled() && s.image.Disabled == nil {
 		opts.ColorScale.ScaleAlpha(0.35)
 	}
 }
 
+// renderContent places the content, and draws it if it draws.
 func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
-	if s.content == nil {
-		return
-	}
-
+	s.placeContent()
 	r, ok := s.content.(Renderer)
 	if !ok {
 		return
 	}
-
-	s.placeContent()
 
 	s.renderBuf.DrawIn(screen, s.ViewRect(),
 		func(buf *ebiten.Image) {
@@ -412,14 +345,7 @@ func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
 // lay out again when that moves it. A content resized since it was last
 // placed keeps the pixels scrolled (keepPixels).
 func (s *ScrollContainer) placeContent() {
-	l, ok := s.content.(Locateable)
-	if !ok {
-		return
-	}
-	cw, ch := 50, 50
-	if p, ok := s.content.(PreferredSizer); ok {
-		cw, ch = p.PreferredSize()
-	}
+	cw, ch := s.content.PreferredSize()
 
 	vrect := s.ViewRect()
 	if s.stretchContentWidth && cw < vrect.Dx() {
@@ -437,7 +363,7 @@ func (s *ScrollContainer) placeContent() {
 	rect = rect.Sub(img.Point{int(math.Round(float64(spanX) * s.ScrollLeft)), int(math.Round(float64(spanY) * s.ScrollTop))})
 
 	if rect != s.content.GetWidget().Rect {
-		l.SetLocation(rect)
+		s.content.SetLocation(rect)
 
 		if r, ok := s.content.(Relayoutable); ok {
 			r.RequestRelayout()
@@ -463,7 +389,7 @@ func (s *ScrollContainer) ContentRect() img.Rectangle {
 // a w outside the content changes nothing.
 func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 	s.init.Do()
-	if s.content == nil || !s.contains(w.GetWidget()) {
+	if !s.contains(w.GetWidget()) {
 		return
 	}
 	view, content, target := s.ViewRect(), s.content.GetWidget().Rect, w.GetWidget().Rect
@@ -485,7 +411,7 @@ func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 func (s *ScrollContainer) showRows(top, bottom int) bool {
 	s.init.Do()
 	view := s.ViewRect().Dy()
-	if s.content == nil || view <= 0 {
+	if view <= 0 {
 		return false
 	}
 	_, ch := s.content.PreferredSize()
@@ -528,6 +454,9 @@ func (s *ScrollContainer) updateDrag() {
 		*d = scrollDrag{}
 		return
 	}
+	if s.widget.resumed { // a drag from before an update it missed is over
+		*d = scrollDrag{}
+	}
 	x, y := in.CursorPosition()
 	spanX, spanY := s.scrollSpan()
 	if in.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
@@ -561,7 +490,7 @@ func (s *ScrollContainer) updateDrag() {
 	}
 	left, top := s.ScrollLeft*float64(spanX)+d.vx, s.ScrollTop*float64(spanY)+d.vy
 	if !s.scrollTo(left, top, spanX, spanY) {
-		d.vx, d.vy, d.finger = 0, 0, false // at an end
+		d.vx, d.vy = 0, 0 // stopped at an end
 		return
 	}
 	s.widget.markChanged()
@@ -648,9 +577,12 @@ func (s *ScrollContainer) clampScroll() {
 }
 
 func (s *ScrollContainer) createWidget() {
-	s.widget = NewWidget(s.widgetOpts...)
+	s.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, s.widgetOpts...)...)
 	s.widgetOpts = nil
 	s.widget.self = s
+	if s.content == nil { // required: Validate says so
+		return
+	}
 	s.content.GetWidget().parent = s.widget // in the container's UI before it is first validated
 	s.content.GetWidget().self = s.content
 }

@@ -84,9 +84,6 @@ const textInputBarSpacing = 2
 // contentWidth returns the width the text has: the input's less its
 // padding, and a multiline input's scrollbar while shown.
 func (t *TextInput) contentWidth() int {
-	if t.widget == nil {
-		return 0
-	}
 	w := t.widget.Rect.Dx() - t.computedParams.Padding.Left - t.computedParams.Padding.Right
 	if t.pane != nil {
 		if bar := t.pane.VerticalScrollbar().GetWidget(); bar.IsVisible() {
@@ -208,7 +205,7 @@ func (t *TextInput) onScrollbar() bool {
 		return false
 	}
 	x, y := t.widget.Input().CursorPosition()
-	return img.Pt(x, y).In(bar.GetWidget().Rect)
+	return bar.GetWidget().In(x, y)
 }
 
 // wrapText appends to dst the lines of s that fit in maxWidth pixels,
@@ -270,14 +267,13 @@ func lineBreak(runes []rune, line string, start, from, end int, face *text.Face,
 }
 
 // lineAt returns the line the rune index cursor is on and its column in
-// it.
+// it, of lines as wrapText gives them: one at least, the first at 0.
 func lineAt(lines []wrappedLine, cursor int) (int, int) {
-	for i := len(lines) - 1; i >= 0; i-- {
-		if cursor >= lines[i].start {
-			return i, min(cursor-lines[i].start, len([]rune(lines[i].text)))
-		}
+	i := len(lines) - 1
+	for i > 0 && cursor < lines[i].start {
+		i--
 	}
-	return 0, 0
+	return i, cursor - lines[i].start
 }
 
 // CursorMoveUp moves the caret of a multiline input to the line above, in

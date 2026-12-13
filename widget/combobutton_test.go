@@ -27,13 +27,13 @@ func TestComboButton_ContentVisible_Click(t *testing.T) {
 func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboButton {
 	t.Helper()
 
-	b := widget.NewComboButton(append(opts, []widget.ComboButtonOpt{
+	b := widget.NewComboButton(append([]widget.ComboButtonOpt{
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{
 			Idle:    newNineSliceEmpty(t),
 			Pressed: newNineSliceEmpty(t),
 		})),
 		widget.ComboButtonOpts.Content(newButton(t)),
-	}...)...)
+	}, opts...)...) // opts over the defaults
 	event.ExecuteDeferred()
 	render(b, t)
 	return b
@@ -94,4 +94,25 @@ func TestComboButton_ContentInItsUI(t *testing.T) {
 	is.Equal(c.State(), widget.Checked)
 	is.Equal(told, []widget.CheckState{widget.Checked})
 	is.True(b.ContentVisible) // a click in the content leaves it open
+}
+
+// bareContent is a combo button's content that is only a widget: nothing
+// to place or draw.
+type bareContent struct{ w *widget.Widget }
+
+func (b bareContent) GetWidget() *widget.Widget { return b.w }
+
+// An open combo button's content is no taller than MaxContentHeight; a
+// content with nothing to place or draw opens and draws nothing.
+func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
+	is := is.New(t)
+	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 300)))
+	b := newComboButton(t, widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
+	b.ContentVisible = true
+	render(b, t)
+	is.Equal(tall.GetWidget().Rect.Dy(), 90)
+
+	bare := newComboButton(t, widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
+	bare.ContentVisible = true
+	render(bare, t)
 }

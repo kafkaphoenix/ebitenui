@@ -165,7 +165,7 @@ func (o SearchBarOptions) Delay(d time.Duration) SearchBarOpt {
 }
 
 func (o SearchBarOptions) ChangedHandler(f SearchBarChangedHandlerFunc) SearchBarOpt {
-	return func(s *SearchBar) { s.ChangedEvent.AddHandler(handle(f)) }
+	return func(s *SearchBar) { s.ChangedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
 // Background sets the field drawn behind the bar.
@@ -362,7 +362,8 @@ func (s *SearchBar) Validate() {
 			t.b.definedParams.GraphicImage = t.icon
 		}
 	}
-	s.container.SetBackgroundImage(p.Background) // validates the container, and the children
+	s.container.SetBackgroundImage(p.Background)
+	s.container.Validate()
 }
 
 func (s *SearchBar) Render(screen *ebiten.Image) {
@@ -416,13 +417,13 @@ func (s *SearchBar) computeParams(theme *Theme) {
 	d := s.definedParams
 	p.Background = first(d.Background, p.Background, field, image.NewNineSliceColor(color.NRGBA{0, 0, 0, 96}))
 	p.IconColor = first(d.IconColor, p.IconColor, iconColor)
-	p.Icon = first(d.Icon, p.Icon)
-	p.ClearIcon = first(d.ClearIcon, p.ClearIcon)
+	p.Icon, p.ClearIcon = d.Icon.over(p.Icon), d.ClearIcon.over(p.ClearIcon)
+	p.MatchCaseIcon, p.RegexIcon = d.MatchCaseIcon.over(p.MatchCaseIcon), d.RegexIcon.over(p.RegexIcon)
 	clearFace := image.NewNineSliceColor(color.Transparent)
-	p.ClearButtonImage = first(d.ClearButtonImage, p.ClearButtonImage, &ButtonImage{Idle: clearFace, Pressed: clearFace})
-	p.MatchCaseIcon = first(d.MatchCaseIcon, p.MatchCaseIcon)
-	p.RegexIcon = first(d.RegexIcon, p.RegexIcon)
-	if p.ToggleImage = first(d.ToggleImage, p.ToggleImage); p.ToggleImage == nil && (s.toggles[0] || s.toggles[1]) {
+	if p.ClearButtonImage = d.ClearButtonImage.over(p.ClearButtonImage); p.ClearButtonImage == nil {
+		p.ClearButtonImage = &ButtonImage{Idle: clearFace, Pressed: clearFace}
+	}
+	if p.ToggleImage = d.ToggleImage.over(p.ToggleImage); p.ToggleImage == nil && (s.toggles[0] || s.toggles[1]) {
 		hover, on := image.NewNineSliceColor(color.NRGBA{255, 255, 255, 28}), image.NewNineSliceColor(color.NRGBA{255, 255, 255, 64})
 		p.ToggleImage = &ButtonImage{Idle: clearFace, Hover: hover, Pressed: on, PressedHover: on}
 	}

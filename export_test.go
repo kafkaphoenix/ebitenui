@@ -11,3 +11,6 @@ func (x *UI) KeyboardWindow() *widget.Window { return x.keyboardWindow }
 
 // SetColorMode has the UI read the system's color mode from f.
 func (x *UI) SetColorMode(f func() ebiten.ColorMode) { x.colorMode = f }
+
+// WindowCount is the number of windows open in the UI.
+func (x *UI) WindowCount() int { return len(x.windows) }

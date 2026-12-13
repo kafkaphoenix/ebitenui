@@ -62,6 +62,8 @@ func (f *FlipBook) GetWidget() *Widget {
 	return f.container.GetWidget()
 }
 
+func (f *FlipBook) takesPointerAt(x, y int) bool { return takesPointer(f.container, x, y) }
+
 // PreferredSize implements PreferredSizer.
 func (f *FlipBook) PreferredSize() (int, int) {
 	f.init.Do()
@@ -87,7 +89,7 @@ func (f *FlipBook) RequestRelayout() {
 	f.container.RequestRelayout()
 }
 
-// SetupInputLayer implements InputLayerer.
+// SetupInputLayer implements input.Layerer.
 func (f *FlipBook) SetupInputLayer(layers *input.Layers) {
 	f.init.Do()
 	f.container.SetupInputLayer(layers)
@@ -104,22 +106,15 @@ func (f *FlipBook) Update(updObj *UpdateObject) {
 	f.container.Update(updObj)
 }
 
-// WidgetAt implements WidgetLocator.
+// WidgetAt returns the widget shown at x, y: on its page, as a container
+// finds it there, or the flip book itself; nil off it.
 func (f *FlipBook) WidgetAt(x int, y int) HasWidget {
 	f.init.Do()
-
-	p := img.Point{x, y}
-
-	if !p.In(f.GetWidget().Rect) {
-		return nil
-	}
-
 	w := f.container.WidgetAt(x, y)
-	if w != nil {
-		return w
+	if w == HasWidget(f.container) { // on the book, off its page
+		return f
 	}
-
-	return f
+	return w
 }
 
 func (f *FlipBook) GetFocusers() []Focuser {

@@ -84,7 +84,8 @@ type Window struct {
 	resizingWidth  bool
 	resizingHeight bool
 	blockLower     bool
-	originalSize   image.Point
+	pressRect      image.Rectangle // where the window was as the press dragging or resizing it began
+	edges          [3]input.Layer  // a resizeable window's right and bottom edges and its corner, over its contents
 	init           *MultiOnce
 
 	// The transition in and out, if any (see window_transition.go).
@@ -93,6 +94,8 @@ type Window struct {
 	progress        int         // updates of the way in run, from 0 to the duration
 	closing         bool        // running the way out
 	shownAt         image.Point // the offset the window shows at, from its place
+	pressSeen       bool        // a press seen shown, by a window closing on a click
+	open            bool        // opened by its UI and not closed since: closed, it tells it once
 	remove          func()      // removes the window from its UI, once out
 }
 
@@ -126,6 +129,30 @@ func NewWindow(opts ...WindowOpt) *Window {
 func (w *Window) Validate() {
 	if w.Contents == nil {
 		panic("Window: Contents is required.")
+	}
+}
+
+// closeOnClick closes a window that closes on a click, anywhere or out of
+// it, as a press it saw shown is released: anywhere, or out of it.
+func (w *Window) closeOnClick() {
+	if w.closeMode != WindowCloseClick && w.closeMode != WindowCloseClickOut {
+		return
+	}
+	cw := w.container.GetWidget()
+	in := cw.Input()
+	if !cw.IsVisible() {
+		w.pressSeen = false
+		return
+	}
+	if in.MouseButtonJustPressed(ebiten.MouseButtonLeft) {
+		w.pressSeen = true
+	}
+	if !w.pressSeen || in.MouseButtonPressed(ebiten.MouseButtonLeft) {
+		return
+	}
+	w.pressSeen = false
+	if x, y := in.CursorPosition(); (w.closeMode == WindowCloseClick || !cw.In(x, y)) && w.closeFunc != nil {
+		w.closeFunc()
 	}
 }
 
@@ -254,22 +281,14 @@ func (o WindowOptions) CloseMode(mode WindowCloseMode) WindowOpt {
 // This handler is triggered when a move event is completed.
 func (o WindowOptions) MoveHandler(f WindowChangedHandlerFunc) WindowOpt {
 	return func(w *Window) {
-		w.MoveEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*WindowChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.MoveEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
 // This handler is triggered when a resize event is completed.
 func (o WindowOptions) ResizeHandler(f WindowChangedHandlerFunc) WindowOpt {
 	return func(w *Window) {
-		w.ResizeEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*WindowChangedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.ResizeEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -282,11 +301,7 @@ func (o WindowOptions) ResizeHandler(f WindowChangedHandlerFunc) WindowOpt {
 // is already removed from UI.
 func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
 	return func(w *Window) {
-		w.ClosedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*WindowClosedEventArgs); ok {
-				f(arg)
-			}
-		})
+		w.ClosedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -350,6 +365,12 @@ func (w *Window) GetContainer() Containerer {
 	return w.container
 }
 
+// inUI reports whether the window has a UI's state: added to the UI, or
+// themed by it (UI.ThemeWindow), and not taken out since.
+func (w *Window) inUI() bool {
+	return w.container != nil && w.container.GetWidget().uiState != nil
+}
+
 // SetOpacity sets the opacity the window, its title bar and contents, is
 // drawn at, from 0, invisible, to 1, opaque.
 func (w *Window) SetOpacity(opacity float32) {
@@ -368,9 +389,15 @@ func (w *Window) SetShader(shader *ContainerShader) {
 	}
 }
 
-// Typically used internally.
+// SetCloseFunction sets what closes the window, as its UI opens it: closed,
+// it tells it once; closed again, nothing.
 func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
+	w.open = true
 	remove := func() {
+		if !w.open {
+			return
+		}
+		w.open = false
 		removeWindowFunc()
 		w.ClosedEvent.Fire(&WindowClosedEventArgs{
 			Window: w,
@@ -398,8 +425,13 @@ func (w *Window) RequestRelayout() {
 	w.container.RequestRelayout()
 }
 
-// Typically used internally.
+// SetupInputLayer adds the window's input layers, its own over its
+// contents' and its edges'; a hidden window adds none. Typically used
+// internally.
 func (w *Window) SetupInputLayer(layers *input.Layers) {
+	if !w.container.GetWidget().IsVisible() { // hidden, it keeps no input from what is under it
+		return
+	}
 	if w.layer.RectFunc == nil { // made once, kept from frame to frame
 		w.layer = input.Layer{
 			DebugLabel: "window",
@@ -413,6 +445,39 @@ func (w *Window) SetupInputLayer(layers *input.Layers) {
 	w.layer.FullScreen = w.Modal
 	w.container.GetWidget().ElevateToNewInputLayer(layers, &w.layer)
 	w.container.SetupInputLayer(layers)
+	if w.Resizeable && !w.minimized {
+		w.raiseEdges(layers)
+	}
+}
+
+// raiseEdges adds the window's edges' input layers over its contents: a
+// press on an edge resizes the window, and reaches nothing under it; the
+// pointer there is on the contents and the window, not on the widgets the
+// contents hold.
+func (w *Window) raiseEdges(layers *input.Layers) {
+	if w.edges[0].RectFunc == nil { // made once, kept from frame to frame
+		rect := func() image.Rectangle { return w.container.GetWidget().Rect }
+		w.edges = [3]input.Layer{
+			{DebugLabel: "window right edge", RectFunc: func() image.Rectangle {
+				r := rect()
+				r.Min.X = r.Max.X - windowEdge
+				return r
+			}},
+			{DebugLabel: "window bottom edge", RectFunc: func() image.Rectangle {
+				r := rect()
+				r.Min.Y = r.Max.Y - windowEdge
+				return r
+			}},
+			{DebugLabel: "window corner", RectFunc: func() image.Rectangle { return w.corner(rect()) }},
+		}
+		for i := range w.edges {
+			w.edges[i].EventTypes, w.edges[i].BlockLower = input.LayerEventTypeMouseButton, true
+		}
+	}
+	for i := range w.edges {
+		layers.Add(&w.edges[i])
+		w.Contents.GetWidget().raise(&w.edges[i]) // the pointer there is on the contents, not on what they hold
+	}
 }
 
 // Typically used internally.
@@ -429,7 +494,7 @@ func (w *Window) followPointer() {
 	x, y := w.container.GetWidget().Input().CursorPosition()
 	w.moveWithPointer(x, y)
 	if w.Resizeable && !w.minimized {
-		w.findEdge(x, y)
+		w.followEdges(x, y)
 	}
 }
 
@@ -446,12 +511,25 @@ func (w *Window) moveWithPointer(x, y int) {
 	if w.resizing && w.startingPoint != image.Pt(x, y) {
 		newRect := w.placeRect()
 		if w.resizingWidth {
-			newRect.Max.X = w.originalSize.X - (w.startingPoint.X - x)
+			newRect.Max.X = w.pressRect.Max.X - (w.startingPoint.X - x)
 		}
 		if w.resizingHeight {
-			newRect.Max.Y = w.originalSize.Y - (w.startingPoint.Y - y)
+			newRect.Max.Y = w.pressRect.Max.Y - (w.startingPoint.Y - y)
 		}
 		w.SetLocation(newRect)
+	}
+}
+
+// startDrag begins a press dragging or resizing the window at x, y.
+func (w *Window) startDrag(x, y int) {
+	w.startingPoint, w.pressRect = image.Pt(x, y), w.container.GetWidget().Rect
+}
+
+// endDrag ends a press dragging or resizing the window, telling e of it if
+// the window moved or changed size.
+func (w *Window) endDrag(e *event.Event) {
+	if r := w.container.GetWidget().Rect; r != w.pressRect {
+		e.Fire(&WindowChangedEventArgs{Window: w, Rect: r})
 	}
 }
 
@@ -459,12 +537,22 @@ func (w *Window) moveWithPointer(x, y int) {
 // edges, in pixels, a press resizes it.
 const windowEdge = 6
 
-// findEdge keeps, between presses, what a press with the pointer at x, y
-// resizes the window by, and asks for that resize's cursor while over it or
-// resizing by it.
-func (w *Window) findEdge(x, y int) {
+// followEdges resizes the window by the edge the left button goes down on,
+// with the pointer at x, y, until it goes up, telling of the resize; and
+// asks for the resize cursor over an edge and while resizing by it.
+func (w *Window) followEdges(x, y int) {
 	in := w.container.GetWidget().Input()
-	if !in.MouseButtonPressed(ebiten.MouseButtonLeft) {
+	switch left := ebiten.MouseButtonLeft; {
+	case in.MouseButtonJustPressed(left):
+		w.resizingWidth, w.resizingHeight = w.edgesAt(x, y)
+		if w.resizing = w.resizingWidth || w.resizingHeight; w.resizing {
+			w.startDrag(x, y)
+		}
+	case !in.MouseButtonPressed(left):
+		if w.resizing {
+			w.resizing = false
+			w.endDrag(w.ResizeEvent)
+		}
 		w.resizingWidth, w.resizingHeight = w.edgesAt(x, y)
 	}
 	switch {
@@ -479,16 +567,12 @@ func (w *Window) findEdge(x, y int) {
 
 // edgesAt reports whether a press at x, y resizes the window's width and
 // its height: its right edge its width, its bottom edge its height, and its
-// corner, its grip, both; nothing under another window.
+// corner, its grip, both; nothing where a window or a widget raised over
+// it takes the press.
 func (w *Window) edgesAt(x, y int) (width, height bool) {
-	r, p := w.container.GetWidget().Rect, image.Pt(x, y)
-	if !w.container.GetWidget().EffectiveInputLayer().ActiveFor(x, y, input.LayerEventTypeAll) { // nor outside it
-		return false, false
-	}
-	if p.In(w.corner(r)) {
-		return true, true
-	}
-	return x >= r.Max.X-windowEdge, y >= r.Max.Y-windowEdge
+	active := func(i int) bool { return w.edges[i].ActiveFor(x, y, input.LayerEventTypeMouseButton) }
+	corner := active(2)
+	return corner || active(0), corner || active(1)
 }
 
 // corner is where in r, the window's rect, a press resizes both its width
@@ -534,24 +618,9 @@ func (w *Window) anchor(screen image.Rectangle) {
 	if a.StretchVertical {
 		size.Y = area.Dy()
 	}
-	at := image.Pt(anchoredAt(area.Min.X, area.Dx(), size.X, a.Horizontal), anchoredAt(area.Min.Y, area.Dy(), size.Y, a.Vertical))
+	at := anchoredIn(area, size, a.Horizontal, a.Vertical)
 	if want := (image.Rectangle{Min: at, Max: at.Add(size)}); want != r {
 		w.SetLocation(want)
-	}
-}
-
-// anchoredAt returns where along an axis something size long starts when
-// placed at pos in the span from start, span long.
-func anchoredAt(start, span, size int, pos Anchor) int {
-	switch pos {
-	case AnchorCenter:
-		return start + (span-size)/2
-	case AnchorEnd:
-		return start + span - size
-	case AnchorStart:
-		return start
-	default:
-		return start
 	}
 }
 
@@ -572,6 +641,7 @@ func (w *Window) fitContents() {
 func (w *Window) Update(updObj *UpdateObject) {
 	w.init.Do()
 	w.container.Update(updObj)
+	w.closeOnClick()
 	w.followPointer()
 	if w.transition != nil {
 		w.updateTransition()
@@ -595,7 +665,7 @@ func (w *Window) createWidget() {
 				if args, ok := a.(*MouseButtonPressedEventArgs); ok {
 					x, y := w.container.GetWidget().Input().CursorPosition()
 					if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
-						w.startingPoint = image.Point{x, y}
+						w.startDrag(x, y)
 						w.dragging = true
 					}
 				}
@@ -604,10 +674,7 @@ func (w *Window) createWidget() {
 				if args, ok := a.(*MouseButtonReleasedEventArgs); ok {
 					if w.dragging && args.Button == ebiten.MouseButtonLeft {
 						w.dragging = false
-						w.MoveEvent.Fire(&WindowChangedEventArgs{
-							Window: w,
-							Rect:   w.container.GetWidget().Rect,
-						})
+						w.endDrag(w.MoveEvent)
 					}
 				}
 			})
@@ -626,42 +693,8 @@ func (w *Window) createWidget() {
 		w.container.AddChild(w.grip) // last: drawn over the contents
 	}
 
-	if w.Resizeable {
-		w.Contents.GetWidget().MouseButtonPressedEvent.AddHandler(func(a any) {
-			if args, ok := a.(*MouseButtonPressedEventArgs); ok {
-				if args.Button == ebiten.MouseButtonLeft {
-					x, y := w.container.GetWidget().Input().CursorPosition()
-					w.startingPoint = image.Point{x, y}
-					w.originalSize.X = w.container.GetWidget().Rect.Max.X
-					w.originalSize.Y = w.container.GetWidget().Rect.Max.Y
-					w.resizing = true
-				}
-			}
-		})
-		w.Contents.GetWidget().MouseButtonReleasedEvent.AddHandler(func(a any) {
-			if args, ok := a.(*MouseButtonReleasedEventArgs); ok {
-				if w.resizing && args.Button == ebiten.MouseButtonLeft {
-					w.resizing = false
-					w.ResizeEvent.Fire(&WindowChangedEventArgs{
-						Window: w,
-						Rect:   w.container.GetWidget().Rect,
-					})
-				}
-			}
-		})
-	}
-
 	if w.closeMode == WindowCloseClick || w.closeMode == WindowCloseClickOut {
 		w.container.GetWidget().CustomData = "Window"
-		w.container.GetWidget().MouseButtonReleasedEvent.AddHandler(func(args any) {
-			if a, ok := args.(*MouseButtonReleasedEventArgs); ok {
-				if w.closeMode == WindowCloseClick || (w.closeMode == WindowCloseClickOut && !a.Inside) {
-					if w.closeFunc != nil {
-						w.closeFunc()
-					}
-				}
-			}
-		})
 	}
 
 	w.container.GetWidget().MouseButtonPressedEvent.AddHandler(func(_ any) {

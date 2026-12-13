@@ -24,7 +24,9 @@ type ListParams struct {
 	EntryTextHorizontalPosition *TextPosition
 	EntryTextVerticalPosition   *TextPosition
 	ControlWidgetSpacing        *int
-	MinSize                     *img.Point
+	// MinSize is the least size the list prefers; its widget's MinWidth and
+	// MinHeight, if larger, count over it.
+	MinSize *img.Point
 
 	AllowReselect      *bool
 	SelectFocus        *bool
@@ -68,6 +70,7 @@ type List struct {
 	pane          *ScrollPane // the rows' view and scrollbars
 	selectedEntry any
 	validated     bool
+	scrollTo      int // 1 + the index ScrollToIndex was given before the list was laid out; 0 for none
 
 	focused        bool
 	tabOrder       int
@@ -122,6 +125,8 @@ type ListEntryImage struct {
 	SelectingFocused   *image.NineSlice
 }
 
+// ListEntrySelectedEventArgs tell of the entry selected, and the one
+// before: Entry is nil as the selection clears, its entry removed.
 type ListEntrySelectedEventArgs struct {
 	List          *List
 	Entry         any
@@ -163,6 +168,9 @@ func (l *List) Validate() {
 	if l.labeled() && l.computedParams.EntryFace == nil {
 		panic("List: EntryFontFace is required.")
 	}
+	if l.labeled() && l.computedParams.EntryColor == nil {
+		panic("List: EntryColor is required.")
+	}
 	if l.labeled() && l.entryLabelFunc == nil {
 		panic("List: EntryLabelFunc is required.")
 	}
@@ -191,8 +199,10 @@ func (l *List) populateComputedParams() {
 	}
 	params := *l.definedParams.over(themed.over(defaults))
 	params.entryUnselectedColor, params.entrySelectedColor = entryBackgrounds(params.EntryColor, params.EntryImage)
-	params.entryUnselectedTextColor = &ButtonTextColor{Idle: params.EntryColor.Unselected, Disabled: params.EntryColor.DisabledUnselected}
-	params.entryTextColor = &ButtonTextColor{Idle: params.EntryColor.Selected, Disabled: params.EntryColor.DisabledSelected}
+	if c := params.EntryColor; c != nil {
+		params.entryUnselectedTextColor = &ButtonTextColor{Idle: c.Unselected, Disabled: c.DisabledUnselected}
+		params.entryTextColor = &ButtonTextColor{Idle: c.Selected, Disabled: c.DisabledSelected}
+	}
 	l.computedParams = params
 }
 
@@ -426,13 +436,11 @@ func (o ListOptions) EntryTextPosition(h TextPosition, v TextPosition) ListOpt {
 	}
 }
 
+// EntrySelectedHandler is called as the entry selected changes: chosen,
+// set, or nil as the selected entry is removed.
 func (o ListOptions) EntrySelectedHandler(f ListEntrySelectedHandlerFunc) ListOpt {
 	return func(l *List) {
-		l.EntrySelectedEvent.AddHandler(func(args any) {
-			if arg, ok := args.(*ListEntrySelectedEventArgs); ok {
-				f(arg)
-			}
-		})
+		l.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
@@ -489,6 +497,7 @@ func (l *List) SetupInputLayer(layers *input.Layers) {
 
 func (l *List) Render(screen *ebiten.Image) {
 	l.init.Do()
+	l.scrollAsLaidOut()
 
 	if l.focusIndex != l.prevFocusIndex && l.focusIndex >= 0 && l.focusIndex < len(l.entries) {
 		l.scrollVisible(l.rows.rowRect(l.focusIndex))
@@ -500,7 +509,6 @@ func (l *List) Render(screen *ebiten.Image) {
 func (l *List) Update(updObj *UpdateObject) {
 	l.init.Do()
 
-	l.pane.GetWidget().Disabled = l.container.GetWidget().Disabled
 	l.handleInput(updObj.Actions)
 	if f := l.computedParams.SelectFocus; f != nil && *f {
 		l.SelectFocused()
@@ -540,7 +548,7 @@ func (l *List) AddFocus(direction FocusDirection, focus Focuser) {
 // leaving them at its ends so a gamepad moves the focus on from there, and
 // selects the entry it is on with Activate.
 func (l *List) handleInput(actions *Actions) {
-	if l.focused && !l.keysAway && !l.GetWidget().Disabled && len(l.entries) > 0 && !*l.computedParams.DisableDefaultKeys {
+	if l.focused && !l.keysAway && !l.GetWidget().IsDisabled() && len(l.entries) > 0 && !*l.computedParams.DisableDefaultKeys {
 		if l.focusIndex < len(l.entries)-1 && actions.Take(ActionDown) {
 			l.FocusNext()
 		}
@@ -600,6 +608,7 @@ func (l *List) createWidget() {
 			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true})))},
 			l.containerOpts...)...,
 	)
+	l.containerOpts = nil
 }
 
 // view returns the scroll container the rows show in.
@@ -608,13 +617,14 @@ func (l *List) view() *ScrollContainer { return l.pane.view }
 func (l *List) initWidget() {
 	l.container.RemoveChildren()
 
-	if l.computedParams.MinSize != nil {
-		l.container.GetWidget().MinWidth = l.computedParams.MinSize.X
-		l.container.GetWidget().MinHeight = l.computedParams.MinSize.Y
-	}
+	l.container.GetWidget().setLookMin(l.computedParams.MinSize)
 
-	l.rows = newListRows(l)
-	l.rows.changed()
+	if l.rows == nil { // made once: the entry widgets stay, validated again in its style
+		l.rows = newListRows(l)
+		l.rows.changed()
+	} else {
+		l.rows.restyle()
+	}
 
 	viewOpts := []ScrollContainerOpt{
 		ScrollContainerOpts.Image(l.computedParams.ScrollContainerImage),
@@ -641,24 +651,19 @@ func (l *List) initWidget() {
 	)
 	l.container.AddChild(l.pane)
 	l.pane.keepScroll(old) // validated again, as on a change of theme
-
-	if l.selectedEntry != nil {
-		se := l.selectedEntry
-		l.selectedEntry = nil
-		l.SetSelectedEntry(se)
-	}
+	l.container.Validate()
 }
 
-// Updates the entries in the list.
-// Note: Duplicates will be removed.
+// SetEntries sets the list's entries, each once: a duplicate is dropped.
+// The entry selected stays selected while among them; else the selection
+// clears, told as SetSelectedEntry tells.
 func (l *List) SetEntries(newEntries []any) {
 	l.all = l.normalizeEntries(newEntries)
 	l.refilter()
 	if l.validated {
 		l.rows.changed()
 	}
-
-	l.selectedEntry = nil
+	l.dropGoneSelection()
 	l.resetFocusIndex()
 }
 
@@ -671,36 +676,37 @@ func (l *List) UpdateEntry(entry any) {
 	}
 }
 
-// Remove the passed in entry from the list if it exists.
+// RemoveEntry removes entry from the list, if there. The selection stays
+// as it was, unless entry was selected: then it clears, told as
+// SetSelectedEntry tells.
 func (l *List) RemoveEntry(entry any) {
 	l.init.Do()
+	if entry == nil {
+		return
+	}
+	i := slices.Index(l.all, entry)
+	if i < 0 {
+		return
+	}
+	l.all = slices.Delete(l.all, i, i+1)
+	l.refilter()
+	if l.validated {
+		l.rows.changed()
+	}
+	l.dropGoneSelection()
+	l.resetFocusIndex()
+}
 
-	if len(l.all) > 0 && entry != nil {
-		for i, e := range l.all {
-			if e == entry {
-				l.all = append(l.all[:i], l.all[i+1:]...)
-				l.refilter()
-				if l.validated {
-					l.rows.changed()
-				}
-
-				entryLen := len(l.entries)
-				if l.focusIndex >= entryLen {
-					l.focusIndex = entryLen - 1
-				}
-
-				if l.focusIndex >= 0 && l.focusIndex < entryLen {
-					l.setSelectedEntry(l.entries[l.focusIndex], false)
-				}
-				break
-			}
-		}
-		l.resetFocusIndex()
+// dropGoneSelection clears the selection when its entry is no longer one
+// of the list's, telling of it.
+func (l *List) dropGoneSelection() {
+	if l.selectedEntry != nil && !slices.Contains(l.all, l.selectedEntry) {
+		l.setSelectedEntry(nil, false)
 	}
 }
 
-// Add a new entry to the end of the list
-// Note: Duplicates will not be added.
+// AddEntry adds entry to the list, unless it is there already: at the end,
+// or where it sorts in a sorted list.
 func (l *List) AddEntry(entry any) {
 	l.init.Do()
 	if !l.checkForDuplicates(l.all, entry) {
@@ -742,9 +748,6 @@ func (l *List) SetFilter(f func(entry any) bool) {
 	if l.validated {
 		l.rows.changed()
 	}
-	if l.focusIndex >= len(l.entries) {
-		l.focusIndex = max(0, len(l.entries)-1)
-	}
 	l.resetFocusIndex()
 }
 
@@ -756,6 +759,7 @@ func (l *List) setOrder(entries []any) {
 	if l.validated {
 		l.rows.changed()
 	}
+	l.dropGoneSelection()
 	l.resetFocusIndex()
 }
 
@@ -786,7 +790,12 @@ func (l *List) SelectedEntry() any {
 // stays, and an index out of range scrolls nothing.
 func (l *List) ScrollToIndex(i int) {
 	l.init.Do()
+	l.scrollTo = 0
 	if i < 0 || i >= len(l.entries) {
+		return
+	}
+	if !l.validated || l.view().ViewRect().Empty() { // not laid out yet: as it first draws
+		l.scrollTo = i + 1
 		return
 	}
 	vrect, crect := l.view().ViewRect(), l.view().ContentRect()
@@ -796,6 +805,18 @@ func (l *List) ScrollToIndex(i int) {
 	to := scrollTarget(row.Min.Y, row.Max.Y, vrect.Min.Y, vrect.Max.Y, crect.Min.Y, span, top)
 	if to != top {
 		l.setScrollTop(to)
+	}
+}
+
+// scrollAsLaidOut scrolls to the entry ScrollToIndex was given before the
+// list was laid out, once it is, before it draws.
+func (l *List) scrollAsLaidOut() {
+	if l.scrollTo == 0 || !l.validated {
+		return
+	}
+	PlaceChildren(l.container)
+	if !l.view().ViewRect().Empty() {
+		l.ScrollToIndex(l.scrollTo - 1)
 	}
 }
 
@@ -850,12 +871,11 @@ func (l *List) setScrollTop(t float64) {
 	l.view().ScrollTop = t
 }
 
-// scrollVisible scrolls toward showing w, a step a call: along each axis as
-// little as shows it whole, or to its start if it is larger than the view
-// that way. Once there, within a pixel, it stops scrolling for the focused
-// entry, so the wheel and the sliders scroll freely again.
-// scrollVisible scrolls, a step at most, toward showing wrect, a row laid
-// out in the content.
+// scrollVisible scrolls toward showing wrect, a row laid out in the
+// content, a step a call: along each axis as little as shows it whole, or
+// to its start if it is larger than the view that way. Once there, within
+// a pixel, it stops scrolling for the focused entry, so the wheel and the
+// sliders scroll freely again.
 func (l *List) scrollVisible(wrect img.Rectangle) {
 	vrect, crect := l.view().ViewRect(), l.view().ContentRect()
 	top, left := l.view().ScrollTop, l.view().ScrollLeft

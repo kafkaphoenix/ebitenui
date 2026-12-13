@@ -118,7 +118,7 @@ func TestTextInput_ThemeStates(t *testing.T) {
 
 // A text input tells of the pointer entering, moving over and leaving it,
 // and of the left button pressed on it, let go and clicking it, as a
-// button does; disabled, it tells of no press.
+// button does, not of the right one; disabled, it tells of nothing.
 func TestTextInput_PointerEvents(t *testing.T) {
 	is := is.New(t)
 
@@ -145,7 +145,7 @@ func TestTextInput_PointerEvents(t *testing.T) {
 	at(t, ti, d, 70, true)
 	at(t, ti, d, 70, false)
 	at(t, ti, d, 300, false)
-	is.Equal(got, []string{"entered", "50", "moved", "50", "moved", "20", "pressed", "70", "released", "in", "clicked", "exited"})
+	is.Equal(got, []string{"entered", "50", "moved", "20", "pressed", "70", "released", "in", "clicked", "exited"}) // entering is no move
 
 	got = nil
 	at(t, ti, d, 70, false)
@@ -155,9 +155,18 @@ func TestTextInput_PointerEvents(t *testing.T) {
 	is.Equal(got, []string{"entered", "70", "pressed", "70", "exited", "released", "out"}) // let go off it, the exit first
 
 	got = nil
+	at(t, ti, d, 70, false)
+	d.Mouse[ebiten.MouseButtonRight] = true
+	at(t, ti, d, 70, false)
+	d.Mouse[ebiten.MouseButtonRight] = false
+	at(t, ti, d, 70, false)
+	at(t, ti, d, 300, false)
+	is.Equal(got, []string{"entered", "70", "exited"}) // the right button: no press, release or click
+
+	got = nil
 	ti.GetWidget().Disabled = true
 	at(t, ti, d, 50, false)
 	at(t, ti, d, 50, true)
 	at(t, ti, d, 50, false)
-	is.Equal(got, []string{"moved", "-20"}) // disabled: no hover, press or click, only the move
+	is.Equal(got, []string(nil)) // disabled
 }

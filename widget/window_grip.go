@@ -80,10 +80,8 @@ func (l *gripLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.
 	l.grip.SetLocation(image.Rect(rect.Max.X-w, rect.Max.Y-h, rect.Max.X, rect.Max.Y))
 }
 
-// withoutGrip is widgets but the grip, their last.
+// withoutGrip is widgets but the grip, their last: the window adds it after
+// its title bar and contents.
 func (l *gripLayout) withoutGrip(widgets []PreferredSizeLocateableWidget) []PreferredSizeLocateableWidget {
-	if n := len(widgets); n > 0 && widgets[n-1] == l.grip {
-		return widgets[:n-1]
-	}
-	return widgets
+	return widgets[:len(widgets)-1]
 }

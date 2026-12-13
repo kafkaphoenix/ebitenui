@@ -3,7 +3,9 @@ package widget
 import (
 	"fmt"
 	img "image"
+	"slices"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 
@@ -11,14 +13,19 @@ import (
 )
 
 type Container struct {
-	definedParams       PanelParams
-	computedParams      PanelParams
+	definedParams  PanelParams
+	computedParams PanelParams
+	// AutoDisableChildren is not read: a container's children are disabled
+	// with it (Widget.IsDisabled).
+	//
+	// Deprecated: children are disabled with their container.
 	AutoDisableChildren bool
 
-	widgetOpts  []WidgetOpt
-	layout      Layouter
-	layoutDirty bool
-	validated   bool
+	widgetOpts       []WidgetOpt
+	themedBackground func(*Theme) *image.NineSlice // the theme's background it takes without its own: a panel's, a tab's
+	layout           Layouter
+	layoutDirty      bool
+	validated        bool
 
 	relayoutParent        bool
 	closeEphemeralWindows bool
@@ -77,15 +84,19 @@ func (o ContainerOptions) WidgetOpts(opts ...WidgetOpt) ContainerOpt {
 	}
 }
 
-// This will set the background image to the provided NineSlice. If this is set then
-// we will automatically track that the UI has been hovered over for this container
-// Use widget.WidgetOpts.TrackHover(false) to turn this off if desired.
+// BackgroundImage sets the image drawn behind the container's children. The
+// pointer on a container drawing a background counts as on the UI
+// (Widget.TrackHover).
 func (o ContainerOptions) BackgroundImage(i *image.NineSlice) ContainerOpt {
 	return func(c *Container) {
 		c.definedParams.BackgroundImage = i
 	}
 }
 
+// AutoDisableChildren does nothing: a container's children are disabled
+// with it (Widget.IsDisabled).
+//
+// Deprecated: children are disabled with their container.
 func (o ContainerOptions) AutoDisableChildren() ContainerOpt {
 	return func(c *Container) {
 		c.AutoDisableChildren = true
@@ -106,26 +117,7 @@ func (c *Container) addChildInit(child PreferredSizeLocateableWidget) {
 		child.Validate()
 	}
 
-	child.GetWidget().ContextMenuEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ContextMenuEventArgs); ok {
-			c.GetWidget().FireContextMenuEvent(a.Widget, a.Location)
-		}
-	})
-	child.GetWidget().FocusEvent.AddHandler(func(args any) {
-		if a, ok := args.(*FocusEventArgs); ok {
-			c.GetWidget().FireFocusEvent(a.Widget, a.Focused, a.Location)
-		}
-	})
-	child.GetWidget().ToolTipEvent.AddHandler(func(args any) {
-		if a, ok := args.(*ToolTipEventArgs); ok {
-			c.GetWidget().FireToolTipEvent(a.Window, a.Show)
-		}
-	})
-	child.GetWidget().DragAndDropEvent.AddHandler(func(args any) {
-		if a, ok := args.(*DragAndDropEventArgs); ok {
-			c.GetWidget().FireDragAndDropEvent(a.Window, a.Show, a.DnD)
-		}
-	})
+	child.GetWidget().passEventsTo(c.widget)
 }
 
 func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveChildFunc {
@@ -153,18 +145,60 @@ func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add Prefe
 		if ch == remove {
 			c.addChildInit(add)
 			c.children[i] = add
-			closeWidget(remove.GetWidget())
+			closeWidget(remove)
 			c.RequestRelayout()
 			return
 		}
 	}
 }
 
-// closeWidget detaches w, removed from its container: it gives back what
-// it draws through (see releaseBuffers).
-func closeWidget(w *Widget) {
+// closeWidget detaches child, taken out of the widget holding it: its
+// events no longer pass on, and it gives back what it draws through (see
+// releaseBuffers).
+func closeWidget(child HasWidget) {
+	w := child.GetWidget()
 	w.parent = nil
-	releaseBuffers(w.self)
+	w.unforward()
+	releaseBuffers(child)
+}
+
+// passEventsTo passes w's context menu, focus, tooltip and drag events on
+// as to's, until it leaves to (unforward): a widget holding others passes
+// theirs on so, a container its children's, up to their UI, which shows
+// their menus, tooltips and drags and follows their focus.
+func (w *Widget) passEventsTo(to *Widget) {
+	w.unforward()
+	// One handler for the four, told apart by their arguments: a widget
+	// held costs one closure, not one each.
+	pass := event.HandlerFunc(func(args any) {
+		switch a := args.(type) {
+		case *ContextMenuEventArgs:
+			to.FireContextMenuEvent(a.Widget, a.Location)
+		case *FocusEventArgs:
+			to.FireFocusEvent(a.Widget, a.Focused, a.Location)
+		case *ToolTipEventArgs:
+			to.FireToolTipEvent(a.Window, a.Show)
+		case *DragAndDropEventArgs:
+			to.FireDragAndDropEvent(a.Window, a.Show, a.DnD)
+		}
+	})
+	w.forwards = [4]event.RemoveHandlerFunc{
+		w.ContextMenuEvent.AddHandler(pass),
+		w.FocusEvent.AddHandler(pass),
+		w.ToolTipEvent.AddHandler(pass),
+		w.DragAndDropEvent.AddHandler(pass),
+	}
+}
+
+// unforward removes the handlers passing the widget's events on to the
+// widget holding it.
+func (w *Widget) unforward() {
+	for _, remove := range w.forwards {
+		if remove != nil {
+			remove()
+		}
+	}
+	w.forwards = [4]event.RemoveHandlerFunc{}
 }
 
 func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
@@ -182,7 +216,7 @@ func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 
 	c.children = append(c.children[:index], c.children[index+1:]...)
 
-	closeWidget(child.GetWidget())
+	closeWidget(child)
 
 	c.RequestRelayout()
 	c.relayoutParent = true
@@ -191,7 +225,7 @@ func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 
 func (c *Container) RemoveChildren() {
 	for i := range c.children {
-		closeWidget(c.children[i].GetWidget())
+		closeWidget(c.children[i])
 	}
 	c.children = nil
 
@@ -225,9 +259,6 @@ func (c *Container) PreferredSize() (int, int) {
 	c.init.Do()
 	w, h := 0, 0
 
-	if !c.validated {
-		c.Validate()
-	}
 	// Start with the background image min size if one is set
 	if c.computedParams.BackgroundImage != nil {
 		w, h = c.computedParams.BackgroundImage.MinSize()
@@ -245,15 +276,7 @@ func (c *Container) PreferredSize() (int, int) {
 		}
 	}
 
-	// If the set MinHeight or MinWidth are greater than calculated, use that
-	if c.widget != nil && h < c.widget.MinHeight {
-		h = c.widget.MinHeight
-	}
-	if c.widget != nil && w < c.widget.MinWidth {
-		w = c.widget.MinWidth
-	}
-
-	return w, h
+	return c.widget.atLeastMin(w, h)
 }
 
 func (c *Container) SetLocation(rect img.Rectangle) {
@@ -269,7 +292,8 @@ func (c *Container) IsValidated() bool {
 }
 
 func (c *Container) Validate() {
-	c.computedParams.BackgroundImage = c.definedParams.BackgroundImage
+	c.init.Do()
+	c.takeBackground()
 
 	for idx := range c.children {
 		c.children[idx].Validate()
@@ -277,9 +301,40 @@ func (c *Container) Validate() {
 	c.validated = true
 }
 
+// SetBackgroundImage sets the image drawn behind the container's children;
+// nil takes a panel's or a tab's theme's, as Validate does.
 func (c *Container) SetBackgroundImage(image *image.NineSlice) {
+	c.init.Do()
 	c.definedParams.BackgroundImage = image
-	c.Validate()
+	c.takeBackground()
+	c.widget.markChanged()
+}
+
+// takeBackground sets the background drawn: the container's own, else its
+// theme's for its kind (themedBackground).
+func (c *Container) takeBackground() {
+	b := c.definedParams.BackgroundImage
+	if theme := c.widget.GetTheme(); b == nil && theme != nil && c.themedBackground != nil {
+		b = c.themedBackground(theme)
+	}
+	c.computedParams.BackgroundImage = b
+	c.widget.drawsBox = b != nil
+}
+
+// panelBackground is a theme's panel background.
+func panelBackground(t *Theme) *image.NineSlice {
+	if t.PanelTheme == nil {
+		return nil
+	}
+	return t.PanelTheme.BackgroundImage
+}
+
+// tabBackground is a theme's tab background.
+func tabBackground(t *Theme) *image.NineSlice {
+	if t.TabTheme == nil {
+		return nil
+	}
+	return t.TabTheme.BackgroundImage
 }
 
 func (c *Container) Render(screen *ebiten.Image) {
@@ -319,11 +374,6 @@ func (c *Container) Update(updObj *UpdateObject) {
 
 	c.widget.Update(updObj)
 
-	if c.AutoDisableChildren {
-		for _, ch := range c.children {
-			ch.GetWidget().Disabled = c.widget.Disabled
-		}
-	}
 	for _, ch := range c.children {
 		if cu, ok := ch.(Updater); ok {
 			cu.Update(updObj)
@@ -331,20 +381,17 @@ func (c *Container) Update(updObj *UpdateObject) {
 	}
 
 	if c.relayoutParent {
-		updObj.RelayoutRequested = updObj.RelayoutRequested || true
+		updObj.RelayoutRequested = true
 		c.relayoutParent = false
 	}
 	if c.closeEphemeralWindows {
-		updObj.CloseEphemeralWindows = updObj.CloseEphemeralWindows || true
+		updObj.CloseEphemeralWindows = true
 		c.closeEphemeralWindows = false
 	}
 }
 
 func (c *Container) doLayout() {
 	if c.layout != nil && c.layoutDirty {
-		if !c.validated {
-			c.Validate()
-		}
 		c.layout.Layout(c.children, c.widget.Rect)
 		c.layoutDirty = false
 	}
@@ -383,31 +430,40 @@ func (c *Container) draw(screen *ebiten.Image) {
 }
 
 func (c *Container) createWidget() {
-	c.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(c.definedParams.BackgroundImage != nil)}, c.widgetOpts...)...)
+	c.widget = NewWidget(c.widgetOpts...)
 	c.widgetOpts = nil
 	c.widget.self = c
 }
 
 // GetFocusers returns the widgets in c that can take the focus, those in
 // its containers included: any child with focusable widgets of its own, as
-// a Panel or a caller's type embedding a Container.
+// a Panel or a caller's type embedding a Container, in order.
 func (c *Container) GetFocusers() []Focuser {
 	var result []Focuser
 	for _, child := range c.children {
-		switch v := child.(type) {
-		case Focuser:
-			if widget, ok := v.(HasWidget); ok {
-				if v.TabOrder() >= 0 && !widget.GetWidget().Disabled && widget.GetWidget().IsVisible() {
-					result = append(result, v)
-				}
-			}
-		case *TabBook:
-			result = append(result, v.container.GetFocusers()...)
-		case interface{ GetFocusers() []Focuser }:
-			result = append(result, v.GetFocusers()...)
-		}
+		result = appendFocusers(result, child)
 	}
 	return result
+}
+
+// appendFocusers appends what w is or holds that takes the focus now: in
+// the tab order, enabled and shown.
+func appendFocusers(to []Focuser, w any) []Focuser {
+	var fs []Focuser
+	switch v := w.(type) {
+	case Focuser:
+		fs = []Focuser{v}
+	case *TabBook:
+		fs = v.container.GetFocusers()
+	case interface{ GetFocusers() []Focuser }:
+		fs = v.GetFocusers()
+	}
+	for _, f := range fs {
+		if fw := f.GetWidget(); f.TabOrder() >= 0 && !fw.IsDisabled() && fw.IsVisible() {
+			to = append(to, f)
+		}
+	}
+	return to
 }
 
 func (c *Container) GetDropTargets() []HasWidget {
@@ -429,30 +485,24 @@ func (c *Container) GetDropTargets() []HasWidget {
 	return result
 }
 
-// WidgetAt implements WidgetLocator.
+// WidgetAt returns the widget shown at x, y: the topmost of its children
+// shown there, as deep as they hold widgets, or the container itself; nil
+// off it.
 func (c *Container) WidgetAt(x int, y int) HasWidget {
 	c.init.Do()
-
-	p := img.Point{x, y}
-
-	if !p.In(c.GetWidget().Rect) {
+	if !c.widget.In(x, y) {
 		return nil
 	}
-
-	for _, ch := range c.children {
-		if wl, ok := ch.(Locater); ok {
-			w := wl.WidgetAt(x, y)
-			if w != nil {
+	for _, ch := range slices.Backward(c.children) { // the last drawn on top
+		switch wl, ok := ch.(Locater); {
+		case !ch.GetWidget().IsVisible():
+		case ok:
+			if w := wl.WidgetAt(x, y); w != nil {
 				return w
 			}
-
-			continue
-		}
-
-		if p.In(ch.GetWidget().Rect) {
+		case ch.GetWidget().In(x, y):
 			return ch
 		}
 	}
-
 	return c
 }

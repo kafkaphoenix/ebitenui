@@ -1,8 +1,10 @@
 package event_test
 
 import (
+	"runtime"
 	"slices"
 	"testing"
+	"weak"
 
 	"github.com/ebitenui/ebitenui/internal/event"
 )
@@ -27,5 +29,24 @@ func TestAddDeferred(t *testing.T) {
 
 	if want := []string{"first", "second"}; !slices.Equal(ran, want) {
 		t.Errorf("ran %v, want %v", ran, want)
+	}
+}
+
+// held is a deferred action holding memory, as an event's arguments do.
+type held struct{ _ [64]byte }
+
+func (*held) Do() {}
+
+// The queue keeps none of the actions it has run, nor what they hold.
+func TestExecuteDeferred_KeepsNothingItRan(t *testing.T) {
+	a := &held{}
+	w := weak.Make(a)
+	event.AddDeferred(a)
+	event.AddDeferred(action(func() { event.AddDeferred(&held{}) })) // one deferred as they run
+	event.ExecuteDeferred()
+	a = nil //nolint:ineffassign,wastedassign // its last reference gone
+	runtime.GC()
+	if w.Value() != nil {
+		t.Error("the queue keeps an action it ran")
 	}
 }

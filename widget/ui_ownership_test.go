@@ -159,3 +159,27 @@ func TestDeferRender_OrderAndFrames(t *testing.T) {
 	frame(ui, screen)
 	is.Equal(order, []string{"widget", "deferred", "nested"}) // nothing carried over
 }
+
+// A press on a widget whose window closes as it is held is over, clicking
+// nothing: out of its UI the widget reads no button down, which is no
+// release on it, even with the pointer it reads there, off the screen's
+// corner, on it.
+func TestWidget_PressOfAClosedWindowClicksNothing(t *testing.T) {
+	is := is.New(t)
+	clicks, releases := 0, 0
+	closer := &closing{simpleWidget: newSimpleWidget(10, 10, nil)}
+	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
+		widget.WidgetOpts.MouseButtonReleasedHandler(func(*widget.MouseButtonReleasedEventArgs) { releases++ }),
+		widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
+	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
+	contents.AddChild(closer, target)
+	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(img.Rect(-20, -20, 60, 60))) // over (-1, -1)
+	ui, drv := column(t)
+	closeIt := ui.AddWindow(w)
+	drv.Frames(1)
+	drv.Press(img.Pt(20, 20))
+	closer.close = closeIt
+	drv.Frames(1) // held as it closes
+	is.True(!ui.IsWindowOpen(w))
+	is.Equal([]int{clicks, releases}, []int{0, 1})
+}

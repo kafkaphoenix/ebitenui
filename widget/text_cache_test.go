@@ -71,7 +71,7 @@ func TestText_CacheWidthAndLinks(t *testing.T) {
 	txt.Render(screen)
 	is.Equal(txt.Cache().Renders(), 1) // same lines at any width
 
-	txt.SetPreviousLink(txt.Measurements().ProcessedLines()[0][1]) // hovered, as handleLinkEvents leaves it
+	txt.SetHoveredLink(txt.Measurements().ProcessedLines()[0][1]) // hovered, as handleLinkEvents leaves it
 	txt.Render(screen)
 	is.Equal(txt.Cache().Renders(), 2)
 
@@ -112,7 +112,8 @@ func TestText_CacheKeepsItsSlot(t *testing.T) {
 }
 
 // Cached texts share a page; a text too tall for a page's slots gets a
-// texture of its own, and back on a page when it fits again.
+// texture of its own, drawn again on it while it fits it well, and back on
+// a page when it fits again.
 func TestText_CacheSharesPages(t *testing.T) {
 	is := is.New(t)
 	ui := widget.CachingUI()
@@ -125,6 +126,10 @@ func TestText_CacheSharesPages(t *testing.T) {
 	tall := cachedText(t, ui, strings.Repeat("line\n", 15)) // over 256 px, under 2048
 	is.True(tall.Cache().Slot() == nil)
 	is.True(tall.Cache().Own() != nil && tall.Cache().Image() == tall.Cache().Own())
+	own := tall.Cache().Own()
+	tall.Label = strings.Repeat("lin\n", 15) // a little narrower
+	tall.Render(ebiten.NewImage(200, 100))
+	is.True(tall.Cache().Own() == own)
 
 	tall.Label = "short"
 	tall.Render(ebiten.NewImage(200, 100))

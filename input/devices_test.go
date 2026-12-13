@@ -188,15 +188,44 @@ func (u *ui) update() {
 }
 
 // The input of a widget in no UI, a nil State, reads nothing: no button
-// down, the pointer off the screen, the window focused, no pinch.
+// down or let go, the pointer off the screen, no scroll, no text, the
+// window focused, no pinch or pan, no screen; what is set on it goes
+// nowhere.
 func TestState_Nil(t *testing.T) {
 	is := is.New(t)
 	var st *input.State
 	x, y := st.CursorPosition()
-	is.True(!st.MouseButtonPressed(ebiten.MouseButtonLeft) && !st.KeyPressed(ebiten.KeyA))
+	is.True(!st.MouseButtonPressed(ebiten.MouseButtonLeft) && !st.MouseButtonJustReleased(ebiten.MouseButtonLeft) && !st.KeyPressed(ebiten.KeyA))
 	is.Equal([]int{x, y}, []int{-1, -1})
+	sx, sy := st.ScrollDelta()
+	px, py := st.TouchPan()
+	is.Equal([]float64{sx, sy, px, py}, []float64{0, 0, 0, 0})
+	is.Equal(len(st.Chars()), 0)
 	is.True(st.WindowFocused())
 	is.Equal(st.TouchPinch(), 1.0)
+	is.Equal(st.Size(), image.Point{})
 	st.SetCursorShape(input.CursorPointer) // nothing to set: no panic
+	st.SetCursorImage(input.CursorPointer, nil, image.Point{})
+	st.SetTouchGesture()
 	is.Equal(st.CursorShape(), input.CursorDefault)
+	is.True(!st.TouchGesture())
+}
+
+// A cursor updater's button is the input's, the mouse's ignored: let go
+// as the updater lets go, while the mouse holds its own.
+func TestState_CursorUpdaterLetsGo(t *testing.T) {
+	is := is.New(t)
+
+	d := uitest.Use(t)
+	u := newUI()
+	p := &uitest.Pointer{At: image.Pt(5, 5), Down: true}
+	u.SetCursorUpdater(p)
+	d.Mouse[ebiten.MouseButtonLeft] = true
+	left := ebiten.MouseButtonLeft
+	for i, down := range []bool{true, false, false} {
+		p.Down = down
+		u.update()
+		is.Equal([]any{i, u.MouseButtonJustReleased(left)}, []any{i, i == 1})
+		u.AfterUpdate()
+	}
 }
