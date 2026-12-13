@@ -15,14 +15,14 @@ import (
 )
 
 // rebound returns the default bindings with the widgets' commands on keys
-// of their own: Press on E, Open on O, Back on F3, AddSortKey on Ctrl, and
-// a text field's Left on J, Backspace on F1, Submit on F2, Deselect on F4
-// and Select on Alt.
+// of their own: Press on E, Open on O, Back on F3, AddSortKey on Ctrl,
+// ResizeColumn on Z, and a text field's Left on J, Backspace on F1, Submit
+// on F2, Deselect on F4 and Select on Alt.
 func rebound() *input.Bindings {
 	b := input.DefaultBindings()
 	for c, k := range map[input.Command]ebiten.Key{
 		input.CommandPress: ebiten.KeyE, input.CommandOpen: ebiten.KeyO, input.CommandBack: ebiten.KeyF3,
-		input.CommandAddSortKey: ebiten.KeyControl, input.CommandTextLeft: ebiten.KeyJ,
+		input.CommandAddSortKey: ebiten.KeyControl, input.CommandResizeColumn: ebiten.KeyZ, input.CommandTextLeft: ebiten.KeyJ,
 		input.CommandTextBackspace: ebiten.KeyF1, input.CommandTextSubmit: ebiten.KeyF2,
 		input.CommandTextDeselect: ebiten.KeyF4, input.CommandTextSelect: ebiten.KeyAlt,
 	} {
@@ -124,6 +124,36 @@ func TestBindings_TableAddSortKey(t *testing.T) {
 	clickHeader(tb, d, 1, false)
 	d.Keys[ebiten.KeyControl] = false
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1}})
+}
+
+// Rebound, a table's header resizes with ResizeColumn's key held, Ctrl no
+// more, also as a combination, and adds a sort key with AddSortKey's, a
+// gamepad's left face button no more.
+func TestBindings_TableHeaderKeys(t *testing.T) {
+	is := is.New(t)
+	tb, v := keyTable(t)
+	v.ui.Bindings = rebound()
+	v.drv.Key(ebiten.KeyArrowUp)
+	w1, w2 := tb.ColumnWidth(1), tb.ColumnWidth(2)
+	v.drv.Key(ebiten.KeyArrowRight, ebiten.KeyControl) // chooses the next column
+	is.Equal(tb.HeaderFocus(), 2)
+	is.Equal(tb.ColumnWidth(1), w1)
+	v.drv.Key(ebiten.KeyArrowRight, ebiten.KeyZ)
+	is.Equal(tb.ColumnWidth(2), w2+16)
+
+	v.drv.Button(ebiten.StandardGamepadButtonRightLeft)
+	is.Equal(len(tb.SortedBy()), 0)
+	v.drv.Key(ebiten.KeyE)
+	v.drv.Key(ebiten.KeyArrowLeft)
+	v.drv.Key(ebiten.KeyE, ebiten.KeyControl)
+	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1}})
+
+	v.ui.Bindings[input.CommandResizeColumn] = []input.Binding{input.Key(ebiten.KeyZ).With(input.ModShift)}
+	v.drv.Key(ebiten.KeyArrowRight, ebiten.KeyZ)
+	is.Equal(tb.HeaderFocus(), 2)
+	is.Equal(tb.ColumnWidth(2), w2+16)
+	v.drv.Key(ebiten.KeyArrowRight, ebiten.KeyZ, ebiten.KeyShift)
+	is.Equal(tb.ColumnWidth(2), w2+32)
 }
 
 // A text field edits by its commands' keys: Backspace, Left, Submit and

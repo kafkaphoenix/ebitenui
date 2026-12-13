@@ -166,7 +166,8 @@ func TestDriverTap(t *testing.T) {
 }
 
 // Text typed into a focused input lands in it, and a key pressed acts on
-// it: Backspace takes the last letter back.
+// it: Backspace takes the last letter back; Left with Shift held selects
+// the letter before the caret, which Backspace takes.
 func TestDriverTypeAndKey(t *testing.T) {
 	is := is.New(t)
 
@@ -177,6 +178,10 @@ func TestDriverTypeAndKey(t *testing.T) {
 	drv.Key(ebiten.KeyBackspace)
 	is.Equal(field.GetText(), "ab")
 	is.True(!drv.Keys[ebiten.KeyBackspace]) // let go
+	drv.Key(ebiten.KeyArrowLeft, ebiten.KeyShift)
+	is.True(!drv.Keys[ebiten.KeyShift]) // let go
+	drv.Key(ebiten.KeyBackspace)
+	is.Equal(field.GetText(), "a")
 }
 
 // A gamepad's button pressed acts as the player's: A clicks the focused

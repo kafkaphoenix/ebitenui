@@ -1,12 +1,43 @@
 package tabs
 
 import (
+	"cmp"
 	"strconv"
 	"time"
 
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
+
+// NewTableTab shows a leaderboard in the theme's look: its header cells
+// as its buttons, its rows as a list's, the player's row highlighted.
+func NewTableTab() *widget.TabBookTab {
+	result := widget.NewTabBookTab(
+		widget.TabBookTabOpts.Label("Table"),
+		widget.TabBookTabOpts.ContainerOpts(
+			widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))),
+		),
+	)
+	type score struct {
+		name   string
+		points int
+	}
+	s := func(r any) *score { return r.(*score) }
+	result.AddChild(widget.NewTable(
+		widget.TableOpts.RankColumn("#"),
+		widget.TableOpts.Columns(
+			widget.TableColumn{Header: "Player", Text: func(r any) string { return s(r).name },
+				Compare: func(a, b any) int { return cmp.Compare(s(a).name, s(b).name) }, Width: 120},
+			widget.TableColumn{Header: "Score", Text: func(r any) string { return strconv.Itoa(s(r).points) },
+				Compare: func(a, b any) int { return cmp.Compare(s(a).points, s(b).points) }, Width: 90, Align: widget.TextPositionEnd},
+		),
+		widget.TableOpts.Rows([]any{&score{"Ada", 9120}, &score{"You", 7450}, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}),
+		widget.TableOpts.SortBy(widget.TableSort{Column: 1, Descending: true}),
+		widget.TableOpts.Highlight(func(r any) bool { return s(r).name == "You" }),
+		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
+	))
+	return result
+}
 
 // NewKnobTab shows knobs in the theme's look: its faces, indicator and
 // arcs, each value under its knob.

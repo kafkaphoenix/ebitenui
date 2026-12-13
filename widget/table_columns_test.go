@@ -11,16 +11,22 @@ import (
 	"github.com/matryer/is"
 )
 
-// themedTable puts a table of bodies, with a rank column, in the dark
-// theme's UI on a 640 by 480 screen, and draws a frame.
-func themedTable(t *testing.T, opts ...widget.TableOpt) (*widget.Table, *ebitenui.UI, *uitest.Driver) {
-	t.Helper()
-	tb := widget.NewTable(append([]widget.TableOpt{
+// rankedTable returns a table of bodies with a rank column, at most 200
+// pixels tall, with more options.
+func rankedTable(opts ...widget.TableOpt) *widget.Table {
+	return widget.NewTable(append([]widget.TableOpt{
 		widget.TableOpts.RankColumn("#"),
 		widget.TableOpts.Columns(bodyColumns...),
 		widget.TableOpts.Rows(bodies()),
 		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
 	}, opts...)...)
+}
+
+// themedTable puts a rankedTable in the dark theme's UI on a 640 by 480
+// screen, and draws a frame.
+func themedTable(t *testing.T, opts ...widget.TableOpt) (*widget.Table, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	tb := rankedTable(opts...)
 	ui, drv := updatedUI(t, tb)
 	drv.Frames(1)
 	return tb, ui, drv

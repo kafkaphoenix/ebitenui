@@ -1,16 +1,69 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	img "image"
 	"image/color"
+	"strconv"
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
+
+// tablePage shows a table of planets in the gallery's look, its header
+// cells in its lists' colors: a click on a header sorts by its column, Shift and
+// a click adds it, dragging a header's edge resizes it; with the keys, Up
+// from the first row reaches the header, where Left and Right choose a
+// column, Enter sorts, Shift+Enter adds and Ctrl+Left and Ctrl+Right
+// resize.
+func tablePage(res *uiResources) *page {
+	c := newPageContentContainer()
+	type planet struct {
+		name  string
+		moons int
+		day   float64 // hours
+	}
+	planets := []any{
+		&planet{"Mercury", 0, 4222.6}, &planet{"Venus", 0, 2802}, &planet{"Earth", 1, 24}, &planet{"Mars", 2, 24.7},
+		&planet{"Jupiter", 95, 9.9}, &planet{"Saturn", 146, 10.7}, &planet{"Uranus", 28, 17.2}, &planet{"Neptune", 16, 16.1},
+	}
+	p := func(r any) *planet { return r.(*planet) }
+	c.AddChild(widget.NewTable(
+		widget.TableOpts.Columns(
+			widget.TableColumn{Header: "Planet", Text: func(r any) string { return p(r).name },
+				Compare: func(a, b any) int { return cmp.Compare(p(a).name, p(b).name) }, Width: 120},
+			widget.TableColumn{Header: "Moons", Text: func(r any) string { return strconv.Itoa(p(r).moons) },
+				Compare: func(a, b any) int { return cmp.Compare(p(a).moons, p(b).moons) }, Width: 90, Align: widget.TextPositionEnd},
+			widget.TableColumn{Header: "Day (h)", Text: func(r any) string { return strconv.FormatFloat(p(r).day, 'f', 1, 64) },
+				Compare: func(a, b any) int { return cmp.Compare(p(a).day, p(b).day) }, Width: 100, Align: widget.TextPositionEnd},
+		),
+		widget.TableOpts.Rows(planets),
+		widget.TableOpts.Face(res.list.face),
+		widget.TableOpts.TextColors(res.text.idleColor, res.text.idleColor),
+		widget.TableOpts.HeaderImage(&widget.ButtonImage{
+			Idle:    image.NewNineSliceColor(hexToColor(listFocusedBackground)),
+			Hover:   image.NewNineSliceColor(hexToColor(listSelectedBackground)),
+			Pressed: image.NewNineSliceColor(hexToColor(listSelectedBackground)),
+		}),
+		widget.TableOpts.ListParams(&widget.ListParams{
+			// The lists' frame, its content cut square: its own mask cuts a
+			// corner off the first row, which a list's entry padding clears.
+			ScrollContainerImage: &widget.ScrollContainerImage{Idle: res.list.image.Idle, Disabled: res.list.image.Disabled,
+				Mask: image.NewNineSliceColor(color.White)},
+			ScrollContainerPadding: &widget.Insets{Left: 12, Top: 8, Bottom: 8},
+			Slider: &widget.SliderParams{TrackImage: res.list.track, HandleImage: res.list.handle,
+				MinHandleSize: res.list.handleSize, TrackPadding: res.list.trackPadding},
+			EntryColor: res.list.entry,
+		}),
+		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 260})),
+	))
+	return &page{title: "Table", content: c}
+}
 
 // knobPage shows knobs turned by dragging up and down, the wheel, or Left
 // and Right once focused, each value under its knob; the Dial points where

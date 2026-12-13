@@ -72,6 +72,7 @@ type List struct {
 	focused        bool
 	tabOrder       int
 	focusIndex     int
+	keysAway       bool // the keys on another part of the widget holding the list, a table's header: the list takes none and shows no focused entry
 	prevFocusIndex int
 
 	focusMap map[FocusDirection]Focuser
@@ -539,7 +540,7 @@ func (l *List) AddFocus(direction FocusDirection, focus Focuser) {
 // leaving them at its ends so a gamepad moves the focus on from there, and
 // selects the entry it is on with Activate.
 func (l *List) handleInput(actions *Actions) {
-	if l.focused && !l.GetWidget().Disabled && len(l.entries) > 0 && !*l.computedParams.DisableDefaultKeys {
+	if l.focused && !l.keysAway && !l.GetWidget().Disabled && len(l.entries) > 0 && !*l.computedParams.DisableDefaultKeys {
 		if l.focusIndex < len(l.entries)-1 && actions.Take(ActionDown) {
 			l.FocusNext()
 		}

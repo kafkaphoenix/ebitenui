@@ -127,6 +127,7 @@ func (x *tableHeader) CellRect(i int) image2.Rectangle { return x.cellRect(i) }
 // Hover and Pressed are the header's columns hovered and pressed, -1 for
 // none; Span the header as wide as the body; CutTip the table's tooltip
 // with a cut header's or cell's text.
+func (x *tableHeader) Face(i int) *image.NineSlice                      { return x.face(i) }
 func (x *tableHeader) Hover() int                                       { return x.hover }
 func (x *tableHeader) Pressed() int                                     { return x.pressed }
 func (x *tableHeader) Span() image2.Rectangle                           { return x.span() }

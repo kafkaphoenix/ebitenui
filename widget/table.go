@@ -60,14 +60,22 @@ type TableParams struct {
 // Each column gives a row's text in it, formatted as the game wants. A
 // click on a sortable column's header sorts the rows by it, again
 // reverses them; the AddSortKey command held, Shift by default, and a
-// click sorts by a further column among rows equal so far. Dragging a column's edge in the header resizes it; text
-// too long for its cell ends with "…". A filter shows only the rows it
-// keeps, as a search does. Its sliders show only when the rows overflow
-// it. A rank column shows each row's place in the
-// order, filters aside, and highlighted rows stand out: a leaderboard
-// with the player's own row. The rows scroll, and are chosen, as a
-// list's entries are: rows are pointers or other values that compare
-// equal only to themselves.
+// click sorts by a further column among rows equal so far. Dragging a
+// column's edge in the header resizes it, a finger's from further off;
+// text too long for its cell ends with "…". A filter shows only the rows
+// it keeps, as a search does. Its sliders show only when the rows
+// overflow it. A rank column shows each row's place in the order, filters
+// aside, and highlighted rows stand out: a leaderboard with the player's
+// own row. The rows scroll, and are chosen, as a list's entries are: rows
+// are pointers or other values that compare equal only to themselves.
+//
+// Focused, the keys and a gamepad move through the rows as a list's; Up
+// at the first row moves them to the header, Down back. There Left and
+// Right choose a column, Press or Activate sorts by it, AddSortKey held or
+// a gamepad's button bound to it adds it to the sort, and Left and Right
+// with the ResizeColumn command held, Ctrl by default, or a gamepad's
+// buttons bound to PreviousTab and NextTab, the shoulders by default,
+// narrow and widen it.
 type Table struct {
 	definedParams  TableParams
 	computedParams TableParams
@@ -265,6 +273,14 @@ func (t *Table) SortBy(keys ...TableSort) {
 // SortedBy returns the sort's keys, the first first.
 func (t *Table) SortedBy() []TableSort { return t.sorts }
 
+// HeaderFocus returns the column whose header cell holds the keys, or -1
+// while the rows hold them or the table isn't the focus: for showing the
+// controls that act there.
+func (t *Table) HeaderFocus() int {
+	t.init.Do()
+	return t.header.keyed()
+}
+
 // SelectedRow returns the row chosen, or nil.
 func (t *Table) SelectedRow() any {
 	t.init.Do()
@@ -368,7 +384,8 @@ func (t *Table) SetupInputLayer(layers *input.Layers) {
 	t.container.SetupInputLayer(layers)
 }
 
-// GetFocusers returns the body, which takes the keys as a list does.
+// GetFocusers returns the body, which takes the keys as a list does, and
+// hands them to the header and back (Table).
 func (t *Table) GetFocusers() []Focuser {
 	t.init.Do()
 	return []Focuser{t.list}
@@ -493,10 +510,19 @@ func sortMark(up bool, c color.Color) *ebiten.Image {
 	return i
 }
 
+// Update hands the table's Disabled to its header and body, and has the
+// header take the keys while it holds them, or take them from the body as
+// it leaves Up at its first row.
 func (t *Table) Update(updObj *UpdateObject) {
 	t.init.Do()
+	d := t.container.GetWidget().Disabled
+	t.header.widget.Disabled, t.list.GetWidget().Disabled = d, d
 	t.showCutTip()
 	t.container.Update(updObj)
+	if updObj != nil {
+		t.header.takeKeys(updObj.Actions)
+		t.header.takeUp(updObj.Actions)
+	}
 }
 
 // tableCell is a header's cell, its row -1, or a cell of the body; the
@@ -592,7 +618,7 @@ func (t *Table) createWidget() {
 		)),
 	)
 	t.widgetOpts = nil
-	t.header = &tableHeader{table: t, widget: NewWidget(), pressed: -1, resizing: -1, hover: -1}
+	t.header = &tableHeader{table: t, widget: NewWidget(), pressed: -1, resizing: -1, hover: -1, chosen: -1}
 	t.list = NewList(append([]ListOpt{
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {

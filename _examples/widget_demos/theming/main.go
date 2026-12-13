@@ -39,6 +39,7 @@ func main() {
 		tabs.NewCheckboxTab(),
 		tabs.NewKnobTab(),
 		tabs.NewPromptTab(),
+		tabs.NewTableTab(),
 	}
 
 	tabBook := widget.NewTabBook(

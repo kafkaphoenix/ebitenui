@@ -59,12 +59,20 @@ func (d *Driver) Tap(at image.Point) {
 	d.Frames(1)
 }
 
-// Key presses k for a frame and lets go of it for another.
-func (d *Driver) Key(k ebiten.Key) {
+// Key presses k for a frame and lets go of it for another, with the keys
+// held down through both, such as modifiers: Key(ebiten.KeyTab,
+// ebiten.KeyControl) presses Ctrl+Tab.
+func (d *Driver) Key(k ebiten.Key, held ...ebiten.Key) {
+	for _, h := range held {
+		d.Keys[h] = true
+	}
 	d.Keys[k] = true
 	d.Frames(1)
 	d.Keys[k] = false
 	d.Frames(1)
+	for _, h := range held {
+		d.Keys[h] = false
+	}
 }
 
 // Button presses b on the first gamepad for a frame and lets go of it for

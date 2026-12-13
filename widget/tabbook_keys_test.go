@@ -55,17 +55,6 @@ func (k *keyBook) focus(f widget.Focuser) {
 	k.drv.Frames(1)
 }
 
-// chord presses key with mods held.
-func (k *keyBook) chord(key ebiten.Key, mods ...ebiten.Key) {
-	for _, m := range mods {
-		k.drv.Keys[m] = true
-	}
-	k.drv.Key(key)
-	for _, m := range mods {
-		k.drv.Keys[m] = false
-	}
-}
-
 // shown is the index of the tab shown.
 func (k *keyBook) shown() int { return slices.Index(k.tabs, k.Tab()) }
 
@@ -112,7 +101,7 @@ func TestTabBook_KeysTurnTabs(t *testing.T) {
 		{ebiten.KeyPageDown, []ebiten.Key{ebiten.KeyControl}, 1},
 		{ebiten.KeyPageUp, []ebiten.Key{ebiten.KeyControl}, 0},
 	} {
-		k.chord(s.key, s.mods...)
+		k.drv.Key(s.key, s.mods...)
 		is.Equal([]any{i, k.shown(), k.focused(k.inside[s.shown])}, []any{i, s.shown, true})
 	}
 }
@@ -124,7 +113,7 @@ func TestTabBook_TurnsOnlyHoldingTheFocus(t *testing.T) {
 	is := is.New(t)
 	k := newKeyBook(t)
 	k.focus(k.before)
-	k.chord(ebiten.KeyTab, ebiten.KeyControl)
+	k.drv.Key(ebiten.KeyTab, ebiten.KeyControl)
 	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
 	is.True(k.focused(k.before))
@@ -133,7 +122,7 @@ func TestTabBook_TurnsOnlyHoldingTheFocus(t *testing.T) {
 	k.focus(k.inside[0])
 	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
-	k.chord(ebiten.KeyTab, ebiten.KeyControl)
+	k.drv.Key(ebiten.KeyTab, ebiten.KeyControl)
 	is.Equal(k.shown(), 1)
 }
 
@@ -160,8 +149,7 @@ func TestTabBook_InnerTabBookTurns(t *testing.T) {
 	ui, drv := column(t, outer)
 	ui.SetFocusedWidget(inner[0])
 	drv.Frames(1)
-	drv.Keys[ebiten.KeyControl] = true
-	drv.Key(ebiten.KeyTab)
+	drv.Key(ebiten.KeyTab, ebiten.KeyControl)
 	is.Equal(in.Tab(), innerTabs[1])
 	is.Equal(outer.Tab(), outer.Tabs()[0])
 	is.True(ui.GetFocusedWidget() == inner[1])
@@ -177,15 +165,15 @@ func TestTabBook_TabsRebound(t *testing.T) {
 	b[input.CommandPreviousTab] = []input.Binding{input.Key(ebiten.KeyP).With(input.ModCtrl)}
 	k.ui.Bindings = &b
 	k.focus(k.inside[0])
-	k.chord(ebiten.KeyTab, ebiten.KeyControl)
+	k.drv.Key(ebiten.KeyTab, ebiten.KeyControl)
 	k.focus(k.inside[0])
 	k.drv.Button(ebiten.StandardGamepadButtonFrontTopRight)
 	is.Equal(k.shown(), 0)
-	k.chord(ebiten.KeyN)
+	k.drv.Key(ebiten.KeyN)
 	is.Equal(k.shown(), 1)
 	k.focus(k.inside[1])
-	k.chord(ebiten.KeyP)
+	k.drv.Key(ebiten.KeyP)
 	is.Equal(k.shown(), 1) // its modifier needed
-	k.chord(ebiten.KeyP, ebiten.KeyControl)
+	k.drv.Key(ebiten.KeyP, ebiten.KeyControl)
 	is.Equal(k.shown(), 0)
 }

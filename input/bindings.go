@@ -55,9 +55,14 @@ const (
 	CommandPress
 	// The Down and Up keys open a focused combo button's list.
 	CommandOpen
-	// Shift held as a sortable column's header is clicked adds the column
-	// to the sort.
+	// Shift held as a sortable column's header is clicked, or as Enter or
+	// Activate sorts by the header cell the keys chose, adds the column to
+	// the sort; a gamepad's left face button, pressed on that cell, adds
+	// it too.
 	CommandAddSortKey
+	// Ctrl held, Left and Right on a table's header narrow and widen the
+	// column the keys chose.
+	CommandResizeColumn
 	// A text field's editing: the arrow keys, Home and End move the caret,
 	// Backspace and Delete delete, Enter submits, or in a multiline field
 	// starts a new line, Escape deselects, and Shift held selects as the
@@ -84,7 +89,7 @@ var commandNames = [commandCount]string{
 	"page_up", "page_down",
 	"scroll_up", "scroll_down", "scroll_left", "scroll_right",
 	"focus_next", "focus_previous", "previous_tab", "next_tab",
-	"activate", "back", "menu", "press", "open", "add_sort_key",
+	"activate", "back", "menu", "press", "open", "add_sort_key", "resize_column",
 	"text_left", "text_right", "text_up", "text_down", "text_start", "text_end",
 	"text_backspace", "text_delete", "text_submit", "text_deselect", "text_select",
 }
@@ -195,7 +200,8 @@ func DefaultBindings() Bindings {
 		CommandMenu:          {key(ebiten.KeyContextMenu), key(ebiten.KeyF10).With(ModShift), pad(ebiten.StandardGamepadButtonCenterRight)},
 		CommandPress:         {key(ebiten.KeyEnter), key(ebiten.KeySpace)},
 		CommandOpen:          {key(ebiten.KeyArrowDown), key(ebiten.KeyArrowUp)},
-		CommandAddSortKey:    {key(ebiten.KeyShift)},
+		CommandAddSortKey:    {key(ebiten.KeyShift), pad(ebiten.StandardGamepadButtonRightLeft)},
+		CommandResizeColumn:  {key(ebiten.KeyControl)},
 		CommandTextLeft:      {key(ebiten.KeyArrowLeft)},
 		CommandTextRight:     {key(ebiten.KeyArrowRight)},
 		CommandTextUp:        {key(ebiten.KeyArrowUp)},
