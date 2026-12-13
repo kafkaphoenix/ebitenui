@@ -374,7 +374,8 @@ var widgetCases = []widgetCase{
 		return e.add(widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
 			widget.PromptOpts.Hold(time.Second)))
 	}, states: []caseState{idle, hovered, {name: "held", moves: true, set: func(e *caseEnv) { e.devices.Keys[ebiten.KeyF] = true }},
-		{name: "pressed", points: true, moves: true, set: pressed.set}}}, // the pointer holding it fills the ring as its key
+		{name: "pressed", points: true, moves: true, set: pressed.set},                      // the pointer holding it fills the ring as its key
+		{name: "disabled", set: func(e *caseEnv) { e.shown.GetWidget().Disabled = true }}}}, // in its disabled colors
 	{widget: "ScrollContainer", make: func(e *caseEnv) widget.HasWidget {
 		c := widgetcatalog.Column()
 		for i := range 30 {

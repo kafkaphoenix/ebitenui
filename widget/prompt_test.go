@@ -317,6 +317,20 @@ func TestPrompt_HeldInAViewScrolled(t *testing.T) {
 	is.Equal(told, 0)
 }
 
+// Without a theme, a prompt takes its defaults, its faces given: it lays
+// out its cap and its text after it, and draws.
+func TestPrompt_WithoutATheme(t *testing.T) {
+	is := is.New(t)
+	face := loadFont(t)
+	p := widget.NewPrompt(widget.PromptOpts.Text("Rest"), widget.PromptOpts.Key(ebiten.KeyR, ""),
+		widget.PromptOpts.Params(&widget.PromptParams{CapFace: face, TextFace: face}))
+	ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
+	ui.Container.AddChild(p)
+	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	is.True(!p.CapRect().Empty())
+	is.True(p.ActionText().GetWidget().Rect.Min.X > p.CapRect().Max.X)
+}
+
 // A prompt draws its caps once, keeping them as it is validated again.
 func TestPrompt_CapsDrawnOnce(t *testing.T) {
 	is := is.New(t)
