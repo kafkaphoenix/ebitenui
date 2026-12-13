@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	img "image"
 	"image/color"
 	"testing"
 	"time"
@@ -218,6 +219,102 @@ func TestPrompt_Hold(t *testing.T) {
 	drv.Keys[ebiten.KeyF] = false
 	drv.Frames(1)
 	is.Equal(p.HoldProgress(), 0.0)
+}
+
+// A prompt without a hold tells of a click or a tap on it as of its key;
+// a right click, a press let go off it, or a click on it disabled or
+// hidden, tells nothing.
+func TestPrompt_ActivatesOnAClickOrATap(t *testing.T) {
+	is := is.New(t)
+	var told []input.Device
+	p, _, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Button(xButton, "X"),
+		widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) { told = append(told, a.Device) }))
+	r := p.GetWidget().Rect
+	drv.ClickIn(r)
+	is.Equal(told, []input.Device{input.DeviceKeyboardMouse})
+	drv.Tap(center(r))
+	drv.Frames(1)
+	is.Equal(len(told), 2)
+	for _, down := range []bool{true, false} {
+		drv.Cursor, drv.Mouse[ebiten.MouseButtonRight] = center(r), down
+		drv.Frames(1)
+	}
+	is.Equal(len(told), 2) // the right button
+
+	drv.Press(center(r))
+	drv.Cursor = r.Max.Add(img.Pt(40, 40))
+	drv.Release() // off it
+	is.Equal(len(told), 2)
+
+	p.GetWidget().Disabled = true
+	drv.ClickIn(r)
+	p.GetWidget().Disabled = false
+	p.GetWidget().SetVisibility(widget.VisibilityHide)
+	drv.ClickIn(r)
+	is.Equal(len(told), 2)
+}
+
+// A prompt with a hold fills its ring as the pointer, or a finger, holds
+// it, and tells once held for the hold, as of its key; let go early, or
+// moved off it, the ring empties and the press tells nothing more until
+// pressed again; let go after, it tells nothing more.
+func TestPrompt_HeldByThePointer(t *testing.T) {
+	is := is.New(t)
+	var told []input.Device
+	p, _, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Hold(100*time.Millisecond), // 6 updates
+		widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) { told = append(told, a.Device) }))
+	at := center(p.GetWidget().Rect)
+	off := p.GetWidget().Rect.Max.Add(img.Pt(40, 40))
+
+	drv.Press(at)
+	drv.Frames(2)
+	is.Equal(p.HoldProgress(), 0.5)
+	drv.Release()
+	is.Equal(p.HoldProgress(), 0.0)
+	is.Equal(len(told), 0)
+
+	drv.Press(at)
+	drv.Frames(4)
+	is.Equal(len(told), 0)
+	drv.Frames(1)
+	is.Equal(told, []input.Device{input.DeviceKeyboardMouse})
+	drv.Frames(5)
+	drv.Release()
+	is.Equal(len(told), 1) // once, and no click after
+
+	drv.Press(at)
+	drv.Frames(2)
+	drv.Cursor = off
+	drv.Frames(1)
+	is.Equal(p.HoldProgress(), 0.0)
+	drv.Cursor = at // back on it, still held
+	drv.Frames(8)
+	is.Equal(len(told), 1)
+	drv.Release()
+
+	drv.Hold(at, 6) // a finger
+	is.Equal(len(told), 2)
+}
+
+// A prompt with a hold held by a finger in a view the finger then
+// scrolls lets go, its ring empty, telling nothing: the motion took the
+// press.
+func TestPrompt_HeldInAViewScrolled(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	p := widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
+		widget.PromptOpts.Hold(100*time.Millisecond), // 6 updates
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { told++ }))
+	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	content.AddChild(p, newSimpleWidget(100, 200, nil))
+	_, drv := column(t, widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80}))))
+	at := middle(p)
+	drv.Hold(at, 2)
+	is.True(p.HoldProgress() > 0)
+	drv.Hold(at.Add(img.Pt(0, -12)), 10) // the view follows the finger, the prompt under it
+	is.Equal(p.HoldProgress(), 0.0)
+	is.Equal(told, 0)
 }
 
 // A prompt draws its caps once, keeping them as it is validated again.

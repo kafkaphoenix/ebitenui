@@ -1039,6 +1039,13 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 	w.mouseLeftPressedInside = false
 }
 
+// leftHeld reports whether the left button, or a finger, pressed on the
+// widget holds it there: still down, over it, and its press taken over by
+// no motion (takePress).
+func (w *Widget) leftHeld() bool {
+	return w.mouseLeftPressedInside && w.lastUpdateCursorEntered && w.pressedAt == w.pressCancelCount()
+}
+
 // fireLongPress counts the updates a button is held on the widget and
 // fires its long press once it is held long enough, unless a motion took
 // a press in the widget's UI meanwhile (takePress); a finger's long press

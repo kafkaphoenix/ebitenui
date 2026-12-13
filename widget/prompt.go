@@ -60,8 +60,9 @@ type PromptActivatedEventArgs struct {
 // device the player last used, in the room the wider takes. It tells of
 // its input going down (ActivatedEvent), or with Hold, of it held for the
 // hold, a ring filling around the cap meanwhile; a press begun before the
-// prompt showed tells nothing. Hidden or disabled, it takes nothing. Its
-// caps are drawn once for its look.
+// prompt showed tells nothing. The pointer and a finger work it too: a
+// click or a tap on it, or with Hold, a press held on it. Hidden or
+// disabled, it takes nothing. Its caps are drawn once for its look.
 type Prompt struct {
 	definedParams  PromptParams
 	computedParams PromptParams
@@ -324,14 +325,12 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 		p.letGo()
 		return
 	}
-	keyDown := p.keyName != "" && in.KeyPressed(p.key)
-	buttonDown := p.buttonName != "" && in.GamepadButtonPressed(p.button)
-	just := p.keyName != "" && in.KeyJustPressed(p.key) || p.buttonName != "" && in.GamepadButtonJustPressed(p.button)
+	down, just, by := p.pressed(in)
 	if just { // a new press starts over
 		p.held, p.activated = 0, false
 	}
 	switch {
-	case !keyDown && !buttonDown:
+	case !down:
 		p.letGo()
 		return
 	case p.activated || p.held == 0 && !just: // told, or held from before
@@ -342,13 +341,31 @@ func (p *Prompt) Update(updObj *UpdateObject) {
 		p.widget.markChanged()
 	}
 	if p.held >= updatesIn(p.hold) {
-		by := input.DeviceGamepad
-		if keyDown {
-			by = input.DeviceKeyboardMouse
-		}
 		p.activated = true
-		p.ActivatedEvent.Fire(p.GetWidget().Queue(), &PromptActivatedEventArgs{Prompt: p, Device: by})
+		p.activate(by)
 	}
+}
+
+// pressed tells whether the prompt's key, button or, with a hold, the
+// pointer on it is down, whether one went down this update, and the device
+// pressing: the keyboard or the pointer over a gamepad.
+func (p *Prompt) pressed(in *input.State) (down, just bool, by input.Device) {
+	keyDown := p.keyName != "" && in.KeyPressed(p.key)
+	buttonDown := p.buttonName != "" && in.GamepadButtonPressed(p.button)
+	pointerDown := p.hold > 0 && p.widget.leftHeld() // without a hold, a click tells (createWidget)
+	just = p.keyName != "" && in.KeyJustPressed(p.key) || p.buttonName != "" && in.GamepadButtonJustPressed(p.button) ||
+		pointerDown && in.MouseButtonJustPressed(ebiten.MouseButtonLeft)
+	by = input.DeviceGamepad
+	if keyDown || pointerDown {
+		by = input.DeviceKeyboardMouse
+	}
+	return keyDown || buttonDown || pointerDown, just, by
+}
+
+// activate tells of the prompt's input pressed, or held for its hold, on
+// device d.
+func (p *Prompt) activate(d input.Device) {
+	p.ActivatedEvent.Fire(p.widget.Queue(), &PromptActivatedEventArgs{Prompt: p, Device: d})
 }
 
 // letGo empties the ring as the input is let go, telling of it while
@@ -417,6 +434,11 @@ func (p *Prompt) createWidget() {
 		p.device = input.DeviceGamepad
 	}
 	p.text = NewText(TextOpts.TextLabel(p.label))
+	p.widget.MouseButtonClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonClickedEventArgs) {
+		if a.Button == ebiten.MouseButtonLeft && p.hold <= 0 { // a hold's press tells as held (Update)
+			p.activate(input.DeviceKeyboardMouse)
+		}
+	}))
 	p.capText.GetWidget().setParent(p.widget)
 	p.text.GetWidget().setParent(p.widget)
 }
