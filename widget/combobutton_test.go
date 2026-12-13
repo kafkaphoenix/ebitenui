@@ -74,3 +74,24 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	other.Draw(screen)
 	is.True(content.drawnOn == nil) // not in another UI's draw
 }
+
+// An open combo button's content is in its UI: drawn in the UI's theme,
+// clicked through the UI's input.
+func TestComboButton_ContentInItsUI(t *testing.T) {
+	is := is.New(t)
+
+	var told []widget.CheckState
+	c := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("In stock"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) { told = append(told, args.State) }))
+	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
+		widget.ComboButtonOpts.Content(c))
+	_, drv := column(t, b)
+
+	drv.ClickIn(b.GetWidget().Rect)
+	is.True(b.ContentVisible)
+	drv.ClickIn(c.GetWidget().Rect)
+
+	is.Equal(c.State(), widget.Checked)
+	is.Equal(told, []widget.CheckState{widget.Checked})
+	is.True(b.ContentVisible) // a click in the content leaves it open
+}

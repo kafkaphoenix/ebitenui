@@ -4,9 +4,9 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/widget"
-
 	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
 )
 
@@ -100,4 +100,24 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 	event.ExecuteDeferred()
 	render(b, t)
 	return b
+}
+
+// An entry set before the button's first frame, and one set after, shows
+// on its button, and stays there as the theme switches.
+func TestSelectComboButton_EntryLabelKept(t *testing.T) {
+	is := is.New(t)
+
+	b := widget.NewSelectComboButton(
+		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Choose")),
+			widget.ComboButtonOpts.Content(widget.NewContainer())),
+		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Color: " + e.(string) }))
+	b.SetSelectedEntry("Teal") // before its first frame
+	is.Equal(b.Label(), "Color: Teal")
+	ui, drv := column(t, b)
+	is.Equal(b.Label(), "Color: Teal")
+
+	b.SetSelectedEntry("Red")
+	ui.PrimaryTheme = themes.GetBasicLightTheme()
+	drv.Frames(2)
+	is.Equal(b.Label(), "Color: Red")
 }

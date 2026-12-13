@@ -285,12 +285,79 @@ func comboButtonPage(res *uiResources) *page {
 		res)
 	c.AddChild(cb)
 
+	// A combo button opening content of the game's own: check boxes, the
+	// button telling how many are ticked.
+	var filters *widget.ComboButton
+	panel := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(res.list.image.Idle),
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
+			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(12)),
+			widget.RowLayoutOpts.Spacing(8),
+		)))
+	ticked := 0
+	for _, f := range []string{"In stock", "On sale", "New this week"} {
+		panel.AddChild(newCheckbox(f, func(args *widget.CheckboxChangedEventArgs) {
+			if args.State == widget.Checked {
+				ticked++
+			} else {
+				ticked--
+			}
+			filters.SetLabel(fmt.Sprintf("Filters: %d on", ticked))
+		}, res))
+	}
+	filters = widget.NewComboButton(
+		widget.ComboButtonOpts.ButtonOpts(
+			widget.ButtonOpts.Image(res.comboButton.image),
+			widget.ButtonOpts.TextAndImage("Filters: 0 on", res.comboButton.face, res.comboButton.graphic, res.comboButton.text),
+			widget.ButtonOpts.TextPadding(res.comboButton.padding),
+		),
+		widget.ComboButtonOpts.Content(panel),
+	)
+	c.AddChild(filters)
+
+	// A select combo button: its content offers sizes, the one clicked is
+	// chosen and shown on the button.
+	var size *widget.SelectComboButton
+	sizes := widget.NewContainer(
+		widget.ContainerOpts.BackgroundImage(res.list.image.Idle),
+		widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(8)),
+			widget.RowLayoutOpts.Spacing(6),
+		)))
+	for _, s := range []string{"Small", "Medium", "Large"} {
+		sizes.AddChild(widget.NewButton(
+			widget.ButtonOpts.Image(res.button.image),
+			widget.ButtonOpts.Text(s, res.button.face, res.button.text),
+			widget.ButtonOpts.TextPadding(res.button.padding),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+				size.SetSelectedEntry(s)
+				size.SetContentVisible(false)
+			}),
+		))
+	}
+	size = widget.NewSelectComboButton(
+		widget.SelectComboButtonOpts.ComboButtonOpts(
+			widget.ComboButtonOpts.ButtonOpts(
+				widget.ButtonOpts.Image(res.comboButton.image),
+				widget.ButtonOpts.TextAndImage("", res.comboButton.face, res.comboButton.graphic, res.comboButton.text),
+				widget.ButtonOpts.TextPadding(res.comboButton.padding),
+			),
+			widget.ComboButtonOpts.Content(sizes),
+		),
+		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Size: " + e.(string) }),
+	)
+	size.SetSelectedEntry("Medium")
+	c.AddChild(size)
+
 	c.AddChild(newSeparator(res, widget.RowLayoutData{
 		Stretch: true,
 	}))
 
 	c.AddChild(newCheckbox("Disabled", func(args *widget.CheckboxChangedEventArgs) {
-		cb.GetWidget().Disabled = args.State == widget.Checked
+		for _, w := range []widget.HasWidget{cb, filters, size} {
+			w.GetWidget().Disabled = args.State == widget.Checked
+		}
 	}, res))
 
 	return &page{
