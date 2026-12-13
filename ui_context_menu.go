@@ -62,7 +62,7 @@ func (u *UI) OpenContextMenu(w widget.HasWidget) bool {
 		return false
 	}
 	back := u.focusedWidget
-	if u.closeContextMenu() {
+	if u.CloseContextMenu() {
 		back = u.contextMenu.focusBack // the focus before the menu closed
 	}
 	r := at.Rect
@@ -80,9 +80,10 @@ func (u *UI) OpenContextMenu(w widget.HasWidget) bool {
 	return true
 }
 
-// closeContextMenu closes the context menu open, and reports whether one
+// CloseContextMenu closes the context menu open, however it opened, as a
+// game does when what the menu was about goes, and reports whether one
 // was.
-func (u *UI) closeContextMenu() bool {
+func (u *UI) CloseContextMenu() bool {
 	w := u.contextMenu.window
 	if w == nil || !u.IsWindowOpen(w) {
 		return false
@@ -104,6 +105,6 @@ func (u *UI) closeContextMenuOnChoice(activated bool) {
 	chose := activated || c.choosing && !held
 	c.choosing = held
 	if chose {
-		u.closeContextMenu()
+		u.CloseContextMenu()
 	}
 }

@@ -541,7 +541,7 @@ func (u *UI) handleToolTipEvent(a *widget.ToolTipEventArgs) {
 func (u *UI) handleDragAndDropEvent(a *widget.DragAndDropEventArgs) {
 	if a.Show {
 		if m := u.contextMenu.window; m != nil && !within(a.Source, m.GetContainer().GetWidget()) {
-			u.closeContextMenu() // a finger's long press opened it, then dragged
+			u.CloseContextMenu() // a finger's long press opened it, then dragged
 		}
 		a.Window.Ephemeral = true
 		a.DnD.AvailableDropTargets = u.getDropTargets()

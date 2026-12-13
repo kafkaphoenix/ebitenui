@@ -168,7 +168,7 @@ func (u *UI) actOnActionsLeft() {
 	if n.actions.Left(widget.ActionBack) {
 		if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
 			k.Close()
-		} else if !u.closeContextMenu() && !u.state.TakeBack() && !u.closeFocusedWindow() && u.BackHandler != nil {
+		} else if !u.CloseContextMenu() && !u.state.TakeBack() && !u.closeFocusedWindow() && u.BackHandler != nil {
 			u.BackHandler()
 		}
 	}
