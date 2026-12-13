@@ -1,136 +1,112 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten
 type game struct {
-	ui *ebitenui.UI
+	ui   *ebitenui.UI
+	quit bool
 }
 
+// Context menus, a tab each. Context menu: a button whose menu opens on a
+// right click, a long press, the context-menu key (or Shift+F10) or a
+// gamepad's Menu button. Menu bar: File and Edit open their menus below
+// them on a click, a tap, Enter or a gamepad's A, the focus on the first
+// entry (ebitenui.UI.OpenContextMenu); the line under the bar tells what
+// was chosen. Both take their looks from the theme.
 func main() {
-	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	g := &game{}
 
-	// load button text font
-	face, _ := loadFont(20)
+	// the UI first: the menu bar's buttons open their menus in it
+	theme := themes.GetBasicDarkTheme()
+	g.ui = &ebitenui.UI{
+		KeyFocus:     true,
+		GamepadFocus: true,
+		ManageCursor: true,
+		PrimaryTheme: theme,
+	}
 
+	book := widget.NewTabBook(
+		widget.TabBookOpts.Tabs(
+			page("Context menu", contextMenuPage(), widget.AnchorCenter),
+			page("Menu bar", menuBarPage(g.ui, theme, func() { g.quit = true }), widget.AnchorStart),
+		),
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true, StretchVertical: true,
+		}))),
+	)
+	g.ui.Container = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	g.ui.Container.AddChild(book)
+
+	// Ebiten setup
+	ebiten.SetWindowSize(480, 400)
+	ebiten.SetWindowTitle("Ebiten UI - Context menus")
+
+	// run Ebiten main loop
+	if err := ebiten.RunGame(g); err != nil {
+		log.Println(err)
+	}
+}
+
+// page is a tab labeled label showing contents across its width, at its
+// top or in its middle.
+func page(label string, contents *widget.Container, v widget.Anchor) *widget.TabBookTab {
+	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
+		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
+	contents.GetWidget().LayoutData = widget.AnchorLayoutData{
+		HorizontalPosition: widget.AnchorCenter,
+		VerticalPosition:   v,
+		StretchHorizontal:  v == widget.AnchorStart,
+	}
+	tab.AddChild(contents)
+	return tab
+}
+
+// contextMenuPage is a button with a context menu of five options.
+func contextMenuPage() *widget.Container {
 	contextMenu := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
 	)
-
-	var button *widget.Button
-
 	for i := 1; i < 6; i++ {
-		iter := i
-		Option1 := widget.NewButton(
-			// specify the images to use
-			widget.ButtonOpts.Image(buttonImage),
-
-			// specify the button's text, the font face, and the color
-			widget.ButtonOpts.Text(fmt.Sprintf("Option %d", i), &face, &widget.ButtonTextColor{
-				Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
-			}),
-
-			// specify that the button's text needs some padding for correct display
+		contextMenu.AddChild(widget.NewButton(
+			widget.ButtonOpts.TextLabel(fmt.Sprintf("Option %d", i)),
 			widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(5)),
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})),
 
-			// add a handler that reacts to clicking the button
-			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-				println(fmt.Sprintf("Option %d clicked", iter))
-				//Manually close the ContextMenuWindow
-				//if button.GetWidget().ContextMenuWindow != nil {
-				//	button.GetWidget().ContextMenuWindow.Close()
-				//}
+			// add a handler that reacts to clicking the button; the menu
+			// closes on the click by itself (Opts.ContextMenuCloseMode), and
+			// ui.CloseContextMenu() closes it from code
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+				fmt.Printf("Option %d clicked\n", i)
 			}),
-		)
-		contextMenu.AddChild(Option1)
+		))
 	}
 
-	// construct a new container that serves as the root of the UI hierarchy
-	rootContainer := widget.NewContainer(
-		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-
-		// the container will use an anchor layout to layout its single child widget
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-
-		//Uncomment this line to set the contextMenu on the root container
-		//widget.ContainerOpts.WidgetOpts(widget.Opts.ContextMenu(contextMenu)),
-	)
-
-	// construct a button
-	button = widget.NewButton(
-		// set general widget options
+	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	contents.AddChild(widget.NewButton(
 		widget.ButtonOpts.WidgetOpts(
-			// instruct the container's anchor layout to center the button both horizontally and vertically
 			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
-			//Add the context menu to the button
+			// add the context menu to the button
 			widget.Opts.ContextMenu(contextMenu),
-			// Set how the context menu should be closed
-			// This defaults to "CLICK" so that it will close the contextmenu
-			// whenever the user clicks their mouse next
-			//widget.Opts.ContextMenuCloseMode(widget.WindowCloseNone),
 		),
-
-		// specify the images to use
-		widget.ButtonOpts.Image(buttonImage),
-
-		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Right click for Contextmenu", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+		widget.ButtonOpts.TextLabel("Right click or hold me"),
+		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 		}),
-
-		// specify that the button's text needs some padding for correct display
-		widget.ButtonOpts.TextPadding(&widget.Insets{
-			Left:   30,
-			Right:  30,
-			Top:    5,
-			Bottom: 5,
-		}),
-
-		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
-		}),
-	)
-	// add the button as a child of the container
-	rootContainer.AddChild(button)
-
-	// construct the UI
-	ui := ebitenui.UI{
-		KeyFocus:     true,
-		ManageCursor: true,
-		Container:    rootContainer,
-	}
-
-	// Ebiten setup
-	ebiten.SetWindowSize(400, 400)
-	ebiten.SetWindowTitle("Ebiten UI - ContextMenu")
-
-	game := game{
-		ui: &ui,
-	}
-
-	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
-	if err != nil {
-		log.Println(err)
-	}
+	))
+	return contents
 }
 
 // Layout implements Game.
@@ -140,6 +116,9 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 
 // Update implements Game.
 func (g *game) Update() error {
+	if g.quit {
+		return ebiten.Termination
+	}
 	// update the UI
 	g.ui.Update()
 	return nil
@@ -149,31 +128,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() (*widget.ButtonImage, error) {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

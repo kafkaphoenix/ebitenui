@@ -5,16 +5,6 @@
 	"version": "0.2.0",
 	"configurations": [
 		{
-			"name": "Launch Hello World",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/hello_world",
-			"cwd": "${workspaceFolder}/_examples/hello_world",
-			"env": {},
-			"args": []
-		},
-		{
 			"name": "Launch Demo",
 			"type": "go",
 			"request": "launch",
@@ -35,32 +25,12 @@
 			"args": []
 		},
 		{
-			"name": "Launch Toolbar",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/toolbar",
-			"cwd": "${workspaceFolder}/_examples/toolbar",
-			"env": {},
-			"args": []
-		},
-		{
 			"name": "Launch Basic Container",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
 			"program": "${workspaceFolder}/_examples/widget_demos/basic_container",
 			"cwd": "${workspaceFolder}/_examples/widget_demos/basic_container",
-			"env": {},
-			"args": []
-		},
-		{
-			"name": "Launch Anchor Layout",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/anchorlayout",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/anchorlayout",
 			"env": {},
 			"args": []
 		},
@@ -75,22 +45,22 @@
 			"args": []
 		},
 		{
-			"name": "Launch Button with Mask",
+			"name": "Launch Canvas",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/button_with_mask",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/button_with_mask",
+			"program": "${workspaceFolder}/_examples/widget_demos/canvas",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/canvas",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Button with Graphic",
+			"name": "Launch Carousel",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/button_with_graphic",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/button_with_graphic",
+			"program": "${workspaceFolder}/_examples/widget_demos/carousel",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/carousel",
 			"env": {},
 			"args": []
 		},
@@ -105,12 +75,32 @@
 			"args": []
 		},
 		{
-			"name": "Launch Combobox",
+			"name": "Launch Checklist",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/combobox",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/combobox",
+			"program": "${workspaceFolder}/_examples/widget_demos/checklist",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/checklist",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Color Picker",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/color_picker",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/color_picker",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Combo Box",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/combo_box",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/combo_box",
 			"env": {},
 			"args": []
 		},
@@ -119,63 +109,63 @@
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/contextmenu",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/contextmenu",
+			"program": "${workspaceFolder}/_examples/widget_demos/context_menu",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/context_menu",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Cursor Shape",
+			"name": "Launch Cursor",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/cursor_shape",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/cursor_shape",
+			"program": "${workspaceFolder}/_examples/widget_demos/cursor",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/cursor",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Cursor Updater",
+			"name": "Launch Dialog",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/cursor_updater",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/cursor_updater",
+			"program": "${workspaceFolder}/_examples/widget_demos/dialog",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/dialog",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Cut Copy Paste",
+			"name": "Launch Drag And Drop",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/cut_copy_paste",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/cut_copy_paste",
+			"program": "${workspaceFolder}/_examples/widget_demos/drag_and_drop",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/drag_and_drop",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Drag & Drop",
+			"name": "Launch Flip Book",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/draganddrop",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/draganddrop",
+			"program": "${workspaceFolder}/_examples/widget_demos/flip_book",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/flip_book",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Flipbook",
+			"name": "Launch Focus",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/flipbook",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/flipbook",
+			"program": "${workspaceFolder}/_examples/widget_demos/focus",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/focus",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Graphic - GIF",
+			"name": "Launch Graphic GIF",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
@@ -185,32 +175,22 @@
 			"args": []
 		},
 		{
-			"name": "Launch Grid Layout",
+			"name": "Launch Knob",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/gridlayout",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/gridlayout",
+			"program": "${workspaceFolder}/_examples/widget_demos/knob",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/knob",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Image Button",
+			"name": "Launch Layouts",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/imagebutton",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/imagebutton",
-			"env": {},
-			"args": []
-		},
-		{
-			"name": "Launch Label",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/label",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/label",
+			"program": "${workspaceFolder}/_examples/widget_demos/layouts",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/layouts",
 			"env": {},
 			"args": []
 		},
@@ -225,22 +205,12 @@
 			"args": []
 		},
 		{
-			"name": "Launch Labeled Checkbox",
+			"name": "Launch Loading",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/labeled_checkbox",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/labeled_checkbox",
-			"env": {},
-			"args": []
-		},
-		{
-			"name": "Launch Manual Focus",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/manual_focus",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/manual_focus",
+			"program": "${workspaceFolder}/_examples/widget_demos/loading",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/loading",
 			"env": {},
 			"args": []
 		},
@@ -249,8 +219,18 @@
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/progressbar",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/progressbar",
+			"program": "${workspaceFolder}/_examples/widget_demos/progress_bar",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/progress_bar",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Prompt",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/prompt",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/prompt",
 			"env": {},
 			"args": []
 		},
@@ -259,18 +239,8 @@
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/radiogroup",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/radiogroup",
-			"env": {},
-			"args": []
-		},
-		{
-			"name": "Launch Row Layout",
-			"type": "go",
-			"request": "launch",
-			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/rowlayout",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/rowlayout",
+			"program": "${workspaceFolder}/_examples/widget_demos/radio_group",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/radio_group",
 			"env": {},
 			"args": []
 		},
@@ -279,8 +249,8 @@
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/scrollcontainer",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/scrollcontainer",
+			"program": "${workspaceFolder}/_examples/widget_demos/scroll_container",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/scroll_container",
 			"env": {},
 			"args": []
 		},
@@ -295,42 +265,52 @@
 			"args": []
 		},
 		{
-			"name": "Launch Stacked Layout",
+			"name": "Launch Tab Book",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/stackedlayout",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/stackedlayout",
+			"program": "${workspaceFolder}/_examples/widget_demos/tab_book",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/tab_book",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch Tabbed Layout",
+			"name": "Launch Table",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/tabbook",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/tabbook",
+			"program": "${workspaceFolder}/_examples/widget_demos/table",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/table",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch TextArea",
+			"name": "Launch Text",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/textarea",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/textarea",
+			"program": "${workspaceFolder}/_examples/widget_demos/text",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/text",
 			"env": {},
 			"args": []
 		},
 		{
-			"name": "Launch TextInput",
+			"name": "Launch Text Area",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
-			"program": "${workspaceFolder}/_examples/widget_demos/textinput",
-			"cwd": "${workspaceFolder}/_examples/widget_demos/textinput",
+			"program": "${workspaceFolder}/_examples/widget_demos/text_area",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/text_area",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Text Input",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/text_input",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/text_input",
 			"env": {},
 			"args": []
 		},
@@ -345,12 +325,32 @@
 			"args": []
 		},
 		{
-			"name": "Launch Tooltip",
+			"name": "Launch Toast",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/toast",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/toast",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Tooltips",
 			"type": "go",
 			"request": "launch",
 			"mode": "debug",
 			"program": "${workspaceFolder}/_examples/widget_demos/tooltips",
 			"cwd": "${workspaceFolder}/_examples/widget_demos/tooltips",
+			"env": {},
+			"args": []
+		},
+		{
+			"name": "Launch Touch",
+			"type": "go",
+			"request": "launch",
+			"mode": "debug",
+			"program": "${workspaceFolder}/_examples/widget_demos/touch",
+			"cwd": "${workspaceFolder}/_examples/widget_demos/touch",
 			"env": {},
 			"args": []
 		},
@@ -373,6 +373,6 @@
 			"cwd": "${workspaceFolder}/_examples/widget_demos/window",
 			"env": {},
 			"args": []
-		},
+		}
 	]
 }

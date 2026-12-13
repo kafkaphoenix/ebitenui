@@ -15,7 +15,7 @@ The folder for each widget is named below, after "Demo". `go run ./demo` shows m
 A demo for the browser, `text_input_web`, builds for WebAssembly only: serve it with [wasmserve](https://github.com/hajimehoshi/wasmserve) and open the address it prints:
 
 ```
-go run github.com/hajimehoshi/wasmserve@latest -http :9090 ./widget_demos/text_input_web
+go run github.com/hajimehoshi/wasmserve@latest -http=:6262 ./widget_demos/text_input_web
 ```
 
 The `touch` demo runs with `go run` too; to try it with a finger, serve it the same way and open it on a phone on the same network.

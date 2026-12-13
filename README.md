@@ -35,6 +35,36 @@ Quick Start
 ------
 Ebiten UI is written in Go 1.27, which is available at [https://go.dev/](https://go.dev/).
 
+A UI is a tree of widgets under a root container, updated in the game's `Update` and drawn in its `Draw`:
+
+```go
+package main
+
+import (
+	"log"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+type game struct{ ui *ebitenui.UI }
+
+func (g *game) Update() error              { g.ui.Update(); return nil } // the UI takes its input
+func (g *game) Draw(screen *ebiten.Image)  { g.ui.Draw(screen) }         // last, over the game's own drawing
+func (g *game) Layout(w, h int) (int, int) { return w, h }
+
+func main() {
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	root.AddChild(widget.NewText(widget.TextOpts.TextLabel("Hello World!")))
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
+		log.Fatal(err)
+	}
+}
+```
+
 There are Ebiten UI examples in the `_examples/` folder, a module of its own that uses the library beside it, so what only the examples need stays out of the library's go.mod.
 
 They run from the `_examples` folder:
