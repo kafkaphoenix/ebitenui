@@ -138,7 +138,7 @@ func TestNotifications_Clear(t *testing.T) {
 	n, _, drv := showNotifications(t)
 	n.PushText("First")
 	n.PushText("Second")
-	toast := n.Container().Children()[0].(*widget.Toast)
+	toast := as[*widget.Toast](t, n.Container().Children()[0])
 	n.Clear()
 	is.True(!toast.Showing()) // hidden
 	drv.Frames(1)

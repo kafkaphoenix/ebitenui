@@ -42,7 +42,7 @@ func TestLoading_SpinnerImageTurns(t *testing.T) {
 				dst := ebiten.NewImage(32, 32)
 				defer dst.Deallocate()
 				l.Render(dst)
-				shown := func(x int) bool { return dst.At(x, 16).(color.RGBA).A > 200 } // filtered: its edges blend
+				shown := func(x int) bool { return gputest.RGBA(dst, x, 16).A > 200 } // filtered: its edges blend
 				if got := shown(6); got != c.left {
 					t.Errorf("left shown %v, want %v", got, c.left)
 				}

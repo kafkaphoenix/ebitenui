@@ -40,14 +40,14 @@ func bodies() []any {
 	}
 }
 
-func bodyName(r any) string { return r.(*body).name }
+func bodyName(r any) string { return entryOf[*body](r).name }
 
 var bodyColumns = []widget.TableColumn{
 	{Header: "Name", Text: bodyName, Compare: func(a, b any) int { return cmp.Compare(bodyName(a), bodyName(b)) }},
-	{Header: "Mass (kg)", Text: func(r any) string { return strconv.FormatFloat(r.(*body).mass, 'e', 2, 64) },
-		Compare: func(a, b any) int { return cmp.Compare(a.(*body).mass, b.(*body).mass) }, Align: widget.TextPositionEnd},
-	{Header: "Found", Text: func(r any) string { return strconv.Itoa(r.(*body).found) },
-		Compare: func(a, b any) int { return cmp.Compare(a.(*body).found, b.(*body).found) }, Width: 70},
+	{Header: "Mass (kg)", Text: func(r any) string { return strconv.FormatFloat(entryOf[*body](r).mass, 'e', 2, 64) },
+		Compare: func(a, b any) int { return cmp.Compare(entryOf[*body](a).mass, entryOf[*body](b).mass) }, Align: widget.TextPositionEnd},
+	{Header: "Found", Text: func(r any) string { return strconv.Itoa(entryOf[*body](r).found) },
+		Compare: func(a, b any) int { return cmp.Compare(entryOf[*body](a).found, entryOf[*body](b).found) }, Width: 70},
 	{Header: "Notes", Text: func(any) string { return "" }}, // not sortable
 }
 

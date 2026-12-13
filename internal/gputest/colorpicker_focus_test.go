@@ -64,7 +64,7 @@ func TestColorPicker_FramesThePartHoldingTheFocus(t *testing.T) {
 					ui.Draw(screen)
 					origin := p.GetFocusers()[c.part].GetWidget().Rect.Min
 					for i, at := range c.at {
-						got[i] = screen.At(origin.X+at.X, origin.Y+at.Y).(color.RGBA)
+						got[i] = gputest.RGBA(screen, origin.X+at.X, origin.Y+at.Y)
 					}
 				})
 				return got

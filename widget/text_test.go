@@ -467,7 +467,7 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 	if laid := laidAfterDraw(-300, ebiten.NewImage(200, 200)); laid[0] || laid[1] {
 		t.Errorf("a text above the image drew lines %v, want none", laid)
 	}
-	part := ebiten.NewImage(200, 200).SubImage(image.Rect(0, 150, 200, 200)).(*ebiten.Image)
+	part := as[*ebiten.Image](t, ebiten.NewImage(200, 200).SubImage(image.Rect(0, 150, 200, 200)))
 	if laid := laidAfterDraw(-60, part); laid[0] || laid[1] {
 		t.Errorf("a text above the part of the image drawn on drew lines %v, want none", laid)
 	}

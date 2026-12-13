@@ -112,8 +112,8 @@ func TestColorPicker_Swatches(t *testing.T) {
 
 	red, green := color.NRGBA{255, 0, 0, 255}, color.NRGBA{0, 255, 0, 255}
 	p, changes, drv := shownColorPicker(t, widget.ColorPickerOpts.InitialColor(red), widget.ColorPickerOpts.Swatches(20, red, green))
-	swatches := p.Container().ChildrenForTest()[2].(*widget.Container).ChildrenForTest()
-	redSwatch, greenSwatch := swatches[0].(*widget.ColorSwatch), swatches[1].(*widget.ColorSwatch)
+	swatches := as[*widget.Container](t, p.Container().ChildrenForTest()[2]).ChildrenForTest()
+	redSwatch, greenSwatch := as[*widget.ColorSwatch](t, swatches[0]), as[*widget.ColorSwatch](t, swatches[1])
 	is.True(redSwatch.Chosen())
 
 	drv.ClickIn(greenSwatch.Widget().Rect)
@@ -132,7 +132,7 @@ func TestColorPicker_Spacing(t *testing.T) {
 		widget.ColorPickerOpts.Swatches(20, color.NRGBA{255, 0, 0, 255}, color.NRGBA{0, 255, 0, 255}))
 	parts := p.Container().ChildrenForTest()
 	wheel, slider, row := parts[0].GetWidget().Rect, parts[1].GetWidget().Rect, parts[2].GetWidget().Rect
-	swatches := parts[2].(*widget.Container).ChildrenForTest()
+	swatches := as[*widget.Container](t, parts[2]).ChildrenForTest()
 	is.Equal(slider.Min.Y-wheel.Max.Y, 14)
 	is.Equal(row.Min.Y-slider.Max.Y, 14)
 	is.Equal(swatches[1].GetWidget().Rect.Min.X-swatches[0].GetWidget().Rect.Max.X, 14)

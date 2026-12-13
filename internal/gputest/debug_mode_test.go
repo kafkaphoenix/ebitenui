@@ -45,7 +45,7 @@ func TestUI_DebugModeOutlinesTheWidgetPointedAt(t *testing.T) {
 				defer dst.Deallocate()
 				ui.Update()
 				ui.Draw(dst)
-				if got := dst.At(20, 30).(color.RGBA); got != c.want {
+				if got := gputest.RGBA(dst, 20, 30); got != c.want {
 					t.Errorf("got %v, want %v", got, c.want)
 				}
 			})

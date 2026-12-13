@@ -167,7 +167,7 @@ func (b *Button) attentionTextColor(c color.Color) color.Color {
 
 // mixColor is a share t of the way from c0 to c1.
 func mixColor(c0, c1 color.Color, t float64) color.Color {
-	a, b := color.NRGBAModel.Convert(c0).(color.NRGBA), color.NRGBAModel.Convert(c1).(color.NRGBA) //nolint:forcetypeassert // the model's
+	a, b := toNRGBA(c0), toNRGBA(c1)
 	mix := func(x, y uint8) uint8 { return uint8(math.Round(float64(x) + (float64(y)-float64(x))*t)) }
 	return color.NRGBA{mix(a.R, b.R), mix(a.G, b.G), mix(a.B, b.B), mix(a.A, b.A)}
 }

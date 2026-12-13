@@ -632,7 +632,7 @@ func (c *Checklist) computeParams() ChecklistParams {
 
 // faded returns col at alpha times its opacity.
 func faded(col color.Color, alpha float64) color.Color {
-	n, _ := color.NRGBAModel.Convert(col).(color.NRGBA)
+	n := toNRGBA(col)
 	n.A = uint8(float64(n.A)*alpha + 0.5)
 	return n
 }

@@ -14,7 +14,7 @@ import (
 // named is an entry whose label changes.
 type named struct{ name string }
 
-func nameOf(e any) string { return e.(*named).name }
+func nameOf(e any) string { return entryOf[*named](e).name }
 
 // entriesNamed returns n entries named "a", the one at wide named a long
 // name.
@@ -23,7 +23,7 @@ func entriesNamed(n, wide int) []any {
 	for i := range e {
 		e[i] = &named{"a"}
 	}
-	e[wide].(*named).name = strings.Repeat("wide ", 20)
+	entryOf[*named](e[wide]).name = strings.Repeat("wide ", 20)
 	return e
 }
 
@@ -45,7 +45,7 @@ func TestList_MeasureLabels(t *testing.T) {
 	narrow, _ := all.Rows().PreferredSize()
 	is.Equal(narrow, lazyW) // it narrows as the widest goes
 
-	entries[5].(*named).name = strings.Repeat("wide ", 20)
+	as[*named](t, entries[5]).name = strings.Repeat("wide ", 20)
 	all.UpdateEntry(entries[5])
 	w, _ := all.Rows().PreferredSize()
 	is.Equal(w, wide) // and widens as one changes
@@ -64,7 +64,7 @@ func TestList_MeasureLabels(t *testing.T) {
 // change, after its view drew them.
 func TestList_WidensUndrawn(t *testing.T) {
 	is := is.New(t)
-	label := widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) })
+	label := widget.ListOpts.EntryLabelFunc(label)
 	measured := func(entries []any) int {
 		w, _ := newList(t, widget.ListOpts.Entries(entries), label, widget.ListOpts.MeasureLabels()).PreferredSize()
 		return w

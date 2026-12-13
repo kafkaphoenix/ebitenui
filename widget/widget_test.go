@@ -7,6 +7,7 @@ import (
 	img "image"
 	"image/color"
 	"log"
+	"math"
 	"sync"
 	"testing"
 	"time"
@@ -167,6 +168,15 @@ func stateOf(w any) *widget.UIState {
 // its own when it is in none.
 func changesOf(w any) func() uint64 { return stateOf(w).Changes }
 
+// changesSince returns how many changes count tells of since before.
+func changesSince(count func() uint64, before uint64) int {
+	n := count() - before
+	if n > math.MaxInt32 {
+		panic("far more changes than a test's updates mark")
+	}
+	return int(n)
+}
+
 // inUI gives w a UI of its own when it is in none, for what its widgets
 // share, as a press one of them takes over.
 func inUI(w any) { stateOf(w) }
@@ -204,7 +214,25 @@ func clickAt(w widget.Updater, d *uitest.Devices, p img.Point) {
 }
 
 // label is the label of an entry that is a string: the string.
-func label(e any) string { return e.(string) }
+func label(e any) string { return entryOf[string](e) }
+
+// entryOf returns e, an entry, row or value a test gave, as a T, or T's
+// zero value if it is something else: for funcs without the test's T.
+func entryOf[T any](e any) T {
+	v, _ := e.(T)
+	return v
+}
+
+// as returns x as a T, failing the test at once if it is something else;
+// call it on the test's goroutine.
+func as[T any](t testing.TB, x any) T {
+	t.Helper()
+	v, ok := x.(T)
+	if !ok {
+		t.Fatalf("%T, want %T", x, v)
+	}
+	return v
+}
 
 // updateOnce runs an update of w as its UI does: its input reads the
 // stand-in devices, w updates with u, the input ends its frame and the
@@ -346,7 +374,7 @@ func TestWidget_APressEndsWithItsWidgetDisabledHiddenOrOutOfItsUI(t *testing.T) 
 					widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ }),
 					widget.WidgetOpts.MouseButtonLongPressedHandler(func(*widget.MouseButtonLongPressedEventArgs) { long++ })))
 				ui, drv := column(t, c)
-				root = ui.Container.(*widget.Container)
+				root = as[*widget.Container](t, ui.Container)
 				drv.Cursor, drv.Mouse[b] = center(c.GetWidget().Rect), true
 				drv.Frames(20)             // past the long press
 				is.Equal(len(released), 0) // held: not yet

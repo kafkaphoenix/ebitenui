@@ -21,7 +21,7 @@ import (
 // they raise.
 func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	is := is.New(t)
-	list := newList(t, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+	list := newList(t, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label))
 	raised := widget.NewContainer()
 	raised.AddChild(newButton(t, widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ElevateLayer(true))))
 	window := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Resizeable())
@@ -30,7 +30,7 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	combo.ContentVisible = true
 	var state widget.UIState
 	layerers := []input.Layerer{list, newSlider(t), raised, window, combo}
-	for _, l := range []widget.HasWidget{list, layerers[1].(widget.HasWidget), raised, window.GetContainer(), combo} {
+	for _, l := range []widget.HasWidget{list, as[widget.HasWidget](t, layerers[1]), raised, window.GetContainer(), combo} {
 		l.GetWidget().SetUIState(&state)
 	}
 

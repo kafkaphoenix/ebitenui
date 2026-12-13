@@ -55,7 +55,7 @@ func TestNineSlice_BordersEachSide(t *testing.T) {
 					if !p.In(dst.Bounds()) {
 						continue // a side without a border
 					}
-					if got := dst.At(p.X, p.Y).(color.RGBA); got != w {
+					if got := gputest.RGBA(dst, p.X, p.Y); got != w {
 						t.Errorf("at %v %v, want %v", p, got, w)
 					}
 				}

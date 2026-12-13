@@ -55,7 +55,7 @@ func TestList_LabelsOfTheRowsInViewOnly(t *testing.T) {
 	asked := map[any]bool{}
 	showList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string {
 		asked[e] = true
-		return "Entry " + strconv.Itoa(e.(int))
+		return "Entry " + strconv.Itoa(entryOf[int](e))
 	}))
 	if len(asked) == 0 || len(asked) > 20 {
 		t.Errorf("a list 100 pixels tall asked for %d labels, want those of the few rows in view", len(asked))
@@ -112,7 +112,7 @@ func TestList_AWheelNotchOverEntryWidgets(t *testing.T) {
 	}
 	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
-			return &counted{widget: widget.NewWidget(), h: 20 + 20*(e.(int)%2)} // 20 and 40 pixels, in turn: 30 a row
+			return &counted{widget: widget.NewWidget(), h: 20 + 20*(entryOf[int](e)%2)} // 20 and 40 pixels, in turn: 30 a row
 		}))
 	screen := ebiten.NewImage(200, 300)
 	for range 2 {
@@ -139,7 +139,8 @@ func bigFaced(src *text.GoTextFaceSource, small bool) *widget.Theme {
 
 // faceSource is the source of the dark theme's face.
 func faceSource() *text.GoTextFaceSource {
-	return (*themes.GetBasicDarkTheme().DefaultFace).(*text.GoTextFace).Source
+	face, _ := (*themes.GetBasicDarkTheme().DefaultFace).(*text.GoTextFace)
+	return face.Source
 }
 
 // A list's entry widgets take their UI's theme, made once each: a theme
@@ -150,7 +151,7 @@ func TestList_EntryWidgetsTakeTheirTheme(t *testing.T) {
 	made := map[any]*widget.Button{}
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a", "b"}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
-			b := widget.NewButton(widget.ButtonOpts.TextLabel(e.(string)), widget.ButtonOpts.ToggleMode())
+			b := widget.NewButton(widget.ButtonOpts.TextLabel(label(e)), widget.ButtonOpts.ToggleMode())
 			made[e] = b
 			return b
 		}))

@@ -31,7 +31,7 @@ func TestTextToolTip_ThemeFallback(t *testing.T) {
 		if p, ok := tip.Content().(*widget.ThemedPanel); ok {
 			background = p.ComputedParams().BackgroundImage
 		}
-		return tip.Content().Children()[0].(*widget.Text), background
+		return as[*widget.Text](t, tip.Content().Children()[0]), background
 	}
 
 	txt, background := looks(widget.NewTextToolTip("tip", nil, nil, nil))
@@ -40,7 +40,7 @@ func TestTextToolTip_ThemeFallback(t *testing.T) {
 	is.True(background == ns)
 
 	shared := *loadFont(t)
-	var face text.Face = &text.GoTextFace{Source: shared.(*text.GoTextFace).Source, Size: 30}
+	var face text.Face = &text.GoTextFace{Source: as[*text.GoTextFace](t, shared).Source, Size: 30}
 	own := newNineSliceEmpty(t)
 	txt, background = looks(widget.NewTextToolTip("tip", &face, color.Black, own))
 	is.True(txt.ComputedParams().Face == &face)
@@ -59,11 +59,11 @@ func TestListComboButton_ToolTip(t *testing.T) {
 		widget.ListComboButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
-	l.GetWidget().ToolTipEvent.AddHandler(func(a any) {
-		if a.(*widget.ToolTipEventArgs).Show {
+	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+		if a.Show {
 			shown++
 		}
-	})
+	}))
 
 	inputOf(l).point(d, 50, 15, false)
 	for range 2 {
@@ -84,11 +84,11 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 		widget.ListComboButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
-	l.GetWidget().ToolTipEvent.AddHandler(func(a any) {
-		if a.(*widget.ToolTipEventArgs).Show {
+	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+		if a.Show {
 			shown++
 		}
-	})
+	}))
 	update := func(n int) int {
 		for range n {
 			l.Update(&widget.UpdateObject{})
@@ -436,11 +436,11 @@ func TestToolTip_HiddenAfterAClick(t *testing.T) {
 	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
 	c := ui.Container.Children()[0]
 	hidden := 0
-	c.GetWidget().ToolTipEvent.AddHandler(func(a any) {
-		if !a.(*widget.ToolTipEventArgs).Show {
+	c.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+		if !a.Show {
 			hidden++
 		}
-	})
+	}))
 	drv.Cursor = img.Pt(60, 40)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
@@ -463,7 +463,7 @@ func TestToolTip_ClosedByAChangeShowsAgain(t *testing.T) {
 	is := is.New(t)
 	tip := textTip("tip")
 	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := ui.Container.(*widget.Container)
+	root := as[*widget.Container](t, ui.Container)
 	spare := widget.NewContainer()
 	root.AddChild(spare)
 	drv.Cursor = img.Pt(50, 20)
@@ -480,7 +480,7 @@ func TestToolTip_ClosesWithItsWidgetReplaced(t *testing.T) {
 	is := is.New(t)
 	tip := textTip("tip")
 	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := ui.Container.(*widget.Container)
+	root := as[*widget.Container](t, ui.Container)
 	drv.Cursor = img.Pt(50, 20)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
@@ -498,7 +498,7 @@ func TestToolTip_StaysAsAWidgetIsAdded(t *testing.T) {
 	drv.Cursor = img.Pt(50, 20)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
-	ui.Container.(*widget.Container).AddChild(widget.NewContainer())
+	as[*widget.Container](t, ui.Container).AddChild(widget.NewContainer())
 	drv.Frames(1)
 	is.True(ui.IsWindowOpen(tip.Window()))
 }
@@ -509,7 +509,7 @@ func TestToolTip_ClosesWithAWidgetTakenOutAndAnotherAdded(t *testing.T) {
 	is := is.New(t)
 	tip := textTip("tip")
 	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := ui.Container.(*widget.Container)
+	root := as[*widget.Container](t, ui.Container)
 	drv.Cursor = img.Pt(50, 20)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))

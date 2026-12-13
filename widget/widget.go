@@ -854,6 +854,9 @@ func (w *Widget) touchLongPress(p image.Point) {
 	w.Input().KeepTouchHover()
 }
 
+// fireEvents fires the widget's pointer events of this update: the
+// pointer's moves, its buttons' presses, releases, clicks and long
+// presses, and the wheel.
 func (w *Widget) fireEvents() {
 	x, y := w.Input().CursorPosition()
 	p := image.Point{x, y}
@@ -861,96 +864,113 @@ func (w *Widget) fireEvents() {
 	inside := w.In(x, y)
 	disabled := w.IsDisabled()
 	w.ageFirstClick(inside)
-	// The pointer enters and leaves widgets while the left button is up and
-	// as it goes down, as a finger lands; held, only the widget it pressed
-	// follows it in and out: a widget dragged over is not hovered. Moves
-	// and the hover cursor are the button up's.
+	w.firePointerMoves(p, layer, inside, disabled)
+	w.fireRightButton(p, layer, inside, disabled)
+	w.fireLeftButton(p, layer, inside, disabled)
+	w.fireLongPress(p, inside, disabled)
+	w.fireWheel(layer, inside)
+	if inside && w.countsPointer() {
+		w.Input().SetHovered()
+	}
+}
+
+// firePointerMoves fires the pointer entering, leaving and moving on the
+// widget, at p, and shows the hover cursor. The pointer enters and leaves
+// widgets while the left button is up and as it goes down, as a finger
+// lands; held, only the widget it pressed follows it in and out: a widget
+// dragged over is not hovered. Moves and the hover cursor are the button
+// up's.
+func (w *Widget) firePointerMoves(p image.Point, layer *input.Layer, inside, disabled bool) {
 	left := ebiten.MouseButtonLeft
 	up := !w.Input().MouseButtonPressed(left)
-	entered := inside && (layer.ActiveFor(x, y, input.LayerEventTypeAny) || w.reachedInside(x, y))
-	if up || w.Input().MouseButtonJustPressed(left) || w.mouseLeftPressedInside {
-		if entered != w.lastUpdateCursorEntered {
-			if entered {
-				off := p.Sub(w.Rect.Min)
-				w.lastUpdateCursorPosition = p // moves on it are from here: entering is no move
-				w.CursorEnterEvent.Fire(&CursorEnterEventArgs{
-					Widget:  w,
-					OffsetX: off.X,
-					OffsetY: off.Y,
-				})
-			} else {
-				off := p.Sub(w.Rect.Min)
-				w.CursorExitEvent.Fire(&CursorExitEventArgs{
-					Widget:  w,
-					OffsetX: off.X,
-					OffsetY: off.Y,
-				})
-			}
-
-			w.lastUpdateCursorEntered = entered
-		}
-	}
-	if up {
-		if entered && w.lastUpdateCursorPosition != p {
-			off := p.Sub(w.Rect.Min)
-			w.CursorMoveEvent.Fire(&CursorMoveEventArgs{
-				Widget:  w,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-				DiffX:   p.X - w.lastUpdateCursorPosition.X,
-				DiffY:   p.Y - w.lastUpdateCursorPosition.Y,
-			})
-
-			w.lastUpdateCursorPosition = p
-		}
-
-		if entered && len(w.CursorHovered) > 0 && !disabled {
-			w.Input().SetCursorShape(w.CursorHovered)
-		}
-	}
-
-	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonRight, layer) {
-		if inside && !disabled {
-			w.mouseRightPressedInside = true
-			off := p.Sub(w.Rect.Min)
-			w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
-				Widget:  w,
-				Button:  ebiten.MouseButtonRight,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-			if w.ContextMenu != nil {
-				w.FireContextMenuEvent(nil, p)
-			}
-			w.longPressButton = ebiten.MouseButtonRight
-			w.longPressCurrent = 0
-		}
-	}
-
-	if w.mouseRightPressedInside && !w.Input().MouseButtonPressed(ebiten.MouseButtonRight) {
+	entered := inside && (layer.ActiveFor(p.X, p.Y, input.LayerEventTypeAny) || w.reachedInside(p.X, p.Y))
+	if (up || w.Input().MouseButtonJustPressed(left) || w.mouseLeftPressedInside) && entered != w.lastUpdateCursorEntered {
 		off := p.Sub(w.Rect.Min)
-		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+		if entered {
+			w.lastUpdateCursorPosition = p // moves on it are from here: entering is no move
+			w.CursorEnterEvent.Fire(&CursorEnterEventArgs{
+				Widget:  w,
+				OffsetX: off.X,
+				OffsetY: off.Y,
+			})
+		} else {
+			w.CursorExitEvent.Fire(&CursorExitEventArgs{
+				Widget:  w,
+				OffsetX: off.X,
+				OffsetY: off.Y,
+			})
+		}
+		w.lastUpdateCursorEntered = entered
+	}
+	if !up || !entered {
+		return
+	}
+	if w.lastUpdateCursorPosition != p {
+		off := p.Sub(w.Rect.Min)
+		w.CursorMoveEvent.Fire(&CursorMoveEventArgs{
 			Widget:  w,
-			Button:  ebiten.MouseButtonRight,
-			Inside:  inside,
+			OffsetX: off.X,
+			OffsetY: off.Y,
+			DiffX:   p.X - w.lastUpdateCursorPosition.X,
+			DiffY:   p.Y - w.lastUpdateCursorPosition.Y,
+		})
+		w.lastUpdateCursorPosition = p
+	}
+	if len(w.CursorHovered) > 0 && !disabled {
+		w.Input().SetCursorShape(w.CursorHovered)
+	}
+}
+
+// fireRightButton fires the right button's press on the widget, opening
+// its context menu, and its release and click.
+func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disabled bool) {
+	right := ebiten.MouseButtonRight
+	if w.Input().MouseButtonJustPressedLayer(right, layer) && inside && !disabled {
+		w.mouseRightPressedInside = true
+		off := p.Sub(w.Rect.Min)
+		w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
+			Widget:  w,
+			Button:  right,
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if inside && !disabled {
-			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
-				Widget:  w,
-				Button:  ebiten.MouseButtonRight,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-			w.clicked(ebiten.MouseButtonRight, p, false)
+		if w.ContextMenu != nil {
+			w.FireContextMenuEvent(nil, p)
 		}
-		w.mouseRightPressedInside = false
+		w.longPressButton = right
+		w.longPressCurrent = 0
 	}
+	if !w.mouseRightPressedInside || w.Input().MouseButtonPressed(right) {
+		return
+	}
+	off := p.Sub(w.Rect.Min)
+	w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+		Widget:  w,
+		Button:  right,
+		Inside:  inside,
+		OffsetX: off.X,
+		OffsetY: off.Y,
+	})
+	if inside && !disabled {
+		w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
+			Widget:  w,
+			Button:  right,
+			OffsetX: off.X,
+			OffsetY: off.Y,
+		})
+		w.clicked(right, p, false)
+	}
+	w.mouseRightPressedInside = false
+}
 
+// fireLeftButton fires the left button's press on the widget, a finger's
+// too, focusing it, shows the pressed cursor while it is held there, and
+// fires its release, and its click unless the press was taken over.
+func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disabled bool) {
+	left := ebiten.MouseButtonLeft
 	// A press on a disabled widget is one on the container under it, which
 	// takes the focus away.
-	if w.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, layer) && inside && !disabled {
+	if w.Input().MouseButtonJustPressedLayer(left, layer) && inside && !disabled {
 		w.mouseLeftPressedInside = true
 		w.pressedAt = w.pressCancelCount()
 		w.pressedByTouch = w.Input().TouchCount() > 0
@@ -964,77 +984,86 @@ func (w *Widget) fireEvents() {
 		off := p.Sub(w.Rect.Min)
 		w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
 			Widget:  w,
-			Button:  ebiten.MouseButtonLeft,
+			Button:  left,
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		w.longPressButton = ebiten.MouseButtonLeft
+		w.longPressButton = left
 		w.longPressCurrent = 0
 	}
-
-	if w.mouseLeftPressedInside && inside && !disabled && len(w.CursorPressed) > 0 && w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
-		w.Input().SetCursorShape(w.CursorPressed) // pressed on it, over it
+	if !w.mouseLeftPressedInside {
+		return
 	}
-
-	if w.mouseLeftPressedInside && !w.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
-		off := p.Sub(w.Rect.Min)
-		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+	if w.Input().MouseButtonPressed(left) {
+		if inside && !disabled && len(w.CursorPressed) > 0 {
+			w.Input().SetCursorShape(w.CursorPressed) // pressed on it, over it
+		}
+		return
+	}
+	off := p.Sub(w.Rect.Min)
+	w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+		Widget:  w,
+		Button:  left,
+		Inside:  inside,
+		OffsetX: off.X,
+		OffsetY: off.Y,
+	})
+	if inside && !disabled && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
+		w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
 			Widget:  w,
-			Button:  ebiten.MouseButtonLeft,
-			Inside:  inside,
+			Button:  left,
 			OffsetX: off.X,
 			OffsetY: off.Y,
 		})
-		if inside && !disabled && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
-			w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
-				Widget:  w,
-				Button:  ebiten.MouseButtonLeft,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-			w.clicked(ebiten.MouseButtonLeft, p, w.pressedByTouch)
-		}
-		w.mouseLeftPressedInside = false
+		w.clicked(left, p, w.pressedByTouch)
 	}
+	w.mouseLeftPressedInside = false
+}
 
-	if w.longPressButton != -1 {
-		if w.Input().MouseButtonPressed(w.longPressButton) && inside && !disabled && !w.Input().TouchGesture() {
-			w.longPressCurrent++
-		} else {
-			w.longPressCurrent = 0
-			w.longPressButton = -1
-		}
-		if w.longPressCurrent >= updatesIn(w.longPressDuration) {
-			off := p.Sub(w.Rect.Min)
-			w.MouseButtonLongPressedEvent.Fire(&MouseButtonLongPressedEventArgs{
-				Widget:  w,
-				Button:  w.longPressButton,
-				OffsetX: off.X,
-				OffsetY: off.Y,
-			})
-			if w.Input().TouchCount() > 0 {
-				w.touchLongPress(p)
-			}
-			w.longPressButton = -1
-			w.longPressCurrent = 0
-		}
+// fireLongPress counts the updates a button is held on the widget and
+// fires its long press once it is held long enough; a finger's long press
+// also opens the context menu (touchLongPress).
+func (w *Widget) fireLongPress(p image.Point, inside, disabled bool) {
+	if w.longPressButton == -1 {
+		return
 	}
+	if w.Input().MouseButtonPressed(w.longPressButton) && inside && !disabled && !w.Input().TouchGesture() {
+		w.longPressCurrent++
+	} else {
+		w.longPressCurrent = 0
+		w.longPressButton = -1
+	}
+	if w.longPressCurrent < updatesIn(w.longPressDuration) {
+		return
+	}
+	off := p.Sub(w.Rect.Min)
+	w.MouseButtonLongPressedEvent.Fire(&MouseButtonLongPressedEventArgs{
+		Widget:  w,
+		Button:  w.longPressButton,
+		OffsetX: off.X,
+		OffsetY: off.Y,
+	})
+	if w.Input().TouchCount() > 0 {
+		w.touchLongPress(p)
+	}
+	w.longPressButton = -1
+	w.longPressCurrent = 0
+}
 
+// fireWheel fires the wheel turned over the widget.
+func (w *Widget) fireWheel(layer *input.Layer, inside bool) {
 	scrollX, scrollY := w.Input().WheelLayer(layer)
-	if inside && (scrollX != 0 || scrollY != 0) {
-		dx, dy := w.Input().ScrollDelta()
-		w.ScrolledEvent.Fire(&ScrolledEventArgs{
-			Widget: w,
-			X:      scrollX,
-			Y:      scrollY,
-			DX:     dx,
-			DY:     dy,
-		})
+	if !inside || (scrollX == 0 && scrollY == 0) {
+		return
 	}
-
-	if inside && w.countsPointer() {
-		w.Input().SetHovered()
-	}
+	dx, dy := w.Input().ScrollDelta()
+	w.ScrolledEvent.Fire(&ScrolledEventArgs{
+		Widget: w,
+		X:      scrollX,
+		Y:      scrollY,
+		DX:     dx,
+		DY:     dy,
+	})
 }
 
 // countsPointer reports whether the pointer on the widget is on the UI: it

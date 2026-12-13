@@ -196,9 +196,13 @@ func TestUI_LeftStickNavigates(t *testing.T) {
 func TestUI_Back(t *testing.T) {
 	is := is.New(t)
 
+	label := func(e any) string {
+		s, _ := e.(string)
+		return s
+	}
 	combo := widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries([]any{"a", "b"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return e.(string) }, func(e any) string { return e.(string) }),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 	)
 	combo.GetWidget().Rect = image.Rect(0, 0, 100, 20)
 	ui := focusUI(combo)

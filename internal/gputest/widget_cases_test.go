@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/internal/widgetcatalog"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -45,11 +46,11 @@ type caseState struct {
 	step               func(e *caseEnv, frame int)
 	inUse              func(e *caseEnv) bool
 	points, moves      bool
-	allocs, drawAllocs int
+	allocs, drawAllocs uint64
 }
 
 // allowing returns s allowing upd allocations an update and drw a draw.
-func (s caseState) allowing(upd, drw int) caseState {
+func (s caseState) allowing(upd, drw uint64) caseState {
 	s.allocs, s.drawAllocs = upd, drw
 	return s
 }
@@ -64,6 +65,12 @@ type caseEnv struct {
 	shown   widget.HasWidget
 	window  *widget.Window
 	pressAt image.Point // where a state pressed, for one whose widget moves
+}
+
+// shownAs returns the widget measured as a T, nil if it isn't one.
+func shownAs[T any](e *caseEnv) T {
+	w, _ := e.shown.(T)
+	return w
 }
 
 // add puts w in the root, at its preferred size.
@@ -175,7 +182,7 @@ var (
 			e.devices.Keys[ebiten.KeyRight] = frame > 0 && tap && frame%20 < 10
 			e.devices.Keys[ebiten.KeyLeft] = frame > 0 && tap && frame%20 >= 10
 		},
-		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Table).HeaderFocus() >= 0 }}
+		inUse: func(e *caseEnv) bool { return shownAs[*widget.Table](e).HeaderFocus() >= 0 }}
 	// headerResized is headerKeys with Ctrl held: the taps widen the
 	// column, then narrow it.
 	headerResized = caseState{name: "resized", moves: true, set: focused.set,
@@ -193,7 +200,7 @@ var (
 			e.devices.Keys[ebiten.KeyLeft] = tap && frame%20 >= 10
 		},
 		inUse: func(e *caseEnv) bool {
-			fs := e.shown.(*widget.ColorPicker).GetFocusers()
+			fs := shownAs[*widget.ColorPicker](e).GetFocusers()
 			return len(fs) > 0 && e.ui.GetFocusedWidget() == fs[0]
 		}}
 	// circled holds the button down on the widget's top and swings the
@@ -239,7 +246,7 @@ var widgetCases = []widgetCase{
 		return e.add(widget.NewCanvas(widget.CanvasOpts.WidgetOpts(minSize(100, 100)),
 			widget.CanvasOpts.DrawFunc(func(*ebiten.Image, image.Rectangle) {})))
 	}, states: []caseState{idle, hovered, {name: "redrawn", step: func(e *caseEnv, _ int) {
-		e.shown.(*widget.Canvas).MarkChanged()
+		shownAs[*widget.Canvas](e).MarkChanged()
 	}}}},
 	{widget: "Carousel", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewCarousel(widget.CarouselOpts.Pages(pages(3)...)))
@@ -250,7 +257,7 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{animating, {name: "keyed", moves: true, // Right turns it while an arrow holds the focus
 		set:   focused.set,
 		step:  func(e *caseEnv, frame int) { e.devices.Keys[ebiten.KeyRight] = frame%10 == 0 },
-		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Carousel).Page() != 0 }}}},
+		inUse: func(e *caseEnv) bool { return shownAs[*widget.Carousel](e).Page() != 0 }}}},
 	{widget: "Checkbox", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Music")))
 	}, states: []caseState{idle, hovered, pressed, focused}},
@@ -270,7 +277,7 @@ var widgetCases = []widgetCase{
 	{widget: "ColorPicker", name: "swatches", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Swatches(24, color.Black, color.White), widget.ColorPickerOpts.SwatchRadius(6)))
 	}, states: []caseState{idle, {name: "swatch focused", set: func(e *caseEnv) {
-		fs := e.shown.(*widget.ColorPicker).GetFocusers()
+		fs := shownAs[*widget.ColorPicker](e).GetFocusers()
 		e.ui.SetFocusedWidget(fs[len(fs)-1])
 	}}}},
 	{widget: "ComboButton", make: func(e *caseEnv) widget.HasWidget {
@@ -323,7 +330,7 @@ var widgetCases = []widgetCase{
 	{widget: "Notifications", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewNotifications())
 	}, states: []caseState{idle, {name: "showing", set: func(e *caseEnv) {
-		e.shown.(*widget.Notifications).PushText("Saved")
+		shownAs[*widget.Notifications](e).PushText("Saved")
 	}}}},
 	{widget: "Panel", make: func(e *caseEnv) widget.HasWidget {
 		p := widget.NewPanel(widget.ContainerOpts.WidgetOpts(minSize(100, 60)))
@@ -334,7 +341,7 @@ var widgetCases = []widgetCase{
 		return e.add(widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), widget.ProgressBarOpts.Marks(25, 50),
 			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(minSize(200, 20))))
 	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 29, step: func(e *caseEnv, frame int) { // its label rewritten and laid out again; 3 with the text cache
-		e.shown.(*widget.ProgressBar).SetCurrent(frame % 100)
+		shownAs[*widget.ProgressBar](e).SetCurrent(frame % 100)
 	}}}},
 	{widget: "Prompt", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
@@ -385,7 +392,7 @@ var widgetCases = []widgetCase{
 			e.devices.Keys[ebiten.KeyControl], e.devices.Keys[ebiten.KeyTab] = true, frame%10 == 0
 		},
 		inUse: func(e *caseEnv) bool {
-			b := e.shown.(*widget.TabBook)
+			b := shownAs[*widget.TabBook](e)
 			return b.GetTabButton(b.Tab()).Text().Label != "One"
 		}}}},
 	{widget: "Table", make: func(e *caseEnv) widget.HasWidget {
@@ -393,9 +400,13 @@ var widgetCases = []widgetCase{
 		for i := range rows {
 			rows[i] = i
 		}
+		n := func(r any) int {
+			i, _ := r.(int)
+			return i
+		}
 		col := func(h string, f func(int) string) widget.TableColumn {
-			return widget.TableColumn{Header: h, Text: func(r any) string { return f(r.(int)) },
-				Compare: func(a, b any) int { return a.(int) - b.(int) }}
+			return widget.TableColumn{Header: h, Text: func(r any) string { return f(n(r)) },
+				Compare: func(a, b any) int { return n(a) - n(b) }}
 		}
 		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
 			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
@@ -436,26 +447,26 @@ var widgetCases = []widgetCase{
 	{widget: "Toast", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewToast(widget.ToastOpts.Duration(time.Hour), widget.ToastOpts.Dismissible()))
 	}, states: []caseState{idle, {name: "showing", set: func(e *caseEnv) {
-		e.shown.(*widget.Toast).Show("Saved")
+		shownAs[*widget.Toast](e).Show("Saved")
 	}}, {name: "swiped", moves: true, // pressed from the second frame, laid out by then, and moved across
-		set: func(e *caseEnv) { e.shown.(*widget.Toast).Show("Saved") },
+		set: func(e *caseEnv) { shownAs[*widget.Toast](e).Show("Saved") },
 		step: func(e *caseEnv, frame int) {
 			e.devices.Mouse[ebiten.MouseButtonLeft] = frame > 0
 			e.devices.Cursor = e.center().Add(image.Pt(offset(frame), 0))
 		},
-		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Toast).Container().Opacity() < 1 }},
+		inUse: func(e *caseEnv) bool { return shownAs[*widget.Toast](e).Container().Opacity() < 1 }},
 		{name: "backed", moves: true, // shown, and dismissed by Escape, every 10 frames
 			step: func(e *caseEnv, frame int) {
 				if frame%10 == 0 {
-					e.shown.(*widget.Toast).Show("Saved")
+					shownAs[*widget.Toast](e).Show("Saved")
 				}
 				e.devices.Keys[ebiten.KeyEscape] = frame%10 == 5
 			},
-			inUse: func(e *caseEnv) bool { return !e.shown.(*widget.Toast).Showing() }}}},
+			inUse: func(e *caseEnv) bool { return !shownAs[*widget.Toast](e).Showing() }}}},
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
 		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
 			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(widgetcatalog.Column(widgetcatalog.Line("A tip"))), widget.ToolTipOpts.Delay(0)))))
-		b.GetWidget().ToolTipEvent.AddHandler(func(a any) { e.window = a.(*widget.ToolTipEventArgs).Window })
+		b.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) { e.window = a.Window }))
 		return e.add(b)
 	}, states: []caseState{hovered, {name: "tabbed", // shown for the focus Tab gives it
 		step:  func(e *caseEnv, frame int) { e.devices.Keys[ebiten.KeyTab] = frame == 0 },

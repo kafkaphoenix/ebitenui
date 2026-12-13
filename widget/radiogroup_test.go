@@ -53,7 +53,7 @@ func TestRadioGroup_Activate(t *testing.T) {
 			cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
 			r := newRadioGroup(t, cbs)
 			var told []widget.RadioGroupElement
-			r.ChangedEvent.AddHandler(func(args any) { told = append(told, args.(*widget.RadioGroupChangedEventArgs).Active) })
+			r.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.RadioGroupChangedEventArgs) { told = append(told, a.Active) }))
 			_, drv := column(t, cbs[0], cbs[1], cbs[2])
 			is.Equal(len(told), 0) // laid out: nothing to tell
 

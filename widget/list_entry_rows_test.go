@@ -52,7 +52,7 @@ func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*bo
 				*rows = append(*rows, r)
 				return r
 			},
-			func(row widget.PreferredSizeLocateableWidget, e any) { row.(*boundRow).entry = e },
+			func(row widget.PreferredSizeLocateableWidget, e any) { entryOf[*boundRow](row).entry = e },
 		),
 		widget.ListOpts.ScrollContainerImage(emptyView(t)),
 		widget.ListOpts.SliderParams(emptySlider(t)),

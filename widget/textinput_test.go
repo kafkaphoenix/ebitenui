@@ -85,9 +85,9 @@ func TestTextInput_BackspaceAndDelete(t *testing.T) {
 			ti.SetCursorPosition(c.caret)
 			render(ti, t)
 			var told []string
-			ti.ChangedEvent.AddHandler(func(args any) {
-				told = append(told, args.(*widget.TextInputChangedEventArgs).InputText)
-			})
+			ti.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.TextInputChangedEventArgs) {
+				told = append(told, a.InputText)
+			}))
 
 			c.edit(ti)
 			updateOnce(ti, &widget.UpdateObject{})

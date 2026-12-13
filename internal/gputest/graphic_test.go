@@ -26,7 +26,7 @@ func TestGraphic_NineSliceFillsItsRect(t *testing.T) {
 		defer dst.Deallocate()
 		g.Render(dst)
 		for i, p := range points {
-			if got := dst.At(p.X, p.Y).(color.RGBA); got != want[i] {
+			if got := gputest.RGBA(dst, p.X, p.Y); got != want[i] {
 				t.Errorf("at %v %v, want %v", p, got, want[i])
 			}
 		}

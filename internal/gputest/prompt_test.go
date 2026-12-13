@@ -21,6 +21,70 @@ import (
 // promptPixels is a prompt's pixels, 200 by 50 at 20, 20.
 type promptPixels [200 * 50]color.RGBA
 
+// at returns the pixel at x, y of the prompt.
+func (p *promptPixels) at(x, y int) color.RGBA { return p[y*200+x] }
+
+// white reports whether the pixel at x, y of the prompt is white.
+func (p *promptPixels) white(x, y int) bool { return p.at(x, y) == color.RGBA{255, 255, 255, 255} }
+
+// whiteRun returns the first and last x of the first run of white across
+// row y, -1 for none.
+func (p *promptPixels) whiteRun(y int) (from, to int) {
+	from, to = -1, -1
+	for x := range 200 {
+		switch {
+		case p.white(x, y):
+			if from < 0 {
+				from = x
+			}
+			to = x
+		case from >= 0:
+			return from, to
+		}
+	}
+	return from, to
+}
+
+// changedAcross returns the leftmost and rightmost x where p differs from
+// was; to is -1 where nothing differs.
+func (p *promptPixels) changedAcross(was *promptPixels) (from, to int) {
+	from, to = 200, -1
+	for i := range p {
+		if p[i] != was[i] {
+			from, to = min(from, i%200), max(to, i%200)
+		}
+	}
+	return from, to
+}
+
+// promptScreen draws a UI with a prompt at 20, 20, 200 by 50, a frame at a
+// time, keeping the fewest allocations of the prompt's draw in the frames
+// measured: -1 until one is.
+type promptScreen struct {
+	ui     *ebitenui.UI
+	p      *widget.Prompt
+	allocs float64
+}
+
+// frame draws a frame and returns the prompt's pixels, measuring the
+// prompt's draw if measure.
+func (s *promptScreen) frame(measure bool) (pixels promptPixels) {
+	gputest.Frame(func(screen *ebiten.Image) {
+		screen.Clear()
+		s.ui.Update()
+		s.ui.Draw(screen)
+		if a := testing.AllocsPerRun(1, func() { s.p.Render(screen) }); measure && (s.allocs < 0 || a < s.allocs) {
+			s.allocs = a
+		}
+		for y := range 50 {
+			for x := range 200 {
+				pixels[y*200+x] = gputest.RGBA(screen, 20+x, 20+y)
+			}
+		}
+	})
+	return pixels
+}
+
 // A prompt draws its cap in its look's color, a box with round corners,
 // and no ring until held; held, a ring around the cap
 // from the middle of its top clockwise, at half its hold over the cap's
@@ -31,87 +95,49 @@ func TestPrompt_DrawsItsRing(t *testing.T) {
 		widget.PromptOpts.Hold(time.Second))
 	root := widget.NewContainer()
 	root.AddChild(p)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
+	s := &promptScreen{ui: &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}, p: p, allocs: -1}
 	p.SetLocation(image.Rect(20, 20, 220, 70))
-	allocs := -1.0
-	frame := func(measure bool) (pixels promptPixels) {
-		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
-			ui.Update()
-			ui.Draw(screen)
-			if a := testing.AllocsPerRun(1, func() { p.Render(screen) }); measure && (allocs < 0 || a < allocs) {
-				allocs = a
-			}
-			for y := range 50 {
-				for x := range 200 {
-					pixels[y*200+x] = screen.At(20+x, 20+y).(color.RGBA)
-				}
-			}
-		})
-		return pixels
-	}
-	frame(false)
-	idle := frame(false)
-	if got := idle[25*200+7]; got != (color.RGBA{255, 255, 255, 255}) { // inside the cap, left of its name
-		t.Errorf("the cap: %v, want white", got)
-	}
-	ring := func(now promptPixels) (minX, maxX int) {
-		minX, maxX = 200, -1
-		for i := range now {
-			if now[i] != idle[i] {
-				minX, maxX = min(minX, i%200), max(maxX, i%200)
-			}
-		}
-		return minX, maxX
+	s.frame(false)
+	idle := s.frame(false)
+	if !idle.white(7, 25) { // inside the cap, left of its name
+		t.Errorf("the cap: %v, want white", idle.at(7, 25))
 	}
 	d.Keys[ebiten.KeyF] = true
 	var half promptPixels
 	for i := range 30 {
-		half = frame(i >= 20)
+		half = s.frame(i >= 20)
 	}
-	hMin, hMax := ring(half)
-	capMin, capMax := -1, -1 // the cap's run of white across its middle
-	for x := range 200 {
-		if idle[25*200+x] == (color.RGBA{255, 255, 255, 255}) {
-			if capMin < 0 {
-				capMin = x
-			}
-			capMax = x
-		} else if capMin >= 0 {
-			break
-		}
-	}
-	if middle := (capMin + capMax) / 2; hMin < middle-3 {
+	hMin, hMax := half.changedAcross(&idle)
+	capMin, capMax := idle.whiteRun(25) // the cap's run of white across its middle
+	middle := (capMin + capMax) / 2
+	if hMin < middle-3 {
 		t.Errorf("half held, the ring reaches %d, left of the cap's middle %d", hMin, middle)
 	}
-	white := func(x, y int) bool { return idle[y*200+x] == (color.RGBA{255, 255, 255, 255}) }
 	capTop := 25
-	for capTop > 0 && white(capMin+3, capTop-1) {
+	for capTop > 0 && idle.white(capMin+3, capTop-1) {
 		capTop--
 	}
-	if white(capMin, capTop) || !white((capMin+capMax)/2, capTop) || !white(capMin, 25) {
+	if idle.white(capMin, capTop) || !idle.white(middle, capTop) || !idle.white(capMin, 25) {
 		t.Error("the cap is not a box with round corners")
 	}
-	for _, dy := range []int{3, 4} { // the ring's room above the cap, empty while not held
-		for _, dx := range []int{0, 1} {
-			if got := idle[(capTop-dy)*200+(capMin+capMax)/2+dx]; got != (color.RGBA{}) {
-				t.Errorf("not held, %v above the cap", got)
-			}
+	for _, above := range []image.Point{{0, 3}, {1, 3}, {0, 4}, {1, 4}} { // the ring's room above the cap, empty while not held
+		if got := idle.at(middle+above.X, capTop-above.Y); got != (color.RGBA{}) {
+			t.Errorf("not held, %v above the cap", got)
 		}
 	}
 	var full promptPixels
 	for range 31 {
-		full = frame(false)
+		full = s.frame(false)
 	}
-	fMin, fMax := ring(full)
+	fMin, fMax := full.changedAcross(&idle)
 	if hMax < 0 || fMax < 0 {
 		t.Fatal("no ring drawn")
 	}
 	if fMin >= hMin-5 || fMax != hMax {
 		t.Errorf("half held, the ring from %d to %d; held, from %d to %d: want it to reach left once held", hMin, hMax, fMin, fMax)
 	}
-	if allocs != 0 {
-		t.Errorf("%v allocations a draw while held", allocs)
+	if s.allocs != 0 {
+		t.Errorf("%v allocations a draw while held", s.allocs)
 	}
 }
 
@@ -167,7 +193,7 @@ func TestPrompt_GamepadRingIsRound(t *testing.T) {
 			ui.Draw(screen)
 			for y := range 80 {
 				for x := range 80 {
-					shot[y][x] = screen.At(x, y).(color.RGBA)
+					shot[y][x] = gputest.RGBA(screen, x, y)
 				}
 			}
 		})

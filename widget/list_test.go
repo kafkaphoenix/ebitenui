@@ -99,11 +99,11 @@ func TestList_UpdateEntry(t *testing.T) {
 		widget.ListOpts.Entries(entries),
 
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			return e.(*listEntry).label
+			return entryOf[*listEntry](e).label
 		}),
 	)
 
-	entry := entries[1].(*listEntry)
+	entry := as[*listEntry](t, entries[1])
 
 	is.Equal(shownLabel(list, 1), "second")
 
@@ -183,8 +183,8 @@ func TestList_Entries_SortedOnCreate(t *testing.T) {
 	list := newList(t,
 		widget.ListOpts.Entries([]any{"third", "first", "second"}),
 		widget.ListOpts.EntrySortFunc(func(a, b any) int {
-			left := a.(string)
-			right := b.(string)
+			left := label(a)
+			right := label(b)
 			switch {
 			case left < right:
 				return -1
@@ -194,9 +194,7 @@ func TestList_Entries_SortedOnCreate(t *testing.T) {
 				return 0
 			}
 		}),
-		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			return e.(string)
-		}),
+		widget.ListOpts.EntryLabelFunc(label),
 	)
 
 	is.Equal(list.Entries()[0], "first")
@@ -213,10 +211,10 @@ func TestList_AddEntry_Resorts(t *testing.T) {
 	list := newList(t,
 		widget.ListOpts.Entries([]any{2, 4}),
 		widget.ListOpts.EntrySortFunc(func(a, b any) int {
-			return a.(int) - b.(int)
+			return entryOf[int](a) - entryOf[int](b)
 		}),
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			return strconv.Itoa(e.(int))
+			return strconv.Itoa(entryOf[int](e))
 		}),
 	)
 
@@ -365,7 +363,7 @@ func TestList_EntryImages(t *testing.T) {
 
 	images := newEntryImages(t)
 	l := newList(t, widget.ListOpts.EntryImage(images), widget.ListOpts.Entries([]any{"a", "b"}),
-		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+		widget.ListOpts.EntryLabelFunc(label))
 	isEntryImages(is, l, images)
 	l.SetSelectedEntry("b")
 	is.True(l.Rows().Background(1) == images.Selected)   // the selected entry
@@ -373,7 +371,7 @@ func TestList_EntryImages(t *testing.T) {
 
 	focused := color.NRGBA{1, 2, 3, 255}
 	partial := newList(t, widget.ListOpts.EntryImage(&widget.ListEntryImage{Selected: images.Selected}), widget.ListOpts.Entries([]any{"a"}),
-		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+		widget.ListOpts.EntryLabelFunc(label))
 	colors := *partial.DefinedParams().EntryColor
 	colors.SelectedFocusedBackground = focused
 	partial.DefinedParams().EntryColor = &colors
@@ -431,7 +429,7 @@ func TestList_ScrollbarWhileNeeded(t *testing.T) {
 	is := is.New(t)
 
 	l := newList(t, widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
-		widget.ListOpts.Entries([]any{"first"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+		widget.ListOpts.Entries([]any{"first"}), widget.ListOpts.EntryLabelFunc(label))
 	l.SetLocation(img.Rect(0, 0, 200, 120))
 	l.RequestRelayout() // as a parent laying it out does
 	screen := ebiten.NewImage(200, 120)

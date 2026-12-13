@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -28,7 +29,7 @@ func TestComboButton_TakesTheFocus(t *testing.T) {
 	inside := smallButton("inside")
 	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
 		widget.ComboButtonOpts.Content(inside))
-	s := widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
+	s := widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(label),
 		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Size")),
 			widget.ComboButtonOpts.Content(smallButton("large"))))
 	before, after := smallButton("before"), smallButton("after")
@@ -126,7 +127,7 @@ func newEntryList(t *testing.T, opts ...widget.ListOpt) *entryList {
 		widget.ListOpts.ScrollContainerPadding(widget.NewInsetsSimple(0)), widget.ListOpts.EntryTextPadding(widget.NewInsetsSimple(0)),
 		widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
 			row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-			row.AddChild(e.buttons[en.(int)])
+			row.AddChild(e.buttons[entryOf[int](en)])
 			return row
 		})}, opts...)...)
 	e.ui, e.drv = column(t, e.before, e.list, e.after)
@@ -205,7 +206,7 @@ func TestList_EntryWidgetsTakeTheFocus(t *testing.T) {
 	e.drv.Key(ebiten.KeyTab)
 	is.True(e.ui.GetFocusedWidget() == e.after)
 
-	labels := widget.NewList(widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }))
+	labels := widget.NewList(widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label))
 	ui, drv := column(t, e.before, labels, e.after)
 	ui.SetFocusedWidget(e.before)
 	drv.Key(ebiten.KeyTab)
@@ -286,9 +287,9 @@ func TestScrollPane_TheKeysFocusScrollsWhereThePanePutsIt(t *testing.T) {
 	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(content), widget.ScrollPaneOpts.MaxHeight(100))
 	ui, drv := column(t, pane)
 	var told []float64
-	pane.View().ScrollMovedEvent.AddHandler(func(a any) {
-		told = append(told, a.(*widget.ScrollContainerScrollMovedEventArgs).Top)
-	})
+	pane.View().ScrollMovedEvent.AddHandler(event.WrapHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
+		told = append(told, a.Top)
+	}))
 	ui.SetFocusedWidget(rows[0])
 	for range 10 {
 		drv.Key(ebiten.KeyTab)

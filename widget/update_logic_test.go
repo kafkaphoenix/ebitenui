@@ -141,7 +141,7 @@ func TestList_SelectFocusInTheUpdate(t *testing.T) {
 	is := is.New(t)
 	var chosen []any
 	l := widget.NewList(widget.ListOpts.Entries([]any{"a", "b", "c"}),
-		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
+		widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.SelectFocus(),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120))),
 		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))

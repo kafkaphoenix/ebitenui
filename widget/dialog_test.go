@@ -57,7 +57,7 @@ func TestDialog_Choice(t *testing.T) {
 
 	d, choices := newDialog(t)
 	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(d.Contents().ChildrenForTest()[3].(*widget.Button).GetWidget().Rect)
+	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[3]).GetWidget().Rect)
 
 	is.Equal(len(*choices), 1)
 	is.Equal((*choices)[0].Choice, 1)
@@ -71,7 +71,7 @@ func TestDialog_KeepOpen(t *testing.T) {
 
 	d, choices := newDialog(t, widget.DialogOpts.KeepOpen())
 	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(d.Contents().ChildrenForTest()[2].(*widget.Button).GetWidget().Rect)
+	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[2]).GetWidget().Rect)
 
 	is.Equal(len(*choices), 1)
 	is.True(ui.IsWindowOpen(d.Window()))
@@ -86,7 +86,7 @@ func TestDialog_WindowOpts(t *testing.T) {
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, Out: widget.WindowMotion{Offset: img.Pt(0, 20)}}),
 	))
 	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(d.Contents().ChildrenForTest()[2].(*widget.Button).GetWidget().Rect)
+	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[2]).GetWidget().Rect)
 
 	is.True(d.Window().Closing())        // easing out
 	is.True(ui.IsWindowOpen(d.Window())) // not yet removed

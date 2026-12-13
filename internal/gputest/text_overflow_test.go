@@ -38,23 +38,31 @@ func overflowDrawn(overflow widget.TextOverflow, h widget.TextPosition, cached b
 					allocs = a
 				}
 			}
-			if i < frames-1 {
-				return
-			}
-			for y := 10; y < 40; y++ {
-				for x := range 300 {
-					if _, _, _, a := screen.At(x, y).RGBA(); a > 0 {
-						if x < 10 || x >= 110 {
-							outside = true
-						} else {
-							inside, ink = true, ink+x
-						}
-					}
-				}
+			if i == frames-1 {
+				outside, inside, ink = inkAround(screen, image.Rect(10, 10, 110, 40))
 			}
 		})
 	}
 	return outside, inside, ink, allocs
+}
+
+// inkAround reports whether anything is drawn on screen in r's rows left or
+// right of r, up to x 300, whether anything is in r, and the sum of the x
+// of each pixel drawn in r.
+func inkAround(screen *ebiten.Image, r image.Rectangle) (outside, inside bool, ink int) {
+	for y := r.Min.Y; y < r.Max.Y; y++ {
+		for x := range 300 {
+			if _, _, _, a := screen.At(x, y).RGBA(); a == 0 {
+				continue
+			}
+			if x < r.Min.X || x >= r.Max.X {
+				outside = true
+			} else {
+				inside, ink = true, ink+x
+			}
+		}
+	}
+	return outside, inside, ink
 }
 
 // A marquee draws only within its room as it scrolls, its start gone past

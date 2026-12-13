@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -92,7 +93,7 @@ func newDragScene(t *testing.T, contents widget.DragContentsCreator, opts ...wid
 	s := &dragScene{dnd: widget.NewDragAndDrop(append([]widget.DragAndDropOpt{widget.DragAndDropOpts.ContentsCreator(contents)}, opts...)...)}
 	size := widget.WidgetOpts.MinSize(100, 40)
 	s.source = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size, widget.WidgetOpts.EnableDragAndDrop(s.dnd)))
-	s.source.GetWidget().DragAndDropEvent.AddHandler(func(a any) { s.window = a.(*widget.DragAndDropEventArgs).Window })
+	s.source.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { s.window = a.Window }))
 	s.target = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size,
 		widget.WidgetOpts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
 		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { s.drops++ })))
@@ -475,7 +476,7 @@ func TestDragAndDrop_DropsThroughWhatATargetHolds(t *testing.T) {
 	var dropped []string
 	list := widget.NewList(widget.ListOpts.ScrollContainerImage(emptyView(t)), widget.ListOpts.SliderParams(emptySlider(t)),
 		widget.ListOpts.EntryFontFace(loadFont(t)), widget.ListOpts.EntryColor(clearColors()),
-		widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
+		widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "list"), widget.WidgetOpts.MinSize(100, 80))...)))
 	view := scrollView(t, widget.WidgetOpts.MinSize(100, 40))
 	panel := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),

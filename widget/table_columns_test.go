@@ -129,7 +129,7 @@ func TestTable_CutTextTooltip(t *testing.T) {
 }
 
 func tipLabel(tip *widget.ToolTip) string {
-	return tip.Content().Children()[0].(*widget.Text).Label
+	return entryOf[*widget.Text](tip.Content().Children()[0]).Label
 }
 
 // The header is as wide as the body under it: its view, and its vertical
