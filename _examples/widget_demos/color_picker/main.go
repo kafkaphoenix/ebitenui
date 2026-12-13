@@ -79,9 +79,12 @@ func main() {
 	picker := widget.NewColorPicker(opts...)
 	rootContainer.AddChild(picker, swatch)
 
-	// construct the UI
+	// construct the UI. Tab and a gamepad's D-pad reach the wheel or the
+	// square, the slider and each swatch: the arrows and the D-pad move the
+	// marker, held to repeat, and Enter or a gamepad's A picks a swatch.
 	ui := ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    rootContainer,
 	}

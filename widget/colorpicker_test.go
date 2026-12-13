@@ -321,12 +321,7 @@ func TestColorPicker_DisabledFieldIgnoresPresses(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 			p, changes, drv := shownColorPicker(t, opts...)
-			var field *widget.Widget
-			if sq := p.Square(); sq != nil {
-				field = sq.Widget()
-			} else {
-				field = p.Wheel().Widget()
-			}
+			field := fieldOf(p).GetWidget()
 			field.Disabled = true
 			drv.Click(fieldAt(field, 99, 0))
 			drv.Drag(fieldAt(field, 50, 50), fieldAt(field, 99, 50), 2)

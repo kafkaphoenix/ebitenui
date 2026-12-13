@@ -334,17 +334,13 @@ func TestScrollContainer_DirectionsFromOutsideReachWhatShows(t *testing.T) {
 }
 
 // What a widget holds that takes the focus is in the focus order, between
-// the widgets around it: a color picker's slider, a toast's content while
-// it shows, and the content of the notifications' toasts.
+// the widgets around it: a toast's content while it shows, and the content
+// of the notifications' toasts.
 func TestFocus_ReachesTheWidgetsInsideAWidget(t *testing.T) {
 	for _, c := range []struct {
 		name string
 		make func() (widget.PreferredSizeLocateableWidget, widget.Focuser)
 	}{
-		{"color picker", func() (widget.PreferredSizeLocateableWidget, widget.Focuser) {
-			p := widget.NewColorPicker()
-			return p, p.Slider()
-		}},
 		{"toast", func() (widget.PreferredSizeLocateableWidget, widget.Focuser) {
 			undo, toast := smallButton("undo"), widget.NewToast(widget.ToastOpts.Duration(time.Hour))
 			toast.ShowContent(undo)

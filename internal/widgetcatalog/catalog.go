@@ -69,7 +69,9 @@ func Entries() []Entry {
 			return shown(widget.NewChecklist(widget.ChecklistOpts.Items(items...), widget.ChecklistOpts.Title("Steps")))
 		}},
 		{Widget: "ColorPicker", Make: func() Built { return shown(widget.NewColorPicker()) }},
-		{Widget: "ColorPicker", Name: "square", Make: func() Built { return shown(widget.NewColorPicker(widget.ColorPickerOpts.Square())) }},
+		{Widget: "ColorPicker", Name: "square and swatches", Make: func() Built {
+			return shown(widget.NewColorPicker(widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.Swatches(24, color.Black, color.White)))
+		}},
 		{Widget: "ComboButton", Make: func() Built {
 			return shown(widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open")),
 				widget.ComboButtonOpts.Content(Column(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("In stock"))))))

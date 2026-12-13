@@ -19,7 +19,11 @@ import (
 // every brightness down, of one hue, and under it a slider of hues, take
 // the wheel's and the brightness slider's place. The color can be picked by
 // pressing the wheel or the square or dragging across it, or by pressing a
-// swatch.
+// swatch. The keys and gamepads reach the wheel or the square, the slider
+// and each swatch: on the wheel or the square the directions move the
+// marker a step, repeating while held, and the Press command or Activate
+// on a swatch picks its color. A part holding the focus is framed
+// (FocusFrame).
 type ColorPicker struct {
 	ChangedEvent *event.Event
 
@@ -38,6 +42,8 @@ type ColorPicker struct {
 	swatchFrames [2][2]*eimage.NineSlice
 	frames       [2]*eimage.NineSlice // the game's swatch frames, plain and chosen
 	marker       *ebiten.Image        // the game's marker, in the ring's place
+	focusFrame   *eimage.NineSlice    // the game's frame of a part holding the focus
+	tabOrder     int
 
 	init      *MultiOnce
 	container *Container
@@ -47,6 +53,12 @@ type ColorPicker struct {
 	track     *ebiten.Image // the slider's track: black to the hue at full brightness, or every hue
 	ring      *ebiten.Image // the ring that marks the color, drawn once
 	ringOp    ebiten.DrawImageOptions
+
+	// The frames of a part holding the focus, made as first drawn: the
+	// wheel's ring, and the square's and swatches' edges, square then
+	// rounded.
+	focusRing  *ebiten.Image
+	focusEdges [2]*eimage.NineSlice
 
 	h, s, v        float64 // the color: hue from 0 to 1 around from red, saturation and value
 	sliderDragging bool
@@ -146,6 +158,25 @@ func (o ColorPickerOptions) Swatches(size int, colors ...color.Color) ColorPicke
 func (o ColorPickerOptions) Marker(marker *ebiten.Image) ColorPickerOpt {
 	return func(p *ColorPicker) {
 		p.marker = marker
+	}
+}
+
+// FocusFrame sets the frame drawn over a part of the picker holding the
+// focus, its wheel or square or a swatch, 4 pixels past its edge, in place
+// of the picker's own: white over black, a pixel off the part, a ring
+// around the wheel.
+func (o ColorPickerOptions) FocusFrame(frame *eimage.NineSlice) ColorPickerOpt {
+	return func(p *ColorPicker) {
+		p.focusFrame = frame
+	}
+}
+
+// TabOrder sets where the picker's parts, its wheel or square, its slider
+// and its swatches, come in the focus order (Focuser.TabOrder); below 0,
+// none of them takes the focus. 0 by default.
+func (o ColorPickerOptions) TabOrder(order int) ColorPickerOpt {
+	return func(p *ColorPicker) {
+		p.tabOrder = order
 	}
 }
 
@@ -286,6 +317,7 @@ func (p *ColorPicker) createWidget() {
 		SliderOpts.TrackImage(&SliderTrackImage{Idle: track, Hover: track}),
 		SliderOpts.WidgetOpts(WidgetOpts.LayoutData(RowLayoutData{Stretch: true})),
 		SliderOpts.ChangedHandler(p.sliderChanged),
+		SliderOpts.TabOrder(p.tabOrder),
 	}
 	if p.handleImage != nil {
 		sliderOpts = append(sliderOpts, SliderOpts.HandleImage(p.handleImage), SliderOpts.FixedHandleSize(p.handleSize))
@@ -356,12 +388,16 @@ func (p *ColorPicker) pickSV(s, v float64) {
 	p.s, p.v = s, v
 }
 
-// choose picks a swatch's color.
+// choose picks a swatch's color, telling of it when it differs from the
+// color picked before.
 func (p *ColorPicker) choose(c color.NRGBA) {
+	before := p.Color()
 	p.take(c)
 	p.updateTrack()
 	p.slider.Current = p.sliderValue()
-	p.fireChanged(false)
+	if p.Color() != before {
+		p.fireChanged(false)
+	}
 }
 
 func (p *ColorPicker) fireChanged(dragging bool) {
@@ -384,22 +420,37 @@ func (p *ColorPicker) updateTrack() {
 }
 
 // colorField is the part of a picker picked by pressing it or dragging
-// across it, its wheel or its square, as wide and tall as WheelSize. pickAt
-// picks the color under a point, from the field's top left corner.
+// across it, or by the directions while it holds the focus: its wheel or
+// its square, as wide and tall as WheelSize, which is its shape.
 type colorField struct {
 	widget   *Widget
 	picker   *ColorPicker
-	pickAt   func(x, y int)
+	shape    fieldShape
 	dragging bool
 	at       image.Point // where it last picked, while dragging
 	op       ebiten.DrawImageOptions
+	focused  bool
+	focusMap map[FocusDirection]Focuser
 }
 
-// newColorField returns a field of p that picks with pickAt. A press picks
-// and shows the color under it; the drag tells each color it picks after
+// fieldShape is a field's shape, the wheel or the square, the focus stop
+// it is: the two values it picks, hue and saturation or saturation and
+// brightness, where they lie and what lies at a point, from the field's
+// top left corner.
+type fieldShape interface {
+	Focuser
+	values() (a, b float64)
+	valuesAt(x, y float64) (a, b float64) // a point past the field's edge takes the edge's
+	markerAt() (x, y float64)
+	moveBy(dx, dy float64) (x, y float64) // the marker moved, kept in the field along its row or column
+	pick(a, b float64)
+}
+
+// newColorField returns a field of p of the shape given. A press picks and
+// shows the color under it; the drag tells each color it picks after
 // (ChangedEvent, Dragging), and its end the color picked, once.
-func newColorField(p *ColorPicker, pickAt func(x, y int)) *colorField {
-	f := &colorField{widget: NewWidget(), picker: p, pickAt: pickAt}
+func newColorField(p *ColorPicker, shape fieldShape) *colorField {
+	f := &colorField{widget: NewWidget(), picker: p, shape: shape}
 	f.widget.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft { // a disabled field gets no presses
 			f.dragging, f.at = true, image.Pt(a.OffsetX, a.OffsetY)
@@ -417,12 +468,43 @@ func (f *colorField) SetLocation(rect image.Rectangle) { f.widget.Rect = rect }
 
 func (f *colorField) Validate() {}
 
+func (f *colorField) Focus(focused bool) {
+	if focused != f.focused { // a change of the focus only
+		f.widget.FireFocusEvent(f.shape, focused, image.Point{-1, -1})
+	}
+	f.focused = focused
+}
+
+func (f *colorField) IsFocused() bool { return f.focused }
+
+func (f *colorField) TabOrder() int { return f.picker.tabOrder }
+
+func (f *colorField) GetFocus(direction FocusDirection) Focuser { return f.focusMap[direction] }
+
+func (f *colorField) AddFocus(direction FocusDirection, focus Focuser) {
+	if f.focusMap == nil {
+		f.focusMap = map[FocusDirection]Focuser{}
+	}
+	f.focusMap[direction] = focus
+}
+
+// pickAt picks the color under the pixel x, y from the field's top left
+// corner.
+func (f *colorField) pickAt(x, y int) {
+	f.shape.pick(f.shape.valuesAt(float64(x)+0.5, float64(y)+0.5))
+}
+
 // Update follows a drag that began on the field, picking under the pointer
 // as it moves while the field shows and is enabled, until its widget's
 // press ends: released, or the field hidden or out of its UI meanwhile.
+// Not dragged, it moves its marker by the directions while it holds the
+// focus.
 func (f *colorField) Update(updObj *UpdateObject) {
 	f.widget.Update(updObj) // ends the press, released or lost
 	if !f.dragging {
+		if f.focused { // the UI moves the focus off a field hidden or disabled
+			f.takeDirections(updObj.Actions)
+		}
 		return
 	}
 	p := f.picker
@@ -443,6 +525,32 @@ func (f *colorField) Update(updObj *UpdateObject) {
 	}
 }
 
+// takeDirections moves the marker a step, a 32nd of the field, for each
+// direction given that moves it, along its row or column, taking it; one
+// that moves it no more, at the field's edge, it leaves, for a gamepad to
+// move the focus on. It tells of the color picked, once, done.
+func (f *colorField) takeDirections(actions *Actions) {
+	if !actions.Any() {
+		return
+	}
+	step := float64(max(1, f.picker.wheelSize/32))
+	moved := false
+	for _, d := range [...]struct {
+		action Action
+		dx, dy float64
+	}{{ActionUp, 0, -1}, {ActionDown, 0, 1}, {ActionLeft, -1, 0}, {ActionRight, 1, 0}} {
+		a, b := f.shape.valuesAt(f.shape.moveBy(d.dx*step, d.dy*step))
+		a0, b0 := f.shape.values()
+		if (math.Abs(a-a0) > 1e-9 || math.Abs(b-b0) > 1e-9) && actions.Take(d.action) {
+			f.shape.pick(a, b)
+			moved = true
+		}
+	}
+	if moved {
+		f.picker.fireChanged(false)
+	}
+}
+
 // colorWheel is the picker's disc of hues and saturations, drawn once, with
 // a ring where the color lies.
 type colorWheel struct {
@@ -452,7 +560,7 @@ type colorWheel struct {
 
 func newColorWheel(p *ColorPicker) *colorWheel {
 	w := &colorWheel{disc: wheelDisc(p.wheelSize)}
-	w.colorField = newColorField(p, w.pickAt)
+	w.colorField = newColorField(p, w)
 	return w
 }
 
@@ -467,12 +575,49 @@ func (w *colorWheel) Render(screen *ebiten.Image) {
 	}
 	screen.DrawImage(w.disc, &w.op)
 
-	radius := float64(w.picker.wheelSize) / 2
-	h, s := w.picker.h, w.picker.s
-	x := float64(r.Min.X) + radius + s*radius*math.Cos(2*math.Pi*h)
-	y := float64(r.Min.Y) + radius - s*radius*math.Sin(2*math.Pi*h)
-	w.picker.drawRing(screen, x, y)
+	x, y := w.markerAt()
+	w.picker.drawRing(screen, float64(r.Min.X)+x, float64(r.Min.Y)+y)
+	if w.focused {
+		n := w.picker.wheelSize
+		w.picker.drawFocusRing(screen, image.Rectangle{Min: r.Min, Max: r.Min.Add(image.Pt(n, n))})
+	}
 }
+
+func (w *colorWheel) values() (h, s float64) { return w.picker.h, w.picker.s }
+
+// valuesAt returns the hue and saturation at a point from the wheel's top
+// left corner; a point past the rim takes the rim's.
+func (w *colorWheel) valuesAt(x, y float64) (h, s float64) {
+	r := float64(w.picker.wheelSize) / 2
+	dx, dy := x-r, r-y
+	h = math.Atan2(dy, dx) / (2 * math.Pi)
+	return h - math.Floor(h), min(1, math.Hypot(dx, dy)/r)
+}
+
+// markerAt returns where the color lies, from the wheel's top left corner.
+func (w *colorWheel) markerAt() (x, y float64) {
+	r := float64(w.picker.wheelSize) / 2
+	h, s := w.picker.h, w.picker.s
+	return r + s*r*math.Cos(2*math.Pi*h), r - s*r*math.Sin(2*math.Pi*h)
+}
+
+// moveBy returns the marker moved by dx or dy, kept on the disc along its
+// row or column: at the rim, a move out of it goes nowhere.
+func (w *colorWheel) moveBy(dx, dy float64) (x, y float64) {
+	r := float64(w.picker.wheelSize) / 2
+	x, y = w.markerAt()
+	if dx != 0 {
+		half := math.Sqrt(max(0, r*r-(y-r)*(y-r)))
+		x = min(r+half, max(r-half, x+dx))
+	}
+	if dy != 0 {
+		half := math.Sqrt(max(0, r*r-(x-r)*(x-r)))
+		y = min(r+half, max(r-half, y+dy))
+	}
+	return x, y
+}
+
+func (w *colorWheel) pick(h, s float64) { w.picker.pick(h, s) }
 
 // ringImage returns the ring that marks the color, of radius r (ringPixels).
 // Its pixels are worked out once: stroked with vector each frame, its two
@@ -506,21 +651,65 @@ func ringPixels(r float64) (pix []byte, size int) {
 	return pix, size
 }
 
+// drawFocus frames rect, a part holding the focus, rounded by radius: the
+// game's FocusFrame 4 pixels past it, else white over black, 3 pixels wide
+// a pixel off its edge.
+func (p *ColorPicker) drawFocus(screen *ebiten.Image, rect image.Rectangle, radius int) {
+	if p.focusFrame != nil {
+		drawAt(screen, p.focusFrame, rect.Inset(-4))
+		return
+	}
+	rounded := 0
+	if radius > 0 {
+		rounded = 1
+	}
+	if p.focusEdges[rounded] == nil {
+		p.focusEdges[rounded] = focusEdge(radius)
+	}
+	drawAt(screen, p.focusEdges[rounded], rect.Inset(-4))
+}
+
+// focusEdge returns the frame of a part holding the focus, rounded by
+// radius around it, as one image: a black line 3 pixels wide, its corners
+// rounded by radius and 4 pixels, under a white one a pixel wide down its
+// middle, the part 4 pixels in.
+func focusEdge(radius int) *eimage.NineSlice {
+	outer, inner := 0, 0
+	if radius > 0 {
+		outer, inner = radius+4, radius+3
+	}
+	corner := max(outer, 3)
+	size := 2*corner + 1
+	img := ebiten.NewImage(size, size)
+	drawAt(img, eimage.NewNineSliceRounded(color.Transparent, outer, color.Black, 3), image.Rect(0, 0, size, size))
+	drawAt(img, eimage.NewNineSliceRounded(color.Transparent, inner, color.White, 1), image.Rect(1, 1, size-1, size-1))
+	return eimage.NewNineSlice(img, [3]int{corner, 1, corner}, [3]int{corner, 1, corner})
+}
+
+// drawFocusRing frames disc, the wheel's square, holding the focus: the
+// game's FocusFrame 4 pixels past it, else a ring a pixel off its rim, as
+// the marker is drawn.
+func (p *ColorPicker) drawFocusRing(screen *ebiten.Image, disc image.Rectangle) {
+	if p.focusFrame != nil {
+		drawAt(screen, p.focusFrame, disc.Inset(-4))
+		return
+	}
+	if p.focusRing == nil {
+		p.focusRing = ringImage(float64(disc.Dx())/2 + 2.5)
+	}
+	c := float64(disc.Dx()) / 2
+	half := float64(p.focusRing.Bounds().Dx()) / 2
+	p.ringOp.GeoM.Reset()
+	p.ringOp.GeoM.Translate(float64(disc.Min.X)+c-half, float64(disc.Min.Y)+c-half)
+	screen.DrawImage(p.focusRing, &p.ringOp)
+}
+
 // drawRing draws the ring centered on x, y.
 func (p *ColorPicker) drawRing(screen *ebiten.Image, x, y float64) {
 	half := float64(p.ring.Bounds().Dx()) / 2
 	p.ringOp.GeoM.Reset()
 	p.ringOp.GeoM.Translate(x-half, y-half)
 	screen.DrawImage(p.ring, &p.ringOp)
-}
-
-// pickAt picks the hue and saturation under a point, from the wheel's top
-// left corner; points past the rim take the rim's.
-func (w *colorWheel) pickAt(x, y int) {
-	r := float64(w.picker.wheelSize) / 2
-	dx, dy := float64(x)+0.5-r, r-(float64(y)+0.5)
-	h := math.Atan2(dy, dx) / (2 * math.Pi)
-	w.picker.pick(h-math.Floor(h), min(1, math.Hypot(dx, dy)/r))
 }
 
 // colorSquare is the picker's square of saturations, left to right, and
@@ -546,14 +735,13 @@ func newColorSquare(p *ColorPicker) *colorSquare {
 	s := &colorSquare{across: ebiten.NewImage(n, 1), down: ebiten.NewImage(1, n), fill: eimage.NewImageColor(color.White)}
 	s.across.WritePixels(across)
 	s.down.WritePixels(down)
-	s.colorField = newColorField(p, s.pickAt)
+	s.colorField = newColorField(p, s)
 	return s
 }
 
 func (s *colorSquare) Render(screen *ebiten.Image) {
 	s.widget.Render(screen)
 	r := s.widget.Rect
-	w, h := float64(r.Dx()), float64(r.Dy())
 	alpha := float32(1)
 	if s.widget.IsDisabled() {
 		alpha = 0.35
@@ -563,7 +751,11 @@ func (s *colorSquare) Render(screen *ebiten.Image) {
 	s.draw(screen, s.across, 1, 1, 1, alpha)
 	s.draw(screen, s.down, 1, 1, 1, alpha)
 
-	s.picker.drawRing(screen, float64(r.Min.X)+s.picker.s*w, float64(r.Min.Y)+(1-s.picker.v)*h)
+	x, y := s.markerAt()
+	s.picker.drawRing(screen, float64(r.Min.X)+x, float64(r.Min.Y)+y)
+	if s.focused {
+		s.picker.drawFocus(screen, r, 0)
+	}
 }
 
 // draw draws img stretched over the square, tinted r, g, b, at alpha.
@@ -578,13 +770,31 @@ func (s *colorSquare) draw(screen, img *ebiten.Image, r, g, b, alpha float32) {
 	screen.DrawImage(img, &s.op)
 }
 
-// pickAt picks the saturation and the brightness under a point, from the
-// square's top left corner; points past its edges take the edges'.
-func (s *colorSquare) pickAt(x, y int) {
+func (s *colorSquare) values() (sat, v float64) { return s.picker.s, s.picker.v }
+
+// valuesAt returns the saturation and the brightness at a point from the
+// square's top left corner; a point past its edges takes the edges'.
+func (s *colorSquare) valuesAt(x, y float64) (sat, v float64) {
 	r := s.widget.Rect
 	clamp := func(f float64) float64 { return min(1, max(0, f)) }
-	s.picker.pickSV(clamp((float64(x)+0.5)/float64(r.Dx())), clamp(1-(float64(y)+0.5)/float64(r.Dy())))
+	return clamp(x / float64(max(1, r.Dx()))), clamp(1 - y/float64(max(1, r.Dy())))
 }
+
+// markerAt returns where the color lies, from the square's top left
+// corner.
+func (s *colorSquare) markerAt() (x, y float64) {
+	r := s.widget.Rect
+	return s.picker.s * float64(r.Dx()), (1 - s.picker.v) * float64(r.Dy())
+}
+
+// moveBy returns the marker moved by dx and dy; valuesAt keeps it in the
+// square.
+func (s *colorSquare) moveBy(dx, dy float64) (x, y float64) {
+	x, y = s.markerAt()
+	return x + dx, y + dy
+}
+
+func (s *colorSquare) pick(sat, v float64) { s.picker.pickSV(sat, v) }
 
 // hueTrack returns the pixels of the hue slider's track, hueSteps wide:
 // every hue, a degree a pixel, from red, the slider's 0.
@@ -598,12 +808,15 @@ func hueTrack() []byte {
 }
 
 // colorSwatch is a square of a preset color, framed in white over black
-// while it is the color picked and in gray otherwise.
+// while it is the color picked and in gray otherwise. It takes the focus;
+// the Press command or Activate picks its color.
 type colorSwatch struct {
-	widget *Widget
-	picker *ColorPicker
-	color  color.NRGBA
-	fill   *eimage.NineSlice // the color, rounded; nil for square swatches
+	widget   *Widget
+	picker   *ColorPicker
+	color    color.NRGBA
+	fill     *eimage.NineSlice // the color, rounded; nil for square swatches
+	focused  bool
+	focusMap map[FocusDirection]Focuser
 }
 
 func newColorSwatch(p *ColorPicker, c color.NRGBA) *colorSwatch {
@@ -630,7 +843,35 @@ func (s *colorSwatch) SetLocation(rect image.Rectangle) { s.widget.Rect = rect }
 
 func (s *colorSwatch) Validate() {}
 
-func (s *colorSwatch) Update(updObj *UpdateObject) { s.widget.Update(updObj) }
+func (s *colorSwatch) Update(updObj *UpdateObject) {
+	s.widget.Update(updObj)
+	if s.focused && s.widget.Input().CommandJustPressed(input.CommandPress) {
+		s.Click()
+	}
+}
+
+// Click picks the swatch's color, as a press on it does.
+func (s *colorSwatch) Click() { s.picker.choose(s.color) }
+
+func (s *colorSwatch) Focus(focused bool) {
+	if focused != s.focused { // a change of the focus only
+		s.widget.FireFocusEvent(s, focused, image.Point{-1, -1})
+	}
+	s.focused = focused
+}
+
+func (s *colorSwatch) IsFocused() bool { return s.focused }
+
+func (s *colorSwatch) TabOrder() int { return s.picker.tabOrder }
+
+func (s *colorSwatch) GetFocus(direction FocusDirection) Focuser { return s.focusMap[direction] }
+
+func (s *colorSwatch) AddFocus(direction FocusDirection, focus Focuser) {
+	if s.focusMap == nil {
+		s.focusMap = map[FocusDirection]Focuser{}
+	}
+	s.focusMap[direction] = focus
+}
 
 // chosen reports whether the swatch's color is the color picked.
 func (s *colorSwatch) chosen() bool { return s.picker.Color() == s.color }
@@ -645,6 +886,7 @@ func (s *colorSwatch) Render(screen *ebiten.Image) {
 		s.drawRounded(screen, s.picker.swatchFrames[chosen][0], 0)
 		s.drawRounded(screen, s.picker.swatchFrames[chosen][1], 2)
 		s.drawRounded(screen, s.fill, 4)
+		s.drawFocus(screen)
 		return
 	}
 	outer, inner := color.NRGBA{0x60, 0x60, 0x60, 0xff}, color.NRGBA{0x60, 0x60, 0x60, 0xff}
@@ -662,6 +904,14 @@ func (s *colorSwatch) Render(screen *ebiten.Image) {
 	fill(0, outer)
 	fill(2, inner)
 	fill(4, s.color)
+	s.drawFocus(screen)
+}
+
+// drawFocus frames the swatch while it holds the focus.
+func (s *colorSwatch) drawFocus(screen *ebiten.Image) {
+	if s.focused {
+		s.picker.drawFocus(screen, s.widget.Rect, s.picker.swatchRadius)
+	}
 }
 
 // drawRounded draws a rounded layer of the swatch, inset pixels inside its
