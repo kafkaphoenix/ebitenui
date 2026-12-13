@@ -22,9 +22,9 @@ const (
 	// activates widgets themselves.
 	ActionActivate
 	// ActionBack comes from input.CommandBack, Escape and a gamepad's right
-	// face button. An
-	// open list combo button takes it and closes; left, the UI closes the
-	// open context menu, or calls its BackHandler.
+	// face button. An open list combo button takes it and closes; left, the
+	// UI closes the open context menu, dismisses the newest dismissible
+	// toast showing (ToastOpts.Dismissible), or calls its BackHandler.
 	ActionBack
 	// ActionMenu comes from input.CommandMenu, the context-menu key, Shift+F10 and a
 	// gamepad's Menu button, the right one in its middle. Left by the

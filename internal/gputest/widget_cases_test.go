@@ -381,10 +381,24 @@ var widgetCases = []widgetCase{
 		return e.add(in)
 	}, states: []caseState{idle, focused}},
 	{widget: "Toast", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewToast(widget.ToastOpts.Duration(time.Hour)))
+		return e.add(widget.NewToast(widget.ToastOpts.Duration(time.Hour), widget.ToastOpts.Dismissible()))
 	}, states: []caseState{idle, {name: "showing", set: func(e *caseEnv) {
 		e.shown.(*widget.Toast).Show("Saved")
-	}}}},
+	}}, {name: "swiped", moves: true, // pressed from the second frame, laid out by then, and moved across
+		set: func(e *caseEnv) { e.shown.(*widget.Toast).Show("Saved") },
+		step: func(e *caseEnv, frame int) {
+			e.devices.Mouse[ebiten.MouseButtonLeft] = frame > 0
+			e.devices.Cursor = e.center().Add(image.Pt(offset(frame), 0))
+		},
+		inUse: func(e *caseEnv) bool { return e.shown.(*widget.Toast).Container().Opacity() < 1 }},
+		{name: "backed", moves: true, // shown, and dismissed by Escape, every 10 frames
+			step: func(e *caseEnv, frame int) {
+				if frame%10 == 0 {
+					e.shown.(*widget.Toast).Show("Saved")
+				}
+				e.devices.Keys[ebiten.KeyEscape] = frame%10 == 5
+			},
+			inUse: func(e *caseEnv) bool { return !e.shown.(*widget.Toast).Showing() }}}},
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
 		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
 			widget.WidgetOpts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(column(line("A tip"))), widget.ToolTipOpts.Delay(0)))))

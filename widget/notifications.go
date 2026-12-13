@@ -18,8 +18,9 @@ import (
 // notifications are hidden, so notices wait for the player.
 //
 // Each notice shows in a Toast of the notifications' ToastOpts: its
-// duration, fade, padding and looks. A notice taking the place of one gone
-// shows at the bottom. The game places the notifications, as at a corner
+// duration, fade, padding and looks, and whether the player may dismiss it
+// (ToastOpts.Dismissible), Back taking the newest notice. A notice taking
+// the place of one gone shows at the bottom. The game places the notifications, as at a corner
 // of the screen with an AnchorLayoutData among its ContainerOpts.
 type Notifications struct {
 	limit         int
