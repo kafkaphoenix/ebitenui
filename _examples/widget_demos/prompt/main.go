@@ -16,12 +16,13 @@ import (
 // each shows its key while the player uses the keyboard and its gamepad
 // button once they use a gamepad. Hold F, or X on a gamepad, or the mouse
 // or a finger on it, to pay respects, the ring filling as it is held;
-// press E, or A, or click or tap it, to speak. The
-// one at the top shows on a background, as in a hint bar. The line in the
-// middle follows the device in hand and the gamepads connected, told by
-// the UI's DeviceHandler and GamepadsHandler. At the left, two columns of
-// prompts, the first of each holding: without RingRoom the other's text
-// starts nearer its cap; with it, both line up.
+// press E, or A, or click or tap it, to speak. Trade, T or Y, shows in
+// its disabled colors and takes nothing until spoken. The one at the top
+// shows on a background, as in a hint bar. The line in the middle follows
+// the device in hand and the gamepads connected, told by the UI's
+// DeviceHandler and GamepadsHandler. At the left, two columns of prompts,
+// the first of each holding: without RingRoom the other's text starts
+// nearer its cap; with it, both line up.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -30,6 +31,16 @@ func main() {
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
 		})))
 	respects, words := 0, 0
+
+	trade := widget.NewPrompt(
+		widget.PromptOpts.Text("Trade"),
+		widget.PromptOpts.Key(ebiten.KeyT, ""),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+			said.Label = "Traded"
+		}),
+	)
+	trade.GetWidget().Disabled = true // until spoken: in its theme's disabled colors
 
 	prompts := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(40))),
@@ -56,8 +67,10 @@ func main() {
 			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
 				words++
 				said.Label = "Spoken: " + strconv.Itoa(words)
+				trade.GetWidget().Disabled = false
 			}),
 		),
+		trade,
 	)
 
 	hint := widget.NewPrompt(

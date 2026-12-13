@@ -106,10 +106,15 @@ func promptPage(res *uiResources) *page {
 	c := newPageContentContainer()
 	look := func() *widget.PromptParams {
 		return &widget.PromptParams{CapFace: res.text.face, CapColor: res.text.idleColor, CapTextColor: color.Black,
-			TextFace: res.text.face, TextColor: res.text.idleColor, RingColor: res.text.idleColor}
+			TextFace: res.text.face, TextColor: res.text.idleColor, RingColor: res.text.idleColor,
+			DisabledCapColor: res.text.disabledColor, DisabledTextColor: res.text.disabledColor}
 	}
 	said := widget.NewText(widget.TextOpts.Text("Nothing yet", res.text.face, res.text.idleColor))
 	respects, words := 0, 0
+	trade := widget.NewPrompt(widget.PromptOpts.Text("Trade"), widget.PromptOpts.Key(ebiten.KeyT, ""),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"), widget.PromptOpts.Params(look()),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Traded" }))
+	trade.GetWidget().Disabled = true // until spoken
 	bar := look()
 	bar.Background, bar.Padding = res.panel.titleBar, &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
 	c.AddChild(
@@ -129,7 +134,9 @@ func promptPage(res *uiResources) *page {
 					on = "a gamepad"
 				}
 				said.Label = fmt.Sprintf("Spoken %d times, last on %s", words, on)
+				trade.GetWidget().Disabled = false
 			})),
+		trade,
 		widget.NewPrompt(widget.PromptOpts.Text("Menu"), widget.PromptOpts.Key(ebiten.KeyM, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar)),
 		said,

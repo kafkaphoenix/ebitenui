@@ -20,21 +20,25 @@ import (
 // TextFace and TextColor, the room between them, the ring a hold fills
 // around the cap, RingWidth wide, in RingColor, and a Background behind
 // all, Padding around them, none by default: a prompt over the world
-// shows no box, one in a menu or a hint bar may. With RingRoom, a prompt
-// without a hold keeps the ring's room around its cap too, so a column or
-// a bar of prompts, some holding, lines up.
+// shows no box, one in a menu or a hint bar may. Disabled, its cap is
+// filled in DisabledCapColor and its text drawn in DisabledTextColor,
+// each its own color without. With RingRoom, a prompt without a hold
+// keeps the ring's room around its cap too, so a column or a bar of
+// prompts, some holding, lines up.
 type PromptParams struct {
-	Background   *eimage.NineSlice
-	Padding      *Insets
-	CapColor     color.Color
-	CapFace      *text.Face
-	CapTextColor color.Color
-	TextFace     *text.Face
-	TextColor    color.Color
-	Spacing      *int
-	RingColor    color.Color
-	RingWidth    *int
-	RingRoom     *bool
+	Background        *eimage.NineSlice
+	Padding           *Insets
+	CapColor          color.Color
+	CapFace           *text.Face
+	CapTextColor      color.Color
+	TextFace          *text.Face
+	TextColor         color.Color
+	DisabledCapColor  color.Color
+	DisabledTextColor color.Color
+	Spacing           *int
+	RingColor         color.Color
+	RingWidth         *int
+	RingRoom          *bool
 }
 
 func (p *PromptParams) over(base *PromptParams) *PromptParams {
@@ -43,6 +47,7 @@ func (p *PromptParams) over(base *PromptParams) *PromptParams {
 		m.TextFace, m.TextColor, m.Spacing = first(p.TextFace, m.TextFace), first(p.TextColor, m.TextColor), first(p.Spacing, m.Spacing)
 		m.RingColor, m.RingWidth = first(p.RingColor, m.RingColor), first(p.RingWidth, m.RingWidth)
 		m.RingRoom = first(p.RingRoom, m.RingRoom)
+		m.DisabledCapColor, m.DisabledTextColor = first(p.DisabledCapColor, m.DisabledCapColor), first(p.DisabledTextColor, m.DisabledTextColor)
 		m.Background, m.Padding = first(p.Background, m.Background), first(p.Padding, m.Padding)
 	})
 }
@@ -62,7 +67,9 @@ type PromptActivatedEventArgs struct {
 // hold, a ring filling around the cap meanwhile; a press begun before the
 // prompt showed tells nothing. The pointer and a finger work it too: a
 // click or a tap on it, or with Hold, a press held on it. Hidden or
-// disabled, it takes nothing. Its caps are drawn once for its look.
+// disabled, it takes nothing; disabled, it shows in its disabled colors.
+// Its caps are drawn once for what they show, and filled in their color
+// as they are drawn to the screen.
 type Prompt struct {
 	definedParams  PromptParams
 	computedParams PromptParams
@@ -97,7 +104,6 @@ type Prompt struct {
 type promptCapsKey struct {
 	key, button string
 	face        *text.Face
-	fill        [4]uint32
 }
 
 // PromptOpt is an option of NewPrompt: it configures the prompt.
@@ -216,12 +222,12 @@ func (p *Prompt) populateComputedParams() {
 	p.computedParams = *p.definedParams.over(themed.over(defaults))
 }
 
-// drawCaps draws each device's cap once for what it shows: a key's a box
-// with round corners, at least as wide as tall, a button's round, wider
-// for a longer name.
+// drawCaps draws each device's cap once for what it shows, in white, to
+// be filled in its color as it is drawn: a key's a box with round corners,
+// at least as wide as tall, a button's round, wider for a longer name.
 func (p *Prompt) drawCaps() {
 	c := &p.computedParams
-	k := promptCapsKey{key: p.keyName, button: p.buttonName, face: c.CapFace, fill: rgba(c.CapColor)}
+	k := promptCapsKey{key: p.keyName, button: p.buttonName, face: c.CapFace}
 	if k == p.capsFor && (p.caps[0] != nil || p.caps[1] != nil) {
 		return
 	}
@@ -247,9 +253,7 @@ func (p *Prompt) drawCaps() {
 		p.caps[d] = ebiten.NewImage(w, h)
 		var path vector.Path
 		outline(&path, 0, 0, float32(w), float32(h), r)
-		op := &vector.DrawPathOptions{AntiAlias: true}
-		op.ColorScale.ScaleWithColor(c.CapColor)
-		vector.FillPath(p.caps[d], &path, &vector.FillOptions{}, op)
+		vector.FillPath(p.caps[d], &path, &vector.FillOptions{}, &vector.DrawPathOptions{AntiAlias: true})
 		p.capSize[d] = img.Pt(w, h)
 		p.capSlot = img.Pt(max(p.capSlot.X, w), h)
 	}
@@ -393,20 +397,28 @@ func (p *Prompt) drawRing(screen *ebiten.Image) {
 }
 
 // Render draws the prompt's background, the cap of the device last used, a
-// hold's ring and its text.
+// hold's ring and its text, the cap and the text in their colors for the
+// prompt's state.
 func (p *Prompt) Render(screen *ebiten.Image) {
 	p.init.Do()
 	p.widget.Render(screen)
-	if b := p.computedParams.Background; b != nil {
+	c := &p.computedParams
+	if b := c.Background; b != nil {
 		b.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
 	}
-	if c := p.caps[p.device]; c != nil {
+	capColor, textColor := c.CapColor, c.TextColor
+	if p.widget.IsDisabled() {
+		capColor, textColor = first(c.DisabledCapColor, capColor), first(c.DisabledTextColor, textColor)
+	}
+	if shape := p.caps[p.device]; shape != nil {
 		var op ebiten.DrawImageOptions
 		op.GeoM.Translate(float64(p.capRect.Min.X), float64(p.capRect.Min.Y))
-		screen.DrawImage(c, &op)
+		op.ColorScale.ScaleWithColor(capColor)
+		screen.DrawImage(shape, &op)
 	}
 	p.drawRing(screen)
 	p.capText.Render(screen)
+	p.text.SetColor(textColor)
 	p.text.Render(screen)
 }
 

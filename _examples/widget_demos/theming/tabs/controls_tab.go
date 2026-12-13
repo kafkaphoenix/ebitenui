@@ -63,7 +63,8 @@ func NewKnobTab() *widget.TabBookTab {
 }
 
 // NewPromptTab shows prompts in the theme's look: a cap in the text's
-// color, its name in the panel's; hold F, or X on a gamepad.
+// color, its name in the panel's, and one disabled, in a label's disabled
+// color; hold F, or X on a gamepad.
 func NewPromptTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Prompt"),
@@ -78,5 +79,9 @@ func NewPromptTab() *widget.TabBookTab {
 		widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A")),
 	)
+	trade := widget.NewPrompt(widget.PromptOpts.Text("Trade"), widget.PromptOpts.Key(ebiten.KeyT, ""),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"))
+	trade.GetWidget().Disabled = true
+	result.AddChild(trade)
 	return result
 }

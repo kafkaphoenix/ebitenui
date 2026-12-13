@@ -173,6 +173,57 @@ func TestPrompt_DrawsItsBackground(t *testing.T) {
 	}
 }
 
+// A disabled prompt fills its cap and draws its text in its disabled
+// colors, its own or the basic theme's, a label's grey: drawn as a prompt
+// always in those colors is; enabled again, in its colors. Its texts
+// cached or not.
+func TestPrompt_DisabledColors(t *testing.T) {
+	d := uitest.Use(t)
+	d.Cursor = image.Pt(600, 400) // away
+	slate, grey := color.NRGBA{90, 110, 130, 255}, color.NRGBA{122, 122, 122, 255}
+	prompt := func(params *widget.PromptParams) widget.PreferredSizeLocateableWidget {
+		return widget.NewPrompt(widget.PromptOpts.Text("Rest"), widget.PromptOpts.Key(ebiten.KeyR, ""),
+			widget.PromptOpts.Params(params))
+	}
+	for name, c := range map[string]struct {
+		look     *widget.PromptParams
+		disabled color.Color
+	}{
+		"its own":     {&widget.PromptParams{CapColor: color.White, TextColor: color.White, DisabledCapColor: slate, DisabledTextColor: slate}, slate},
+		"the theme's": {&widget.PromptParams{}, grey},
+	} {
+		always := &widget.PromptParams{CapColor: c.disabled, TextColor: c.disabled, DisabledCapColor: c.disabled, DisabledTextColor: c.disabled}
+		for _, cached := range []bool{false, true} {
+			alike := disabledAlike(prompt(c.look), prompt(always), cached)
+			if alike != [3]bool{false, true, false} {
+				t.Errorf("%s, cached %v: drawn alike enabled, disabled, enabled again: %v", name, cached, alike)
+			}
+		}
+	}
+}
+
+// A prompt fills its cap in its cap's color; disabled, without disabled
+// colors, its own or a theme's, it draws in its colors.
+func TestPrompt_DisabledInItsColors(t *testing.T) {
+	face := glyphFace(t)
+	blue := color.RGBA{40, 90, 200, 255}
+	p := widget.NewPrompt(widget.PromptOpts.Text("Rest"), widget.PromptOpts.Key(ebiten.KeyR, ""),
+		widget.PromptOpts.Params(&widget.PromptParams{CapFace: &face, TextFace: &face, CapColor: blue}))
+	root := widget.NewContainer()
+	root.AddChild(p)
+	s := &promptScreen{ui: &ebitenui.UI{Container: root}, p: p, allocs: -1}
+	p.SetLocation(image.Rect(20, 20, 220, 70))
+	s.frame(false)
+	enabled := s.frame(false)
+	if got := enabled.at(3, 25); got != blue { // inside the cap
+		t.Fatalf("the cap: %v, want %v", got, blue)
+	}
+	p.GetWidget().Disabled = true
+	if s.frame(false) != enabled {
+		t.Error("disabled, drawn otherwise than enabled")
+	}
+}
+
 // A held gamepad prompt's ring goes round its round cap as a circle, not
 // as a key's box with round corners: past the cap's bottom right on its
 // diagonal, the corner of the ring's room left empty.
