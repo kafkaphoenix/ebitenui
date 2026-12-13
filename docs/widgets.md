@@ -34,7 +34,7 @@ root.AddChild(button)
 ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, ManageCursor: true}
 ```
 
-The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. Widgets act on the player's input and fire their events in the update, at the game's ticks, and only draw in the draw: a game that draws only frames showing something new, or that runs late and updates twice before a draw, misses nothing. `KeyFocus` gives the interface the keyboard, typed text and the gamepads, which it navigates by; `ManageCursor` lets it set the system's cursor. Both are off until the game turns them on, as a game with two interfaces gives them to one. The package documentation lists every option.
+The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `Draw`. Widgets act on the player's input and fire their events in the update, at the game's ticks, an event without handlers costing nothing, and only draw in the draw: a game that draws only frames showing something new, or that runs late and updates twice before a draw, misses nothing. `KeyFocus` gives the interface the keyboard, typed text and the gamepads, which it navigates by; `ManageCursor` lets it set the system's cursor. Both are off until the game turns them on, as a game with two interfaces gives them to one. The package documentation lists every option.
 
 A widget works as soon as it is made: what the game sets before its first frame, such as a tab book's tab, a list scrolled to an entry or a table's column widths, shows from that frame, with the look its options give until its interface's theme reaches it.
 

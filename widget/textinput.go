@@ -509,7 +509,7 @@ func (t *TextInput) Update(updObj *UpdateObject) {
 	}()
 
 	if t.inputText != t.lastInputText {
-		t.ChangedEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
+		event.FireNew(t.ChangedEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
 			TextInput: t,
 			InputText: t.inputText,
 		})
@@ -910,7 +910,7 @@ func (t *TextInput) Submit() {
 	t.earlyParams()
 	if !*t.computedParams.IgnoreEmptySubmit || len(t.inputText) > 0 {
 		if *t.computedParams.AllowDuplicateSubmit || t.previousSubmittedText == nil || t.inputText != *t.previousSubmittedText {
-			t.SubmitEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
+			event.FireNew(t.SubmitEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
 				TextInput: t,
 				InputText: t.inputText,
 			})
@@ -1135,7 +1135,7 @@ func (t *TextInput) setText(text string, isJS bool) {
 		t.cursorPosition = min(cursor, utf8.RuneCountInString(t.inputText))
 		return
 	}
-	t.ChangedEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
+	event.FireNew(t.ChangedEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
 		TextInput: t,
 		InputText: t.inputText,
 	})

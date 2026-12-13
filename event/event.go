@@ -71,10 +71,26 @@ func (e *Event) removeHandler(id uint32) {
 //
 // Events are not fired directly, but are put into q, which its owner runs:
 // a UI's at the end of its update. A widget fires into its UI's queue
-// (widget.Widget.Queue).
+// (widget.Widget.Queue). An event without handlers puts nothing in q: no
+// handler added later would be called by it.
 func (e *Event) Fire(q *Queue, args any) {
+	if len(e.handlers) == 0 {
+		return
+	}
 	e.fired++
 	q.add(firing{event: e, args: args, seq: e.fired})
+}
+
+// FireNew fires e into q with a new *T holding args, as e.Fire(q, &args)
+// would, the *T made only when e has handlers: a firing nobody listens to
+// allocates nothing.
+func FireNew[T any](e *Event, q *Queue, args T) {
+	if len(e.handlers) == 0 {
+		return
+	}
+	p := new(T)
+	*p = args
+	e.Fire(q, p)
 }
 
 // handle calls the handlers added before the firing seq was queued: seq

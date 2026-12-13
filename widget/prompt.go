@@ -369,7 +369,7 @@ func (p *Prompt) pressed(in *input.State) (down, just bool, by input.Device) {
 // activate tells of the prompt's input pressed, or held for its hold, on
 // device d.
 func (p *Prompt) activate(d input.Device) {
-	p.ActivatedEvent.Fire(p.widget.Queue(), &PromptActivatedEventArgs{Prompt: p, Device: d})
+	event.FireNew(p.ActivatedEvent, p.widget.Queue(), PromptActivatedEventArgs{Prompt: p, Device: d})
 }
 
 // letGo empties the ring as the input is let go, telling of it while

@@ -477,7 +477,7 @@ func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
 		}
 		w.open = false
 		removeWindowFunc()
-		w.ClosedEvent.Fire(w.container.GetWidget().Queue(), &WindowClosedEventArgs{
+		event.FireNew(w.ClosedEvent, w.container.GetWidget().Queue(), WindowClosedEventArgs{
 			Window: w,
 		})
 	}
@@ -589,7 +589,7 @@ func (w *Window) moveWithPointer(x, y int) {
 		// From where it was placed as pressed: a drag handler placing the
 		// window, as on a grid, leaves the drag where the pointer puts it.
 		w.SetLocation(w.pressRect.Add(at.Sub(w.startingPoint)))
-		w.DragEvent.Fire(w.container.GetWidget().Queue(), &WindowDraggedEventArgs{
+		event.FireNew(w.DragEvent, w.container.GetWidget().Queue(), WindowDraggedEventArgs{
 			Window: w,
 			Diff:   at.Sub(w.draggedTo),
 		})
@@ -616,7 +616,7 @@ func (w *Window) startDrag(x, y int) {
 // the window moved or changed size.
 func (w *Window) endDrag(e *event.Event) {
 	if w.placeRect() != w.pressRect {
-		e.Fire(w.container.GetWidget().Queue(), &WindowChangedEventArgs{Window: w, Rect: w.container.GetWidget().Rect})
+		event.FireNew(e, w.container.GetWidget().Queue(), WindowChangedEventArgs{Window: w, Rect: w.container.GetWidget().Rect})
 	}
 }
 

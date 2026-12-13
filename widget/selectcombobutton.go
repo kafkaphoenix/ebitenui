@@ -174,7 +174,7 @@ func (s *SelectComboButton) SetSelectedEntry(e any) {
 	if e != s.selectedEntry {
 		prev := s.selectedEntry
 		s.showEntry(e)
-		s.EntrySelectedEvent.Fire(s.GetWidget().Queue(), &SelectComboButtonEntrySelectedEventArgs{
+		event.FireNew(s.EntrySelectedEvent, s.GetWidget().Queue(), SelectComboButtonEntrySelectedEventArgs{
 			Button:        s,
 			Entry:         e,
 			PreviousEntry: prev,

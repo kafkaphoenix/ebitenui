@@ -655,7 +655,7 @@ func (s *ScrollContainer) scrollTo(left, top float64, spanX, spanY int) bool {
 	if s.ScrollLeft == l && s.ScrollTop == t {
 		return false
 	}
-	s.ScrollMovedEvent.Fire(s.GetWidget().Queue(), &ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
+	event.FireNew(s.ScrollMovedEvent, s.GetWidget().Queue(), ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
 	return true
 }
 

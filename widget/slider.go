@@ -547,7 +547,7 @@ func (s *Slider) handleActions(actions *Actions) {
 }
 
 func (s *Slider) fireEvents() {
-	s.ChangedEvent.Fire(s.GetWidget().Queue(), &SliderChangedEventArgs{
+	event.FireNew(s.ChangedEvent, s.GetWidget().Queue(), SliderChangedEventArgs{
 		Slider:   s,
 		Current:  s.Current,
 		Dragging: s.dragging,

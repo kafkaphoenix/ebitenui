@@ -299,7 +299,7 @@ func (c *Checkbox) SetState(state CheckState) {
 	if state != c.state {
 		c.state = state
 
-		c.StateChangedEvent.Fire(c.GetWidget().Queue(), &CheckboxChangedEventArgs{
+		event.FireNew(c.StateChangedEvent, c.GetWidget().Queue(), CheckboxChangedEventArgs{
 			Active: c,
 			State:  c.state,
 		})

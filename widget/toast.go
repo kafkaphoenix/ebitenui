@@ -320,7 +320,7 @@ func (t *Toast) updateSwipe() {
 // dismiss dismisses what the toast shows for the player and tells of it:
 // at once after a swipe, else fading out over its fade from where it is.
 func (t *Toast) dismiss(swiped bool) {
-	t.DismissedEvent.Fire(t.GetWidget().Queue(), &ToastDismissedEventArgs{Toast: t, Message: t.message, Content: t.content})
+	event.FireNew(t.DismissedEvent, t.GetWidget().Queue(), ToastDismissedEventArgs{Toast: t, Message: t.message, Content: t.content})
 	if f := t.fadeUpdates(); f > 0 && !swiped {
 		t.left = min(t.left, max(1, int(math.Ceil(float64(t.opacity())*float64(f)))))
 		t.dismissed = true

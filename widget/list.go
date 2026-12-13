@@ -944,7 +944,7 @@ func (l *List) setSelectedEntry(e any, user bool) {
 		l.selectedEntry = e
 		l.resetFocusIndex()
 
-		l.EntrySelectedEvent.Fire(l.GetWidget().Queue(), &ListEntrySelectedEventArgs{
+		event.FireNew(l.EntrySelectedEvent, l.GetWidget().Queue(), ListEntrySelectedEventArgs{
 			List:          l,
 			Entry:         e,
 			PreviousEntry: prev,
