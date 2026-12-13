@@ -708,6 +708,11 @@ func newTextAreaResources(fonts *fonts) (*textAreaResources, error) {
 		return nil, err
 	}
 
+	focused, err := newImageFromFile("assets/graphics/list-focused.png")
+	if err != nil {
+		return nil, err
+	}
+
 	disabled, err := newImageFromFile("assets/graphics/list-disabled.png")
 	if err != nil {
 		return nil, err
@@ -741,6 +746,7 @@ func newTextAreaResources(fonts *fonts) (*textAreaResources, error) {
 	return &textAreaResources{
 		image: &widget.ScrollContainerImage{
 			Idle:     image.NewNineSlice(idle, [3]int{25, 12, 22}, [3]int{25, 12, 25}),
+			Focused:  image.NewNineSlice(focused, [3]int{25, 12, 22}, [3]int{25, 12, 25}),
 			Disabled: image.NewNineSlice(disabled, [3]int{25, 12, 22}, [3]int{25, 12, 25}),
 			Mask:     image.NewNineSlice(mask, [3]int{26, 10, 23}, [3]int{26, 10, 26}),
 		},

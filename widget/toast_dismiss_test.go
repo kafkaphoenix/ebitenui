@@ -140,19 +140,13 @@ func TestToast_BackByItsBindings(t *testing.T) {
 	d := &dismissing{}
 	toast := d.toast(widget.ToastOpts.Dismissible())
 	d.start(t, toast)
-	pad := func(b ebiten.StandardGamepadButton) {
-		d.drv.Pads[0].Buttons[b] = true
-		d.drv.Frames(1)
-		d.drv.Pads[0].Buttons[b] = false
-		d.drv.Frames(1)
-	}
 	d.show([]*widget.Toast{toast}, "1")
-	pad(ebiten.StandardGamepadButtonRightRight)
+	d.drv.Button(ebiten.StandardGamepadButtonRightRight)
 	is.True(!toast.Showing())
 
 	d.ui.GamepadFocus = false
 	d.show([]*widget.Toast{toast}, "2")
-	pad(ebiten.StandardGamepadButtonRightRight)
+	d.drv.Button(ebiten.StandardGamepadButtonRightRight)
 	is.True(toast.Showing())
 
 	d.ui.GamepadFocus = true
@@ -160,12 +154,12 @@ func TestToast_BackByItsBindings(t *testing.T) {
 	b[input.CommandBack] = []input.Binding{input.Key(ebiten.KeyF3), input.Pad(ebiten.StandardGamepadButtonRightLeft)}
 	d.ui.Bindings = &b
 	d.drv.Key(ebiten.KeyEscape)
-	pad(ebiten.StandardGamepadButtonRightRight)
+	d.drv.Button(ebiten.StandardGamepadButtonRightRight)
 	is.True(toast.Showing())
 	d.drv.Key(ebiten.KeyF3)
 	is.True(!toast.Showing())
 	d.show([]*widget.Toast{toast}, "3")
-	pad(ebiten.StandardGamepadButtonRightLeft)
+	d.drv.Button(ebiten.StandardGamepadButtonRightLeft)
 	is.True(!toast.Showing())
 	is.Equal(d.dismissed, []string{"1", "2", "3"}) // 2 by F3
 	is.Equal(d.backs, 0)

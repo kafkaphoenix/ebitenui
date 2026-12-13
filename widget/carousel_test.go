@@ -359,19 +359,12 @@ func TestCarousel_KeysTurnPages(t *testing.T) {
 func TestCarousel_GamepadTurnsPages(t *testing.T) {
 	is := is.New(t)
 	c, _, _, drv := keyCarousel(t)
-	drv.Pads = make([]uitest.Pad, 1)
-	press := func(b ebiten.StandardGamepadButton) {
-		drv.Pads[0].Buttons[b] = true
-		drv.Frames(1)
-		drv.Pads[0].Buttons[b] = false
-		drv.Frames(1)
-	}
 	drv.Key(ebiten.KeyTab)
 	drv.Key(ebiten.KeyTab)
 	is.True(c.NextButton().IsFocused())
-	press(ebiten.StandardGamepadButtonLeftRight)
+	drv.Button(ebiten.StandardGamepadButtonLeftRight)
 	is.Equal(c.Page(), 1)
-	press(ebiten.StandardGamepadButtonLeftLeft)
+	drv.Button(ebiten.StandardGamepadButtonLeftLeft)
 	is.Equal(c.Page(), 0)
 }
 

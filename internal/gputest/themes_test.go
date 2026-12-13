@@ -118,3 +118,31 @@ func TestThemes_LooksInTheirPalettes(t *testing.T) {
 		})
 	}
 }
+
+// Each basic theme's view holding the focus itself, a text area's or a
+// bare scroll container's, keeps its idle fill inside an edge two pixels
+// wide in its focus color: light grey on the dark theme, dark grey on the
+// light one.
+func TestThemes_FocusedViewEdges(t *testing.T) {
+	for _, c := range []struct {
+		name       string
+		theme      *widget.Theme
+		fill, edge color.RGBA
+	}{
+		{"dark", themes.GetBasicDarkTheme(), grey(77), grey(235)},
+		{"light", themes.GetBasicLightTheme(), grey(255), grey(77)},
+	} {
+		for _, i := range []*widget.ScrollContainerImage{c.theme.TextAreaTheme.ScrollContainerImage, c.theme.ListTheme.ScrollContainerImage} {
+			var got [3]color.RGBA
+			gputest.Frame(func(*ebiten.Image) {
+				dst := ebiten.NewImage(40, 24)
+				i.Focused.Draw(dst, 40, 24, nil)
+				got = [3]color.RGBA{dst.At(0, 12).(color.RGBA), dst.At(1, 12).(color.RGBA), dst.At(20, 12).(color.RGBA)}
+				dst.Deallocate()
+			})
+			if want := [3]color.RGBA{c.edge, c.edge, c.fill}; got != want {
+				t.Errorf("%s: edge, inner edge and middle %v, want %v", c.name, got, want)
+			}
+		}
+	}
+}

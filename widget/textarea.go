@@ -37,6 +37,7 @@ type TextArea struct {
 	horizontalScrollMode ScrollMode
 	scrollbars           [2]ScrollbarPolicy // vertical, horizontal
 	dragToScroll         bool
+	tabOrder             int
 
 	linkClickedFunc       LinkHandlerFunc
 	linkCursorEnteredFunc LinkHandlerFunc
@@ -191,6 +192,15 @@ func (o TextAreaOptions) DragToScroll() TextAreaOpt {
 	}
 }
 
+// TabOrder sets where the text area comes in the focus order while it
+// takes the focus, its text overflowing it (GetFocusers); below 0, it
+// never does, and its scrollbars do.
+func (o TextAreaOptions) TabOrder(tabOrder int) TextAreaOpt {
+	return func(l *TextArea) {
+		l.tabOrder = tabOrder
+	}
+}
+
 // Set how vertical scrolling should be handled.
 func (o TextAreaOptions) VerticalScrollMode(scrollMode ScrollMode) TextAreaOpt {
 	return func(l *TextArea) {
@@ -342,7 +352,9 @@ func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 	t.container.SetupInputLayer(layers)
 }
 
-// GetFocusers returns the scrollbars that take the focus.
+// GetFocusers returns the text's view while the text overflows it: it takes
+// the focus itself, and the keys and a gamepad scroll it
+// (ScrollPane.GetFocusers).
 func (t *TextArea) GetFocusers() []Focuser {
 	t.init.Do()
 	if t.pane == nil {
@@ -394,6 +406,7 @@ func (t *TextArea) initWidget() {
 	viewOpts := []ScrollContainerOpt{
 		ScrollContainerOpts.Image(t.computedParams.ScrollContainerImage),
 		ScrollContainerOpts.Padding(t.computedParams.ScrollContainerPadding),
+		ScrollContainerOpts.TabOrder(t.tabOrder),
 	}
 	if t.dragToScroll {
 		viewOpts = append(viewOpts, ScrollContainerOpts.DragToScroll())

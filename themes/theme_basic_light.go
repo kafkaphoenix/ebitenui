@@ -37,6 +37,7 @@ func lightPalette() palette {
 		},
 		field:         boxLook{color.White, grey(177), 1},
 		fieldDisabled: boxLook{color.NRGBA{223, 220, 220, 255}, grey(177), 1},
+		fieldFocused:  boxLook{color.White, grey(77), 2},
 		track:         boxLook{color.NRGBA{233, 231, 231, 255}, color.NRGBA{223, 220, 220, 255}, 2},
 		trackDisabled: boxLook{color.NRGBA{223, 220, 220, 255}, grey(177), 1},
 		trackPadding:  2,

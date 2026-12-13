@@ -27,6 +27,7 @@ func (t *TabBook) makeStrip() {
 	t.tabView = NewScrollContainer(
 		ScrollContainerOpts.Content(t.btnContainer),
 		ScrollContainerOpts.Image(&ScrollContainerImage{Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White)}),
+		ScrollContainerOpts.TabOrder(-1), // the tab buttons take the focus, and scroll into view
 	)
 	t.tabView.GetWidget().ScrolledEvent.AddHandler(func(args any) {
 		if a, ok := args.(*ScrolledEventArgs); ok {

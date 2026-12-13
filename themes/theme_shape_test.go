@@ -31,6 +31,7 @@ func boxes(th *widget.Theme) (bordered, filled, small []*image.NineSlice) {
 	bordered = []*image.NineSlice{
 		th.ButtonTheme.Image.Idle, th.ButtonTheme.Image.Pressed,
 		th.TextInputTheme.Image.Idle, th.TextAreaTheme.ScrollContainerImage.Idle,
+		th.TextAreaTheme.ScrollContainerImage.Focused,
 		th.ListTheme.ScrollContainerImage.Idle, th.ListComboButtonTheme.Button.Image.Idle,
 	}
 	filled = []*image.NineSlice{

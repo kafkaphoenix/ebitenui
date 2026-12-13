@@ -243,8 +243,15 @@ func (p *ScrollPane) Update(updObj *UpdateObject) {
 	}
 }
 
+// GetFocusers returns the widgets in the content that take the focus and
+// the scrollbars; with none in the content, the view itself while the
+// content overflows it, without the scrollbars: one stop, scrolling both
+// ways (ScrollContainer.Focus).
 func (p *ScrollPane) GetFocusers() []Focuser {
 	p.init.Do()
+	if fs := p.view.GetFocusers(); len(fs) == 1 && fs[0] == &p.view.focus {
+		return fs
+	}
 	return p.container.GetFocusers()
 }
 
@@ -352,18 +359,6 @@ func (p *ScrollPane) scrollBy(a, d int) {
 	*scroll = min(1, max(0, *scroll+float64(d)/float64(span)))
 }
 
-// notch returns the pixels a notch of the wheel scrolls along axis a.
-func (p *ScrollPane) notch(a int) float64 {
-	if p.wheelStep != nil {
-		return float64(p.wheelStep())
-	}
-	view := p.view.ViewRect()
-	if a == axisX {
-		return float64(view.Dx()) / 3
-	}
-	return float64(view.Dy()) / 3
-}
-
 // newBar returns the scrollbar along axis a, shown as its policy starts.
 func (p *ScrollPane) newBar(a int) *Slider {
 	dir := DirectionVertical
@@ -403,10 +398,10 @@ func (p *ScrollPane) wheel(args any) {
 	}
 	dy, dx := a.DY, a.DX
 	if dy == 0 {
-		dy = a.Y * p.notch(axisY)
+		dy = a.Y * p.view.notch(axisY)
 	}
 	if dx == 0 {
-		dx = a.X * p.notch(axisX)
+		dx = a.X * p.view.notch(axisX)
 	}
 	p.scrollBy(axisY, -p.rest[axisY].take(dy))
 	p.scrollBy(axisX, -p.rest[axisX].take(dx))
@@ -418,6 +413,7 @@ func (p *ScrollPane) createWidget() {
 		ScrollContainerOpts.StretchContentWidth(),
 		ScrollContainerOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)
+	p.view.wheelStep = p.wheelStep
 	for a := range p.bars {
 		if p.policies[a] != ScrollbarNever {
 			p.bars[a] = p.newBar(a)
@@ -450,12 +446,16 @@ func (p *ScrollPane) createWidget() {
 }
 
 // keepScroll scrolls p's view as old's was, for a widget building its pane
-// anew as it validates, as on a change of theme: what showed stays.
+// anew as it validates, as on a change of theme: what showed stays, and a
+// view holding the focus hands it on.
 func (p *ScrollPane) keepScroll(old *ScrollPane) {
 	if old == nil {
 		return
 	}
 	p.View().ScrollTop, p.View().ScrollLeft = old.View().ScrollTop, old.View().ScrollLeft
+	if old.View().IsFocused() {
+		p.View().Focus(true)
+	}
 }
 
 // scrollbarOpts returns a list's or a text area's scrollbar options from

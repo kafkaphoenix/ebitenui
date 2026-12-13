@@ -1,7 +1,8 @@
 // Package uitest plays a user on an interface in tests: Devices stands in
 // for the mouse, the keyboard, the gamepads and the touch screen, and a
-// Driver runs the interface frame by frame while it clicks, taps and types,
-// so a test presses where a player would instead of firing widget events.
+// Driver runs the interface frame by frame while it clicks, taps, types and
+// presses keys and gamepad buttons, so a test presses where a player would
+// instead of firing widget events.
 //
 // The stand-in replaces the process's devices, which each UI reads; a UI's
 // cursor updater still takes the pointer's place, as it does in a game.

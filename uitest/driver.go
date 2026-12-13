@@ -67,6 +67,18 @@ func (d *Driver) Key(k ebiten.Key) {
 	d.Frames(1)
 }
 
+// Button presses b on the first gamepad for a frame and lets go of it for
+// another, connecting a gamepad if none is.
+func (d *Driver) Button(b ebiten.StandardGamepadButton) {
+	if len(d.Pads) == 0 {
+		d.Pads = make([]Pad, 1)
+	}
+	d.Pads[0].Buttons[b] = true
+	d.Frames(1)
+	d.Pads[0].Buttons[b] = false
+	d.Frames(1)
+}
+
 // Type types s in one frame, as a fast typist's update can bring.
 func (d *Driver) Type(s string) {
 	d.Chars = append(d.Chars, []rune(s)...)

@@ -335,12 +335,12 @@ func newList(entries []any, res *uiResources, widgetOpts ...widget.WidgetOpt) *w
 func newTextArea(text string, res *uiResources, widgetOpts ...widget.WidgetOpt) *widget.TextArea {
 	return widget.NewTextArea(
 		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widgetOpts...)),
-		widget.TextAreaOpts.ScrollContainerImage(res.list.image),
+		widget.TextAreaOpts.ScrollContainerImage(res.textArea.image),
 		widget.TextAreaOpts.SliderParams(&widget.SliderParams{
-			TrackImage:    res.list.track,
-			HandleImage:   res.list.handle,
-			MinHandleSize: res.list.handleSize,
-			TrackPadding:  res.list.trackPadding,
+			TrackImage:    res.textArea.track,
+			HandleImage:   res.textArea.handle,
+			MinHandleSize: res.textArea.handleSize,
+			TrackPadding:  res.textArea.trackPadding,
 		}),
 		widget.TextAreaOpts.VerticalScrollMode(widget.PositionAtEnd),
 		widget.TextAreaOpts.ProcessBBCode(true),
