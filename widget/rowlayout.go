@@ -24,10 +24,12 @@ type RowLayout struct {
 	spareAlong, spareAcross []int
 }
 
+// RowLayoutOptions is the type of RowLayoutOpts, whose methods are the
+// options of NewRowLayout.
 type RowLayoutOptions struct {
 }
 
-// RowLayoutOpt is a function that configures r.
+// RowLayoutOpt is an option of NewRowLayout: it configures the layout.
 type RowLayoutOpt func(r *RowLayout)
 
 // RowLayoutData specifies layout settings for a widget.

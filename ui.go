@@ -104,8 +104,6 @@ type UI struct {
 	//	op.GeoM.Scale(3, 3)
 	//	screen.DrawImage(small, &op)
 	//	ui.ScreenTransform = op.GeoM
-	//
-	// For ebitenui/ebitenui#14, #285 and #66.
 	ScreenTransform ebiten.GeoM
 
 	// DeviceHandler, when set, is called as the player switches device
@@ -352,7 +350,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 // (widget.ChildPlacer), is where it will show. A game places things by
 // them before the first frame, or right after a change rather than a frame
 // later. A widget's own parts, a button's text, are placed as it draws.
-// Draw lays out again only what changed since. For ebitenui/ebitenui#233.
+// Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.Container.SetLocation(image.Rect(0, 0, width, height))
@@ -778,19 +776,21 @@ func (u *UI) closeEphemeralWindows(windowIdx int) {
 	}
 }
 
-// This function returns true if the provided window object is currently active in this UI.
+// IsWindowOpen reports whether w is open in the UI.
 func (u *UI) IsWindowOpen(w *widget.Window) bool {
 	return slices.Contains(u.windows, w)
 }
 
-// This function will re-sort the current windows attached to this UI based on its DrawLayer value.
+// SortWindows orders the UI's windows by DrawLayer again, those on one
+// layer keeping their order: for an open window whose DrawLayer changed.
 func (u *UI) SortWindows() {
 	slices.SortStableFunc(u.windows, func(a, b *widget.Window) int {
 		return cmp.Compare(a.DrawLayer, b.DrawLayer)
 	})
 }
 
-// This function will return true if any widget is currently focused or a Modal window is open.
+// HasFocus reports whether the UI holds the focus: a widget has it, or a
+// modal window is open.
 func (u *UI) HasFocus() bool {
 	for _, v := range slices.Backward(u.windows) {
 		if v.Modal {
@@ -800,7 +800,7 @@ func (u *UI) HasFocus() bool {
 	return u.focusedWidget != nil
 }
 
-// This function will unfocus the currently focused widget.
+// ClearFocus takes the focus from the widget that has it.
 func (u *UI) ClearFocus() {
 	if u.focusedWidget != nil {
 		u.focusedWidget.Focus(false)
@@ -808,12 +808,13 @@ func (u *UI) ClearFocus() {
 	}
 }
 
-// This function will return the currently focused widget if available otherwise it returns nil.
+// GetFocusedWidget returns the widget that has the focus, or nil.
 func (u *UI) GetFocusedWidget() widget.Focuser {
 	return u.focusedWidget
 }
 
-// This function will set a specific focusable widget as the currently focused widget.
+// SetFocusedWidget gives focused the focus, taking it from the widget that
+// has it; nil only takes it.
 func (u *UI) SetFocusedWidget(focused widget.Focuser) {
 	if u.focusedWidget != nil {
 		u.focusedWidget.Focus(false)
@@ -832,7 +833,7 @@ func (u *UI) SetDebugMode(dm bool) {
 	u.debugMode = dm
 }
 
-// GetDebugMode get's the current value of DebugMode.
+// GetDebugMode reports whether DebugMode is on.
 func (u *UI) GetDebugMode() bool {
 	return u.debugMode
 }

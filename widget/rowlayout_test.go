@@ -135,7 +135,6 @@ func TestRowLayout_Layout(t *testing.T) {
 
 // A row's preferred size holds every widget as it lays them out, empty ones
 // too: each takes its spacing, and a widget with no height still its width.
-// For ebitenui/ebitenui#215.
 func TestRowLayout_PreferredSizeHoldsEmptyWidgets(t *testing.T) {
 	for name, tc := range map[string]struct {
 		widgets      []widget.PreferredSizeLocateableWidget
@@ -215,8 +214,7 @@ func TestRowLayout_FillTakesTheRoomLeft(t *testing.T) {
 }
 
 // A scroll container on a flip book's page, the book filling a column below
-// a title, ends with the column, its content scrolling. For
-// ebitenui/ebitenui#346.
+// a title, ends with the column, its content scrolling.
 func TestRowLayout_FillsWithAScrollContainer(t *testing.T) {
 	is := is.New(t)
 	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))

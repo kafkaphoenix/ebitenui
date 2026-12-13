@@ -83,11 +83,6 @@ linters:
           - gosec
           - goconst
           - forcetypeassert
-      # Doc comments on every exported name are the goal; most have none
-      # yet, and they come package by package.
-      - linters:
-          - revive
-        text: (comment on exported|should have( a package)? comment|comment should be of the form)
       # Every widget's options are named XOpt, XOptions and XOpts, the
       # Widget's too.
       - linters:

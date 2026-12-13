@@ -29,7 +29,7 @@ func newMenu() (menu *widget.Container, first *widget.Button, clicks *int) {
 // menu below it, the focus on the menu's first widget; Back closes it,
 // rather than calling BackHandler, and gives the focus back. With
 // GamepadFocus on, a gamepad's Menu button opens it too. With nothing
-// focused, the key opens nothing. For ebitenui/ebitenui#44.
+// focused, the key opens nothing.
 func TestUI_TheContextMenuKeyOpensTheFocusedWidgetsMenu(t *testing.T) {
 	is := is.New(t)
 

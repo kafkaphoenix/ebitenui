@@ -53,8 +53,7 @@ func TestGraphic_DrawsItsImage(t *testing.T) {
 
 // A graphic of images shows Hover while the pointer is over it, and
 // Pressed while the left button, pressed on it, is held; disabled, it
-// shows Disabled, and without an image for a state, Idle. For
-// ebitenui/ebitenui#218.
+// shows Disabled, and without an image for a state, Idle.
 func TestGraphic_HoverAndPressed(t *testing.T) {
 	is := is.New(t)
 

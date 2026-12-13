@@ -42,7 +42,7 @@ func (p *placed) PlaceChildren() {
 // UI.Layout lays the interface out without drawing: every widget in its
 // containers, scroll containers, lists, tab books, flip books, text areas
 // and windows, and in a game's widgets placing children (ChildPlacer), is
-// where Draw then puts it. For ebitenui/ebitenui#233.
+// where Draw then puts it.
 func TestUI_Layout(t *testing.T) {
 	is := is.New(t)
 

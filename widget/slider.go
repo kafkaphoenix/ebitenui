@@ -12,6 +12,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// SliderParams are a slider's look: its orientation, track images and
+// padding, handle images and size, page size, the track's offset, and its
+// marks' image and labels. A field left nil takes its theme's
+// (Theme.SliderTheme), then the default.
 type SliderParams struct {
 	Orientation     *Direction
 	TrackImage      *SliderTrackImage
@@ -29,6 +33,9 @@ type SliderParams struct {
 	MarkLabelColor color.Color
 }
 
+// Slider picks a whole number from Min to Max by a handle on a track:
+// dragged, paged by a press on the track or the wheel, or moved by the keys
+// and a gamepad while it has the focus. It can show marks and keep to them.
 type Slider struct {
 	inverted       bool       // Max at the track's start (Inverted)
 	wheel          scrollRest // a fraction of a notch, kept for the next
@@ -77,27 +84,40 @@ type Slider struct {
 	labelRoom  int             // the labels' room beside the track, with the gap
 }
 
+// SliderTrackImage is a slider's track image idle, hovered and disabled; a
+// state with none shows Idle, and with no Idle the slider draws no track.
 type SliderTrackImage struct {
 	Idle     *image.NineSlice
 	Hover    *image.NineSlice
 	Disabled *image.NineSlice
 }
 
+// SliderOpt is an option of NewSlider: it configures the slider.
 type SliderOpt func(s *Slider)
 
+// SliderPageSizeFunc returns a slider's page: how far a press on the track,
+// a notch of the wheel or a key moves it, and, with no fixed handle size,
+// the handle's share of the track.
 type SliderPageSizeFunc func() int
 
+// SliderChangedEventArgs are the arguments of a slider's ChangedEvent: the
+// slider, its value, and whether its handle is being dragged.
 type SliderChangedEventArgs struct {
 	Slider   *Slider
 	Current  int
 	Dragging bool
 }
 
+// SliderChangedHandlerFunc is a function told of a slider's value changed
+// (SliderOpts.ChangedHandler).
 type SliderChangedHandlerFunc func(args *SliderChangedEventArgs)
 
+// SliderOptions is the type of SliderOpts, whose methods are the options of
+// NewSlider.
 type SliderOptions struct {
 }
 
+// SliderOpts holds the options of NewSlider.
 var SliderOpts SliderOptions
 
 // NewSlider makes a slider from 1 to 100 unless MinMax says otherwise,
@@ -128,6 +148,8 @@ func NewSlider(opts ...SliderOpt) *Slider {
 	return s
 }
 
+// Validate takes the slider's look from its options, its theme and the
+// defaults, and gives it to its handle and its marks' labels.
 func (s *Slider) Validate() {
 	s.init.Do()
 	s.populateComputedParams()
@@ -150,12 +172,15 @@ func (s *Slider) populateComputedParams() {
 	s.computedParams = *s.definedParams.over(themed.over(defaults))
 }
 
+// WidgetOpts sets the options of the slider's widget.
 func (o SliderOptions) WidgetOpts(opts ...WidgetOpt) SliderOpt {
 	return func(s *Slider) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
 	}
 }
 
+// Orientation sets whether the slider runs across or up and down; across by
+// default.
 func (o SliderOptions) Orientation(d Direction) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.Orientation = &d
@@ -165,14 +190,15 @@ func (o SliderOptions) Orientation(d Direction) SliderOpt {
 // Inverted puts the slider's Max at the start of its track, its top or
 // left, and Min at the end: a vertical volume control, its largest values
 // at the top. Up and Left, the wheel and clicks on the track move it the
-// way its handle moves. For ebitenui/ebitenui#313.
+// way its handle moves.
 func (o SliderOptions) Inverted() SliderOpt {
 	return func(s *Slider) {
 		s.inverted = true
 	}
 }
 
-// This sets the track images (not required) and the handle images (required).
+// Images sets the track's images, which may be left out, and the handle's,
+// which are required, here or by the theme.
 func (o SliderOptions) Images(track *SliderTrackImage, handle *ButtonImage) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.TrackImage = track
@@ -180,14 +206,16 @@ func (o SliderOptions) Images(track *SliderTrackImage, handle *ButtonImage) Slid
 	}
 }
 
-// This sets the track images (not required).
+// TrackImage sets the track's images; without them the slider draws no
+// track.
 func (o SliderOptions) TrackImage(track *SliderTrackImage) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.TrackImage = track
 	}
 }
 
-// This sets the handle images (required).
+// HandleImage sets the handle's images; they are required, here or by the
+// theme.
 func (o SliderOptions) HandleImage(handle *ButtonImage) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.HandleImage = handle
@@ -204,29 +232,41 @@ func (o SliderOptions) MarkLabel(face *text.Face, c color.Color) SliderOpt {
 	return func(s *Slider) { s.definedParams.MarkLabelFace, s.definedParams.MarkLabelColor = face, c }
 }
 
+// TrackPadding sets the room between the slider's edges and its handle's
+// run.
 func (o SliderOptions) TrackPadding(i *Insets) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.TrackPadding = i
 	}
 }
+
+// TrackOffset moves the track's image across the slider by i pixels: down
+// for a slider across, right for one up and down.
 func (o SliderOptions) TrackOffset(i int) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.TrackOffset = &i
 	}
 }
 
+// MinHandleSize sets the least length of the handle along the track, in
+// pixels; 16 by default. It is also the slider's preferred thickness, with
+// its padding.
 func (o SliderOptions) MinHandleSize(s int) SliderOpt {
 	return func(sl *Slider) {
 		sl.definedParams.MinHandleSize = &s
 	}
 }
 
+// FixedHandleSize sets the handle's length along the track, in pixels, in
+// place of its page's share of the track; at least MinHandleSize.
 func (o SliderOptions) FixedHandleSize(s int) SliderOpt {
 	return func(sl *Slider) {
 		sl.definedParams.FixedHandleSize = &s
 	}
 }
 
+// MinMax sets the slider's range, from minValue to maxValue; 1 to 100 by
+// default.
 func (o SliderOptions) MinMax(minValue int, maxValue int) SliderOpt {
 	return func(s *Slider) {
 		s.Min = minValue
@@ -234,30 +274,40 @@ func (o SliderOptions) MinMax(minValue int, maxValue int) SliderOpt {
 	}
 }
 
+// InitialCurrent sets the slider's value as it is made, told of by no
+// event; its Min by default.
 func (o SliderOptions) InitialCurrent(value int) SliderOpt {
 	return func(s *Slider) {
 		s.Current = value
 	}
 }
 
+// PageSizeFunc sets the function giving the slider's page
+// (SliderPageSizeFunc); 10 by default.
 func (o SliderOptions) PageSizeFunc(f SliderPageSizeFunc) SliderOpt {
 	return func(s *Slider) {
 		s.definedParams.PageSizeFunc = f
 	}
 }
 
+// ChangedHandler sets a function told of the slider's value changed, by the
+// player or the game, as the slider next updates (ChangedEvent).
 func (o SliderOptions) ChangedHandler(f SliderChangedHandlerFunc) SliderOpt {
 	return func(s *Slider) {
 		s.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// TabOrder sets the slider's place in the focus order; below 0 it takes no
+// focus.
 func (o SliderOptions) TabOrder(tabOrder int) SliderOpt {
 	return func(sl *Slider) {
 		sl.tabOrder = tabOrder
 	}
 }
 
+// DisableDefaultKeys sets whether the focused slider leaves the keys and a
+// gamepad alone; by default the two directions along it move it a page.
 func (o SliderOptions) DisableDefaultKeys(val bool) SliderOpt {
 	return func(sl *Slider) {
 		sl.disableDefaultKeys = val
@@ -266,6 +316,7 @@ func (o SliderOptions) DisableDefaultKeys(val bool) SliderOpt {
 
 /** Focuser Interface - Start **/
 
+// Focus gives the slider the focus, or takes it away.
 func (s *Slider) Focus(focused bool) {
 	s.init.Do()
 	if focused != s.handle.focused { // a change of the focus only
@@ -274,30 +325,39 @@ func (s *Slider) Focus(focused bool) {
 	s.handle.focused = focused
 }
 
+// IsFocused reports whether the slider has the focus.
 func (s *Slider) IsFocused() bool {
 	s.init.Do()
 	return s.handle.focused
 }
 
+// TabOrder returns the slider's place in the focus order.
 func (s *Slider) TabOrder() int {
 	return s.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the slider in
+// direction, as AddFocus set it, or nil.
 func (s *Slider) GetFocus(direction FocusDirection) Focuser {
 	return s.focusMap[direction]
 }
 
+// AddFocus sets the widget the focus moves to from the slider in direction.
 func (s *Slider) AddFocus(direction FocusDirection, focus Focuser) {
 	s.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/
 
+// GetWidget returns the slider's widget.
 func (s *Slider) GetWidget() *Widget {
 	s.init.Do()
 	return s.widget
 }
 
+// PreferredSize is MinHandleSize and the track's padding across the slider,
+// and nothing along it, with its mark labels' room: at least its widget's
+// minimum size.
 func (s *Slider) PreferredSize() (int, int) {
 	s.init.Do()
 	if s.computedParams.Orientation == nil { // not validated yet, as before it joins a UI
@@ -319,11 +379,14 @@ func (s *Slider) PreferredSize() (int, int) {
 	return w + s.labelRoom, h
 }
 
+// SetLocation places the slider in rect.
 func (s *Slider) SetLocation(rect img.Rectangle) {
 	s.init.Do()
 	s.widget.Rect = rect
 }
 
+// SetupInputLayer adds the input layer of the slider's handle, over the
+// slider.
 func (s *Slider) SetupInputLayer(layers *input.Layers) {
 	if s.handleLayer.RectFunc == nil { // made once, kept from frame to frame
 		s.handleLayer = input.Layer{
@@ -341,6 +404,8 @@ func (s *Slider) SetupInputLayer(layers *input.Layers) {
 	s.handle.SetupInputLayer(layers)
 }
 
+// Render draws the slider's track, its marks and their labels, and its
+// handle where its value puts it.
 func (s *Slider) Render(screen *ebiten.Image) {
 	s.init.Do()
 
@@ -575,7 +640,7 @@ func (s *Slider) internalToCurrent(i float64) int {
 
 // scroll moves the handle a page a notch of the wheel: a scroll up moves
 // a vertical slider's handle up and a horizontal one's right. A fraction of
-// a notch waits for more. For ebitenui/ebitenui#200.
+// a notch waits for more.
 func (s *Slider) scroll(notches float64) {
 	n := s.wheel.take(notches)
 	ps := s.computedParams.PageSizeFunc()

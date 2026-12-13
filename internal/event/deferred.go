@@ -1,3 +1,5 @@
+// Package event queues the actions done at the end of a UI's update: events
+// fired and handlers added.
 package event
 
 // A DeferredAction is an action that is executed at a later time.

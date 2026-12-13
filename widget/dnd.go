@@ -10,6 +10,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// DragAndDrop drags from the widget it is given to
+// (WidgetOpts.EnableDragAndDrop) contents its ContentsCreator makes, shown
+// at the pointer, onto a drop target (WidgetOpts.Dropped) that takes them
+// (WidgetOpts.CanDrop). Back cancels the drag.
 type DragAndDrop struct {
 	ContentsOriginVertical   Anchor
 	ContentsOriginHorizontal Anchor
@@ -30,17 +34,27 @@ type DragAndDrop struct {
 	dragDisabled         bool
 }
 
+// DragAndDropOpt is an option of NewDragAndDrop: it configures the drag and
+// drop.
 type DragAndDropOpt func(d *DragAndDrop)
 
+// DragAndDropOptions is the type of DragAndDropOpts, whose methods are the
+// options of NewDragAndDrop.
 type DragAndDropOptions struct {
 }
 
+// DragAndDropOpts holds the options of NewDragAndDrop.
 var DragAndDropOpts DragAndDropOptions
 
+// DragContentsCreator makes what a drag shows: Create returns, for the
+// widget dragged from, the container shown at the pointer and the drag's
+// data, or a nil container for no drag. It may also be a
+// DragContentsUpdater and a DragContentsEnder.
 type DragContentsCreator interface {
 	Create(HasWidget) (*Container, any)
 }
 
+// DragContentsUpdater is a DragContentsCreator told of the drag as it goes.
 type DragContentsUpdater interface {
 	// Update is called as the contents are dragged: droppable is whether
 	// they may be dropped where they are, target the widget they would be
@@ -48,6 +62,7 @@ type DragContentsUpdater interface {
 	Update(droppable bool, target HasWidget, data any)
 }
 
+// DragContentsEnder is a DragContentsCreator told of the drag's end.
 type DragContentsEnder interface {
 	// EndDrag is called as the drag ends: dropped is whether the drop
 	// succeeded, source the widget dragged from and data the drag's data.
@@ -56,6 +71,8 @@ type DragContentsEnder interface {
 
 type dragAndDropState func(HasWidget) (dragAndDropState, bool)
 
+// NewDragAndDrop makes a drag and drop with the given options;
+// ContentsCreator is required.
 func NewDragAndDrop(opts ...DragAndDropOpt) *DragAndDrop {
 	d := &DragAndDrop{
 		minDragStartDistance:     15,
@@ -74,68 +91,68 @@ func NewDragAndDrop(opts ...DragAndDropOpt) *DragAndDrop {
 	return d
 }
 
+// Validate panics if the drag and drop has no ContentsCreator.
 func (d *DragAndDrop) Validate() {
 	if d.contentsCreator == nil {
 		panic("DragAndDrop: ContentsCreator is required.")
 	}
 }
 
+// ContentsCreator sets what makes a drag's contents and data; it is
+// required.
 func (o DragAndDropOptions) ContentsCreator(c DragContentsCreator) DragAndDropOpt {
 	return func(d *DragAndDrop) {
 		d.contentsCreator = c
 	}
 }
 
-// The minimum distance in pixels a user must drag their cursor to display the dragged element.
-//
-//	Optional - Defaults to 15 pixels
+// MinDragStartDistance sets how far, in pixels, the pointer must move
+// pressed before a drag starts; 15 by default.
 func (o DragAndDropOptions) MinDragStartDistance(d int) DragAndDropOpt {
 	return func(dnd *DragAndDrop) {
 		dnd.minDragStartDistance = d
 	}
 }
 
-// The vertical position of the anchor on the tooltip.
-//
-//	Optional - Defaults to AnchorCenter
+// ContentsOriginVertical sets which point of the contents, up and down,
+// goes at the pointer; the center by default.
 func (o DragAndDropOptions) ContentsOriginVertical(contentsOriginVertical Anchor) DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.ContentsOriginVertical = contentsOriginVertical
 	}
 }
 
-// The horizontal position of the anchor on the tooltip.
-//
-//	Optional - Defaults to AnchorCenter
+// ContentsOriginHorizontal sets which point of the contents, across, goes
+// at the pointer; the center by default.
 func (o DragAndDropOptions) ContentsOriginHorizontal(contentsOriginHorizontal Anchor) DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.ContentsOriginHorizontal = contentsOriginHorizontal
 	}
 }
 
-// The X/Y offsets from the Tooltip anchor point.
+// Offset sets how far from the pointer the contents show.
 func (o DragAndDropOptions) Offset(off image.Point) DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.Offset = off
 	}
 }
 
-// Disable Drag to start Drag and Drop.
-// You may use the "StartDrag()" method on this object or the
-// to begin the drag operation.
-//
-//	Expected use-case: click to pick up, click to drop.
+// DisableDrag keeps a drag of the pointer from starting a drag: StartDrag
+// starts one, as to click to pick up and click to drop.
 func (o DragAndDropOptions) DisableDrag() DragAndDropOpt {
 	return func(t *DragAndDrop) {
 		t.dragDisabled = true
 	}
 }
 
-// To avoid conflicting with dragging, if you trigger it on left click you should put the trigger in the button released event.
+// StartDrag starts a drag from the widget, without a press moving: started
+// on a left click, put it in the button's released event so the press
+// doesn't drag too.
 func (d *DragAndDrop) StartDrag() {
 	d.dndTriggered = true
 }
 
+// StopDrag cancels the drag in progress, as Back does: it drops nowhere.
 func (d *DragAndDrop) StopDrag() {
 	d.dndStopped = true
 }

@@ -16,6 +16,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// ListParams are a list's look and behavior: its entries' face, colors,
+// images, padding and text placing, the spacing to its scrollbars, its
+// least size, how entries are selected, its keys, its scrollbars and its
+// view's image and padding. A field left nil takes its theme's
+// (Theme.ListTheme), then the default.
 type ListParams struct {
 	EntryFace                   *text.Face
 	EntryColor                  *ListEntryColor
@@ -43,6 +48,9 @@ type ListParams struct {
 	entryTextColor           *ButtonTextColor
 }
 
+// List shows entries in a column that scrolls, as labels, widgets or
+// recycled rows, one of them selected: chosen by a click, or by the keys
+// and a gamepad while the list has the focus.
 type List struct {
 	definedParams  ListParams
 	computedParams ListParams
@@ -81,8 +89,11 @@ type List struct {
 	focusMap map[FocusDirection]Focuser
 }
 
+// ListOpt is an option of NewList: it configures the list.
 type ListOpt func(l *List)
 
+// ListEntryLabelFunc returns the label an entry shows
+// (ListOpts.EntryLabelFunc).
 type ListEntryLabelFunc func(e any) string
 
 // ListEntryWidgetFunc returns the widget an entry shows, in place of a label.
@@ -94,8 +105,17 @@ type ListEntryRowFunc func() PreferredSizeLocateableWidget
 
 // ListEntryBindFunc shows entry e in row, a row ListEntryRowFunc made.
 type ListEntryBindFunc func(row PreferredSizeLocateableWidget, e any)
+
+// ListEntrySortFunc compares two entries for the list's order, as
+// slices.SortStableFunc does: negative when a comes before b
+// (ListOpts.EntrySortFunc).
 type ListEntrySortFunc func(a, b any) int
 
+// ListEntryColor is the colors of a list's entries: their text, unselected
+// and selected, enabled and disabled; and their backgrounds, selected,
+// focused or hovered, being selected (pressed), both, and selected while
+// disabled. Unselected entries have no background color. ListEntryImage
+// draws images in place of the backgrounds.
 type ListEntryColor struct {
 	Unselected                 color.Color
 	Selected                   color.Color
@@ -133,13 +153,21 @@ type ListEntrySelectedEventArgs struct {
 	PreviousEntry any
 }
 
+// ListEntrySelectedHandlerFunc is a function told of the entry selected
+// (ListOpts.EntrySelectedHandler).
 type ListEntrySelectedHandlerFunc func(args *ListEntrySelectedEventArgs)
 
+// ListOptions is the type of ListOpts, whose methods are the options of
+// NewList.
 type ListOptions struct {
 }
 
+// ListOpts holds the options of NewList.
 var ListOpts ListOptions
 
+// NewList makes a list with the given options. Its look comes from its
+// options, then its UI's theme; Validate panics if a list of labels lacks
+// one it needs.
 func NewList(opts ...ListOpt) *List {
 	l := &List{
 		EntrySelectedEvent: &event.Event{},
@@ -161,6 +189,9 @@ func NewList(opts ...ListOpt) *List {
 	return l
 }
 
+// Validate takes the list's look from its options, its theme and the
+// defaults, and builds its view and entries. A list of labels panics
+// without an entry face, entry colors or EntryLabelFunc.
 func (l *List) Validate() {
 	l.init.Do()
 	l.populateComputedParams()
@@ -240,33 +271,38 @@ func entryBackground(i *image.NineSlice, c color.Color) *image.NineSlice {
 	return image.NewNineSliceColor(c)
 }
 
+// ContainerOpts sets the options of the container holding the list's view
+// and scrollbars.
 func (o ListOptions) ContainerOpts(opts ...ContainerOpt) ListOpt {
 	return func(l *List) {
 		l.containerOpts = append(l.containerOpts, opts...)
 	}
 }
 
-// Specify the images for the scroll container.
+// ScrollContainerImage sets the images of the list's view.
 func (o ListOptions) ScrollContainerImage(image *ScrollContainerImage) ListOpt {
 	return func(l *List) {
 		l.definedParams.ScrollContainerImage = image
 	}
 }
 
-// Specify the padding for the scroll container.
+// ScrollContainerPadding sets the room between the list's view and its
+// entries.
 func (o ListOptions) ScrollContainerPadding(padding *Insets) ListOpt {
 	return func(l *List) {
 		l.definedParams.ScrollContainerPadding = padding
 	}
 }
 
-// Specify the options for the scroll bars.
+// SliderParams sets the look of the list's scrollbars.
 func (o ListOptions) SliderParams(sliderParams *SliderParams) ListOpt {
 	return func(l *List) {
 		l.definedParams.Slider = sliderParams
 	}
 }
 
+// ControlWidgetSpacing sets the room between the list's view and its
+// scrollbars.
 func (o ListOptions) ControlWidgetSpacing(s int) ListOpt {
 	return func(l *List) {
 		l.definedParams.ControlWidgetSpacing = &s
@@ -298,12 +334,16 @@ func (o ListOptions) DragToScroll() ListOpt {
 	}
 }
 
+// Entries sets the list's entries, each once, sorted if EntrySortFunc sorts
+// them.
 func (o ListOptions) Entries(e []any) ListOpt {
 	return func(l *List) {
 		l.all = l.normalizeEntries(e)
 	}
 }
 
+// EntryLabelFunc sets the function giving each entry's label; a list of
+// labels requires it.
 func (o ListOptions) EntryLabelFunc(f ListEntryLabelFunc) ListOpt {
 	return func(l *List) {
 		l.entryLabelFunc = f
@@ -388,6 +428,8 @@ func (o ListOptions) EntryWidgetFunc(f ListEntryWidgetFunc) ListOpt {
 	}
 }
 
+// EntrySortFunc sorts the list's entries by f, keeping the order of those
+// it holds equal.
 func (o ListOptions) EntrySortFunc(f ListEntrySortFunc) ListOpt {
 	return func(l *List) {
 		l.entrySortFunc = f
@@ -395,18 +437,25 @@ func (o ListOptions) EntrySortFunc(f ListEntrySortFunc) ListOpt {
 	}
 }
 
+// EntryFontFace sets the face of the entries' labels; a list of labels
+// requires it, here or by the theme.
 func (o ListOptions) EntryFontFace(f *text.Face) ListOpt {
 	return func(l *List) {
 		l.definedParams.EntryFace = f
 	}
 }
 
+// DisableDefaultKeys sets whether the focused list leaves the keys and a
+// gamepad alone, its scrollbars too; by default Up and Down move through
+// its entries, and Activate or the Press command selects one.
 func (o ListOptions) DisableDefaultKeys(val bool) ListOpt {
 	return func(l *List) {
 		l.definedParams.DisableDefaultKeys = &val
 	}
 }
 
+// EntryColor sets the colors of the entries' text and backgrounds; a list
+// of labels requires them, here or by the theme.
 func (o ListOptions) EntryColor(c *ListEntryColor) ListOpt {
 	return func(l *List) {
 		l.definedParams.EntryColor = c
@@ -421,6 +470,7 @@ func (o ListOptions) EntryImage(i *ListEntryImage) ListOpt {
 	}
 }
 
+// EntryTextPadding sets the room around each entry's label, widget or row.
 func (o ListOptions) EntryTextPadding(i *Insets) ListOpt {
 	return func(l *List) {
 		l.definedParams.EntryTextPadding = i
@@ -444,6 +494,8 @@ func (o ListOptions) EntrySelectedHandler(f ListEntrySelectedHandlerFunc) ListOp
 	}
 }
 
+// AllowReselect has an entry chosen again while selected tell of it again
+// (EntrySelectedEvent).
 func (o ListOptions) AllowReselect() ListOpt {
 	return func(l *List) {
 		l.definedParams.AllowReselect = new(true)
@@ -464,37 +516,48 @@ func (o ListOptions) SelectPressed() ListOpt {
 	}
 }
 
+// TabOrder sets the list's place in the focus order; below 0 it takes no
+// focus.
 func (o ListOptions) TabOrder(tabOrder int) ListOpt {
 	return func(l *List) {
 		l.tabOrder = tabOrder
 	}
 }
 
+// GetWidget returns the widget of the list's container.
 func (l *List) GetWidget() *Widget {
 	l.init.Do()
 	return l.container.GetWidget()
 }
 
+// PreferredSize is the preferred size of the list's container: its view of
+// the entries and its scrollbars.
 func (l *List) PreferredSize() (int, int) {
 	l.init.Do()
 	return l.container.PreferredSize()
 }
 
+// SetLocation places the list in rect.
 func (l *List) SetLocation(rect img.Rectangle) {
 	l.init.Do()
 	l.container.SetLocation(rect)
 }
 
+// RequestRelayout marks the list to be laid out again.
 func (l *List) RequestRelayout() {
 	l.init.Do()
 	l.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the list's view and scrollbars.
 func (l *List) SetupInputLayer(layers *input.Layers) {
 	l.init.Do()
 	l.container.SetupInputLayer(layers)
 }
 
+// Render draws the list, scrolling first to show the entry focused, if the
+// focus moved, or the entry ScrollToIndex was given before the list was
+// laid out.
 func (l *List) Render(screen *ebiten.Image) {
 	l.init.Do()
 	l.scrollAsLaidOut()
@@ -512,6 +575,9 @@ func (l *List) Render(screen *ebiten.Image) {
 	}
 }
 
+// Update moves through the entries and selects one by the keys and a
+// gamepad while the list has the focus, selects the entry focused with
+// SelectFocus, and updates the view.
 func (l *List) Update(updObj *UpdateObject) {
 	l.init.Do()
 
@@ -524,6 +590,7 @@ func (l *List) Update(updObj *UpdateObject) {
 
 /** Focuser Interface - Start **/
 
+// Focus gives the list the focus, or takes it away.
 func (l *List) Focus(focused bool) {
 	l.init.Do()
 	if focused != l.focused { // a change of the focus only
@@ -532,18 +599,23 @@ func (l *List) Focus(focused bool) {
 	l.focused = focused
 }
 
+// IsFocused reports whether the list has the focus.
 func (l *List) IsFocused() bool {
 	return l.focused
 }
 
+// TabOrder returns the list's place in the focus order.
 func (l *List) TabOrder() int {
 	return l.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the list in
+// direction, as AddFocus set it, or nil.
 func (l *List) GetFocus(direction FocusDirection) Focuser {
 	return l.focusMap[direction]
 }
 
+// AddFocus sets the widget the focus moves to from the list in direction.
 func (l *List) AddFocus(direction FocusDirection, focus Focuser) {
 	l.focusMap[direction] = focus
 }
@@ -800,7 +872,7 @@ func (l *List) refilter() {
 	l.entries = shown
 }
 
-// Return the currently selected entry in the list.
+// SelectedEntry returns the entry selected, or nil.
 func (l *List) SelectedEntry() any {
 	l.init.Do()
 	return l.selectedEntry
@@ -842,7 +914,8 @@ func (l *List) scrollAsLaidOut() {
 	}
 }
 
-// Set the Selected Entry to e if it is found.
+// SetSelectedEntry selects entry, telling of a change (EntrySelectedEvent);
+// nil clears the selection.
 func (l *List) SetSelectedEntry(entry any) {
 	l.setSelectedEntry(entry, false)
 }

@@ -132,7 +132,7 @@ func TestAnchorLayout_PreferredSizeHoldsTheWidgetsPadding(t *testing.T) {
 
 // MaxWidth and MaxHeight cap a widget, stretched or at its preferred size,
 // in the layout's preferred size too, and a capped widget keeps its
-// position. For ebitenui/ebitenui#237.
+// position.
 func TestAnchorLayout_MaxSizeCapsTheWidget(t *testing.T) {
 	for name, tc := range map[string]struct {
 		w, h         int

@@ -10,18 +10,28 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// LabelOrder is which comes first in a labeled checkbox, its box or its
+// label (CheckboxOpts.LabelFirst).
 type LabelOrder int
 
 const (
+	// CheckboxFirst puts the box before the label; the default.
 	CheckboxFirst LabelOrder = iota
+	// LabelFirst puts the label before the box.
 	LabelFirst
 )
 
+// CheckboxParams are a checkbox's look: its images and its label's. A field
+// left nil takes its theme's (Theme.CheckboxTheme), then for the label the
+// theme's labels'.
 type CheckboxParams struct {
 	Image *CheckboxImage
 	Label *LabelParams
 }
 
+// Checkbox is checked and unchecked by a click on its box or label, or by
+// the Press command while it has the focus; a tri-state checkbox is also
+// greyed, between checked and unchecked.
 type Checkbox struct {
 	definedParams  CheckboxParams
 	computedParams CheckboxParams
@@ -49,8 +59,12 @@ type Checkbox struct {
 	focusMap map[FocusDirection]Focuser
 }
 
+// CheckboxOpt is an option of NewCheckbox: it configures the checkbox.
 type CheckboxOpt func(c *Checkbox)
 
+// CheckboxImage is a checkbox's image in each state; Unchecked and Checked
+// are required, and Greyed for a tri-state checkbox. A hovered, focused or
+// disabled state with no image of its own shows its state's plain one.
 type CheckboxImage struct {
 	Unchecked         *image.NineSlice
 	UncheckedHovered  *image.NineSlice
@@ -63,18 +77,28 @@ type CheckboxImage struct {
 	GreyedDisabled    *image.NineSlice
 }
 
+// CheckboxChangedEventArgs are the arguments of a checkbox's
+// StateChangedEvent: the checkbox and its new state.
 type CheckboxChangedEventArgs struct {
 	Active *Checkbox
 	State  CheckState
 }
 
+// CheckboxChangedHandlerFunc is a function told of a checkbox's state
+// changed (CheckboxOpts.StateChangedHandler).
 type CheckboxChangedHandlerFunc func(args *CheckboxChangedEventArgs)
 
+// CheckboxOptions is the type of CheckboxOpts, whose methods are the
+// options of NewCheckbox.
 type CheckboxOptions struct {
 }
 
+// CheckboxOpts holds the options of NewCheckbox.
 var CheckboxOpts CheckboxOptions
 
+// NewCheckbox makes a checkbox with the given options. Its look comes from
+// its options, then its UI's theme; Validate panics if an image it needs is
+// missing.
 func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 	c := &Checkbox{
 		StateChangedEvent: &event.Event{},
@@ -94,6 +118,9 @@ func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 	return c
 }
 
+// Validate takes the checkbox's look from its options, its theme and the
+// defaults. It panics without an Unchecked or Checked image, or a Greyed
+// one for a tri-state checkbox, or if a checkbox not tri-state is greyed.
 func (c *Checkbox) Validate() {
 	c.init.Do()
 	c.populateComputedParams()
@@ -135,13 +162,15 @@ func (c *Checkbox) populateComputedParams() {
 	}
 }
 
+// WidgetOpts sets the options of the checkbox's widget.
 func (o CheckboxOptions) WidgetOpts(opts ...WidgetOpt) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.widgetOpts = append(c.widgetOpts, opts...)
 	}
 }
 
-// This option allows you to specify a label to be shown before or after the checkbox.
+// Text sets the checkbox's label, its face and its color: shown beside the
+// box, after it unless LabelFirst.
 func (o CheckboxOptions) Text(labelString string, face *text.Face, color *LabelColor) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
@@ -153,6 +182,7 @@ func (o CheckboxOptions) Text(labelString string, face *text.Face, color *LabelC
 	}
 }
 
+// TextLabel sets the checkbox's label, shown beside the box.
 func (o CheckboxOptions) TextLabel(label string) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
@@ -162,6 +192,7 @@ func (o CheckboxOptions) TextLabel(label string) CheckboxOpt {
 	}
 }
 
+// TextFace sets the face of the checkbox's label.
 func (o CheckboxOptions) TextFace(face *text.Face) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
@@ -171,6 +202,7 @@ func (o CheckboxOptions) TextFace(face *text.Face) CheckboxOpt {
 	}
 }
 
+// TextColor sets the color of the checkbox's label.
 func (o CheckboxOptions) TextColor(color *LabelColor) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
@@ -180,64 +212,71 @@ func (o CheckboxOptions) TextColor(color *LabelColor) CheckboxOpt {
 	}
 }
 
-// This option defines how far the checkbox and label should be spaced horizontally if there is a label.
+// Spacing sets the room between the box and the label, in pixels; 8 by
+// default.
 func (o CheckboxOptions) Spacing(s int) CheckboxOpt {
 	return func(l *Checkbox) {
 		l.spacing = s
 	}
 }
 
-// This option indicates that the label should be before the checkbox.
+// LabelFirst puts the label before the box.
 func (o CheckboxOptions) LabelFirst() CheckboxOpt {
 	return func(l *Checkbox) {
 		l.order = LabelFirst
 	}
 }
 
-// This option defines the images to show for the checkbox.
-// i.Checked and i.Unchecked are required.
+// Image sets the checkbox's images; Checked and Unchecked are required,
+// here or by the theme.
 func (o CheckboxOptions) Image(i *CheckboxImage) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.definedParams.Image = i
 	}
 }
 
-// This option indicates this checkbox should have 3 states.
-// If this option is specified a Greyed image is required.
+// TriState makes the checkbox tri-state: a click goes from unchecked to
+// checked, to greyed, to unchecked. It needs a Greyed image.
 func (o CheckboxOptions) TriState() CheckboxOpt {
 	return func(c *Checkbox) {
 		c.triState = true
 	}
 }
 
+// TabOrder sets the checkbox's place in the focus order; below 0 it takes
+// no focus.
 func (o CheckboxOptions) TabOrder(tabOrder int) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.tabOrder = tabOrder
 	}
 }
 
-// This option allows you to specify a callback to be called when the checkbox state is changed.
+// StateChangedHandler sets a function told of the checkbox's state changed,
+// by a click or by SetState (StateChangedEvent).
 func (o CheckboxOptions) StateChangedHandler(f CheckboxChangedHandlerFunc) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.StateChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
-// This option sets the initial state for the checkbox.
+// InitialState sets the checkbox's state as it is made; only a tri-state
+// one may be greyed.
 func (o CheckboxOptions) InitialState(state CheckState) CheckboxOpt {
 	return func(c *Checkbox) {
 		c.state = state
 	}
 }
 
-// This option will disable enter and space from submitting a focused checkbox.
+// DisableDefaultKeys keeps the Press command, Enter or Space by default,
+// from clicking the checkbox while it has the focus.
 func (o CheckboxOptions) DisableDefaultKeys() CheckboxOpt {
 	return func(c *Checkbox) {
 		c.DisableDefaultKeys = true
 	}
 }
 
-// This function will return the internal Text object if this checkbox has a label, otherwise nil.
+// Text returns the widget showing the checkbox's label, or nil for a
+// checkbox without one.
 func (c *Checkbox) Text() *Text {
 	if c.label == nil {
 		return nil
@@ -245,12 +284,13 @@ func (c *Checkbox) Text() *Text {
 	return c.label.text
 }
 
-// This function will return the current state the checkbox is in.
+// State returns the checkbox's state.
 func (c *Checkbox) State() CheckState {
 	return c.state
 }
 
-// This function will allow you to update the checkbox's current state.
+// SetState sets the checkbox's state, telling of a change
+// (StateChangedEvent); it panics if a checkbox not tri-state is set greyed.
 func (c *Checkbox) SetState(state CheckState) {
 	if state == Greyed && !c.triState {
 		panic("Checkbox: only a tri-state checkbox can be Greyed.")
@@ -271,11 +311,14 @@ func (c *Checkbox) getStateChangedEvent() *event.Event {
 	return c.StateChangedEvent
 }
 
+// GetWidget returns the checkbox's widget.
 func (c *Checkbox) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// PreferredSize is the size of the box, and with a label the label's beside
+// it, Spacing apart: at least its widget's minimum size.
 func (c *Checkbox) PreferredSize() (int, int) {
 	c.init.Do()
 	if c.computedParams.Image == nil { // not validated yet, as before it joins a UI
@@ -330,14 +373,18 @@ func (c *Checkbox) place() {
 	c.label.SetLocation(img.Rect(lx, r.Min.Y, lx+lw, r.Max.Y))
 }
 
+// SetupInputLayer adds no input layer: the checkbox has none of its own.
 func (c *Checkbox) SetupInputLayer(_ *input.Layers) {
 	c.init.Do()
 }
 
+// RequestRelayout does nothing: the checkbox places its box and label as it
+// is placed (SetLocation).
 func (c *Checkbox) RequestRelayout() {
 	c.init.Do()
 }
 
+// Render draws the checkbox's image for its state, and its label.
 func (c *Checkbox) Render(screen *ebiten.Image) {
 	c.init.Do()
 
@@ -352,6 +399,8 @@ func (c *Checkbox) Render(screen *ebiten.Image) {
 	})
 }
 
+// Update updates the checkbox's widget, and clicks it by the Press command
+// while it has the focus.
 func (c *Checkbox) Update(updObj *UpdateObject) {
 	c.init.Do()
 
@@ -368,6 +417,7 @@ func (c *Checkbox) handleDefaultInput() {
 
 /** Focuser Interface - Start **/
 
+// Focus gives the checkbox the focus, or takes it away.
 func (c *Checkbox) Focus(focused bool) {
 	c.init.Do()
 	if focused != c.focused { // a change of the focus only
@@ -376,24 +426,33 @@ func (c *Checkbox) Focus(focused bool) {
 	c.focused = focused
 }
 
+// IsFocused reports whether the checkbox has the focus.
 func (c *Checkbox) IsFocused() bool {
 	return c.focused
 }
 
+// TabOrder returns the checkbox's place in the focus order.
 func (c *Checkbox) TabOrder() int {
 	return c.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the checkbox in
+// direction, as AddFocus set it, or nil.
 func (c *Checkbox) GetFocus(direction FocusDirection) Focuser {
 	return c.focusMap[direction]
 }
 
+// AddFocus sets the widget the focus moves to from the checkbox in
+// direction.
 func (c *Checkbox) AddFocus(direction FocusDirection, focus Focuser) {
 	c.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/
 
+// Click moves the checkbox on to its next state, as a click does: unchecked
+// to checked, then to greyed if tri-state, then to unchecked. A disabled
+// checkbox doesn't change.
 func (c *Checkbox) Click() {
 	c.init.Do()
 	if !c.widget.IsDisabled() {
@@ -427,6 +486,9 @@ func (c *Checkbox) createWidget() {
 	}
 }
 
+// Advance returns the state after s, as a click moves a checkbox on:
+// unchecked to checked, checked to greyed if triState or else to unchecked,
+// greyed to unchecked.
 func (s CheckState) Advance(triState bool) CheckState {
 	if s == Unchecked {
 		return Checked

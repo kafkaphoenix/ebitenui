@@ -11,6 +11,11 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// ScrollContainer shows its content through a view, scrolled to ScrollLeft
+// and ScrollTop, each from 0 at the start to 1 at the end. ScrollBy, a
+// drag, the keys and a gamepad while the view holds the focus, and the
+// focus moving to a widget in it scroll it; a ScrollPane adds scrollbars
+// and the wheel.
 type ScrollContainer struct {
 	ScrollLeft float64
 	ScrollTop  float64
@@ -42,6 +47,8 @@ type ScrollContainer struct {
 	renderBuf *image.MaskedRenderBuffer
 }
 
+// ScrollContainerOpt is an option of NewScrollContainer: it configures the
+// scroll container.
 type ScrollContainerOpt func(s *ScrollContainer)
 
 // ScrollContainerScrollMovedEventArgs are the arguments of ScrollMovedEvent:
@@ -87,6 +94,10 @@ type scrollDrag struct {
 	vx, vy              float64 // the scroll's speed, in pixels an update
 }
 
+// ScrollContainerImage is a scroll container's images: Idle behind the
+// view, and Disabled in its place while disabled; Mask, the shape the
+// content shows through; Focused while the view holds the focus. Idle and
+// Mask are required.
 type ScrollContainerImage struct {
 	Idle     *image.NineSlice
 	Disabled *image.NineSlice
@@ -96,11 +107,16 @@ type ScrollContainerImage struct {
 	Focused *image.NineSlice
 }
 
+// ScrollContainerOptions is the type of ScrollContainerOpts, whose methods
+// are the options of NewScrollContainer.
 type ScrollContainerOptions struct {
 }
 
+// ScrollContainerOpts holds the options of NewScrollContainer.
 var ScrollContainerOpts ScrollContainerOptions
 
+// NewScrollContainer makes a scroll container with the given options;
+// Content is required.
 func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 	s := &ScrollContainer{
 		ScrollMovedEvent: &event.Event{},
@@ -125,6 +141,9 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 	return s
 }
 
+// Validate takes the scroll container's images, its own or its theme's
+// lists', and validates its content. It panics without content, or without
+// an Idle or Mask image.
 func (s *ScrollContainer) Validate() {
 	if s.content == nil {
 		panic("ScrollContainer: Content is required.")
@@ -158,6 +177,7 @@ func (s *ScrollContainer) Validate() {
 	s.content.Validate()
 }
 
+// WidgetOpts sets the options of the scroll container's widget.
 func (o ScrollContainerOptions) WidgetOpts(opts ...WidgetOpt) ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.widgetOpts = append(s.widgetOpts, opts...)
@@ -172,12 +192,14 @@ func (o ScrollContainerOptions) Image(i *ScrollContainerImage) ScrollContainerOp
 	}
 }
 
+// Content sets the widget the scroll container shows; it is required.
 func (o ScrollContainerOptions) Content(c PreferredSizeLocateableWidget) ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.content = c
 	}
 }
 
+// Padding sets the room between the scroll container's edges and its view.
 func (o ScrollContainerOptions) Padding(p *Insets) ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.padding = p
@@ -202,28 +224,36 @@ func (o ScrollContainerOptions) TabOrder(tabOrder int) ScrollContainerOpt {
 	}
 }
 
+// StretchContentWidth makes the content as wide as the view, scrolling up
+// and down only.
 func (o ScrollContainerOptions) StretchContentWidth() ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.stretchContentWidth = true
 	}
 }
 
+// GetWidget returns the scroll container's widget.
 func (s *ScrollContainer) GetWidget() *Widget {
 	s.init.Do()
 	return s.widget
 }
 
+// SetLocation places the scroll container in rect.
 func (s *ScrollContainer) SetLocation(rect img.Rectangle) {
 	s.init.Do()
 	s.widget.Rect = rect
 }
 
+// PreferredSize is the content's preferred size with the padding, at least
+// its widget's minimum size.
 func (s *ScrollContainer) PreferredSize() (int, int) {
 	s.init.Do()
 	w, h := s.content.PreferredSize()
 	return s.widget.atLeastMin(w+s.padding.Dx(), h+s.padding.Dy())
 }
 
+// SetupInputLayer adds an input layer over the view for the content, and
+// the content's own; a hidden scroll container adds none.
 func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
 	s.init.Do()
 
@@ -245,6 +275,8 @@ func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
 	}
 }
 
+// Render draws the scroll container's image and its content, scrolled,
+// within the view.
 func (s *ScrollContainer) Render(screen *ebiten.Image) {
 	s.init.Do()
 
@@ -257,6 +289,8 @@ func (s *ScrollContainer) Render(screen *ebiten.Image) {
 	s.renderContent(screen)
 }
 
+// Update updates the scroll container's drag and its content, and scrolls
+// by the keys and a gamepad while the view holds the focus.
 func (s *ScrollContainer) Update(updObj *UpdateObject) {
 	s.init.Do()
 
@@ -285,6 +319,8 @@ func (s *ScrollContainer) GetFocusers() []Focuser {
 	return result
 }
 
+// GetDropTargets returns the drop targets the scroll container is and its
+// content holds.
 func (s *ScrollContainer) GetDropTargets() []HasWidget {
 	result := []HasWidget{}
 	if s.GetWidget().drop != nil {
@@ -374,11 +410,14 @@ func (s *ScrollContainer) placeContent() {
 	}
 }
 
+// ViewRect returns the view's rectangle on the screen: the scroll
+// container's, less its padding.
 func (s *ScrollContainer) ViewRect() img.Rectangle {
 	s.init.Do()
 	return s.padding.Apply(s.widget.Rect)
 }
 
+// ContentRect returns the content's rectangle on the screen, as scrolled.
 func (s *ScrollContainer) ContentRect() img.Rectangle {
 	return s.content.GetWidget().Rect
 }

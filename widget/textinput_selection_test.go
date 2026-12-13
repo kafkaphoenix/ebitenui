@@ -117,7 +117,7 @@ func monoInput(t *testing.T, s string) *widget.TextInput {
 
 // A double click selects the word it lands on as the button goes down the
 // second time, and keeps it while the button drags and as it comes up; a
-// third click places the caret. For ebitenui/ebitenui#350.
+// third click places the caret.
 func TestTextInput_DoubleClickSelectsAWord(t *testing.T) {
 	is := is.New(t)
 

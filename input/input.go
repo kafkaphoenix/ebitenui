@@ -50,6 +50,7 @@ const (
 	// DeviceKeyboardMouse is the keyboard and the mouse, a touch screen's
 	// fingers too: what a UI starts with.
 	DeviceKeyboardMouse Device = iota
+	// DeviceGamepad is a gamepad.
 	DeviceGamepad
 )
 

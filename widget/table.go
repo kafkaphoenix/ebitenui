@@ -117,10 +117,15 @@ type TableRowEventArgs struct {
 	Row   any
 }
 
+// TableRowHandlerFunc is a function told of a row chosen or activated
+// (TableOpts.RowSelectedHandler, TableOpts.RowActivatedHandler).
 type TableRowHandlerFunc func(args *TableRowEventArgs)
 
+// TableOpt is an option of NewTable: it configures the table.
 type TableOpt func(t *Table)
 
+// TableOptions is the type of TableOpts, whose methods are the options of
+// NewTable.
 type TableOptions struct{}
 
 // TableOpts holds the options of NewTable.
@@ -140,6 +145,7 @@ func NewTable(opts ...TableOpt) *Table {
 	return t
 }
 
+// WidgetOpts sets the options of the table's widget.
 func (o TableOptions) WidgetOpts(opts ...WidgetOpt) TableOpt {
 	return func(t *Table) { t.widgetOpts = append(t.widgetOpts, opts...) }
 }
@@ -194,10 +200,13 @@ func (o TableOptions) ListParams(p *ListParams) TableOpt {
 	return func(t *Table) { t.definedParams.List = p }
 }
 
+// HeaderImage sets the images of the header's cells, idle, hovered and
+// pressed.
 func (o TableOptions) HeaderImage(i *ButtonImage) TableOpt {
 	return func(t *Table) { t.definedParams.HeaderImage = i }
 }
 
+// Face sets the face of the cells' and the header's text.
 func (o TableOptions) Face(f *text.Face) TableOpt {
 	return func(t *Table) { t.definedParams.Face = f }
 }
@@ -207,6 +216,8 @@ func (o TableOptions) TextColors(cells, header color.Color) TableOpt {
 	return func(t *Table) { t.definedParams.TextColor, t.definedParams.HeaderTextColor = cells, header }
 }
 
+// CellPadding sets the room inside each cell; 6 pixels across and 3 up and
+// down by default.
 func (o TableOptions) CellPadding(p *Insets) TableOpt {
 	return func(t *Table) { t.definedParams.CellPadding = p }
 }
@@ -217,6 +228,8 @@ func (o TableOptions) SortMarks(ascending, descending *ebiten.Image) TableOpt {
 	return func(t *Table) { t.definedParams.SortAscending, t.definedParams.SortDescending = ascending, descending }
 }
 
+// HighlightImage sets the image behind highlighted rows (Highlight); a
+// faint white by default.
 func (o TableOptions) HighlightImage(i *image.NineSlice) TableOpt {
 	return func(t *Table) { t.definedParams.HighlightImage = i }
 }
@@ -359,6 +372,7 @@ func (t *Table) reorder() {
 	t.list.setOrder(t.order)
 }
 
+// GetWidget returns the widget of the table's container.
 func (t *Table) GetWidget() *Widget {
 	t.init.Do()
 	return t.container.GetWidget()
@@ -366,6 +380,7 @@ func (t *Table) GetWidget() *Widget {
 
 func (t *Table) takesPointerAt(x, y int) bool { return takesPointer(t.container, x, y) }
 
+// SetLocation places the table in rect.
 func (t *Table) SetLocation(rect img.Rectangle) {
 	t.init.Do()
 	t.container.SetLocation(rect)
@@ -383,11 +398,13 @@ func (t *Table) PreferredSize() (int, int) {
 	return t.prefW, h
 }
 
+// RequestRelayout marks the table to be laid out again.
 func (t *Table) RequestRelayout() {
 	t.init.Do()
 	t.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the table's header and body.
 func (t *Table) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
 	t.container.SetupInputLayer(layers)

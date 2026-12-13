@@ -47,12 +47,18 @@ func init() {
 	}))
 }
 
+// IsMobileBrowser reports whether the game runs in a mobile browser, by its
+// user agent.
 func IsMobileBrowser() bool {
 	navigator := js.Global().Get("navigator")
 	userAgent := navigator.Get("userAgent")
 	return MOBILE_BROWSER_REGEX.Match([]byte(userAgent.String()))
 }
 
+// Prompt has the hidden input take a text input's typing: the on-screen
+// keyboard mode shows, from value with the caret at cursorPos, the hidden
+// input at yPos on the page, cb told of the typing and sa of selecting all.
+// The keyboard opens at the next touch on the canvas.
 func Prompt(mode mobile.InputMode, title string, value string, cursorPos int, yPos int, cb InsertCallBack, sa SelectAllCallback) {
 	insertCB = cb
 	selectAllCB = sa
@@ -68,12 +74,14 @@ func Prompt(mode mobile.InputMode, title string, value string, cursorPos int, yP
 	started = true
 }
 
-// TODO: fix cursor position from being called every loop
+// SetCursorPosition selects the hidden input's text from cursorPos to
+// cursorPos2.
 func SetCursorPosition(cursorPos int, cursorPos2 int) {
 	p := document.Call("getElementById", "tempInput")
 	p.Call("setSelectionRange", cursorPos, cursorPos2)
 }
 
+// GetCursorPosition returns where the hidden input's caret is.
 func GetCursorPosition() int {
 	p := document.Call("getElementById", "tempInput")
 	return p.Get("selectionStart").Int()

@@ -27,9 +27,11 @@ type GridLayout struct {
 	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none; nil while a measure holds them
 }
 
-// GridLayoutOpt is a function that configures g.
+// GridLayoutOpt is an option of NewGridLayout: it configures the layout.
 type GridLayoutOpt func(g *GridLayout)
 
+// GridLayoutOptions is the type of GridLayoutOpts, whose methods are the
+// options of NewGridLayout.
 type GridLayoutOptions struct {
 }
 
@@ -52,13 +54,15 @@ type GridLayoutData struct {
 type GridLayoutPosition int
 
 const (
-	// GridLayoutPositionStart is the anchoring position for "left" (in the horizontal direction) or "top" (in the vertical direction.)
+	// GridLayoutPositionStart places a widget at the start of its cell: left
+	// across, top down.
 	GridLayoutPositionStart = GridLayoutPosition(iota)
 
-	// GridLayoutPositionStart is the center anchoring position.
+	// GridLayoutPositionCenter places a widget in the middle of its cell.
 	GridLayoutPositionCenter
 
-	// GridLayoutPositionStart is the anchoring position for "right" (in the horizontal direction) or "bottom" (in the vertical direction.)
+	// GridLayoutPositionEnd places a widget at the end of its cell: right
+	// across, bottom down.
 	GridLayoutPositionEnd
 )
 

@@ -9,25 +9,35 @@ import (
 )
 
 // The pointer over a text input, and the left button pressed on it, as a
-// button tells of them, and the images and colors they show. For
-// ebitenui/ebitenui#341.
+// button tells of them, and the images and colors they show.
 
+// TextInputPressedEventArgs are the arguments of a text input's
+// PressedEvent: the input, and the pointer's place off its corner.
 type TextInputPressedEventArgs struct {
 	TextInput        *TextInput
 	OffsetX, OffsetY int
 }
 
+// TextInputReleasedEventArgs are the arguments of a text input's
+// ReleasedEvent: the input, whether the pointer is inside it, and the
+// pointer's place off its corner.
 type TextInputReleasedEventArgs struct {
 	TextInput        *TextInput
 	Inside           bool
 	OffsetX, OffsetY int
 }
 
+// TextInputClickedEventArgs are the arguments of a text input's
+// ClickedEvent: the input, and the pointer's place off its corner.
 type TextInputClickedEventArgs struct {
 	TextInput        *TextInput
 	OffsetX, OffsetY int
 }
 
+// TextInputHoverEventArgs are the arguments of a text input's
+// CursorEnteredEvent, CursorMovedEvent and CursorExitedEvent: the input,
+// whether the pointer entered it (on entering and leaving), the pointer's
+// place off its corner, and how far it moved (on moving).
 type TextInputHoverEventArgs struct {
 	TextInput        *TextInput
 	Entered          bool
@@ -36,9 +46,20 @@ type TextInputHoverEventArgs struct {
 }
 
 type (
-	TextInputPressedHandlerFunc     func(args *TextInputPressedEventArgs)
-	TextInputReleasedHandlerFunc    func(args *TextInputReleasedEventArgs)
-	TextInputClickedHandlerFunc     func(args *TextInputClickedEventArgs)
+	// TextInputPressedHandlerFunc is a function told of the left button
+	// going down on a text input (TextInputOpts.PressedHandler).
+	TextInputPressedHandlerFunc func(args *TextInputPressedEventArgs)
+	// TextInputReleasedHandlerFunc is a function told of the left button
+	// coming up after a press on a text input
+	// (TextInputOpts.ReleasedHandler).
+	TextInputReleasedHandlerFunc func(args *TextInputReleasedEventArgs)
+	// TextInputClickedHandlerFunc is a function told of a click on a text
+	// input (TextInputOpts.ClickedHandler).
+	TextInputClickedHandlerFunc func(args *TextInputClickedEventArgs)
+	// TextInputCursorHoverHandlerFunc is a function told of the pointer
+	// entering, moving over or leaving a text input
+	// (TextInputOpts.CursorEnteredHandler, CursorMovedHandler and
+	// CursorExitedHandler).
 	TextInputCursorHoverHandlerFunc func(args *TextInputHoverEventArgs)
 )
 

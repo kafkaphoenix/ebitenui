@@ -76,8 +76,11 @@ type ScrollPane struct {
 	barAt     [2]int // where the pane last put each scrollbar
 }
 
+// ScrollPaneOpt is an option of NewScrollPane: it configures the pane.
 type ScrollPaneOpt func(p *ScrollPane)
 
+// ScrollPaneOptions is the type of ScrollPaneOpts, whose methods are the
+// options of NewScrollPane.
 type ScrollPaneOptions struct{}
 
 // ScrollPaneOpts holds the options of NewScrollPane.
@@ -203,6 +206,8 @@ func (p *ScrollPane) SetLocation(rect img.Rectangle) {
 	p.container.SetLocation(rect)
 }
 
+// Validate validates the view, the scrollbars and the content in the UI's
+// theme. It panics without Content.
 func (p *ScrollPane) Validate() {
 	if p.content == nil {
 		panic("ScrollPane: Content is required.")
@@ -252,6 +257,8 @@ func (p *ScrollPane) GetFocusers() []Focuser {
 	return p.container.GetFocusers()
 }
 
+// GetDropTargets returns the drop targets the pane and its content are and
+// hold.
 func (p *ScrollPane) GetDropTargets() []HasWidget {
 	p.init.Do()
 	return p.container.GetDropTargets()

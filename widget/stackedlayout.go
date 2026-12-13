@@ -15,9 +15,12 @@ type StackedLayout struct {
 	padding *Insets
 }
 
-// StackedLayoutOpt is a function that configures a.
+// StackedLayoutOpt is an option of NewStackedLayout: it configures the
+// layout.
 type StackedLayoutOpt func(a *StackedLayout)
 
+// StackedLayoutOptions is the type of StackedLayoutOpts, whose methods are
+// the options of NewStackedLayout.
 type StackedLayoutOptions struct {
 }
 

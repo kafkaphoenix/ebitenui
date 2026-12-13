@@ -20,8 +20,7 @@ import (
 // it has for that shape at the pointer by its offset, the system's hidden;
 // the images of a cursor updater in place of its own, the system's cursor
 // shown for a shape it has none for. With the pointer off the screen, or
-// not managing the cursor, it leaves the cursor be. For
-// ebitenui/ebitenui#65.
+// not managing the cursor, it leaves the cursor be.
 func TestUI_ManagesTheCursor(t *testing.T) {
 	d := uitest.Use(t)
 	var white *ebiten.Image

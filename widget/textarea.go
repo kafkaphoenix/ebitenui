@@ -11,6 +11,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// TextAreaParams are a text area's look: its face, text color, padding and
+// placing, the spacing to its scrollbars, BBCode stripped, link colors, its
+// scrollbars and its view's image and padding. A field left nil takes its
+// theme's (Theme.TextAreaTheme), then the default.
 type TextAreaParams struct {
 	Face                   *text.Face
 	ForegroundColor        color.Color
@@ -24,6 +28,10 @@ type TextAreaParams struct {
 	ScrollContainerPadding *Insets
 }
 
+// TextArea shows a text wrapped at its width in a view that scrolls, with
+// scrollbars as the text overflows it; it can take BBCode, keep a log's
+// last lines, and scroll itself to the start or end of its text as it
+// changes.
 type TextArea struct {
 	definedParams  TextAreaParams
 	computedParams TextAreaParams
@@ -49,29 +57,40 @@ type TextArea struct {
 	text      *Text
 }
 
+// ScrollMode is how a text area scrolls as its text changes
+// (TextAreaOpts.VerticalScrollMode, TextAreaOpts.HorizontalScrollMode).
 type ScrollMode int
 
 const (
-	// Default. Scrolling is not automatically handled.
+	// None leaves the scroll where it is; the default.
 	None ScrollMode = iota
 
-	// The TextArea is automatically scrolled to the beginning on change.
+	// ScrollBeginning scrolls to the start of the text at each change.
 	ScrollBeginning
 
-	// The TextArea is automatically scrolled to the end on change.
+	// ScrollEnd scrolls to the end of the text as the area is made and at
+	// each change.
 	ScrollEnd
 
-	// The TextArea will initially position the text at the end of the scroll area.
+	// PositionAtEnd scrolls to the end of the text as the area is made, and
+	// leaves the scroll where it is at each change.
 	PositionAtEnd
 )
 
+// TextAreaOpt is an option of NewTextArea: it configures the text area.
 type TextAreaOpt func(l *TextArea)
 
+// TextAreaOptions is the type of TextAreaOpts, whose methods are the
+// options of NewTextArea.
 type TextAreaOptions struct {
 }
 
+// TextAreaOpts holds the options of NewTextArea.
 var TextAreaOpts TextAreaOptions
 
+// NewTextArea makes a text area with the given options. Its look comes from
+// its options, then its UI's theme; Validate panics if it has no face or
+// text color.
 func NewTextArea(opts ...TextAreaOpt) *TextArea {
 	l := &TextArea{
 		init: &MultiOnce{},
@@ -86,6 +105,9 @@ func NewTextArea(opts ...TextAreaOpt) *TextArea {
 	return l
 }
 
+// Validate takes the text area's look from its options, its theme and the
+// defaults, and builds its view and text, keeping the scroll; it panics if
+// it has no face or text color.
 func (t *TextArea) Validate() {
 	t.init.Do()
 	t.populateComputedParams()
@@ -124,35 +146,38 @@ func (t *TextArea) populateComputedParams() {
 	}
 }
 
-// Specify the Container options for the text area.
+// ContainerOpts sets the options of the container holding the text area's
+// view.
 func (o TextAreaOptions) ContainerOpts(opts ...ContainerOpt) TextAreaOpt {
 	return func(l *TextArea) {
 		l.containerOpts = append(l.containerOpts, opts...)
 	}
 }
 
-// Specify the images for the scroll container.
+// ScrollContainerImage sets the images of the text area's view.
 func (o TextAreaOptions) ScrollContainerImage(image *ScrollContainerImage) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.ScrollContainerImage = image
 	}
 }
 
-// Specify the padding for the scroll container.
+// ScrollContainerPadding sets the room between the text area's view and its
+// text.
 func (o TextAreaOptions) ScrollContainerPadding(padding *Insets) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.ScrollContainerPadding = padding
 	}
 }
 
-// Specify the options for the scroll bars.
+// SliderParams sets the look of the text area's scrollbars.
 func (o TextAreaOptions) SliderParams(sliderParams *SliderParams) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.Slider = sliderParams
 	}
 }
 
-// Specify spacing between the text container and scrollbars.
+// ControlWidgetSpacing sets the room between the text area's view and its
+// scrollbars.
 func (o TextAreaOptions) ControlWidgetSpacing(s int) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.ControlWidgetSpacing = &s
@@ -194,49 +219,53 @@ func (o TextAreaOptions) TabOrder(tabOrder int) TextAreaOpt {
 	}
 }
 
-// Set how vertical scrolling should be handled.
+// VerticalScrollMode sets how the text area scrolls up and down as its text
+// changes; by default it doesn't.
 func (o TextAreaOptions) VerticalScrollMode(scrollMode ScrollMode) TextAreaOpt {
 	return func(l *TextArea) {
 		l.verticalScrollMode = scrollMode
 	}
 }
 
-// Set how horizontal scrolling should be handled.
+// HorizontalScrollMode sets how the text area scrolls sideways as its text
+// changes; by default it doesn't.
 func (o TextAreaOptions) HorizontalScrollMode(scrollMode ScrollMode) TextAreaOpt {
 	return func(l *TextArea) {
 		l.horizontalScrollMode = scrollMode
 	}
 }
 
-// Set the font face for this text area.
+// FontFace sets the face of the text area's text; it is required, here or
+// by the theme.
 func (o TextAreaOptions) FontFace(f *text.Face) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.Face = f
 	}
 }
 
-// Set the default color for the text area.
+// FontColor sets the color of the text area's text; it is required, here or
+// by the theme.
 func (o TextAreaOptions) FontColor(color color.Color) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.ForegroundColor = color
 	}
 }
 
-// Set how far from the edges of the textarea the text should be set.
+// TextPadding sets the room between the text area's edges and its text.
 func (o TextAreaOptions) TextPadding(i Insets) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.TextPadding = &i
 	}
 }
 
-// Set the positioning of the text within the text area.
+// TextPosition sets where the text sits within the text area.
 func (o TextAreaOptions) TextPosition(textPosition TextPositioning) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.TextPosition = &textPosition
 	}
 }
 
-// Set the initial Text for the text area.
+// Text sets the text area's text as it is made.
 func (o TextAreaOptions) Text(initialText string) TextAreaOpt {
 	return func(l *TextArea) {
 		l.initialText = initialText
@@ -272,63 +301,65 @@ func (o TextAreaOptions) StripBBCode(stripBBCode bool) TextAreaOpt {
 	}
 }
 
-// This option sets the idle and hover color for text that is wrapped in a
-// [link][/link] bbcode.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkColor sets the colors of the text's links, [link]...[/link] in
+// BBCode, idle and hovered; with ProcessBBCode only.
 func (o TextAreaOptions) LinkColor(linkColor *TextLinkColor) TextAreaOpt {
 	return func(t *TextArea) {
 		t.definedParams.LinkColor = linkColor
 	}
 }
 
-// Defines the handler to be called when a BBCode defined link is clicked.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkClickedEvent sets a function told of a link in the text clicked; with
+// ProcessBBCode only.
 func (o TextAreaOptions) LinkClickedEvent(linkClickedFunc LinkHandlerFunc) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkClickedFunc = linkClickedFunc
 	}
 }
 
-// Defines the handler to be called when the cursor enters a BBCode defined link.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkCursorEnteredEvent sets a function told of the pointer entering a
+// link in the text; with ProcessBBCode only.
 func (o TextAreaOptions) LinkCursorEnteredEvent(linkCursorEnteredFunc LinkHandlerFunc) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkCursorEnteredFunc = linkCursorEnteredFunc
 	}
 }
 
-// Defines the handler to be called when the cursor enters a BBCode defined link.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkCursorExitedEvent sets a function told of the pointer leaving a link
+// in the text; with ProcessBBCode only.
 func (o TextAreaOptions) LinkCursorExitedEvent(linkCursorExitedFunc LinkHandlerFunc) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkCursorExitedFunc = linkCursorExitedFunc
 	}
 }
 
+// GetWidget returns the widget of the text area's container.
 func (t *TextArea) GetWidget() *Widget {
 	t.init.Do()
 	return t.container.GetWidget()
 }
 
+// PreferredSize is the preferred size of the text area's container: its
+// view and scrollbars.
 func (t *TextArea) PreferredSize() (int, int) {
 	t.init.Do()
 	return t.container.PreferredSize()
 }
 
+// SetLocation places the text area in rect.
 func (t *TextArea) SetLocation(rect img.Rectangle) {
 	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
+// RequestRelayout marks the text area to be laid out again.
 func (t *TextArea) RequestRelayout() {
 	t.init.Do()
 	t.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the text area's view and
+// scrollbars.
 func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
 	t.container.SetupInputLayer(layers)
@@ -345,11 +376,13 @@ func (t *TextArea) GetFocusers() []Focuser {
 	return t.pane.GetFocusers()
 }
 
+// Render draws the text area: its view, the text in it, and its scrollbars.
 func (t *TextArea) Render(screen *ebiten.Image) {
 	t.init.Do()
 	t.container.Render(screen)
 }
 
+// Update updates the text area's view, text and scrollbars.
 func (t *TextArea) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
@@ -431,16 +464,21 @@ func (w *wrappedText) PreferredSize() (int, int) {
 	return w.Text.PreferredSize()
 }
 
+// PrependText puts value before the text, keeping at most MaxLines, the
+// first.
 func (t *TextArea) PrependText(value string) {
 	t.init.Do()
 	t.SetText(firstLines(value+t.text.Label, t.maxLines))
 }
 
+// AppendText puts value after the text, keeping at most MaxLines, the last.
 func (t *TextArea) AppendText(value string) {
 	t.init.Do()
 	t.SetText(t.text.Label + value)
 }
 
+// SetText sets the text, keeping at most MaxLines, the last, and scrolls as
+// the scroll modes say.
 func (t *TextArea) SetText(value string) {
 	t.init.Do()
 	t.text.Label = lastLines(value, t.maxLines)
@@ -494,6 +532,7 @@ func scrollTo(scroll *float64, mode ScrollMode) {
 	}
 }
 
+// GetText returns the text area's text.
 func (t *TextArea) GetText() string {
 	t.init.Do()
 	return t.text.Label

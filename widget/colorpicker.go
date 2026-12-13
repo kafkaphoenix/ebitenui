@@ -72,13 +72,20 @@ type ColorPickerChangedEventArgs struct {
 	Dragging    bool
 }
 
+// ColorPickerChangedHandlerFunc is a function told of a color picked
+// (ColorPickerOpts.ChangedHandler).
 type ColorPickerChangedHandlerFunc func(args *ColorPickerChangedEventArgs)
 
+// ColorPickerOpt is an option of NewColorPicker: it configures the color
+// picker.
 type ColorPickerOpt func(p *ColorPicker)
 
+// ColorPickerOptions is the type of ColorPickerOpts, whose methods are the
+// options of NewColorPicker.
 type ColorPickerOptions struct {
 }
 
+// ColorPickerOpts holds the options of NewColorPicker.
 var ColorPickerOpts ColorPickerOptions
 
 // trackSteps is how many shades the brightness slider's track holds.
@@ -87,6 +94,9 @@ const trackSteps = 64
 // hueSteps is how many hues the hue slider of Square holds, a degree each.
 const hueSteps = 360
 
+// NewColorPicker makes a color picker with the given options: a wheel 160
+// pixels across, its parts 8 pixels apart, at full brightness, unless they
+// say otherwise.
 func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 	p := &ColorPicker{
 		ChangedEvent: &event.Event{},
@@ -102,6 +112,7 @@ func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 	return p
 }
 
+// WidgetOpts sets the options of the color picker's widget.
 func (o ColorPickerOptions) WidgetOpts(opts ...WidgetOpt) ColorPickerOpt {
 	return func(p *ColorPicker) {
 		p.widgetOpts = append(p.widgetOpts, opts...)
@@ -206,6 +217,7 @@ func (o ColorPickerOptions) SliderHandle(handle *ButtonImage, size int) ColorPic
 	}
 }
 
+// ChangedHandler sets a function told of each color picked (ChangedEvent).
 func (o ColorPickerOptions) ChangedHandler(f ColorPickerChangedHandlerFunc) ColorPickerOpt {
 	return func(p *ColorPicker) {
 		p.ChangedEvent.AddHandler(event.WrapHandler(f))
@@ -246,41 +258,51 @@ func (p *ColorPicker) GetFocusers() []Focuser {
 	return p.container.GetFocusers()
 }
 
+// GetWidget returns the widget of the color picker's container.
 func (p *ColorPicker) GetWidget() *Widget {
 	p.init.Do()
 	return p.container.GetWidget()
 }
 
+// PreferredSize is the preferred size of the color picker's parts, one
+// under another.
 func (p *ColorPicker) PreferredSize() (int, int) {
 	p.init.Do()
 	return p.container.PreferredSize()
 }
 
+// SetLocation places the color picker in rect.
 func (p *ColorPicker) SetLocation(rect image.Rectangle) {
 	p.init.Do()
 	p.container.SetLocation(rect)
 }
 
+// RequestRelayout marks the color picker to be laid out again.
 func (p *ColorPicker) RequestRelayout() {
 	p.init.Do()
 	p.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the color picker's parts.
 func (p *ColorPicker) SetupInputLayer(layers *input.Layers) {
 	p.init.Do()
 	p.container.SetupInputLayer(layers)
 }
 
+// Validate validates the color picker's parts.
 func (p *ColorPicker) Validate() {
 	p.init.Do()
 	p.container.Validate()
 }
 
+// Render draws the color picker's parts.
 func (p *ColorPicker) Render(screen *ebiten.Image) {
 	p.init.Do()
 	p.container.Render(screen)
 }
 
+// Update updates the color picker's parts, picking a color as they are
+// pressed, dragged or moved by the keys.
 func (p *ColorPicker) Update(updObj *UpdateObject) {
 	p.init.Do()
 	p.container.Update(updObj)

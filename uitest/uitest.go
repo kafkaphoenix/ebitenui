@@ -69,30 +69,37 @@ func Use(t testing.TB) *Devices {
 	return d
 }
 
+// IsMouseButtonPressed reports whether Mouse holds button b.
 func (d *Devices) IsMouseButtonPressed(b ebiten.MouseButton) bool { return d.Mouse[b] }
 
+// CursorPosition returns Cursor.
 func (d *Devices) CursorPosition() (int, int) { return d.Cursor.X, d.Cursor.Y }
 
+// Wheel returns WheelX and WheelY, taking them.
 func (d *Devices) Wheel() (float64, float64) {
 	x, y := d.WheelX, d.WheelY
 	d.WheelX, d.WheelY = 0, 0
 	return x, y
 }
 
+// ScrollDelta returns ScrollX and ScrollY, taking them.
 func (d *Devices) ScrollDelta() (float64, float64) {
 	x, y := d.ScrollX, d.ScrollY
 	d.ScrollX, d.ScrollY = 0, 0
 	return x, y
 }
 
+// AppendInputChars appends Chars to chars, taking them.
 func (d *Devices) AppendInputChars(chars []rune) []rune {
 	chars = append(chars, d.Chars...)
 	d.Chars = d.Chars[:0]
 	return chars
 }
 
+// IsKeyPressed reports whether Keys holds key k.
 func (d *Devices) IsKeyPressed(k ebiten.Key) bool { return d.Keys[k] }
 
+// AppendGamepadIDs appends the IDs of Pads to ids: pad i's is i.
 func (d *Devices) AppendGamepadIDs(ids []ebiten.GamepadID) []ebiten.GamepadID {
 	for i := range d.Pads {
 		ids = append(ids, ebiten.GamepadID(i))
@@ -100,14 +107,19 @@ func (d *Devices) AppendGamepadIDs(ids []ebiten.GamepadID) []ebiten.GamepadID {
 	return ids
 }
 
+// IsStandardGamepadLayoutAvailable reports whether pad id is connected and
+// not Nonstandard.
 func (d *Devices) IsStandardGamepadLayoutAvailable(id ebiten.GamepadID) bool {
 	return int(id) < len(d.Pads) && !d.Pads[id].Nonstandard
 }
 
+// IsStandardGamepadButtonPressed reports whether pad id holds button b.
 func (d *Devices) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.StandardGamepadButton) bool {
 	return int(id) < len(d.Pads) && d.Pads[id].Buttons[b]
 }
 
+// StandardGamepadAxisValue returns where pad id's axis a is; 0 for a pad
+// not connected.
 func (d *Devices) StandardGamepadAxisValue(id ebiten.GamepadID, a ebiten.StandardGamepadAxis) float64 {
 	if int(id) >= len(d.Pads) {
 		return 0
@@ -115,6 +127,8 @@ func (d *Devices) StandardGamepadAxisValue(id ebiten.GamepadID, a ebiten.Standar
 	return d.Pads[id].Axes[a]
 }
 
+// AppendTouchIDs appends the IDs of Touches to ids, counting up from
+// FirstTouchID.
 func (d *Devices) AppendTouchIDs(ids []ebiten.TouchID) []ebiten.TouchID {
 	for i := range d.Touches {
 		ids = append(ids, d.FirstTouchID+ebiten.TouchID(i))
@@ -122,6 +136,7 @@ func (d *Devices) AppendTouchIDs(ids []ebiten.TouchID) []ebiten.TouchID {
 	return ids
 }
 
+// TouchPosition returns where touch id is; 0, 0 for one not on the screen.
 func (d *Devices) TouchPosition(id ebiten.TouchID) (int, int) {
 	i := int(id - d.FirstTouchID)
 	if i < 0 || i >= len(d.Touches) {
@@ -130,6 +145,9 @@ func (d *Devices) TouchPosition(id ebiten.TouchID) (int, int) {
 	return d.Touches[i].X, d.Touches[i].Y
 }
 
+// IsTouchscreen returns Touchscreen.
 func (d *Devices) IsTouchscreen() bool { return d.Touchscreen }
 
+// IsFocused reports whether the game's window has the focus: unless
+// Unfocused.
 func (d *Devices) IsFocused() bool { return !d.Unfocused }

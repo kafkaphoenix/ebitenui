@@ -107,9 +107,12 @@ func (c Command) String() string {
 type Source int
 
 const (
-	SourceKey   Source = iota + 1 // a keyboard key, with modifiers held
-	SourcePad                     // a gamepad button
-	SourceStick                   // a gamepad's stick pushed one way: half of its axis
+	// SourceKey is a keyboard key, with modifiers held.
+	SourceKey Source = iota + 1
+	// SourcePad is a gamepad button.
+	SourcePad
+	// SourceStick is a gamepad's stick pushed one way: half of its axis.
+	SourceStick
 )
 
 // Mod is a set of modifier keys held with a key: a combination, such as

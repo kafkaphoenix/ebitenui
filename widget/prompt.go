@@ -99,10 +99,14 @@ type promptCapsKey struct {
 	fill        [4]uint32
 }
 
+// PromptOpt is an option of NewPrompt: it configures the prompt.
 type PromptOpt func(p *Prompt)
 
+// PromptOptions is the type of PromptOpts, whose methods are the options of
+// NewPrompt.
 type PromptOptions struct{}
 
+// PromptOpts holds the options of NewPrompt.
 var PromptOpts PromptOptions
 
 // NewPrompt makes a prompt from opts.
@@ -156,10 +160,12 @@ func (o PromptOptions) ActivatedHandler(f func(args *PromptActivatedEventArgs)) 
 	}
 }
 
+// WidgetOpts sets the options of the prompt's widget.
 func (o PromptOptions) WidgetOpts(opts ...WidgetOpt) PromptOpt {
 	return func(p *Prompt) { p.widgetOpts = append(p.widgetOpts, opts...) }
 }
 
+// GetWidget returns the prompt's widget.
 func (p *Prompt) GetWidget() *Widget {
 	p.init.Do()
 	return p.widget
@@ -261,6 +267,8 @@ func (p *Prompt) shows(last input.Device) input.Device {
 	}
 }
 
+// PreferredSize is the size of the prompt's cap, with the ring's room, the
+// spacing and its text, in its padding: at least its widget's minimum size.
 func (p *Prompt) PreferredSize() (int, int) {
 	p.init.Do()
 	if p.computedParams.Spacing == nil { // not validated yet, as before it joins a UI
@@ -272,6 +280,7 @@ func (p *Prompt) PreferredSize() (int, int) {
 	return p.widget.atLeastMin(w, h)
 }
 
+// SetLocation places the prompt in rect.
 func (p *Prompt) SetLocation(rect img.Rectangle) {
 	p.init.Do()
 	p.widget.Rect = rect
@@ -366,6 +375,8 @@ func (p *Prompt) drawRing(screen *ebiten.Image) {
 	p.ring.draw(screen, p.widget.uiStateOf(), r, radius+width/2+2, width, 0, float32(p.HoldProgress()), p.computedParams.RingColor)
 }
 
+// Render draws the prompt's background, the cap of the device last used, a
+// hold's ring and its text.
 func (p *Prompt) Render(screen *ebiten.Image) {
 	p.init.Do()
 	p.widget.Render(screen)

@@ -12,6 +12,8 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// Graphic shows one of an image, centered in its rectangle; images for its
+// states; an animated GIF; or a nine-slice, drawn to its rectangle.
 type Graphic struct {
 	Image          *ebiten.Image
 	ImageNineSlice *image.NineSlice
@@ -44,13 +46,19 @@ type GraphicImage struct {
 	Hover    *ebiten.Image
 }
 
+// GraphicOpt is an option of NewGraphic: it configures the graphic.
 type GraphicOpt func(g *Graphic)
 
+// GraphicOptions is the type of GraphicOpts, whose methods are the options
+// of NewGraphic.
 type GraphicOptions struct {
 }
 
+// GraphicOpts holds the options of NewGraphic.
 var GraphicOpts GraphicOptions
 
+// NewGraphic makes a graphic with the given options; it panics unless they
+// give it exactly one of Image, Images, GIF and ImageNineSlice.
 func NewGraphic(opts ...GraphicOpt) *Graphic {
 	g := &Graphic{
 		init: &MultiOnce{},
@@ -81,18 +89,21 @@ func (g *Graphic) validate() {
 	}
 }
 
+// WidgetOpts sets the options of the graphic's widget.
 func (o GraphicOptions) WidgetOpts(opts ...WidgetOpt) GraphicOpt {
 	return func(g *Graphic) {
 		g.widgetOpts = append(g.widgetOpts, opts...)
 	}
 }
 
+// Image sets the image the graphic shows.
 func (o GraphicOptions) Image(i *ebiten.Image) GraphicOpt {
 	return func(g *Graphic) {
 		g.Image = i
 	}
 }
 
+// Images sets the graphic's images for its states.
 func (o GraphicOptions) Images(i *GraphicImage) GraphicOpt {
 	return func(g *Graphic) {
 		g.images = i
@@ -145,17 +156,20 @@ func eachGIFFrame(g *gif.GIF, f func(i int, frame *img.RGBA)) {
 	}
 }
 
+// ImageNineSlice sets the nine-slice the graphic draws to its rectangle.
 func (o GraphicOptions) ImageNineSlice(i *image.NineSlice) GraphicOpt {
 	return func(g *Graphic) {
 		g.ImageNineSlice = i
 	}
 }
 
+// GetWidget returns the graphic's widget.
 func (g *Graphic) GetWidget() *Widget {
 	g.init.Do()
 	return g.widget
 }
 
+// SetLocation places the graphic in rect.
 func (g *Graphic) SetLocation(rect img.Rectangle) {
 	g.init.Do()
 	g.widget.Rect = rect
@@ -181,16 +195,20 @@ func (g *Graphic) PreferredSize() (int, int) {
 	return g.widget.atLeastMin(s.X, s.Y)
 }
 
+// Validate does nothing: NewGraphic checks the graphic's options.
 func (g *Graphic) Validate() {
 
 }
 
+// Render draws the graphic.
 func (g *Graphic) Render(screen *ebiten.Image) {
 	g.init.Do()
 	g.widget.Render(screen)
 	g.draw(screen)
 }
 
+// Update moves a GIF on to its next frame as its delay runs out, paused
+// while hidden.
 func (g *Graphic) Update(updObj *UpdateObject) {
 	g.init.Do()
 

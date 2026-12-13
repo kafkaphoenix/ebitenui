@@ -61,8 +61,11 @@ const (
 	CanvasScaleNone
 )
 
+// CanvasOpt is an option of NewCanvas: it configures the canvas.
 type CanvasOpt func(c *Canvas)
 
+// CanvasOptions is the type of CanvasOpts, whose methods are the options of
+// NewCanvas.
 type CanvasOptions struct{}
 
 // CanvasOpts holds the options of NewCanvas.
@@ -78,6 +81,7 @@ func NewCanvas(opts ...CanvasOpt) *Canvas {
 	return c
 }
 
+// WidgetOpts sets the options of the canvas's widget.
 func (o CanvasOptions) WidgetOpts(opts ...WidgetOpt) CanvasOpt {
 	return func(c *Canvas) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
@@ -121,16 +125,19 @@ func (c *Canvas) MarkChanged() {
 	c.widget.markChanged()
 }
 
+// GetWidget returns the canvas's widget.
 func (c *Canvas) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// SetLocation places the canvas in rect.
 func (c *Canvas) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	c.widget.Rect = rect
 }
 
+// Validate makes the canvas's widget; a canvas takes nothing of a theme.
 func (c *Canvas) Validate() { c.init.Do() }
 
 // PreferredSize is its minimum size, or without one its picture's size,
@@ -183,6 +190,7 @@ func (c *Canvas) ToPicture(p img.Point) (img.Point, bool) {
 	return img.Pt(d.X*c.size.X/r.Dx(), d.Y*c.size.Y/r.Dy()), true
 }
 
+// Update updates the canvas's widget, which tells of the pointer over it.
 func (c *Canvas) Update(updObj *UpdateObject) {
 	c.init.Do()
 	c.widget.Update(updObj)

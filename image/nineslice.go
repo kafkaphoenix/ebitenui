@@ -51,6 +51,8 @@ func NewNineSlice(i *ebiten.Image, w [3]int, h [3]int) *NineSlice {
 	}
 }
 
+// NewFixedNineSlice makes a nine-slice of i that doesn't stretch: drawn at
+// any size, it draws i at its own size from the top left corner.
 func NewFixedNineSlice(i *ebiten.Image) *NineSlice {
 	return &NineSlice{
 		image:   i,

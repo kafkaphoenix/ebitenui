@@ -151,10 +151,14 @@ type knobDrawn struct {
 	faceGiven, given bool
 }
 
+// KnobOpt is an option of NewKnob: it configures the knob.
 type KnobOpt func(k *Knob)
 
+// KnobOptions is the type of KnobOpts, whose methods are the options of
+// NewKnob.
 type KnobOptions struct{}
 
+// KnobOpts holds the options of NewKnob.
 var KnobOpts KnobOptions
 
 // NewKnob makes a knob from 0 to 100 unless MinMax says otherwise, at its
@@ -173,10 +177,14 @@ func NewKnob(opts ...KnobOpt) *Knob {
 	return k
 }
 
+// MinMax sets the knob's range, from lowest to highest; 0 to 100 by
+// default.
 func (o KnobOptions) MinMax(lowest, highest int) KnobOpt {
 	return func(k *Knob) { k.Min, k.Max = lowest, highest }
 }
 
+// InitialCurrent sets the knob's value as it is made, told of by no event;
+// its Min by default.
 func (o KnobOptions) InitialCurrent(v int) KnobOpt {
 	return func(k *Knob) { k.Current = v }
 }
@@ -191,6 +199,8 @@ func (o KnobOptions) Params(p *KnobParams) KnobOpt {
 	return func(k *Knob) { k.definedParams = *p }
 }
 
+// TabOrder sets the knob's place in the focus order; below 0 it takes no
+// focus.
 func (o KnobOptions) TabOrder(order int) KnobOpt {
 	return func(k *Knob) { k.tabOrder = order }
 }
@@ -202,15 +212,18 @@ func (o KnobOptions) ChangedHandler(f func(args *KnobChangedEventArgs)) KnobOpt 
 	}
 }
 
+// WidgetOpts sets the options of the knob's widget.
 func (o KnobOptions) WidgetOpts(opts ...WidgetOpt) KnobOpt {
 	return func(k *Knob) { k.widgetOpts = append(k.widgetOpts, opts...) }
 }
 
+// GetWidget returns the knob's widget.
 func (k *Knob) GetWidget() *Widget {
 	k.init.Do()
 	return k.widget
 }
 
+// Focus gives the knob the focus, or takes it away.
 func (k *Knob) Focus(focused bool) {
 	k.init.Do()
 	if focused != k.focused {
@@ -219,9 +232,17 @@ func (k *Knob) Focus(focused bool) {
 	k.focused = focused
 }
 
-func (k *Knob) IsFocused() bool                                  { return k.focused }
-func (k *Knob) TabOrder() int                                    { return k.tabOrder }
-func (k *Knob) GetFocus(direction FocusDirection) Focuser        { return k.focusMap[direction] }
+// IsFocused reports whether the knob has the focus.
+func (k *Knob) IsFocused() bool { return k.focused }
+
+// TabOrder returns the knob's place in the focus order.
+func (k *Knob) TabOrder() int { return k.tabOrder }
+
+// GetFocus returns the widget the focus moves to from the knob in
+// direction, as AddFocus set it, or nil.
+func (k *Knob) GetFocus(direction FocusDirection) Focuser { return k.focusMap[direction] }
+
+// AddFocus sets the widget the focus moves to from the knob in direction.
 func (k *Knob) AddFocus(direction FocusDirection, focus Focuser) { k.focusMap[direction] = focus }
 
 // Angle is where the indicator points, in radians from straight up
@@ -272,6 +293,8 @@ func (k *Knob) drawOwn() {
 	}
 }
 
+// PreferredSize is the knob's Size, 48 pixels by default, square: at least
+// its widget's minimum size.
 func (k *Knob) PreferredSize() (int, int) {
 	k.init.Do()
 	s := 48
@@ -281,6 +304,7 @@ func (k *Knob) PreferredSize() (int, int) {
 	return k.widget.atLeastMin(s, s)
 }
 
+// SetLocation places the knob in rect.
 func (k *Knob) SetLocation(rect img.Rectangle) {
 	k.init.Do()
 	k.widget.Rect = rect
@@ -366,6 +390,8 @@ func (k *Knob) face() *ebiten.Image {
 	return f.Idle
 }
 
+// Render draws the knob in the largest square centered in its rectangle:
+// its track, its fill up to the value, its face and its indicator.
 func (k *Knob) Render(screen *ebiten.Image) {
 	k.init.Do()
 	k.widget.Render(screen)

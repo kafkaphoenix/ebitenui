@@ -55,7 +55,8 @@ type OnScreenKeyboard struct {
 	onClose   func()
 }
 
-// OnScreenKeyboardOpt configures an OnScreenKeyboard.
+// OnScreenKeyboardOpt is an option of NewOnScreenKeyboard: it configures
+// the keyboard.
 type OnScreenKeyboardOpt func(k *onScreenKeyboardConfig)
 
 type onScreenKeyboardConfig struct {
@@ -65,6 +66,8 @@ type onScreenKeyboardConfig struct {
 	rows          []string
 }
 
+// OnScreenKeyboardOptions is the type of OnScreenKeyboardOpts, whose
+// methods are the options of NewOnScreenKeyboard.
 type OnScreenKeyboardOptions struct{}
 
 // OnScreenKeyboardOpts holds the options of NewOnScreenKeyboard.

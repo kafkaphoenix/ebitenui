@@ -10,6 +10,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// TabBookParams are a tab book's look: its tab buttons', the room between
+// the buttons, between them and the pages, and around the pages. A field
+// left nil takes its theme's (Theme.TabbookTheme), then the default.
 type TabBookParams struct {
 	TabButton      *ButtonParams
 	TabSpacing     *int
@@ -17,6 +20,9 @@ type TabBookParams struct {
 	ContentPadding *Insets
 }
 
+// TabBook shows one of its tabs' pages at a time, with a button for each
+// tab to show it; the keys and a gamepad turn the tabs while it holds the
+// focus.
 type TabBook struct {
 	definedParams  TabBookParams
 	computedParams TabBookParams
@@ -49,6 +55,7 @@ type TabBook struct {
 	tabInView   bool // the strip scrolled to the tab shown: false until it is laid out
 }
 
+// TabBookOpt is an option of NewTabBook: it configures the tab book.
 type TabBookOpt func(t *TabBook)
 
 // TabPosition is where a TabBook's tab buttons run beside its pages.
@@ -74,11 +81,17 @@ func (p TabPosition) vertical() bool { return p == TabPositionLeft || p == TabPo
 // of them.
 func (p TabPosition) first() bool { return p == TabPositionTop || p == TabPositionLeft }
 
+// TabBookOptions is the type of TabBookOpts, whose methods are the options
+// of NewTabBook.
 type TabBookOptions struct {
 }
 
+// TabBookOpts holds the options of NewTabBook.
 var TabBookOpts TabBookOptions
 
+// NewTabBook makes a tab book with the given options. Its look comes from
+// its options, then its UI's theme; Validate panics without a tab or a look
+// it needs.
 func NewTabBook(opts ...TabBookOpt) *TabBook {
 	t := &TabBook{
 		TabSelectedEvent: &event.Event{},
@@ -96,6 +109,10 @@ func NewTabBook(opts ...TabBookOpt) *TabBook {
 	return t
 }
 
+// Validate takes the tab book's look from its options, its theme and the
+// defaults, and gives it to its buttons and pages. It panics without a tab,
+// or without the buttons' face, idle text color, or Idle and Pressed
+// images.
 func (t *TabBook) Validate() {
 	t.init.Do()
 	t.populateComputedParams()
@@ -169,18 +186,23 @@ func (t *TabBook) populateComputedParams() {
 	}
 }
 
+// ContainerOpts sets the options of the container holding the tab book's
+// buttons and pages.
 func (o TabBookOptions) ContainerOpts(opts ...ContainerOpt) TabBookOpt {
 	return func(t *TabBook) {
 		t.containerOpts = append(t.containerOpts, opts...)
 	}
 }
 
+// ContentPadding sets the room around the pages.
 func (o TabBookOptions) ContentPadding(contentPadding *Insets) TabBookOpt {
 	return func(t *TabBook) {
 		t.definedParams.ContentPadding = contentPadding
 	}
 }
 
+// TabButtonImage sets the images of the tab buttons; Idle and Pressed are
+// required, here or by the theme.
 func (o TabBookOptions) TabButtonImage(buttonImages *ButtonImage) TabBookOpt {
 	return func(t *TabBook) {
 		if t.definedParams.TabButton == nil {
@@ -190,12 +212,15 @@ func (o TabBookOptions) TabButtonImage(buttonImages *ButtonImage) TabBookOpt {
 	}
 }
 
+// TabButtonSpacing sets the room between the tab buttons.
 func (o TabBookOptions) TabButtonSpacing(s int) TabBookOpt {
 	return func(t *TabBook) {
 		t.definedParams.TabSpacing = &s
 	}
 }
 
+// TabButtonText sets the face and colors of the tab buttons' labels; a face
+// and an idle color are required, here or by the theme.
 func (o TabBookOptions) TabButtonText(face *text.Face, color *ButtonTextColor) TabBookOpt {
 	return func(t *TabBook) {
 		if t.definedParams.TabButton == nil {
@@ -206,6 +231,7 @@ func (o TabBookOptions) TabButtonText(face *text.Face, color *ButtonTextColor) T
 	}
 }
 
+// TabButtonTextPadding sets the room around the tab buttons' labels.
 func (o TabBookOptions) TabButtonTextPadding(textPadding *Insets) TabBookOpt {
 	return func(t *TabBook) {
 		if t.definedParams.TabButton == nil {
@@ -214,6 +240,8 @@ func (o TabBookOptions) TabButtonTextPadding(textPadding *Insets) TabBookOpt {
 		t.definedParams.TabButton.TextPadding = textPadding
 	}
 }
+
+// TabButtonMinSize sets the least size of the tab buttons.
 func (o TabBookOptions) TabButtonMinSize(minSize *image.Point) TabBookOpt {
 	return func(t *TabBook) {
 		if t.definedParams.TabButton == nil {
@@ -223,6 +251,7 @@ func (o TabBookOptions) TabButtonMinSize(minSize *image.Point) TabBookOpt {
 	}
 }
 
+// ContentSpacing sets the room between the tab buttons and the pages.
 func (o TabBookOptions) ContentSpacing(s int) TabBookOpt {
 	return func(t *TabBook) {
 		t.definedParams.ContentSpacing = &s
@@ -237,6 +266,7 @@ func (o TabBookOptions) TabPosition(p TabPosition) TabBookOpt {
 	}
 }
 
+// Tabs adds tabs to the tab book, in order; at least one is required.
 func (o TabBookOptions) Tabs(tabs ...*TabBookTab) TabBookOpt {
 	return func(t *TabBook) {
 		t.tabs = append(t.tabs, tabs...)
@@ -251,12 +281,15 @@ func (o TabBookOptions) InitialTab(tab *TabBookTab) TabBookOpt {
 	}
 }
 
+// TabSelectedHandler sets a function told of the tab shown changed
+// (TabSelectedEvent).
 func (o TabBookOptions) TabSelectedHandler(f TabBookTabSelectedHandlerFunc) TabBookOpt {
 	return func(t *TabBook) {
 		t.TabSelectedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// GetWidget returns the widget of the tab book's container.
 func (t *TabBook) GetWidget() *Widget {
 	t.init.Do()
 	return t.container.GetWidget()
@@ -284,21 +317,27 @@ func (t *TabBook) PreferredSize() (int, int) {
 	return x, y
 }
 
+// SetLocation places the tab book in rect.
 func (t *TabBook) SetLocation(rect image.Rectangle) {
 	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
+// RequestRelayout marks the tab book to be laid out again.
 func (t *TabBook) RequestRelayout() {
 	t.init.Do()
 	t.container.RequestRelayout()
 }
 
+// SetupInputLayer adds the input layers of the tab book's buttons and the
+// page shown.
 func (t *TabBook) SetupInputLayer(layers *input.Layers) {
 	t.init.Do()
 	t.container.SetupInputLayer(layers)
 }
 
+// GetDropTargets returns the drop targets the tab book's buttons and the
+// page shown are and hold.
 func (t *TabBook) GetDropTargets() []HasWidget {
 	t.init.Do()
 	return t.container.GetDropTargets()
@@ -311,12 +350,16 @@ func (t *TabBook) GetFocusers() []Focuser {
 	return t.container.GetFocusers()
 }
 
+// Render draws the tab book's buttons and the page shown.
 func (t *TabBook) Render(screen *ebiten.Image) {
 	t.init.Do()
 
 	t.container.Render(screen)
 }
 
+// Update updates the tab book's buttons, enabled as their tabs are, and the
+// page shown, and turns the tabs by the PreviousTab and NextTab actions
+// while it holds the focus.
 func (t *TabBook) Update(updObj *UpdateObject) {
 	t.init.Do()
 
@@ -498,7 +541,7 @@ func (t *TabBook) Tab() *TabBookTab {
 	return t.tab
 }
 
-// Return the button associated with the provided TabBookTab if not exists else nil.
+// GetTabButton returns the button of tab, or nil for a tab not in the book.
 func (t *TabBook) GetTabButton(tab *TabBookTab) *Button {
 	t.init.Do()
 

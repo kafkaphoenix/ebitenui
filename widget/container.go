@@ -12,6 +12,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
+// Container holds widgets, its children, which its layout places within it,
+// over its background if it has one; it can draw them at an opacity or
+// through a shader. Its children are disabled with it.
 type Container struct {
 	definedParams  PanelParams
 	computedParams PanelParams
@@ -43,15 +46,23 @@ type Container struct {
 	drawOffset img.Point
 }
 
+// ContainerOpt is an option of NewContainer: it configures the container.
 type ContainerOpt func(c *Container)
 
+// RemoveChildFunc takes out of a container the children AddChild added, as
+// it returns it.
 type RemoveChildFunc func()
 
+// ContainerOptions is the type of ContainerOpts, whose methods are the
+// options of NewContainer.
 type ContainerOptions struct {
 }
 
+// ContainerOpts holds the options of NewContainer.
 var ContainerOpts ContainerOptions
 
+// PreferredSizeLocateableWidget is a widget a container holds: it tells its
+// preferred size, is placed, and is validated.
 type PreferredSizeLocateableWidget interface {
 	HasWidget
 	PreferredSizer
@@ -59,6 +70,7 @@ type PreferredSizeLocateableWidget interface {
 	Validate()
 }
 
+// NewContainer makes a container with the given options.
 func NewContainer(opts ...ContainerOpt) *Container {
 	c := &Container{
 		init: &MultiOnce{},
@@ -73,6 +85,7 @@ func NewContainer(opts ...ContainerOpt) *Container {
 	return c
 }
 
+// WidgetOpts sets the options of the container's widget.
 func (o ContainerOptions) WidgetOpts(opts ...WidgetOpt) ContainerOpt {
 	return func(c *Container) {
 		c.widgetOpts = append(c.widgetOpts, opts...)
@@ -88,6 +101,8 @@ func (o ContainerOptions) BackgroundImage(i *image.NineSlice) ContainerOpt {
 	}
 }
 
+// Layout sets the layout placing the container's children; without one,
+// each is placed where it is put.
 func (o ContainerOptions) Layout(layout Layouter) ContainerOpt {
 	return func(c *Container) {
 		c.layout = layout
@@ -105,6 +120,9 @@ func (c *Container) addChildInit(child PreferredSizeLocateableWidget) {
 	child.GetWidget().passEventsTo(c.widget)
 }
 
+// AddChild adds children to the container, after those it holds, validating
+// them if it is validated, and asks for a layout; it panics on a nil child.
+// It returns a function taking them out again.
 func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveChildFunc {
 	c.init.Do()
 
@@ -125,6 +143,9 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 	}
 }
 
+// ReplaceChild puts add in the place of remove among the container's
+// children, taking remove out; a remove the container doesn't hold changes
+// nothing.
 func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add PreferredSizeLocateableWidget) {
 	for i, ch := range c.children {
 		if ch == remove {
@@ -186,6 +207,8 @@ func (w *Widget) unforward() {
 	w.forwards = [4]event.RemoveHandlerFunc{}
 }
 
+// RemoveChild takes child out of the container, closing the ephemeral
+// windows open, as its tooltips; a child it doesn't hold changes nothing.
 func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 	index := -1
 	for i, ch := range c.children {
@@ -208,6 +231,8 @@ func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 	c.closeEphemeralWindows = true
 }
 
+// RemoveChildren takes every child out of the container, closing the
+// ephemeral windows open.
 func (c *Container) RemoveChildren() {
 	for i := range c.children {
 		closeWidget(c.children[i])
@@ -219,10 +244,14 @@ func (c *Container) RemoveChildren() {
 	c.closeEphemeralWindows = true
 }
 
+// Children returns the container's children, in order; the slice is the
+// container's own.
 func (c *Container) Children() []PreferredSizeLocateableWidget {
 	return c.children
 }
 
+// RequestRelayout marks the container and its children to be laid out again
+// before they are next drawn.
 func (c *Container) RequestRelayout() {
 	c.init.Do()
 
@@ -235,11 +264,14 @@ func (c *Container) RequestRelayout() {
 	}
 }
 
+// GetWidget returns the container's widget.
 func (c *Container) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
 }
 
+// PreferredSize is its layout's preferred size for its children, at least
+// its background's least size and its widget's minimum size.
 func (c *Container) PreferredSize() (int, int) {
 	c.init.Do()
 	w, h := 0, 0
@@ -264,6 +296,8 @@ func (c *Container) PreferredSize() (int, int) {
 	return c.widget.atLeastMin(w, h)
 }
 
+// SetLocation places the container in rect, laying it out again as its
+// place changes.
 func (c *Container) SetLocation(rect img.Rectangle) {
 	c.init.Do()
 	if c.widget.Rect != rect {
@@ -272,10 +306,14 @@ func (c *Container) SetLocation(rect img.Rectangle) {
 	}
 }
 
+// IsValidated reports whether the container was validated, as a UI does
+// with its widgets.
 func (c *Container) IsValidated() bool {
 	return c.validated
 }
 
+// Validate takes the container's background, its own or its theme's, and
+// validates its children.
 func (c *Container) Validate() {
 	c.init.Do()
 	c.takeBackground()
@@ -322,6 +360,8 @@ func tabBackground(t *Theme) *image.NineSlice {
 	return t.TabTheme.BackgroundImage
 }
 
+// Render draws the container's background and its children shown, laid out
+// first if asked; a hidden container draws nothing.
 func (c *Container) Render(screen *ebiten.Image) {
 	c.init.Do()
 
@@ -354,6 +394,8 @@ func (c *Container) renderContent(screen *ebiten.Image) {
 	}
 }
 
+// Update updates the container's widget and its children, and passes on to
+// the UI what they ask of it (a relayout, ephemeral windows closed).
 func (c *Container) Update(updObj *UpdateObject) {
 	c.init.Do()
 
@@ -382,6 +424,9 @@ func (c *Container) doLayout() {
 	}
 }
 
+// SetupInputLayer adds the input layers of the container's children, with a
+// layer of its own for a focusable child that raises it
+// (Widget.ElevateLayer).
 func (c *Container) SetupInputLayer(layers *input.Layers) {
 	c.init.Do()
 
@@ -451,6 +496,8 @@ func appendFocusers(to []Focuser, w any) []Focuser {
 	return to
 }
 
+// GetDropTargets returns the drop targets the container and its children
+// are and hold.
 func (c *Container) GetDropTargets() []HasWidget {
 	var result []HasWidget
 	if c.GetWidget().drop != nil {

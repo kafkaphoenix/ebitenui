@@ -22,6 +22,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// TextInputParams are a text input's look and behavior: its images, colors,
+// padding, face, the repeat of held keys, secure text, how it submits, its
+// scroll and caret, multiline and its scrollbar. A field left nil takes its
+// theme's (Theme.TextInputTheme), then the default.
 type TextInputParams struct {
 	Image                *TextInputImage
 	Color                *TextInputColor
@@ -42,6 +46,9 @@ type TextInputParams struct {
 	Scrollbar *SliderParams
 }
 
+// TextInput is a field of text typed while it has the focus: a line, or
+// with Multiline several, edited by the keyboard and the editing commands,
+// selected by the pointer, and submitted by Enter.
 type TextInput struct {
 	definedParams  TextInputParams
 	computedParams TextInputParams
@@ -107,16 +114,24 @@ type TextInput struct {
 	shownText        string        // the text as drawn
 }
 
+// TextInputOpt is an option of NewTextInput: it configures the input.
 type TextInputOpt func(t *TextInput)
 
+// TextInputOptions is the type of TextInputOpts, whose methods are the
+// options of NewTextInput.
 type TextInputOptions struct {
 }
 
+// TextInputChangedEventArgs are the arguments of a text input's
+// ChangedEvent and SubmitEvent: the input and its text.
 type TextInputChangedEventArgs struct {
 	TextInput *TextInput
 	InputText string
 }
 
+// TextInputChangedHandlerFunc is a function told of a text input's text
+// changed or submitted (TextInputOpts.ChangedHandler,
+// TextInputOpts.SubmitHandler).
 type TextInputChangedHandlerFunc func(args *TextInputChangedEventArgs)
 
 // TextInputImage is a text input's image for each state (see
@@ -148,12 +163,16 @@ type TextInputColor struct {
 	Pressed       color.Color
 }
 
+// TextInputValidationFunc checks the text an edit would make: it returns
+// true to take it, or false and a replacement to take in its place, or
+// false and nil to refuse the edit.
 type TextInputValidationFunc func(newInputText string) (bool, *string)
 
 type textInputControlCommand int
 
 type textInputCommandFunc func()
 
+// TextInputOpts holds the options of NewTextInput.
 var TextInputOpts TextInputOptions
 
 const (
@@ -187,6 +206,9 @@ var textInputKeys = [...]struct {
 	{input.CommandTextDown, textInputGoDown},
 }
 
+// NewTextInput makes a text input with the given options. Its look comes
+// from its options, then its UI's theme; Validate panics if it has no face
+// or idle text color.
 func NewTextInput(opts ...TextInputOpt) *TextInput {
 	t := &TextInput{
 		ChangedEvent:       &event.Event{},
@@ -230,6 +252,9 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 	return t
 }
 
+// Validate takes the input's look and behavior from its options, its theme
+// and the defaults, and builds it; it panics if it has no face or idle text
+// color.
 func (t *TextInput) Validate() {
 	t.init.Do()
 	t.populateComputedParams()
@@ -284,110 +309,137 @@ func (t *TextInput) populateComputedParams() {
 	t.computedParams = params
 }
 
+// WidgetOpts sets the options of the input's widget.
 func (o TextInputOptions) WidgetOpts(opts ...WidgetOpt) TextInputOpt {
 	return func(t *TextInput) {
 		t.widgetOpts = append(t.widgetOpts, opts...)
 	}
 }
 
+// ChangedHandler sets a function told of the input's text changed
+// (ChangedEvent).
 func (o TextInputOptions) ChangedHandler(f TextInputChangedHandlerFunc) TextInputOpt {
 	return func(t *TextInput) {
 		t.ChangedEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// SubmitHandler sets a function told of the input's text submitted, by
+// Enter or Submit (SubmitEvent).
 func (o TextInputOptions) SubmitHandler(f TextInputChangedHandlerFunc) TextInputOpt {
 	return func(t *TextInput) {
 		t.SubmitEvent.AddHandler(event.WrapHandler(f))
 	}
 }
 
+// ClearOnSubmit sets whether a submit empties the input.
 func (o TextInputOptions) ClearOnSubmit(clearOnSubmit bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.ClearOnSubmit = &clearOnSubmit
 	}
 }
 
+// IgnoreEmptySubmit sets whether submitting an empty input tells nothing.
 func (o TextInputOptions) IgnoreEmptySubmit(ignoreEmptySubmit bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.IgnoreEmptySubmit = &ignoreEmptySubmit
 	}
 }
 
+// AllowDuplicateSubmit sets whether submitting the text submitted last
+// tells of it again; by default it doesn't.
 func (o TextInputOptions) AllowDuplicateSubmit(allowDuplicateSubmit bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.AllowDuplicateSubmit = &allowDuplicateSubmit
 	}
 }
 
+// Image sets the input's images for each of its states.
 func (o TextInputOptions) Image(i *TextInputImage) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Image = i
 	}
 }
 
+// Color sets the colors of the input's text and caret; Idle is required,
+// here or by the theme.
 func (o TextInputOptions) Color(c *TextInputColor) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Color = c
 	}
 }
 
+// Padding sets the room between the input's edges and its text.
 func (o TextInputOptions) Padding(i *Insets) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Padding = i
 	}
 }
 
+// Face sets the face of the input's text; it is required, here or by the
+// theme.
 func (o TextInputOptions) Face(f *text.Face) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Face = f
 	}
 }
 
+// RepeatInterval sets how often an editing command held repeats, once its
+// repeat delay is over; 35 ms by default.
 func (o TextInputOptions) RepeatInterval(i time.Duration) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.RepeatInterval = &i
 	}
 }
 
+// Validation sets the function checking each edit of the text before it is
+// taken.
 func (o TextInputOptions) Validation(f TextInputValidationFunc) TextInputOpt {
 	return func(t *TextInput) {
 		t.validationFunc = f
 	}
 }
 
+// Placeholder sets the text shown, in the disabled color, while the input
+// is empty.
 func (o TextInputOptions) Placeholder(s string) TextInputOpt {
 	return func(t *TextInput) {
 		t.placeholderText = s
 	}
 }
 
+// Secure sets whether the input shows its text as asterisks, as for a
+// password.
 func (o TextInputOptions) Secure(b bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Secure = &b
 	}
 }
 
+// CaretWidth sets the width of the input's caret in pixels; 2 by default.
 func (o TextInputOptions) CaretWidth(caretWidth int) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.CaretWidth = &caretWidth
 	}
 }
 
+// TabOrder sets the input's place in the focus order; below 0 it takes no
+// focus.
 func (o TextInputOptions) TabOrder(to int) TextInputOpt {
 	return func(t *TextInput) {
 		t.tabOrder = to
 	}
 }
 
-// Sets if the input will submit when pressing enter or not.
+// SubmitOnEnter sets whether Enter, the TextSubmit command, submits the
+// input; it does by default. In a multiline input it starts a new line.
 func (o TextInputOptions) SubmitOnEnter(submitOnEnter bool) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.SubmitOnEnter = &submitOnEnter
 	}
 }
 
-// Sets the keyboard type to use when viewed on a mobile browser.
+// MobileInputMode sets the keyboard a mobile browser shows for the input.
 //
 // https://css-tricks.com/everything-you-ever-wanted-to-know-about-inputmode
 func (o TextInputOptions) MobileInputMode(mobileInputMode mobile.InputMode) TextInputOpt {
@@ -396,9 +448,8 @@ func (o TextInputOptions) MobileInputMode(mobileInputMode mobile.InputMode) Text
 	}
 }
 
-// Sets how many pixels from the edge the cursor must be dragged prior to it scrolling in that direction.
-//
-// Default: 15.
+// ScrollSensitivity sets how near the input's edge, in pixels, the pointer
+// selecting must be to scroll its text that way; 15 by default.
 func (o TextInputOptions) ScrollSensitivity(scrollSensitivity int) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.ScrollSensitivity = &scrollSensitivity
@@ -407,16 +458,20 @@ func (o TextInputOptions) ScrollSensitivity(scrollSensitivity int) TextInputOpt 
 
 /*********** End of Configuration *****************/
 
+// GetWidget returns the input's widget.
 func (t *TextInput) GetWidget() *Widget {
 	t.init.Do()
 	return t.widget
 }
 
+// SetLocation places the input in rect.
 func (t *TextInput) SetLocation(rect img.Rectangle) {
 	t.init.Do()
 	t.widget.Rect = rect
 }
 
+// PreferredSize is 50 pixels wide and as tall as a line and the padding, at
+// least its widget's minimum size.
 func (t *TextInput) PreferredSize() (int, int) {
 	t.init.Do()
 	t.earlyParams()
@@ -425,6 +480,8 @@ func (t *TextInput) PreferredSize() (int, int) {
 	return t.widget.atLeastMin(50, h)
 }
 
+// Render draws the input's image for its state, its text, selection and
+// placeholder, and its caret while it has the focus.
 func (t *TextInput) Render(screen *ebiten.Image) {
 	t.init.Do()
 
@@ -440,6 +497,9 @@ func (t *TextInput) Render(screen *ebiten.Image) {
 	t.renderTextAndCaret(screen)
 }
 
+// Update runs the editing commands and types the keys pressed while the
+// input has the focus, selects by the pointer, and tells of the text
+// changed (ChangedEvent).
 func (t *TextInput) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.handleInput()
@@ -757,6 +817,7 @@ func (t *TextInput) selection() (start, end int) {
 	return min(t.dragStartIndex, t.cursorPosition), max(t.dragStartIndex, t.cursorPosition)
 }
 
+// CursorMoveLeft moves the caret a character to the left.
 func (t *TextInput) CursorMoveLeft() {
 	t.init.Do()
 	if t.cursorPosition > 0 {
@@ -765,6 +826,7 @@ func (t *TextInput) CursorMoveLeft() {
 	t.caret.ResetBlinking()
 }
 
+// CursorMoveRight moves the caret a character to the right.
 func (t *TextInput) CursorMoveRight() {
 	t.init.Do()
 	if t.cursorPosition < len([]rune(t.inputText)) {
@@ -797,6 +859,8 @@ func (t *TextInput) CursorMoveEnd() {
 	t.caret.ResetBlinking()
 }
 
+// Backspace deletes the selection, or else the character before the caret;
+// a disabled input changes nothing.
 func (t *TextInput) Backspace() {
 	t.init.Do()
 	if !t.widget.IsDisabled() {
@@ -810,6 +874,8 @@ func (t *TextInput) Backspace() {
 	t.caret.ResetBlinking()
 }
 
+// Delete deletes the selection, or else the character after the caret; a
+// disabled input changes nothing.
 func (t *TextInput) Delete() {
 	t.init.Do()
 	if !t.widget.IsDisabled() {
@@ -835,6 +901,10 @@ func (t *TextInput) submitWithEnter() {
 	}
 }
 
+// Submit tells of the input's text submitted (SubmitEvent), unless it is
+// empty and IgnoreEmptySubmit, or the text submitted last and not
+// AllowDuplicateSubmit; then empties the input with ClearOnSubmit, and
+// deselects.
 func (t *TextInput) Submit() {
 	t.init.Do()
 	t.earlyParams()
@@ -857,6 +927,7 @@ func (t *TextInput) Submit() {
 	t.DeselectText()
 }
 
+// SelectedText returns the text selected, or "".
 func (t *TextInput) SelectedText() string {
 	t.init.Do()
 	if t.dragStartIndex != -1 {
@@ -869,10 +940,12 @@ func (t *TextInput) SelectedText() string {
 	return ""
 }
 
+// DeselectText takes away the selection, leaving the text.
 func (t *TextInput) DeselectText() {
 	t.dragStartIndex = -1
 }
 
+// SelectAll selects the whole text, the caret at its end.
 func (t *TextInput) SelectAll() {
 	t.init.Do()
 	if len(t.inputText) > 0 {
@@ -1033,10 +1106,13 @@ func (t *TextInput) setCaretColor() {
 	}
 }
 
+// GetText returns the input's text.
 func (t *TextInput) GetText() string {
 	return t.inputText
 }
 
+// SetText sets the input's text, as its validation function takes it, with
+// the caret at its end; a change tells of it (ChangedEvent).
 func (t *TextInput) SetText(text string) {
 	t.setText(text, false)
 }
@@ -1072,6 +1148,8 @@ func (t *TextInput) setText(text string, isJS bool) {
 
 /** Focuser Interface - Start **/
 
+// Focus gives the input the focus, or takes it away, ending a selection and
+// the IME's composition.
 func (t *TextInput) Focus(focused bool) {
 	t.init.Do()
 	if focused != t.focused { // a change of the focus only
@@ -1089,18 +1167,23 @@ func (t *TextInput) Focus(focused bool) {
 	}
 }
 
+// IsFocused reports whether the input has the focus.
 func (t *TextInput) IsFocused() bool {
 	return t.focused
 }
 
+// TabOrder returns the input's place in the focus order.
 func (t *TextInput) TabOrder() int {
 	return t.tabOrder
 }
 
+// GetFocus returns the widget the focus moves to from the input in
+// direction, as AddFocus set it, or nil.
 func (t *TextInput) GetFocus(direction FocusDirection) Focuser {
 	return t.focusMap[direction]
 }
 
+// AddFocus sets the widget the focus moves to from the input in direction.
 func (t *TextInput) AddFocus(direction FocusDirection, focus Focuser) {
 	t.focusMap[direction] = focus
 }

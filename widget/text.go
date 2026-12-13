@@ -18,9 +18,15 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
+// ColorTag is the BBCode tag of a color: [color=#FFFFFF]text[/color].
 const ColorTag = "color"
+
+// LinkTag is the BBCode tag of a link: [link=id]text[/link].
 const LinkTag = "link"
 
+// TextParams are a text's look: its face, color, padding, link colors,
+// placing and shadow. A field left nil takes its theme's (Theme.TextTheme),
+// then the theme's face and text color.
 type TextParams struct {
 	Face      *text.Face
 	Color     color.Color
@@ -40,6 +46,9 @@ type TextShadow struct {
 	OffsetY float64
 }
 
+// Text shows a label in a face and color, on one line or wrapped at
+// MaxWidth, placed within its rectangle; it can take BBCode's colors and
+// links, and cut, wrap or scroll a line too long for its room.
 type Text struct {
 	definedParams  TextParams
 	computedParams TextParams
@@ -139,11 +148,15 @@ func sameLink(a, b *linkData) bool {
 	return a == b || a != nil && b != nil && a.n == b.n && a.id == b.id
 }
 
+// TextLinkColor is the color of a text's links, idle and hovered.
 type TextLinkColor struct {
 	Idle  color.Color
 	Hover color.Color
 }
 
+// LinkEventArgs are the arguments of a text's link events: the text, the
+// link's id, text and arguments, and where the pointer is off the text's
+// top left corner.
 type LinkEventArgs struct {
 	Text    *Text
 	ID      string
@@ -153,28 +166,42 @@ type LinkEventArgs struct {
 	OffsetY int
 }
 
+// LinkHandlerFunc is a function told of a link of a text clicked, entered
+// or left (TextOpts.LinkClickedHandler and the like).
 type LinkHandlerFunc func(args *LinkEventArgs)
 
+// TextPosition is where a text sits along an axis of its room: at its
+// start, center or end.
 type TextPosition int
 
 const (
+	// TextPositionStart puts the text at the start: left, or top.
 	TextPositionStart = TextPosition(iota)
+	// TextPositionCenter puts the text in the middle.
 	TextPositionCenter
+	// TextPositionEnd puts the text at the end: right, or bottom.
 	TextPositionEnd
 )
 
+// TextPositioning is where a text sits in its room, up and down and across.
 type TextPositioning struct {
 	VTextPosition TextPosition
 	HTextPosition TextPosition
 }
 
+// TextOpt is an option of NewText: it configures the text.
 type TextOpt func(t *Text)
 
+// TextOptions is the type of TextOpts, whose methods are the options of
+// NewText.
 type TextOptions struct {
 }
 
+// TextOpts holds the options of NewText.
 var TextOpts TextOptions
 
+// NewText makes a text with the given options. Its look comes from its
+// options, then its UI's theme; Validate panics if it has no face or color.
 func NewText(opts ...TextOpt) *Text {
 	t := &Text{
 		init:                   &MultiOnce{},
@@ -196,6 +223,8 @@ func NewText(opts ...TextOpt) *Text {
 	return t
 }
 
+// Validate takes the text's look from its options, its theme and the
+// defaults; it panics if it has no face or color.
 func (t *Text) Validate() {
 	t.init.Do()
 	t.populateComputedParams()
@@ -236,6 +265,7 @@ func (t *Text) populateComputedParams() {
 	t.computedParams = p
 }
 
+// WidgetOpts sets the options of the text's widget.
 func (o TextOptions) WidgetOpts(opts ...WidgetOpt) TextOpt {
 	return func(t *Text) {
 		t.widgetOpts = append(t.widgetOpts, opts...)
@@ -253,24 +283,28 @@ func (o TextOptions) Text(label string, face *text.Face, color color.Color) Text
 	}
 }
 
+// TextLabel sets the text's label.
 func (o TextOptions) TextLabel(label string) TextOpt {
 	return func(t *Text) {
 		t.Label = label
 	}
 }
 
+// TextFace sets the text's face; it is required, here or by the theme.
 func (o TextOptions) TextFace(face *text.Face) TextOpt {
 	return func(t *Text) {
 		t.definedParams.Face = face
 	}
 }
 
+// TextColor sets the text's color; it is required, here or by the theme.
 func (o TextOptions) TextColor(color color.Color) TextOpt {
 	return func(t *Text) {
 		t.definedParams.Color = color
 	}
 }
 
+// Padding sets the room around the text.
 func (o TextOptions) Padding(padding *Insets) TextOpt {
 	return func(t *Text) {
 		t.definedParams.Padding = padding
@@ -285,6 +319,8 @@ func (o TextOptions) Shadow(c color.Color, dx, dy float64) TextOpt {
 	}
 }
 
+// Position sets where the text sits in its room, across (h) and up and down
+// (v); at the start of both by default.
 func (o TextOptions) Position(h TextPosition, v TextPosition) TextOpt {
 	return func(t *Text) {
 		t.definedParams.Position = &TextPositioning{
@@ -318,10 +354,8 @@ func (o TextOptions) StripBBCode(stripBBCode bool) TextOpt {
 	}
 }
 
-// This option sets the idle and hover color for text that is wrapped in a
-// [link][/link] bbcode.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkColor sets the colors of the text's links, idle and hovered; with
+// ProcessBBCode only. Nil keeps the theme's.
 func (o TextOptions) LinkColor(linkColor *TextLinkColor) TextOpt {
 	return func(t *Text) {
 		if linkColor != nil {
@@ -337,9 +371,8 @@ func (o TextOptions) MaxWidth(maxWidth float64) TextOpt {
 	}
 }
 
-// Defines the handler to be called when a BBCode defined link is clicked.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkClickedHandler sets a function told of a link clicked
+// (LinkClickedEvent); with ProcessBBCode only.
 func (o TextOptions) LinkClickedHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
@@ -348,9 +381,8 @@ func (o TextOptions) LinkClickedHandler(f LinkHandlerFunc) TextOpt {
 	}
 }
 
-// Defines the handler to be called when the cursor enters a BBCode defined link.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkCursorEnteredHandler sets a function told of the pointer entering a
+// link (LinkCursorEnteredEvent); with ProcessBBCode only.
 func (o TextOptions) LinkCursorEnteredHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
@@ -359,9 +391,8 @@ func (o TextOptions) LinkCursorEnteredHandler(f LinkHandlerFunc) TextOpt {
 	}
 }
 
-// Defines the handler to be called when the cursor enters a BBCode defined link.
-//
-// Note: this is only used if ProcessBBCode is true.
+// LinkCursorExitedHandler sets a function told of the pointer leaving a
+// link (LinkCursorExitedEvent); with ProcessBBCode only.
 func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
 	return func(b *Text) {
 		if f != nil {
@@ -423,16 +454,20 @@ func (t *Text) SetPosition(position *TextPositioning) {
 	setTextParam(t, &t.definedParams.Position, &t.computedParams.Position, position)
 }
 
+// GetWidget returns the text's widget.
 func (t *Text) GetWidget() *Widget {
 	t.init.Do()
 	return t.widget
 }
 
+// SetLocation places the text in rect.
 func (t *Text) SetLocation(rect image.Rectangle) {
 	t.init.Do()
 	t.widget.Rect = rect
 }
 
+// PreferredSize is the size of the text as measured, wrapped at MaxWidth,
+// with its padding: at least its widget's minimum size.
 func (t *Text) PreferredSize() (int, int) {
 	t.init.Do()
 	if t.computedParams.Padding == nil { // not validated yet, as before it joins a UI
@@ -450,12 +485,16 @@ func (t *Text) PreferredSize() (int, int) {
 	return t.widget.atLeastMin(w, h)
 }
 
+// Render draws the text, its shadow under it.
 func (t *Text) Render(screen *ebiten.Image) {
 	t.init.Do()
 	t.widget.Render(screen)
 	t.draw(screen)
 }
 
+// Update asks for a layout when the text's size changed, runs its overflow
+// (the cut text's tooltip, the marquee), and tells of its links while
+// shown.
 func (t *Text) Update(updObj *UpdateObject) {
 	t.init.Do()
 
