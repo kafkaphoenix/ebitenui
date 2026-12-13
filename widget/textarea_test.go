@@ -13,11 +13,7 @@ import (
 // A text area starts at the top of its text, and the left of it: its
 // sliders, which count thousandths, start at 0.
 func TestTextAreaStartsAtTheTop(t *testing.T) {
-	a := widget.NewTextArea(
-		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		widget.TextAreaOpts.FontFace(loadFont(t)),
-		widget.TextAreaOpts.FontColor(color.White),
+	a := newTextArea(t,
 		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a long line, longer than the area is wide\n", 40)),
@@ -48,11 +44,7 @@ func TestTextAreaScrollsAsItsTextChanges(t *testing.T) {
 		"only as it is made": {widget.PositionAtEnd, func(*widget.Slider) int { return left }},
 	} {
 		t.Run(name, func(t *testing.T) {
-			a := widget.NewTextArea(
-				widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-				widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-				widget.TextAreaOpts.FontFace(loadFont(t)),
-				widget.TextAreaOpts.FontColor(color.White),
+			a := newTextArea(t,
 				widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 				widget.TextAreaOpts.VerticalScrollMode(tc.mode),
 				widget.TextAreaOpts.Text(text),
@@ -80,11 +72,7 @@ func TestTextAreaScrollsAsItsTextChanges(t *testing.T) {
 // A text area places its text and its slider without drawing
 // (PlaceChildren), as UI.Layout has it.
 func TestTextAreaPlacesItsParts(t *testing.T) {
-	a := widget.NewTextArea(
-		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		widget.TextAreaOpts.FontFace(loadFont(t)),
-		widget.TextAreaOpts.FontColor(color.White),
+	a := newTextArea(t,
 		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
@@ -96,16 +84,21 @@ func TestTextAreaPlacesItsParts(t *testing.T) {
 	}
 }
 
+// newTextArea returns a text area of empty looks and white text.
+func newTextArea(t *testing.T, opts ...widget.TextAreaOpt) *widget.TextArea {
+	t.Helper()
+	return widget.NewTextArea(append([]widget.TextAreaOpt{
+		widget.TextAreaOpts.ScrollContainerImage(emptyView(t)),
+		widget.TextAreaOpts.SliderParams(emptySlider(t)),
+		widget.TextAreaOpts.FontFace(loadFont(t)),
+		widget.TextAreaOpts.FontColor(color.White),
+	}, opts...)...)
+}
+
 // newLog returns a text area keeping at most lines lines.
 func newLog(t *testing.T, lines int, opts ...widget.TextAreaOpt) *widget.TextArea {
 	t.Helper()
-	a := widget.NewTextArea(append([]widget.TextAreaOpt{
-		widget.TextAreaOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
-		widget.TextAreaOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}),
-		widget.TextAreaOpts.FontFace(loadFont(t)),
-		widget.TextAreaOpts.FontColor(color.White),
-		widget.TextAreaOpts.MaxLines(lines),
-	}, opts...)...)
+	a := newTextArea(t, append([]widget.TextAreaOpt{widget.TextAreaOpts.MaxLines(lines)}, opts...)...)
 	a.Validate()
 	return a
 }

@@ -1,7 +1,6 @@
 package ebitenui_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"testing"
@@ -12,9 +11,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // twoUIs runs a and b over one 200 by 100 screen a frame at a time, as a
@@ -90,13 +87,8 @@ func TestTwoUIs_EachItsHover(t *testing.T) {
 // inputUI returns a UI of a text input holding text, focused.
 func inputUI(t *testing.T, text0 string) (*ebitenui.UI, *widget.TextInput) {
 	t.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 12}
 	in := widget.NewTextInput(
-		widget.TextInputOpts.Face(&face),
+		widget.TextInputOpts.Face(goFace(t, 12)),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}),
 		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)),
 	)

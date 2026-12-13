@@ -14,23 +14,15 @@ import (
 	"github.com/matryer/is"
 )
 
-// titledWindow opens a window titled "Settings", with a close and a
-// minimize button, over contents 240 by 160, at 50,50, in the dark theme's
-// UI on a 640 by 480 screen, and draws two frames.
+// titledWindow opens a draggable window titled "Settings", with a close
+// and a minimize button, over contents 240 by 160 at 50, 50, as
+// placedWindow does.
 func titledWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 160)))
-	w := widget.NewWindow(append([]widget.WindowOpt{
-		widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Settings"),
-		widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Draggable(),
+	return placedWindow(t, image.Pt(50, 50), image.Pt(240, 160), append([]widget.WindowOpt{
+		widget.WindowOpts.Title("Settings"), widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(),
+		widget.WindowOpts.Draggable(),
 	}, opts...)...)
-	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
-	ui.AddWindow(w)
-	_, h := w.GetContainer().PreferredSize()
-	w.SetLocation(image.Rect(50, 50, 290, 50+h))
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(2)
-	return w, ui, drv
 }
 
 func rectOf(w *widget.Window) image.Rectangle { return w.GetContainer().GetWidget().Rect }

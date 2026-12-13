@@ -33,10 +33,7 @@ func statesInput(t *testing.T, images *widget.TextInputImage, colors *widget.Tex
 // drew with.
 func at(t *testing.T, ti *widget.TextInput, d *uitest.Devices, x int, down bool) (*eimage.NineSlice, color.Color) {
 	t.Helper()
-	inputOf(ti).point(d, x, 10, down)
-	ti.Update(&widget.UpdateObject{})
-	inputOf(ti).after()
-	event.ExecuteDeferred()
+	pointAt(ti, d, image.Pt(x, 10), down)
 	ti.Render(ebiten.NewImage(200, 20))
 	return ti.StateImage(), ti.Text().ComputedParams().Color
 }

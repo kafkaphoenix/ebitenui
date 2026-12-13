@@ -115,15 +115,6 @@ func monoInput(t *testing.T, s string) *widget.TextInput {
 	return ti
 }
 
-// pointAt moves the pointer to x with the left button down or not and
-// runs an update of ti.
-func pointAt(ti *widget.TextInput, d *uitest.Devices, x int, down bool) {
-	inputOf(ti).point(d, x, 10, down)
-	ti.Update(&widget.UpdateObject{})
-	inputOf(ti).after()
-	event.ExecuteDeferred()
-}
-
 // A double click selects the word it lands on as the button goes down the
 // second time, and keeps it while the button drags and as it comes up; a
 // third click places the caret. For ebitenui/ebitenui#350.
@@ -132,27 +123,27 @@ func TestTextInput_DoubleClickSelectsAWord(t *testing.T) {
 
 	d := uitest.Use(t)
 	ti := monoInput(t, "hello brave world")
-	pointAt(ti, d, 57, true) // between r and a
-	pointAt(ti, d, 57, false)
+	pointAt(ti, d, image.Pt(57, 10), true) // between r and a
+	pointAt(ti, d, image.Pt(57, 10), false)
 	is.Equal(ti.SelectedText(), "")
-	pointAt(ti, d, 57, true)
+	pointAt(ti, d, image.Pt(57, 10), true)
 	is.Equal(ti.SelectedText(), "brave") // as it goes down
-	pointAt(ti, d, 120, true)
+	pointAt(ti, d, image.Pt(120, 10), true)
 	is.Equal(ti.SelectedText(), "brave") // dragged
-	pointAt(ti, d, 120, false)
+	pointAt(ti, d, image.Pt(120, 10), false)
 	is.Equal(ti.SelectedText(), "brave") // let go
 
-	pointAt(ti, d, 57, true)
-	pointAt(ti, d, 57, false)
+	pointAt(ti, d, image.Pt(57, 10), true)
+	pointAt(ti, d, image.Pt(57, 10), false)
 	is.Equal(ti.SelectedText(), "") // a third click
 	is.Equal(ti.CursorPosition(), 8)
 
 	for range ebiten.TPS() {
-		pointAt(ti, d, 57, false)
+		pointAt(ti, d, image.Pt(57, 10), false)
 	}
-	pointAt(ti, d, 0, true)
-	pointAt(ti, d, 35, true)
-	pointAt(ti, d, 35, false)
+	pointAt(ti, d, image.Pt(0, 10), true)
+	pointAt(ti, d, image.Pt(35, 10), true)
+	pointAt(ti, d, image.Pt(35, 10), false)
 	is.Equal(ti.SelectedText(), "hello") // a drag selects again
 }
 
@@ -162,13 +153,13 @@ func TestTextInput_DoubleClickTooSlow(t *testing.T) {
 
 	d := uitest.Use(t)
 	ti := monoInput(t, "hello brave world")
-	pointAt(ti, d, 57, true)
-	pointAt(ti, d, 57, false)
+	pointAt(ti, d, image.Pt(57, 10), true)
+	pointAt(ti, d, image.Pt(57, 10), false)
 	for range ebiten.TPS() {
-		pointAt(ti, d, 57, false)
+		pointAt(ti, d, image.Pt(57, 10), false)
 	}
-	pointAt(ti, d, 57, true)
-	pointAt(ti, d, 57, false)
+	pointAt(ti, d, image.Pt(57, 10), true)
+	pointAt(ti, d, image.Pt(57, 10), false)
 	is.Equal(ti.SelectedText(), "")
 	is.Equal(ti.CursorPosition(), 8)
 }
@@ -179,11 +170,11 @@ func TestTextInput_ShiftClick(t *testing.T) {
 
 	d := uitest.Use(t)
 	ti := monoInput(t, "hello brave world")
-	pointAt(ti, d, 42, true) // before b
-	pointAt(ti, d, 42, false)
+	pointAt(ti, d, image.Pt(42, 10), true) // before b
+	pointAt(ti, d, image.Pt(42, 10), false)
 	d.Keys[ebiten.KeyShift] = true
-	pointAt(ti, d, 77, true) // after e
-	pointAt(ti, d, 77, false)
+	pointAt(ti, d, image.Pt(77, 10), true) // after e
+	pointAt(ti, d, image.Pt(77, 10), false)
 	is.Equal(ti.SelectedText(), "brave")
 }
 
@@ -268,12 +259,7 @@ func TestTextInput_DragOutside(t *testing.T) {
 		{image.Pt(77, 60), "brave"}, // below it, after the e
 	} {
 		ti := monoInput(t, "hello brave world")
-		at := func(p image.Point, down bool) {
-			inputOf(ti).point(d, p.X, p.Y, down)
-			ti.Update(&widget.UpdateObject{})
-			inputOf(ti).after()
-			event.ExecuteDeferred()
-		}
+		at := func(p image.Point, down bool) { pointAt(ti, d, p, down) }
 		at(image.Pt(42, 10), true) // before b
 		at(c.to, true)
 		at(c.to, false)

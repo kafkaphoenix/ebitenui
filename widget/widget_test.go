@@ -5,6 +5,7 @@ import (
 	_ "embed"
 	"fmt"
 	img "image"
+	"image/color"
 	"log"
 	"sync"
 	"testing"
@@ -94,43 +95,22 @@ func newNineSliceEmpty(t *testing.T) *image.NineSlice {
 	return image.NewNineSliceSimple(newImageEmpty(t), 0, 0)
 }
 
-func leftMouseButtonClick(w widget.HasWidget, t *testing.T) {
+// emptyView returns a scroll container's images, all empty.
+func emptyView(t *testing.T) *widget.ScrollContainerImage {
 	t.Helper()
-	w.GetWidget().MouseButtonClickedEvent.Fire(&widget.MouseButtonClickedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-	})
-
-	event.ExecuteDeferred()
+	return &widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}
 }
 
-func leftMouseButtonPress(w widget.HasWidget, t *testing.T) {
+// emptySlider returns a scroll bar's images, all empty.
+func emptySlider(t *testing.T) *widget.SliderParams {
 	t.Helper()
-
-	w.GetWidget().MouseButtonPressedEvent.Fire(&widget.MouseButtonPressedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-	})
-
-	event.ExecuteDeferred()
+	return &widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}
 }
 
-func leftMouseButtonRelease(w widget.HasWidget, t *testing.T) {
-	t.Helper()
-
-	w.GetWidget().MouseButtonReleasedEvent.Fire(&widget.MouseButtonReleasedEventArgs{
-		Widget:  w.GetWidget(),
-		Button:  ebiten.MouseButtonLeft,
-		OffsetX: 0,
-		OffsetY: 0,
-		Inside:  true,
-	})
-
-	event.ExecuteDeferred()
+// clearColors returns a list's entry colors, all clear.
+func clearColors() *widget.ListEntryColor {
+	c := color.Transparent
+	return &widget.ListEntryColor{Unselected: c, Selected: c, DisabledUnselected: c, DisabledSelected: c, SelectedBackground: c, DisabledSelectedBackground: c}
 }
 
 func render(r ValidatedRenderer, t *testing.T) {
@@ -190,6 +170,50 @@ func inputOf(w any) *testInput {
 	in := stateOf(w).Input()
 	in.KeyFocus = true
 	return &testInput{State: in}
+}
+
+// center returns r's middle.
+func center(r img.Rectangle) img.Point { return img.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2) }
+
+// pointAt puts the pointer at p, the left button down or not, and runs an
+// update of w, a widget in no UI.
+func pointAt(w widget.Updater, d *uitest.Devices, p img.Point, down bool) {
+	d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = p, down
+	updateOnce(w, &widget.UpdateObject{})
+}
+
+// clickAt presses the left button at p over w, a widget in no UI, for an
+// update and lets go for another.
+func clickAt(w widget.Updater, d *uitest.Devices, p img.Point) {
+	pointAt(w, d, p, true)
+	pointAt(w, d, p, false)
+}
+
+// label is the label of an entry that is a string: the string.
+func label(e any) string { return e.(string) }
+
+// updateOnce runs an update of w as its UI does: its input reads the
+// stand-in devices, w updates with u, the input ends its frame and the
+// deferred events run.
+func updateOnce(w widget.Updater, u *widget.UpdateObject) {
+	in := inputOf(w)
+	in.update()
+	w.Update(u)
+	in.after()
+	event.ExecuteDeferred()
+}
+
+// updateAllocs returns the allocations of an update of w, as its UI runs
+// it (its input's frame around it, one UpdateObject for every update), on
+// average over 100.
+func updateAllocs(w widget.Updater) float64 {
+	u := &widget.UpdateObject{}
+	in := inputOf(w)
+	return testing.AllocsPerRun(100, func() {
+		in.update()
+		w.Update(u)
+		in.after()
+	})
 }
 
 // update starts a frame of the input, reading the stand-in devices, as a

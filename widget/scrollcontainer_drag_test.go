@@ -17,11 +17,9 @@ import (
 // pointerAt moves the pointer to y over the middle of a 50 px wide view,
 // with the button down or not, and runs an update and a draw. The draw
 // doesn't validate again: a List rebuilds itself when validated.
-func pointerAt(t *testing.T, r ValidatedRenderer, u interface{ Update(*widget.UpdateObject) }, d *uitest.Devices, y int, pressed bool) {
+func pointerAt(t *testing.T, r ValidatedRenderer, u widget.Updater, d *uitest.Devices, y int, pressed bool) {
 	t.Helper()
-	inputOf(u).point(d, 25, y, pressed)
-	u.Update(&widget.UpdateObject{})
-	event.ExecuteDeferred()
+	pointAt(u, d, img.Pt(25, y), pressed)
 	r.Render(ebiten.NewImage(1, 1))
 	event.ExecuteDeferred()
 }

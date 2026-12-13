@@ -38,36 +38,77 @@ func (d *Driver) Frames(n int) {
 
 // Click moves the pointer to at, presses the left button for a frame and
 // lets go of it for another.
-func (d *Driver) Click(at image.Point) {
-	d.Cursor = at
-	d.Mouse[ebiten.MouseButtonLeft] = true
-	d.Frames(1)
-	d.Mouse[ebiten.MouseButtonLeft] = false
-	d.Frames(1)
-}
+func (d *Driver) Click(at image.Point) { d.stroke(at, at, 0, d.mouse) }
 
 // ClickIn clicks in the middle of r, such as a widget's rectangle.
 func (d *Driver) ClickIn(r image.Rectangle) {
 	d.Click(image.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2))
 }
 
+// Press moves the pointer to at and presses the left button for a frame,
+// keeping it down: a click's first half.
+func (d *Driver) Press(at image.Point) {
+	d.mouse(at, true)
+	d.Frames(1)
+}
+
+// Release lets go of the left button where the pointer is for a frame: a
+// click's second half.
+func (d *Driver) Release() {
+	d.mouse(d.Cursor, false)
+	d.Frames(1)
+}
+
+// Drag presses the left button at from for a frame, moves the pointer to
+// to over steps frames, an even part of the way each, and lets go there
+// for another.
+func (d *Driver) Drag(from, to image.Point, steps int) { d.stroke(from, to, steps, d.mouse) }
+
 // Tap puts a finger down at at for a frame and lifts it for another.
-func (d *Driver) Tap(at image.Point) {
-	d.Touches = append(d.Touches[:0], at)
+func (d *Driver) Tap(at image.Point) { d.stroke(at, at, 0, d.finger) }
+
+// Swipe drags as Drag does with a finger, lifted at to.
+func (d *Driver) Swipe(from, to image.Point, steps int) { d.stroke(from, to, steps, d.finger) }
+
+// stroke puts the pointer down at from for a frame, moves it to to over
+// steps frames and lifts it there for another, put setting the device.
+func (d *Driver) stroke(from, to image.Point, steps int, put func(at image.Point, down bool)) {
+	put(from, true)
 	d.Frames(1)
+	for i := 1; i <= steps; i++ {
+		put(from.Add(to.Sub(from).Mul(i).Div(steps)), true)
+		d.Frames(1)
+	}
+	put(to, false)
+	d.Frames(1)
+}
+
+// mouse puts the pointer at at, the left button down or not.
+func (d *Driver) mouse(at image.Point, down bool) {
+	d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = at, down
+}
+
+// finger puts the first finger down at at, or lifts every finger.
+func (d *Driver) finger(at image.Point, down bool) {
 	d.Touches = d.Touches[:0]
-	d.Frames(1)
+	if down {
+		d.Touches = append(d.Touches, at)
+	}
 }
 
 // Key presses k for a frame and lets go of it for another, with the keys
 // held down through both, such as modifiers: Key(ebiten.KeyTab,
 // ebiten.KeyControl) presses Ctrl+Tab.
-func (d *Driver) Key(k ebiten.Key, held ...ebiten.Key) {
+func (d *Driver) Key(k ebiten.Key, held ...ebiten.Key) { d.HoldKey(k, 1, held...) }
+
+// HoldKey holds k down for frames frames and lets go of it for another,
+// with the keys held down through all of them, as Key does.
+func (d *Driver) HoldKey(k ebiten.Key, frames int, held ...ebiten.Key) {
 	for _, h := range held {
 		d.Keys[h] = true
 	}
 	d.Keys[k] = true
-	d.Frames(1)
+	d.Frames(frames)
 	d.Keys[k] = false
 	d.Frames(1)
 	for _, h := range held {
@@ -78,13 +119,29 @@ func (d *Driver) Key(k ebiten.Key, held ...ebiten.Key) {
 // Button presses b on the first gamepad for a frame and lets go of it for
 // another, connecting a gamepad if none is.
 func (d *Driver) Button(b ebiten.StandardGamepadButton) {
+	p := d.pad()
+	p.Buttons[b] = true
+	d.Frames(1)
+	p.Buttons[b] = false
+	d.Frames(1)
+}
+
+// Stick pushes axis a of the first gamepad to v for frames frames and lets
+// it rest for another, connecting a gamepad if none is.
+func (d *Driver) Stick(a ebiten.StandardGamepadAxis, v float64, frames int) {
+	p := d.pad()
+	p.Axes[a] = v
+	d.Frames(frames)
+	p.Axes[a] = 0
+	d.Frames(1)
+}
+
+// pad returns the first gamepad, connecting one if none is.
+func (d *Driver) pad() *Pad {
 	if len(d.Pads) == 0 {
 		d.Pads = make([]Pad, 1)
 	}
-	d.Pads[0].Buttons[b] = true
-	d.Frames(1)
-	d.Pads[0].Buttons[b] = false
-	d.Frames(1)
+	return &d.Pads[0]
 }
 
 // Type types s in one frame, as a fast typist's update can bring.

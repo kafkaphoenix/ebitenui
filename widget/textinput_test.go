@@ -57,73 +57,47 @@ func TestTextInput_ChangedEvent_OnlyOnce(t *testing.T) {
 	is.Equal(numEvents, 1)
 }
 
-func TestTextInput_DoBackspace(t *testing.T) {
-	is := is.New(t)
+// Backspace takes the letter before the caret and Delete the one after
+// it, the next update telling of the change once; a disabled input takes
+// neither and tells nothing.
+func TestTextInput_BackspaceAndDelete(t *testing.T) {
+	for name, c := range map[string]struct {
+		edit     func(*widget.TextInput)
+		caret    int
+		disabled bool
+		want     string
+	}{
+		"backspace":          {(*widget.TextInput).Backspace, 1, false, "oo"},
+		"delete":             {(*widget.TextInput).Delete, 0, false, "oo"},
+		"backspace disabled": {(*widget.TextInput).Backspace, 1, true, "foo"},
+		"delete disabled":    {(*widget.TextInput).Delete, 0, true, "foo"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	ti := newTextInput(t)
-	ti.SetText("foo")
-	ti.SetLastInputText(ti.GetText())
-	ti.SetCursorPosition(1)
-	render(ti, t)
+			uitest.Use(t)
+			ti := newTextInput(t)
+			ti.GetWidget().Disabled = c.disabled
+			ti.SetText("foo")
+			ti.SetLastInputText(ti.GetText())
+			ti.SetCursorPosition(c.caret)
+			render(ti, t)
+			var told []string
+			ti.ChangedEvent.AddHandler(func(args any) {
+				told = append(told, args.(*widget.TextInputChangedEventArgs).InputText)
+			})
 
-	ti.ChangedEvent.AddHandler(func(args any) {
-		if arg, ok := args.(*widget.TextInputChangedEventArgs); ok {
-			is.Equal(arg.InputText, "oo")
-		}
-	})
+			c.edit(ti)
+			updateOnce(ti, &widget.UpdateObject{})
 
-	ti.Backspace()
-	render(ti, t)
-}
-
-func TestTextInput_DoBackspace_Disabled(t *testing.T) {
-	is := is.New(t)
-
-	ti := newTextInput(t)
-	ti.GetWidget().Disabled = true
-	ti.SetText("foo")
-	ti.SetCursorPosition(1)
-	render(ti, t)
-
-	ti.ChangedEvent.AddHandler(func(_ any) {
-		is.Fail() // received event even though widget is disabled
-	})
-
-	ti.Backspace()
-	render(ti, t)
-}
-
-func TestTextInput_DoDelete(t *testing.T) {
-	is := is.New(t)
-
-	ti := newTextInput(t)
-	ti.SetText("foo")
-	render(ti, t)
-
-	ti.ChangedEvent.AddHandler(func(args any) {
-		if arg, ok := args.(*widget.TextInputChangedEventArgs); ok {
-			is.Equal(arg.InputText, "oo")
-		}
-	})
-
-	ti.Delete()
-	render(ti, t)
-}
-
-func TestTextInput_DoDelete_Disabled(t *testing.T) {
-	is := is.New(t)
-
-	ti := newTextInput(t)
-	ti.GetWidget().Disabled = true
-	ti.SetText("foo")
-	render(ti, t)
-
-	ti.ChangedEvent.AddHandler(func(_ any) {
-		is.Fail() // received event even though widget is disabled
-	})
-
-	ti.Delete()
-	render(ti, t)
+			is.Equal(ti.GetText(), c.want)
+			if c.disabled {
+				is.Equal(len(told), 0)
+			} else {
+				is.Equal(told, []string{c.want})
+			}
+		})
+	}
 }
 
 func TestTextInput_DoInsert(t *testing.T) {
@@ -158,10 +132,7 @@ func TestTextInput_TypingWithControlHeld(t *testing.T) {
 	} {
 		d.Keys[ebiten.KeyControl] = s.control
 		d.Chars = []rune("a")
-		in := inputOf(ti)
-		in.update()
-		ti.Update(&widget.UpdateObject{})
-		in.after()
+		updateOnce(ti, &widget.UpdateObject{})
 		is.Equal([]any{i, ti.GetText()}, []any{i, s.text})
 	}
 }

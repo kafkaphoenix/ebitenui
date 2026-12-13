@@ -128,14 +128,10 @@ func TestTextCache_ThemeChangeRedraws(t *testing.T) {
 // deferring is a widget that, as it draws, defers a render that defers
 // another, recording the order they draw in.
 type deferring struct {
-	widget *widget.Widget
-	order  *[]string
+	*simpleWidget
+	order *[]string
 }
 
-func (d *deferring) GetWidget() *widget.Widget      { return d.widget }
-func (d *deferring) PreferredSize() (int, int)      { return 10, 10 }
-func (d *deferring) SetLocation(rect img.Rectangle) { d.widget.Rect = rect }
-func (d *deferring) Validate()                      {}
 func (d *deferring) Render(*ebiten.Image) {
 	*d.order = append(*d.order, "widget")
 	d.widget.DeferRender(func(*ebiten.Image) {
@@ -152,7 +148,7 @@ func TestDeferRender_OrderAndFrames(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(200, 200)
 	var order []string
-	d := &deferring{widget: widget.NewWidget(), order: &order}
+	d := &deferring{simpleWidget: newSimpleWidget(10, 10, nil), order: &order}
 	ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
 	ui.Container.AddChild(d)
 	frame(ui, screen)

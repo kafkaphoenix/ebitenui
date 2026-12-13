@@ -233,9 +233,7 @@ func TestScrollContainer_PageKeysAndStickScrollTheFocusedView(t *testing.T) {
 	is.Equal(v.scrolled(), image.Pt(0, 100))
 	v.drv.Key(ebiten.KeyPageUp)
 	is.Equal(v.scrolled(), image.Pt(0, 0))
-	v.drv.Pads[0].Axes[ebiten.StandardGamepadAxisRightStickVertical] = 1
-	v.drv.Frames(5)
-	v.drv.Pads[0].Axes[ebiten.StandardGamepadAxisRightStickVertical] = 0
+	v.drv.Stick(ebiten.StandardGamepadAxisRightStickVertical, 1, 5)
 	is.True(v.scrolled().Y > 0)
 	is.True(v.onView())
 }

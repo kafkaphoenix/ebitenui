@@ -248,7 +248,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	content.AddChild(newSimpleWidget(100, 200, nil), tw)
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
+		widget.ScrollContainerOpts.Image(emptyView(t)),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
 	render(scroll, t)
@@ -258,9 +258,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	press := func() { // and let go
 		r := tw.GetWidget().Rect
 		for _, down := range []bool{true, false} {
-			inputOf(tw).point(d, r.Min.X+5, r.Min.Y+r.Dy()/2, down)
-			tw.Update(&widget.UpdateObject{})
-			event.ExecuteDeferred()
+			pointAt(tw, d, image.Pt(r.Min.X+5, r.Min.Y+r.Dy()/2), down)
 		}
 	}
 
@@ -304,7 +302,7 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 	area := widget.NewText(widget.TextOpts.Text(strings.Repeat("a line\n", 40), loadFont(t), color.White))
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(area),
-		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}),
+		widget.ScrollContainerOpts.Image(emptyView(t)),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
 	scroll.Validate()

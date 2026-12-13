@@ -13,11 +13,10 @@ import (
 	"github.com/matryer/is"
 )
 
-func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widget.DialogChoiceEventArgs, *bool) {
+func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widget.DialogChoiceEventArgs) {
 	t.Helper()
 
 	var choices []widget.DialogChoiceEventArgs
-	closed := false
 	ns := newNineSliceEmpty(t)
 	d := widget.NewDialog(append([]widget.DialogOpt{
 		widget.DialogOpts.Title("Dust storm"),
@@ -33,8 +32,7 @@ func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widge
 		}),
 		widget.DialogOpts.ChoiceHandler(func(args *widget.DialogChoiceEventArgs) { choices = append(choices, *args) }),
 	}, opts...)...)
-	d.Window().SetCloseFunction(func() { closed = true })
-	return d, &choices, &closed
+	return d, &choices
 }
 
 // The dialog holds its title, its message wrapped at MaxWidth, and a
@@ -42,7 +40,7 @@ func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widge
 func TestDialog_Contents(t *testing.T) {
 	is := is.New(t)
 
-	d, _, _ := newDialog(t)
+	d, _ := newDialog(t)
 	render(d.Contents(), t)
 
 	is.Equal(len(d.Contents().ChildrenForTest()), 4)
@@ -57,26 +55,26 @@ func TestDialog_Contents(t *testing.T) {
 func TestDialog_Choice(t *testing.T) {
 	is := is.New(t)
 
-	d, choices, closed := newDialog(t)
-	render(d.Contents(), t)
-	leftMouseButtonClick(d.Contents().ChildrenForTest()[3].(*widget.Button), t)
+	d, choices := newDialog(t)
+	ui, drv := openWindow(t, d.Window())
+	drv.ClickIn(d.Contents().ChildrenForTest()[3].(*widget.Button).GetWidget().Rect)
 
 	is.Equal(len(*choices), 1)
 	is.Equal((*choices)[0].Choice, 1)
 	is.Equal((*choices)[0].Label, "Keep going")
-	is.True(*closed)
+	is.True(!ui.IsWindowOpen(d.Window()))
 }
 
 // With KeepOpen, a choice leaves the dialog open.
 func TestDialog_KeepOpen(t *testing.T) {
 	is := is.New(t)
 
-	d, choices, closed := newDialog(t, widget.DialogOpts.KeepOpen())
-	render(d.Contents(), t)
-	leftMouseButtonClick(d.Contents().ChildrenForTest()[2].(*widget.Button), t)
+	d, choices := newDialog(t, widget.DialogOpts.KeepOpen())
+	ui, drv := openWindow(t, d.Window())
+	drv.ClickIn(d.Contents().ChildrenForTest()[2].(*widget.Button).GetWidget().Rect)
 
 	is.Equal(len(*choices), 1)
-	is.True(!*closed)
+	is.True(ui.IsWindowOpen(d.Window()))
 }
 
 // A dialog's window takes the options given through WindowOpts: with a
@@ -84,21 +82,21 @@ func TestDialog_KeepOpen(t *testing.T) {
 func TestDialog_WindowOpts(t *testing.T) {
 	is := is.New(t)
 
-	d, _, closed := newDialog(t, widget.DialogOpts.WindowOpts(
+	d, _ := newDialog(t, widget.DialogOpts.WindowOpts(
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, Out: widget.WindowMotion{Offset: img.Pt(0, 20)}}),
 	))
-	render(d.Contents(), t)
-	leftMouseButtonClick(d.Contents().ChildrenForTest()[2].(*widget.Button), t)
+	ui, drv := openWindow(t, d.Window())
+	drv.ClickIn(d.Contents().ChildrenForTest()[2].(*widget.Button).GetWidget().Rect)
 
-	is.True(d.Window().Closing()) // easing out
-	is.True(!*closed)             // not yet removed
+	is.True(d.Window().Closing())        // easing out
+	is.True(ui.IsWindowOpen(d.Window())) // not yet removed
 }
 
 // CenterIn places the dialog at its preferred size in the middle of an area.
 func TestDialog_CenterIn(t *testing.T) {
 	is := is.New(t)
 
-	d, _, _ := newDialog(t)
+	d, _ := newDialog(t)
 	d.CenterIn(img.Rect(100, 50, 500, 450))
 
 	w, h := d.Contents().PreferredSize()
@@ -121,12 +119,12 @@ func TestDialog_ThemeBackground(t *testing.T) {
 		return d.Contents().ComputedParams().BackgroundImage
 	}
 
-	d, _, _ := newDialog(t)
+	d, _ := newDialog(t)
 	is.True(background(d, dark) == dark.PanelTheme.BackgroundImage)
 	is.True(background(d, light) == light.PanelTheme.BackgroundImage)
 
 	own := newNineSliceEmpty(t)
-	d, _, _ = newDialog(t, widget.DialogOpts.BackgroundImage(own))
+	d, _ = newDialog(t, widget.DialogOpts.BackgroundImage(own))
 	is.True(background(d, dark) == own)
 }
 
@@ -135,7 +133,7 @@ func TestDialog_ThemeBackground(t *testing.T) {
 // it was placed.
 func TestDialog_CenteredByDefault(t *testing.T) {
 	is := is.New(t)
-	d, _, _ := newDialog(t)
+	d, _ := newDialog(t)
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
 	ui.AddWindow(d.Window())
 	frame(ui, ebiten.NewImage(640, 480))
@@ -165,16 +163,13 @@ func TestDialog_BackChoice(t *testing.T) {
 		{[]widget.DialogOpt{widget.DialogOpts.BackChoice(1)}, []int{1}},
 		{nil, nil},
 	} {
-		d, choices, _ := newDialog(t, c.opts...)
+		d, choices := newDialog(t, c.opts...)
 		backs := 0
 		ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true, BackHandler: func() { backs++ }}
 		ui.AddWindow(d.Window())
 		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 		drv.Frames(1)
-		drv.Keys[ebiten.KeyEscape] = true
-		drv.Frames(1)
-		drv.Keys[ebiten.KeyEscape] = false
-		drv.Frames(1)
+		drv.Key(ebiten.KeyEscape)
 		got := make([]int, 0, len(*choices))
 		for _, ch := range *choices {
 			got = append(got, ch.Choice)

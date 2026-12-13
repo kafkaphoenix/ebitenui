@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -66,11 +65,7 @@ func TestCanvas_InputAndChanges(t *testing.T) {
 	d := uitest.Use(t)
 	for _, down := range []bool{true, false} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(50, 40), down
-		in := inputOf(c)
-		in.update()
-		c.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(c, &widget.UpdateObject{})
 	}
 	is.Equal(clicked, img.Pt(30, 10))
 

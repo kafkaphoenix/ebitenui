@@ -61,10 +61,7 @@ func TestGraphic_HoverAndPressed(t *testing.T) {
 	idle, hover, pressed, disabled := newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t)
 	d := uitest.Use(t)
 	shown := func(g *widget.Graphic, x int, down bool) *ebiten.Image {
-		inputOf(g).point(d, x, 10, down)
-		g.Update(&widget.UpdateObject{})
-		inputOf(g).after()
-		event.ExecuteDeferred()
+		pointAt(g, d, img.Pt(x, 10), down)
 		return g.ImageForTest()
 	}
 
@@ -118,11 +115,7 @@ func TestGraphic_PressedByATouch(t *testing.T) {
 		if on {
 			d.Touches = append(d.Touches, img.Pt(10, 10))
 		}
-		in := inputOf(g)
-		in.update()
-		g.Update(&widget.UpdateObject{})
-		in.after()
-		event.ExecuteDeferred()
+		updateOnce(g, &widget.UpdateObject{})
 		return g.ImageForTest()
 	}
 	is.Equal(touch(true), pressed)

@@ -37,19 +37,6 @@ func inBox(t *testing.T, w widget.PreferredSizeLocateableWidget) (*ebitenui.UI, 
 	}
 }
 
-// dragAcross presses at from, moves to to over 10 updates and lets go there.
-func dragAcross(drv *uitest.Driver, from, to image.Point) {
-	drv.Cursor = from
-	drv.Mouse[ebiten.MouseButtonLeft] = true
-	drv.Frames(1)
-	for i := 1; i <= 10; i++ {
-		drv.Cursor = from.Add(to.Sub(from).Mul(i).Div(10))
-		drv.Frames(1)
-	}
-	drv.Mouse[ebiten.MouseButtonLeft] = false
-	drv.Frames(1)
-}
-
 // pointerAct is what the pointer does on a widget, reporting whether the
 // widget acted.
 type pointerAct func(*ebitenui.UI, *uitest.Driver) bool
@@ -110,7 +97,7 @@ func TestHiddenWidgets_TakeNoPointer(t *testing.T) {
 				sc.ScrollTop = 0
 				r := sc.ViewRect()
 				c := image.Pt(r.Min.X+r.Dx()/2, r.Max.Y-10)
-				dragAcross(drv, c, c.Sub(image.Pt(0, 60)))
+				drv.Drag(c, c.Sub(image.Pt(0, 60)), 10)
 				return sc.ScrollTop > 0
 			}
 		}},
@@ -141,7 +128,7 @@ func TestScrollContainer_HiddenStopsGliding(t *testing.T) {
 	ui, drv, hide := inBox(t, sc)
 	r := sc.ViewRect()
 	c := image.Pt(r.Min.X+r.Dx()/2, r.Max.Y-10)
-	dragAcross(drv, c, c.Sub(image.Pt(0, 60))) // let go moving: it glides on
+	drv.Drag(c, c.Sub(image.Pt(0, 60)), 10) // let go moving: it glides on
 	hide(true)
 	ui.Changed()
 	at := sc.ScrollTop
@@ -161,7 +148,7 @@ func TestTable_HiddenForgetsAPress(t *testing.T) {
 		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 150)))
 	_, drv, hide := inBox(t, tb)
 	r := tb.Header().CellRect(0)
-	drv.Cursor = image.Pt(r.Min.X+r.Dx()/2, r.Min.Y+r.Dy()/2)
+	drv.Cursor = center(r)
 	drv.Mouse[ebiten.MouseButtonLeft] = true
 	drv.Frames(1)
 	hide(true)

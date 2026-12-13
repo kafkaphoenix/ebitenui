@@ -14,50 +14,22 @@ import (
 	"github.com/matryer/is"
 )
 
-func TestButton_PressedEvent_User(t *testing.T) {
+// The left button going down over a button tells of a press; coming up
+// over it, of a release and a click.
+func TestButton_MouseEvents(t *testing.T) {
 	is := is.New(t)
 
-	var eventArgs *widget.ButtonPressedEventArgs
-
+	var pressed, released, clicked int
 	b := newButton(t,
-		widget.ButtonOpts.PressedHandler(func(args *widget.ButtonPressedEventArgs) {
-			eventArgs = args
-		}))
-
-	leftMouseButtonPress(b, t)
-
-	is.True(eventArgs != nil)
-}
-
-func TestButton_ReleasedEvent_User(t *testing.T) {
-	is := is.New(t)
-
-	var eventArgs *widget.ButtonReleasedEventArgs
-
-	b := newButton(t,
-		widget.ButtonOpts.ReleasedHandler(func(args *widget.ButtonReleasedEventArgs) {
-			eventArgs = args
-		}))
-
-	leftMouseButtonPress(b, t)
-	leftMouseButtonRelease(b, t)
-
-	is.True(eventArgs != nil)
-}
-
-func TestButton_ClickedEvent_User(t *testing.T) {
-	is := is.New(t)
-
-	var eventArgs *widget.ButtonClickedEventArgs
-
-	b := newButton(t,
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			eventArgs = args
-		}))
-
-	leftMouseButtonClick(b, t)
-
-	is.True(eventArgs != nil)
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(40, 20)),
+		widget.ButtonOpts.PressedHandler(func(*widget.ButtonPressedEventArgs) { pressed++ }),
+		widget.ButtonOpts.ReleasedHandler(func(*widget.ButtonReleasedEventArgs) { released++ }),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicked++ }))
+	_, drv := column(t, b)
+	drv.Press(center(b.GetWidget().Rect))
+	is.Equal([]int{pressed, released, clicked}, []int{1, 0, 0})
+	drv.Release()
+	is.Equal([]int{pressed, released, clicked}, []int{1, 1, 1})
 }
 
 func TestButton_ManualClick(t *testing.T) {
@@ -172,16 +144,12 @@ func TestButton_ContentUnderTheButton(t *testing.T) {
 
 // placedWidget counts the times a layout places it.
 type placedWidget struct {
-	widget *widget.Widget
+	*simpleWidget
 	placed int
 }
 
-func (p *placedWidget) GetWidget() *widget.Widget { return p.widget }
-func (p *placedWidget) PreferredSize() (int, int) { return 10, 10 }
-func (p *placedWidget) Validate()                 {}
-
 func (p *placedWidget) SetLocation(rect img.Rectangle) {
-	p.widget.Rect = rect
+	p.simpleWidget.SetLocation(rect)
 	p.placed++
 }
 
@@ -190,7 +158,7 @@ func (p *placedWidget) SetLocation(rect img.Rectangle) {
 func TestButton_ContentLaidOutWhenNeeded(t *testing.T) {
 	is := is.New(t)
 
-	content := &placedWidget{widget: widget.NewWidget()}
+	content := &placedWidget{simpleWidget: newSimpleWidget(10, 10, nil)}
 	b := newButton(t, widget.ButtonOpts.Content(content))
 	screen := ebiten.NewImage(100, 100)
 	b.SetLocation(img.Rect(0, 0, 40, 20))

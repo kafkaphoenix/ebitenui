@@ -19,7 +19,7 @@ func knobUI(t *testing.T, told *[]int, opts ...widget.KnobOpt) (*widget.Knob, *e
 	t.Helper()
 	k := widget.NewKnob(append([]widget.KnobOpt{widget.KnobOpts.MinMax(0, 100), widget.KnobOpts.InitialCurrent(50),
 		widget.KnobOpts.ChangedHandler(func(a *widget.KnobChangedEventArgs) { *told = append(*told, a.Current) })}, opts...)...)
-	ui, drv := updatedUI(t, k)
+	ui, drv := column(t, k)
 	drv.Frames(1)
 	return k, ui, drv
 }

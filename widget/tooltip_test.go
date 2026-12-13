@@ -254,7 +254,7 @@ func TestToolTip_FocusTipGoesAsTheMouseMoves(t *testing.T) {
 	drv.Frames(8)
 	is.True(ui.IsWindowOpen(tips[0].Window()))
 	b := buttons[1].GetWidget().Rect
-	drv.Cursor = b.Min.Add(img.Pt(b.Dx()/2, b.Dy()/2))
+	drv.Cursor = center(b)
 	drv.Frames(1)
 	is.True(!ui.IsWindowOpen(tips[0].Window()))
 	drv.Frames(8)
@@ -292,7 +292,7 @@ func TestToolTip_GoesAsThePointerLeaves(t *testing.T) {
 		drv.Frames(2)
 		is.True(ui.IsWindowOpen(tip.Window()))
 		r := tip.Content().GetWidget().Rect
-		drv.Cursor = r.Min.Add(img.Pt(r.Dx()/2, r.Dy()/2)) // off the widget, on the tooltip
+		drv.Cursor = center(r) // off the widget, on the tooltip
 		drv.Frames(1)
 		is.Equal(ui.IsWindowOpen(tip.Window()), keep) // kept with KeepOnHover only
 		drv.Cursor = img.Pt(300, 220)

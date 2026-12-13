@@ -34,24 +34,12 @@ func TestInsets_Apply(t *testing.T) {
 	is.Equal(i.Apply(r), image.Rect(35, 65, 125, 115))
 }
 
-func TestInsets_Dx(t *testing.T) {
+// Insets add up across, left and right, and down, top and bottom.
+func TestInsets_DxDy(t *testing.T) {
 	is := is.New(t)
 
-	i := widget.Insets{
-		Left:  10,
-		Right: 20,
-	}
+	i := widget.Insets{Left: 10, Right: 20, Top: 30, Bottom: 40}
 
 	is.Equal(i.Dx(), 30)
-}
-
-func TestInsets_Dy(t *testing.T) {
-	is := is.New(t)
-
-	i := widget.Insets{
-		Top:    30,
-		Bottom: 40,
-	}
-
 	is.Equal(i.Dy(), 70)
 }

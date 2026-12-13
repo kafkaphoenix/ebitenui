@@ -161,15 +161,12 @@ func TestTextInput_IMESessionEnds(t *testing.T) {
 	ime := stubIME(t)
 	r := ti.GetWidget().Rect
 	d := uitest.Use(t)
-	inputOf(ti).point(d, r.Min.X+1, r.Min.Y+r.Dy()/2, true) // a press in the input
-
-	ti.Update(&widget.UpdateObject{})
-	is.Equal(ime.ends, []bool{true}) // before the caret moved
+	pointAt(ti, d, img.Pt(r.Min.X+1, r.Min.Y+r.Dy()/2), true) // a press in the input
+	is.Equal(ime.ends, []bool{true})                          // before the caret moved
 	is.Equal(ti.CursorPosition(), 0)
 
-	inputOf(ti).point(d, 0, 0, false)
 	ti.GetWidget().Disabled = true
-	ti.Update(&widget.UpdateObject{})
+	pointAt(ti, d, img.Pt(0, 0), false)
 	is.Equal(ime.updates, 1)                // not asked while disabled
 	is.Equal(ime.ends, []bool{true, false}) // canceled
 

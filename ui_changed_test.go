@@ -1,7 +1,6 @@
 package ebitenui_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"image/gif"
@@ -12,30 +11,16 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // A UI reports a change of its picture that no input made, here a
 // focused text input's caret blinking every 27 updates, in the update it
 // happens, and none in the updates between.
 func TestUIChangedAsTheCaretBlinks(t *testing.T) {
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 12}
-	in := widget.NewTextInput(
-		widget.TextInputOpts.Face(&face),
-		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}),
-	)
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-	root.AddChild(in)
-	ui := &ebitenui.UI{KeyFocus: true, Container: root}
+	ui, _ := inputUI(t, "")
+	ui.KeyFocus = true
 	d := uitest.New(t, 200, 50, ui.Update, ui.Draw)
-	d.Frames(2)
-	in.Focus(true)
-	d.Frames(1)
+	d.Frames(3)
 	ui.Changed() // what the frames so far did
 
 	var changedAt []int

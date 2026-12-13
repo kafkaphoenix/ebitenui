@@ -217,8 +217,8 @@ func TestScrollPane_NeverStillScrolls(t *testing.T) {
 	drv.Frames(2)
 	is.Equal(scrolledBy(pane), image.Pt(20+200/3, 30))
 
-	dragAcross(drv, image.Pt(150, 120), image.Pt(110, 70)) // dragged up and left
-	drv.Frames(120)                                        // and the glide after it over
+	drv.Drag(image.Pt(150, 120), image.Pt(110, 70), 10) // dragged up and left
+	drv.Frames(120)                                     // and the glide after it over
 	at := scrolledBy(pane)
 	is.True(at.X > 20 && at.Y > 30)
 

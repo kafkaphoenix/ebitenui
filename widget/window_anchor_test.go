@@ -6,11 +6,27 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
+
+// placedWindow opens a window over contents of size, at at, in the dark
+// theme's UI on a 640 by 480 screen, and draws two frames.
+func placedWindow(t *testing.T, at, size image.Point, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(size.X, size.Y)))
+	w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(contents)}, opts...)...)
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(w)
+	_, h := w.GetContainer().PreferredSize()
+	w.SetLocation(image.Rect(at.X, at.Y, at.X+size.X, at.Y+h))
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(2)
+	return w, ui, drv
+}
 
 // openWindow opens w in a UI on a 640 by 480 screen and draws a frame.
 func openWindow(t *testing.T, w *widget.Window) (*ebitenui.UI, *uitest.Driver) {
@@ -75,22 +91,31 @@ func TestWindow_NotCentered(t *testing.T) {
 
 // An anchored window is placed at its anchor on each axis, its margin in
 // from the screen's edges: top right, bottom left, and centered within the
-// margins; and placed again when the screen's size changes.
+// margins; an anchor stretched along an axis spans the screen less its
+// margin on that axis, wherever it is anchored along it, the window's own
+// size kept on the other. It is placed again when the screen's size
+// changes.
 func TestWindow_Anchored(t *testing.T) {
 	is := is.New(t)
 	margin := widget.Insets{Top: 10, Left: 20, Right: 30, Bottom: 40}
 	for _, tc := range []struct {
-		h, v      widget.Anchor
+		anchor    widget.WindowOpt
 		want, big image.Rectangle // on 640 by 480, and on 800 by 600
 	}{
-		{widget.AnchorEnd, widget.AnchorStart, image.Rect(410, 10, 610, 110), image.Rect(570, 10, 770, 110)},
-		{widget.AnchorStart, widget.AnchorEnd, image.Rect(20, 340, 220, 440), image.Rect(20, 460, 220, 560)},
-		{widget.AnchorCenter, widget.AnchorCenter, image.Rect(215, 175, 415, 275), image.Rect(295, 235, 495, 335)},
+		{widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, margin), image.Rect(410, 10, 610, 110), image.Rect(570, 10, 770, 110)},
+		{widget.WindowOpts.Anchor(widget.AnchorStart, widget.AnchorEnd, margin), image.Rect(20, 340, 220, 440), image.Rect(20, 460, 220, 560)},
+		{widget.WindowOpts.Anchor(widget.AnchorCenter, widget.AnchorCenter, margin), image.Rect(215, 175, 415, 275), image.Rect(295, 235, 495, 335)},
+		{widget.WindowOpts.AnchorAt(widget.WindowAnchor{Horizontal: widget.AnchorEnd, Vertical: widget.AnchorEnd, StretchHorizontal: true, Margin: margin}),
+			image.Rect(20, 340, 610, 440), image.Rect(20, 460, 770, 560)}, // stretched, the axis's anchor makes no odds
+		{widget.WindowOpts.AnchorAt(widget.WindowAnchor{StretchHorizontal: true, Margin: margin}),
+			image.Rect(20, 10, 610, 110), image.Rect(20, 10, 770, 110)}, // across the top: only its width changes
+		{widget.WindowOpts.AnchorAt(widget.WindowAnchor{Horizontal: widget.AnchorEnd, StretchVertical: true, Margin: margin}),
+			image.Rect(410, 10, 610, 440), image.Rect(570, 10, 770, 560)},
 	} {
 		w := widget.NewWindow(
 			widget.WindowOpts.Contents(widget.NewContainer()),
 			widget.WindowOpts.Location(image.Rect(0, 0, 200, 100)),
-			widget.WindowOpts.Anchor(tc.h, tc.v, margin),
+			tc.anchor,
 		)
 		ui, _ := openWindow(t, w)
 		is.Equal(shownRect(w), tc.want) // at its anchor
@@ -123,35 +148,4 @@ func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
 	drv.Frames(1)
 	ui.AddWindow(w)
 	is.Equal(label.ComputedParams().Color, color.Black) // validated with the new theme as it comes back
-}
-
-// An anchor stretched along an axis spans the screen less its margin on
-// that axis, wherever it is anchored along it, the window's own size kept
-// on the other: a window across the bottom, one across the top, and one
-// down the right side, following the screen's size.
-func TestWindow_AnchoredStretched(t *testing.T) {
-	is := is.New(t)
-	margin := widget.Insets{Top: 10, Left: 20, Right: 30, Bottom: 40}
-	for _, tc := range []struct {
-		anchor    widget.WindowAnchor
-		want, big image.Rectangle // on 640 by 480, and on 800 by 600
-	}{
-		{widget.WindowAnchor{Horizontal: widget.AnchorEnd, Vertical: widget.AnchorEnd, StretchHorizontal: true, Margin: margin},
-			image.Rect(20, 340, 610, 440), image.Rect(20, 460, 770, 560)}, // stretched, the axis's anchor makes no odds
-		{widget.WindowAnchor{StretchHorizontal: true, Margin: margin},
-			image.Rect(20, 10, 610, 110), image.Rect(20, 10, 770, 110)}, // across the top: only its width changes
-		{widget.WindowAnchor{Horizontal: widget.AnchorEnd, StretchVertical: true, Margin: margin},
-			image.Rect(410, 10, 610, 440), image.Rect(570, 10, 770, 560)},
-	} {
-		w := widget.NewWindow(
-			widget.WindowOpts.Contents(widget.NewContainer()),
-			widget.WindowOpts.Location(image.Rect(0, 0, 200, 100)),
-			widget.WindowOpts.AnchorAt(tc.anchor),
-		)
-		ui, _ := openWindow(t, w)
-		is.Equal(shownRect(w), tc.want)
-		ui.Update()
-		ui.Draw(ebiten.NewImage(800, 600))
-		is.Equal(shownRect(w), tc.big)
-	}
 }

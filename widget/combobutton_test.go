@@ -15,11 +15,12 @@ func TestComboButton_ContentVisible_Click(t *testing.T) {
 	is := is.New(t)
 
 	b := newComboButton(t)
+	_, drv := column(t, b)
 
-	leftMouseButtonClick(b, t)
+	drv.ClickIn(b.GetWidget().Rect)
 	is.True(b.ContentVisible)
 
-	leftMouseButtonClick(b, t)
+	drv.ClickIn(b.GetWidget().Rect)
 	is.True(!b.ContentVisible)
 }
 
@@ -42,7 +43,7 @@ func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboBu
 // in that UI's draw only; a combo button in no UI draws it at once.
 func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	is := is.New(t)
-	content := &recordingWidget{widget: widget.NewWidget()}
+	content := newRecordingWidget(nil)
 	b := widget.NewComboButton(
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)})),
 		widget.ComboButtonOpts.Content(content),
@@ -54,7 +55,7 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 
 	var order []string
 	content.drew = func() { order = append(order, "content") }
-	after := &recordingWidget{widget: widget.NewWidget(), drew: func() { order = append(order, "after") }}
+	after := newRecordingWidget(func() { order = append(order, "after") })
 	a := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
 	a.Container.AddChild(b, after)
 	other := &ebitenui.UI{Container: widget.NewContainer()}

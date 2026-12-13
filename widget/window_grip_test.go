@@ -14,33 +14,12 @@ import (
 )
 
 // gripWindow opens a resizeable window with a grip over contents 200 by
-// 120 at 100, 100, in the dark theme's UI on a 640 by 480 screen, and draws
-// two frames.
+// 120 at 100, 100, as placedWindow does.
 func gripWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 120)))
-	w := widget.NewWindow(append([]widget.WindowOpt{
-		widget.WindowOpts.Contents(contents), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+	return placedWindow(t, image.Pt(100, 100), image.Pt(200, 120), append([]widget.WindowOpt{
+		widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 	}, opts...)...)
-	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
-	ui.AddWindow(w)
-	_, h := w.GetContainer().PreferredSize()
-	w.SetLocation(image.Rect(100, 100, 300, 100+h))
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(2)
-	return w, ui, drv
-}
-
-// pressAndDrag presses at from, moves by by, and releases.
-func pressAndDrag(drv *uitest.Driver, from, by image.Point) {
-	drv.Cursor = from
-	drv.Frames(1)
-	drv.Mouse[ebiten.MouseButtonLeft] = true
-	drv.Frames(1)
-	drv.Cursor = from.Add(by)
-	drv.Frames(2)
-	drv.Mouse[ebiten.MouseButtonLeft] = false
-	drv.Frames(1)
 }
 
 // A resizeable window's ResizeGrip shows its theme's grip at its bottom
@@ -65,7 +44,7 @@ func TestWindow_ResizeGrip(t *testing.T) {
 	drv.Cursor = at
 	drv.Frames(1)
 	is.Equal(ui.Input().CursorShape(), input.CursorNWSEResize)
-	pressAndDrag(drv, at, image.Pt(30, 20))
+	drv.Drag(at, at.Add(image.Pt(30, 20)), 2)
 	is.Equal(rectOf(w).Size(), r.Size().Add(image.Pt(30, 20)))
 	is.Equal(w.Grip().Rect.Max, rectOf(w).Max) // at the corner still
 	is.Equal(resized, 1)

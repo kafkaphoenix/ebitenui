@@ -37,17 +37,20 @@ func (c *control) Render(_ *ebiten.Image) {
 
 func (c *control) SetupInputLayer(_ *input.Layers) { c.setups++ }
 
-func TestContainer_Render(t *testing.T) {
+// A container passes its draw and its input layers' setup on to each
+// child, once.
+func TestContainer_PassesOnToItsChildren(t *testing.T) {
+	is := is.New(t)
+
 	m := newControl()
-	c := newContainer(t,
-		widget.ContainerOpts.Layout(newRowLayout(t)))
+	c := newContainer(t, widget.ContainerOpts.Layout(newRowLayout(t)))
 	c.AddChild(m)
 
 	render(c, t)
+	var layers input.Layers
+	c.SetupInputLayer(&layers)
 
-	if m.renders != 1 {
-		t.Errorf("the child was drawn %d times, want once", m.renders)
-	}
+	is.Equal([]int{m.renders, m.setups}, []int{1, 1})
 }
 
 // A container disabled disables its children with AutoDisableChildren,
@@ -65,20 +68,6 @@ func TestContainer_AutoDisableChildren(t *testing.T) {
 	c.Update(&widget.UpdateObject{})
 
 	is.True(m.widget.Disabled)
-}
-
-func TestContainer_SetupInputLayer(t *testing.T) {
-	var layers input.Layers
-	m := newControl()
-	c := newContainer(t,
-		widget.ContainerOpts.Layout(newRowLayout(t)))
-	c.AddChild(m)
-
-	c.SetupInputLayer(&layers)
-
-	if m.setups != 1 {
-		t.Errorf("the child set its input layers up %d times, want once", m.setups)
-	}
 }
 
 func TestContainer_Replace(t *testing.T) {

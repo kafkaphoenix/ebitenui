@@ -20,7 +20,7 @@ func tabsBook(t *testing.T, n int) (*widget.TabBook, []*widget.TabBookTab, *ebit
 	}
 	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...), widget.TabBookOpts.ContainerOpts(
 		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
-	ui, drv := updatedUI(t, tb)
+	ui, drv := column(t, tb)
 	drv.Frames(2)
 	return tb, tabs, ui, drv
 }

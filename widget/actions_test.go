@@ -20,8 +20,6 @@ func given(acts ...widget.Action) *widget.Actions {
 	return a
 }
 
-func label(e any) string { return e.(string) }
-
 // A focused list moves through its entries with Up and Down and leaves
 // those at its ends, so a gamepad moves the focus on from there; Activate
 // selects the entry it is on. Unfocused, or with its default keys off, it

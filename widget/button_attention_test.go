@@ -15,7 +15,7 @@ func attentionButton(t *testing.T, a widget.ButtonAttention, opts ...widget.Butt
 	t.Helper()
 	b := widget.NewButton(append([]widget.ButtonOpt{widget.ButtonOpts.Attention(a), widget.ButtonOpts.TextLabel("Claim"),
 		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 30))}, opts...)...)
-	_, drv := updatedUI(t, b)
+	_, drv := column(t, b)
 	return b, drv.Frames
 }
 
