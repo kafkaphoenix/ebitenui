@@ -25,7 +25,8 @@ type stateLooks struct{ idle, hover, pressed boxLook }
 // its looks differ by. The dark and light themes are the same theme in two
 // palettes (basicTheme).
 type palette struct {
-	text          color.Color // labels, texts, buttons, inputs
+	text          color.Color          // labels, texts, buttons, inputs
+	link          widget.TextLinkColor // a text's and a text area's links
 	labelDisabled color.Color
 	inputDisabled color.Color
 	entry         widget.ListEntryColor
@@ -118,6 +119,10 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	comboButton := button()
 	comboButton.MinSize = &img.Point{200, 0}
 	arrow := func(c color.Color) *image.NineSlice { return small.box(c, c, 0) }
+	link := func() *widget.TextLinkColor {
+		l := p.link
+		return &l
+	}
 
 	return &widget.Theme{
 		DefaultFace:      &face,
@@ -125,7 +130,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		ButtonTheme:      button(),
 		PanelTheme:       &widget.PanelParams{BackgroundImage: s.fill(p.panel)},
 		LabelTheme:       label(),
-		TextTheme:        &widget.TextParams{Face: &face, Color: p.text},
+		TextTheme:        &widget.TextParams{Face: &face, Color: p.text, LinkColor: link()},
 		TabbookTheme: &widget.TabBookParams{
 			TabButton: &widget.ButtonParams{
 				TextColor: &widget.ButtonTextColor{Idle: p.text, Hover: p.text, Pressed: p.text},
@@ -152,6 +157,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			ControlWidgetSpacing:   new(2),
 			TextPadding:            &widget.Insets{Right: 18},
 			ForegroundColor:        p.text,
+			LinkColor:              link(),
 			ScrollContainerPadding: widget.NewInsetsSimple(4),
 			ScrollContainerImage:   scrollView(),
 			Slider:                 scrollbar(),

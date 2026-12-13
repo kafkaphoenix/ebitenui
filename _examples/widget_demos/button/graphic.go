@@ -146,6 +146,18 @@ func graphicPage() (*widget.Container, *widget.Button) {
 
 	// add the button as a child of the container.
 	rootContainer.AddChild(button2)
+
+	// An icon leading its label, as in many games' menus.
+	rootContainer.AddChild(widget.NewButton(
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			Position: widget.RowLayoutPositionCenter,
+		})),
+		widget.ButtonOpts.Image(buttonImage),
+		widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: buttonIcon, Disabled: buttonDisabledIcon}),
+		widget.ButtonOpts.GraphicBeforeText(),
+		widget.ButtonOpts.Text("Icon First", &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
+		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
+	))
 	// construct the UI.
 	return rootContainer, button
 }

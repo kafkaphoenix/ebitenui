@@ -38,8 +38,10 @@ func main() {
 		widget.SliderOpts.Orientation(widget.DirectionVertical),
 		// Set the minimum and maximum value for the slider
 		widget.SliderOpts.MinMax(0, 10),
+		// Its largest value at the top, as a volume control's
+		widget.SliderOpts.Inverted(),
 		// Set the current value of the slider, without triggering a change event
-		widget.SliderOpts.InitialCurrent(5),
+		widget.SliderOpts.InitialCurrent(8),
 		widget.SliderOpts.WidgetOpts(
 			// Set the widget's dimensions
 			widget.WidgetOpts.MinSize(6, 200),

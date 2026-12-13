@@ -23,6 +23,7 @@ func lightPalette() palette {
 	blue := func(r, g uint8) color.NRGBA { return color.NRGBA{r, g, 255, 255} }
 	return palette{
 		text:          color.Black,
+		link:          widget.TextLinkColor{Idle: color.NRGBA{0, 85, 190, 255}, Hover: color.NRGBA{0, 55, 140, 255}},
 		labelDisabled: grey(122),
 		inputDisabled: grey(122),
 		entry: widget.ListEntryColor{

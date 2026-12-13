@@ -18,8 +18,9 @@ import (
 // pointer is over them, with a loading bar under them. At the right, a
 // tutorial in steps: each step's page asks for its box to be ticked, as a
 // game would ask for something to be done, and the carousel moves on as it
-// is. Arrows, dots and a swipe across a page move them too, and Left and
-// Right while an arrow holds the focus, given by Tab or a gamepad's D-pad.
+// is, the step it is on told under it. Arrows, dots and a swipe across a
+// page move them too, and Left and Right while an arrow holds the focus,
+// given by Tab or a gamepad's D-pad.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	face := theme.DefaultFace
@@ -56,6 +57,7 @@ func main() {
 		pages = append(pages, page(color.NRGBA{60, 60, 80, 255}, s, box))
 	}
 	pages = append(pages, page(color.NRGBA{60, 90, 60, 255}, "All done."))
+	progress := widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Step 1 of %d", len(steps)), face, color.White))
 	// Its arrows in boxes of their own, whose border and fill change as
 	// they are hovered and pressed, rounded.
 	arrowBox := func(fill, border color.Color) *eimage.NineSlice {
@@ -70,16 +72,27 @@ func main() {
 			Disabled: arrowBox(color.NRGBA{40, 40, 60, 90}, color.NRGBA{70, 70, 90, 120}),
 		}),
 		widget.CarouselOpts.ArrowSize(28, 36),
+		widget.CarouselOpts.PageChangedHandler(func(args *widget.CarouselPageChangedEventArgs) {
+			if args.Page < len(steps) {
+				progress.Label = fmt.Sprintf("Step %d of %d", args.Page+1, len(steps))
+			} else {
+				progress.Label = "Tutorial done"
+			}
+		}),
 		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
 
-	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
-		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))))
+	column := func() *widget.Container {
+		return widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))))
+	}
+	left, right := column(), column()
 	left.AddChild(loading, widget.NewLoading(widget.LoadingOpts.BarSize(320, 6)))
+	right.AddChild(tutorial, progress)
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)), widget.RowLayoutOpts.Spacing(30))))
-	root.AddChild(left, tutorial)
+	root.AddChild(left, right)
 
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(760, 360)

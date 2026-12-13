@@ -102,6 +102,25 @@ func textPage() (*widget.Container, *widget.Button) {
 	// add the button as a child of the container.
 	rootContainer.AddChild(button)
 
+	// A switch, as a setting's: a click turns it on, shown pressed, and the
+	// next off.
+	rootContainer.AddChild(widget.NewButton(
+		widget.ButtonOpts.Image(buttonImage),
+		widget.ButtonOpts.Text("Music: off", &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
+		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
+		widget.ButtonOpts.ToggleMode(),
+		widget.ButtonOpts.StateChangedHandler(func(args *widget.ButtonChangedEventArgs) {
+			if args.State == widget.Checked {
+				args.Button.SetText("Music: on")
+			} else {
+				args.Button.SetText("Music: off")
+			}
+		}),
+		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0), widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, Padding: widget.NewInsetsSimple(30),
+		})),
+	))
+
 	// Buttons calling the player's eye, one in each attention style: a
 	// pulsing border, the text's color turning gold and back, a band of
 	// light sweeping across. A click on one gives it up, as a reward
