@@ -488,20 +488,36 @@ func (r *listRows) SetupInputLayer(layers *input.Layers) {
 	}
 }
 
-// GetFocusers returns what the entry widgets in view hold that takes the
-// focus, so a gamepad reaches into a list's entries as into a container.
+// GetFocusers returns what the entry widgets (EntryWidgetFunc) hold that
+// takes the focus, in their order: those in view, the entries just before
+// and after them, and the first and last. Those are all the focus moves to
+// from where it can be, by Tab or a direction, so a list of any length
+// places only a few rows out of view, where their rows are, for the focus
+// to find them and scroll to them. Labels and the rows of EntryRows,
+// bound to entries as they show, give none.
 func (r *listRows) GetFocusers() []Focuser {
-	if r.list.labeled() {
+	l := r.list
+	n := len(l.entries)
+	if l.entryWidgetFunc == nil || n == 0 {
 		return nil
 	}
+	pad := l.computedParams.EntryTextPadding
 	var fs []Focuser
-	for i := r.first; i < min(r.last, len(r.list.entries)); i++ {
-		switch w := r.shownWidget(i).(type) {
-		case interface{ GetFocusers() []Focuser }:
-			fs = append(fs, w.GetFocusers()...)
-		case Focuser:
-			fs = append(fs, w)
+	for i := 0; i < n; i++ {
+		switch {
+		case i > 0 && i < r.first-1:
+			i = r.first - 1 // past the entries before the view
+		case i > r.last && i < n-1:
+			i = n - 1 // past those after it
 		}
+		w := r.widgets[l.entries[i]]
+		if i < r.first || i >= r.last {
+			if row := pad.Apply(r.rowRect(i)); w.GetWidget().Rect != row {
+				w.SetLocation(row)
+				PlaceChildren(w)
+			}
+		}
+		fs = appendFocusers(fs, w)
 	}
 	return fs
 }

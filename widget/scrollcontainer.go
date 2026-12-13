@@ -15,8 +15,9 @@ type ScrollContainer struct {
 	ScrollLeft float64
 	ScrollTop  float64
 
-	// ScrollMovedEvent fires when a drag, the motion left after one, or
-	// ScrollBy, as the keys and a gamepad's do, scrolls the content, with
+	// ScrollMovedEvent fires when a drag, the motion left after one,
+	// ScrollBy, as the keys and a gamepad's do, or ScrollIntoView, as the
+	// focus moving does, scrolls the content, with
 	// ScrollContainerScrollMovedEventArgs.
 	ScrollMovedEvent *event.Event
 
@@ -34,6 +35,7 @@ type ScrollContainer struct {
 	tabOrder            int
 	focus               scrollFocus // the view as a focus stop, while nothing in its content takes the focus
 	wheelStep           func() int  // the pixels a notch of the wheel scrolls; nil for a third of the view
+	focusAt             float64     // where a widget the focus moves to goes down the view, as ScrollVisible's p; below 0, as little a scroll as shows it
 
 	init      *MultiOnce
 	widget    *Widget
@@ -102,6 +104,7 @@ var ScrollContainerOpts ScrollContainerOptions
 func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 	s := &ScrollContainer{
 		ScrollMovedEvent: &event.Event{},
+		focusAt:          -1,
 
 		init: &MultiOnce{},
 
@@ -392,16 +395,26 @@ func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 	if !s.contains(w.GetWidget()) {
 		return
 	}
-	view, content, target := s.ViewRect(), s.content.GetWidget().Rect, w.GetWidget().Rect
-	s.ScrollLeft = scrollTarget(target.Min.X, target.Max.X, view.Min.X, view.Max.X, content.Min.X, content.Dx()-view.Dx(), s.ScrollLeft)
-	scrollable := content.Dy() - view.Dy()
-	if scrollable <= 0 {
-		s.ScrollTop = 0
-		return
+	s.ScrollLeft, s.ScrollTop = s.scrollFor(w.GetWidget().Rect, p)
+}
+
+// scrollFor returns the scroll, each way from 0 to 1, that shows rect,
+// laid out in the content: sideways as little as shows it, or its start
+// where it is wider than the view; down to a fraction p of the way down
+// the view, or for p below 0 as little as shows it, or its start where it
+// is taller. Content that fits the view one way doesn't scroll that way.
+func (s *ScrollContainer) scrollFor(rect img.Rectangle, p float64) (left, top float64) {
+	view, content := s.ViewRect(), s.content.GetWidget().Rect
+	spanX, spanY := s.scrollSpan()
+	left = scrollTarget(rect.Min.X, rect.Max.X, view.Min.X, view.Max.X, content.Min.X, spanX, s.ScrollLeft)
+	switch {
+	case spanY == 0:
+	case p < 0:
+		top = scrollTarget(rect.Min.Y, rect.Max.Y, view.Min.Y, view.Max.Y, content.Min.Y, spanY, s.ScrollTop)
+	default:
+		top = min(1, max(0, (float64(rect.Min.Y-content.Min.Y)-p*float64(view.Dy()-rect.Dy()))/float64(spanY)))
 	}
-	offset := float64(target.Min.Y-content.Min.Y) - p*float64(view.Dy()-target.Dy())
-	s.ScrollTop = offset / float64(scrollable)
-	s.clampScroll()
+	return left, top
 }
 
 // showRows scrolls as little as shows the content's rows top to bottom,
@@ -530,6 +543,41 @@ func ScrollContainerHolding(w HasWidget) *ScrollContainer {
 		}
 	}
 	return nil
+}
+
+// ScrollIntoView scrolls the scroll containers w is in, the nearest first,
+// each as little as shows w whole, or its start where it is larger than
+// the view, or down to where a scroll pane puts a widget given the focus
+// (ScrollPaneOpts.FocusAt): the UI does so for a widget the keys or a
+// gamepad focus. A view holding the focus itself scrolls only the views it
+// is in.
+func ScrollIntoView(w HasWidget) {
+	if w == nil {
+		return
+	}
+	s := ScrollContainerHolding(w)
+	if f, ok := w.(*scrollFocus); ok {
+		s = ScrollContainerHolding(f.s)
+	}
+	for rect := w.GetWidget().Rect; s != nil; s = ScrollContainerHolding(s) {
+		rect = s.show(rect)
+	}
+}
+
+// show scrolls the view at once as little as shows rect, laid out in the
+// content, whole, or its start where it is larger than the view, and
+// returns where rect shows within the view once the content is laid out
+// again.
+func (s *ScrollContainer) show(rect img.Rectangle) img.Rectangle {
+	s.init.Do()
+	spanX, spanY := s.scrollSpan()
+	left, top := s.ScrollLeft, s.ScrollTop
+	toLeft, toTop := s.scrollFor(rect, s.focusAt)
+	if s.scrollTo(toLeft*float64(spanX), toTop*float64(spanY), spanX, spanY) {
+		s.widget.markChanged()
+	}
+	moved := img.Pt(int(math.Round((s.ScrollLeft-left)*float64(spanX))), int(math.Round((s.ScrollTop-top)*float64(spanY))))
+	return rect.Sub(moved).Intersect(s.ViewRect())
 }
 
 // scrollSpan returns how far the content scrolls each way, in pixels.

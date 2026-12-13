@@ -19,9 +19,10 @@ const defaultToastDuration = 3 * time.Second
 // toast's Duration, fading in and out over its Fade when it has one. Its
 // time is counted in updates at Ebitengine's TPS, so it pauses with the
 // game's ticks, and waits while the game's window is unfocused, as
-// minimized, so it shows on for the player once the window is back, and
-// while a container it is in is hidden. It works only while showing:
-// hidden, it neither counts nor marks changes.
+// minimized, so it shows on for the player once the window is back, while
+// a container it is in is hidden, and while the focus is in its content.
+// It works only while showing: hidden, it neither counts nor marks
+// changes.
 // For several messages at once, one after another, see Notifications.
 //
 // With Dismissible, the player dismisses it before its time is up, with a
@@ -178,6 +179,13 @@ func (t *Toast) Message() string { return t.message }
 // Showing reports whether the toast shows a message or content.
 func (t *Toast) Showing() bool { return t.left > 0 }
 
+// GetFocusers returns what the content showing holds that takes the focus;
+// none while the toast is hidden.
+func (t *Toast) GetFocusers() []Focuser {
+	t.init.Do()
+	return t.container.GetFocusers()
+}
+
 // Container returns the toast's container.
 func (t *Toast) Container() *Container {
 	t.init.Do()
@@ -234,7 +242,7 @@ func (t *Toast) Render(screen *ebiten.Image) {
 // Update counts an update of the message showing, fading it, and hides it
 // once its time is up; dismissible, it follows a swipe and offers itself
 // to a Back no widget takes. While hidden, while the game's window is
-// unfocused, or while a press holds it, it counts nothing.
+// unfocused, or while a press or the focus is in it, it counts nothing.
 func (t *Toast) Update(updObj *UpdateObject) {
 	t.init.Do()
 	t.container.Update(updObj)
@@ -249,7 +257,7 @@ func (t *Toast) Update(updObj *UpdateObject) {
 		}
 		w.uiStateOf().offerToast(t, t.age)
 	}
-	if t.swipe.down || !w.Input().WindowFocused() {
+	if t.swipe.down || !w.Input().WindowFocused() || w.holdsFocus() {
 		return
 	}
 	t.left--

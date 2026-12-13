@@ -116,6 +116,13 @@ func (s *SelectComboButton) Update(updObj *UpdateObject) {
 	s.button.Update(updObj)
 }
 
+// GetFocusers returns its combo button's: the button, and what the content
+// holds that takes the focus while it shows.
+func (s *SelectComboButton) GetFocusers() []Focuser {
+	s.init.Do()
+	return s.button.GetFocusers()
+}
+
 func (s *SelectComboButton) createWidget() {
 	s.button = NewComboButton(s.buttonOpts...)
 }

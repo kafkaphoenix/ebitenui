@@ -544,6 +544,22 @@ func (l *List) AddFocus(direction FocusDirection, focus Focuser) {
 
 /** Focuser Interface - End **/
 
+// GetFocusers returns what the list's entry widgets (EntryWidgetFunc) hold
+// that takes the focus, so the keys and a gamepad move through them as
+// through a container's widgets, the list scrolling to the one focused;
+// out of the focus order (TabOrder below 0), none. A list without such
+// widgets, of labels or of EntryRows' rows, is itself the focus stop, and
+// moves through its entries with Up and Down.
+func (l *List) GetFocusers() []Focuser {
+	l.init.Do()
+	if l.rows != nil && l.tabOrder >= 0 {
+		if fs := l.rows.GetFocusers(); len(fs) > 0 {
+			return fs
+		}
+	}
+	return []Focuser{l}
+}
+
 // handleInput moves the focused list through its entries with Up and Down,
 // leaving them at its ends so a gamepad moves the focus on from there, and
 // selects the entry it is on with Activate.

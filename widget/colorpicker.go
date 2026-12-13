@@ -209,6 +209,12 @@ func (p *ColorPicker) take(c color.NRGBA) {
 	p.h, p.s, p.v = h, s, v
 }
 
+// GetFocusers returns the picker's parts that take the focus.
+func (p *ColorPicker) GetFocusers() []Focuser {
+	p.init.Do()
+	return p.container.GetFocusers()
+}
+
 func (p *ColorPicker) GetWidget() *Widget {
 	p.init.Do()
 	return p.container.GetWidget()

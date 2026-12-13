@@ -53,7 +53,7 @@ const (
 	// Enter and Space press a focused button and toggle a focused checkbox
 	// or entry.
 	CommandPress
-	// The Down and Up keys open a focused combo button's list.
+	// The Down and Up keys open a focused combo button's list or content.
 	CommandOpen
 	// Shift held as a sortable column's header is clicked, or as Enter or
 	// Activate sorts by the header cell the keys chose, adds the column to

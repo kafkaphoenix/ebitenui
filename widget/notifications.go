@@ -115,6 +115,12 @@ func (n *Notifications) Container() *Container {
 	return n.container
 }
 
+// GetFocusers returns what the toasts showing hold that takes the focus.
+func (n *Notifications) GetFocusers() []Focuser {
+	n.init.Do()
+	return n.container.GetFocusers()
+}
+
 // GetWidget implements HasWidget.
 func (n *Notifications) GetWidget() *Widget {
 	n.init.Do()

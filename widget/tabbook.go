@@ -304,6 +304,13 @@ func (t *TabBook) GetDropTargets() []HasWidget {
 	return t.container.GetDropTargets()
 }
 
+// GetFocusers returns the tabs' buttons and what the open tab holds that
+// takes the focus.
+func (t *TabBook) GetFocusers() []Focuser {
+	t.init.Do()
+	return t.container.GetFocusers()
+}
+
 func (t *TabBook) Render(screen *ebiten.Image) {
 	t.init.Do()
 

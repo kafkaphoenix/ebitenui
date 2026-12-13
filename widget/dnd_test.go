@@ -461,7 +461,7 @@ func TestDragAndDrop_DropsThroughWhatATargetHolds(t *testing.T) {
 
 // Over a modal window, drops reach it and the windows over it; not those
 // under it, nor the UI's container, also where the modal window lets
-// presses through (BlockLower).
+// presses through (BlockLower). Hidden, it holds no drops back.
 func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 	for _, blocks := range []bool{true, false} {
 		is := is.New(t)
@@ -477,18 +477,27 @@ func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 		ui := &ebitenui.UI{Container: root, PrimaryTheme: &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}}
 		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 		ui.AddWindow(window(300)(takesDrops(&dropped, "under")...))
-		ui.AddWindow(window(450, widget.WindowOpts.Modal(), widget.WindowOpts.BlockLower(blocks))(takesDrops(&dropped, "modal")...))
+		modal := window(450, widget.WindowOpts.Modal(), widget.WindowOpts.BlockLower(blocks))(takesDrops(&dropped, "modal")...)
+		ui.AddWindow(modal)
 		ui.AddWindow(window(0)(widget.WidgetOpts.EnableDragAndDrop(dnd)))
 		ui.AddWindow(window(150)(takesDrops(&dropped, "over")...))
 		drv.Frames(1)
-		for _, p := range []img.Point{img.Pt(200, 20), img.Pt(350, 20), img.Pt(500, 20), img.Pt(500, 300)} {
-			drv.Cursor, drv.Mouse[0] = img.Pt(20, 20), true
-			drv.Frames(1)
-			drv.Cursor = p
-			drv.Frames(3)
-			drv.Mouse[0] = false
-			drv.Frames(2)
+		dropAt := func(at ...img.Point) {
+			for _, p := range at {
+				drv.Cursor, drv.Mouse[0] = img.Pt(20, 20), true
+				drv.Frames(1)
+				drv.Cursor = p
+				drv.Frames(3)
+				drv.Mouse[0] = false
+				drv.Frames(2)
+			}
 		}
+		dropAt(img.Pt(200, 20), img.Pt(350, 20), img.Pt(500, 20), img.Pt(500, 300))
 		is.Equal(dropped, []string{"over", "modal"})
+
+		modal.GetContainer().GetWidget().SetVisibility(widget.VisibilityHide)
+		dropped = nil
+		dropAt(img.Pt(350, 20), img.Pt(500, 300))
+		is.Equal(dropped, []string{"under", "root"})
 	}
 }

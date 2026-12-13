@@ -447,16 +447,16 @@ func (c *Container) GetFocusers() []Focuser {
 }
 
 // appendFocusers appends what w is or holds that takes the focus now: in
-// the tab order, enabled and shown.
+// the tab order, enabled and shown. A widget that gives GetFocusers is
+// asked, though it is a Focuser too, as a list whose entries take the
+// focus in its place.
 func appendFocusers(to []Focuser, w any) []Focuser {
 	var fs []Focuser
 	switch v := w.(type) {
-	case Focuser:
-		fs = []Focuser{v}
-	case *TabBook:
-		fs = v.container.GetFocusers()
 	case interface{ GetFocusers() []Focuser }:
 		fs = v.GetFocusers()
+	case Focuser:
+		fs = []Focuser{v}
 	}
 	for _, f := range fs {
 		if fw := f.GetWidget(); f.TabOrder() >= 0 && !fw.IsDisabled() && fw.IsVisible() {
