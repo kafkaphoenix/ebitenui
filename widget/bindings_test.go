@@ -15,13 +15,13 @@ import (
 
 // rebound returns the default bindings with the widgets' commands on keys
 // of their own: Press on E, Open on O, Back on F3, AddSortKey on Ctrl,
-// ResizeColumn on Z, and a text field's Left on J, Backspace on F1, Submit
+// Resize on Z, and a text field's Left on J, Backspace on F1, Submit
 // on F2, Deselect on F4 and Select on Alt.
 func rebound() *input.Bindings {
 	b := input.DefaultBindings()
 	for c, k := range map[input.Command]ebiten.Key{
 		input.CommandPress: ebiten.KeyE, input.CommandOpen: ebiten.KeyO, input.CommandBack: ebiten.KeyF3,
-		input.CommandAddSortKey: ebiten.KeyControl, input.CommandResizeColumn: ebiten.KeyZ, input.CommandTextLeft: ebiten.KeyJ,
+		input.CommandAddSortKey: ebiten.KeyControl, input.CommandResize: ebiten.KeyZ, input.CommandTextLeft: ebiten.KeyJ,
 		input.CommandTextBackspace: ebiten.KeyF1, input.CommandTextSubmit: ebiten.KeyF2,
 		input.CommandTextDeselect: ebiten.KeyF4, input.CommandTextSelect: ebiten.KeyAlt,
 	} {
@@ -125,7 +125,7 @@ func TestBindings_TableAddSortKey(t *testing.T) {
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1}})
 }
 
-// Rebound, a table's header resizes with ResizeColumn's key held, Ctrl no
+// Rebound, a table's header resizes with Resize's key held, Ctrl no
 // more, also as a combination, and adds a sort key with AddSortKey's, a
 // gamepad's left face button no more.
 func TestBindings_TableHeaderKeys(t *testing.T) {
@@ -147,7 +147,7 @@ func TestBindings_TableHeaderKeys(t *testing.T) {
 	v.drv.Key(ebiten.KeyE, ebiten.KeyControl)
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1}})
 
-	v.ui.Bindings[input.CommandResizeColumn] = []input.Binding{input.Key(ebiten.KeyZ).With(input.ModShift)}
+	v.ui.Bindings[input.CommandResize] = []input.Binding{input.Key(ebiten.KeyZ).With(input.ModShift)}
 	v.drv.Key(ebiten.KeyArrowRight, ebiten.KeyZ)
 	is.Equal(tb.HeaderFocus(), 2)
 	is.Equal(tb.ColumnWidth(2), w2+16)

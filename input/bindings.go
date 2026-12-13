@@ -45,10 +45,12 @@ const (
 	// widget.
 	CommandActivate
 	// Escape and a gamepad's right face button: an open list closes, a drag
-	// is canceled, the UI's BackHandler is called.
+	// is canceled, the window holding the focus closes, the UI's
+	// BackHandler is called.
 	CommandBack
 	// The context-menu key, Shift+F10 and a gamepad's Menu button, the
-	// right one in its middle, open the focused widget's context menu.
+	// right one in its middle, open the focused widget's context menu, or
+	// move the window holding the focus by the keys.
 	CommandMenu
 	// Enter and Space press a focused button and toggle a focused checkbox
 	// or entry.
@@ -61,8 +63,9 @@ const (
 	// it too.
 	CommandAddSortKey
 	// Ctrl held, Left and Right on a table's header narrow and widen the
-	// column the keys chose.
-	CommandResizeColumn
+	// column the keys chose, and the directions resize a window the keys
+	// move (ebitenui.UI.MoveWindowByKeys).
+	CommandResize
 	// A text field's editing: the arrow keys, Home and End move the caret,
 	// Backspace and Delete delete, Enter submits, or in a multiline field
 	// starts a new line, Escape deselects, and Shift held selects as the
@@ -89,7 +92,7 @@ var commandNames = [commandCount]string{
 	"page_up", "page_down",
 	"scroll_up", "scroll_down", "scroll_left", "scroll_right",
 	"focus_next", "focus_previous", "previous_tab", "next_tab",
-	"activate", "back", "menu", "press", "open", "add_sort_key", "resize_column",
+	"activate", "back", "menu", "press", "open", "add_sort_key", "resize",
 	"text_left", "text_right", "text_up", "text_down", "text_start", "text_end",
 	"text_backspace", "text_delete", "text_submit", "text_deselect", "text_select",
 }
@@ -204,7 +207,7 @@ func DefaultBindings() Bindings {
 		CommandPress:         {key(ebiten.KeyEnter), key(ebiten.KeySpace)},
 		CommandOpen:          {key(ebiten.KeyArrowDown), key(ebiten.KeyArrowUp)},
 		CommandAddSortKey:    {key(ebiten.KeyShift), pad(ebiten.StandardGamepadButtonRightLeft)},
-		CommandResizeColumn:  {key(ebiten.KeyControl)},
+		CommandResize:        {key(ebiten.KeyControl)},
 		CommandTextLeft:      {key(ebiten.KeyArrowLeft)},
 		CommandTextRight:     {key(ebiten.KeyArrowRight)},
 		CommandTextUp:        {key(ebiten.KeyArrowUp)},
@@ -322,7 +325,7 @@ func (st *State) keyHolds(b *Bindings, k Binding, mods Mod) bool {
 // command returns c's state; none for a nil State or a command out of
 // range.
 func (st *State) command(c Command) commandState {
-	if st == nil || c < 0 || c >= commandCount {
+	if st == nil || st.withheld || c < 0 || c >= commandCount {
 		return commandState{}
 	}
 	return st.commands[c]

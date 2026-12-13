@@ -119,8 +119,9 @@ type UI struct {
 	// button, B on an Xbox pad or circle on a PlayStation one. Closing a menu or a window is
 	// the usual answer. An open list combo button takes Back and closes; an
 	// open context menu closes, or else the newest dismissible toast showing
-	// is dismissed (widget.ToastOpts.Dismissible), and BackHandler is not
-	// called.
+	// is dismissed (widget.ToastOpts.Dismissible), or else the window
+	// holding the focus closes if the player can close it
+	// (widget.Window.Closable), and BackHandler is not called.
 	BackHandler func()
 
 	// OnScreenKeyboard, when set, opens for a gamepad's Activate on a focused
@@ -167,6 +168,7 @@ type UI struct {
 	navigation                 navigation
 	keyboardWindow             *widget.Window // the window OnScreenKeyboard opens in
 	contextMenu                contextMenu    // the context menu open
+	keyMove                    keyMove        // the window the keys move
 	updObj                     *widget.UpdateObject
 
 	debugMode bool
@@ -263,6 +265,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.navigation.moved { // keys or a gamepad move through the UI: the pointer's hover goes
 		u.state.Input().PointerAway()
 	}
+	u.stepKeyMove()
 
 	// The focus moves on from a widget disabled, hidden or gone from the UI.
 	if f := u.focusedWidget; f != nil && (f.GetWidget().IsDisabled() || !f.GetWidget().IsVisible() || !u.holds(f.GetWidget())) {
@@ -586,10 +589,17 @@ func (u *UI) focusers() []widget.Focuser {
 	return windowFocusers(fs, u.windows[under:])
 }
 
-// windowFocusers appends what each of windows holds that takes the focus.
+// windowFocusers appends what each of windows holds that takes the focus,
+// or the window's own focus stop (widget.Window.FocusStop).
 func windowFocusers(to []widget.Focuser, windows []*widget.Window) []widget.Focuser {
 	for _, w := range windows {
-		to = append(to, w.GetContainer().GetFocusers()...)
+		n := len(to)
+		if to = append(to, w.GetContainer().GetFocusers()...); len(to) > n {
+			continue
+		}
+		if s := w.FocusStop(); s != nil {
+			to = append(to, s)
+		}
 	}
 	return to
 }
@@ -731,13 +741,26 @@ func (u *UI) addWindow(w *widget.Window) bool {
 // holds reports whether w is in the UI: under its container or an open
 // window's.
 func (u *UI) holds(w *widget.Widget) bool {
+	return u.Container != nil && rootOf(w) == u.Container.GetWidget() || u.windowHolding(w) != nil
+}
+
+// windowHolding returns the open window holding w, or nil.
+func (u *UI) windowHolding(w *widget.Widget) *widget.Window {
+	r := rootOf(w)
+	for _, win := range u.windows {
+		if win.GetContainer().GetWidget() == r {
+			return win
+		}
+	}
+	return nil
+}
+
+// rootOf returns the widget at the top of w's tree.
+func rootOf(w *widget.Widget) *widget.Widget {
 	for w.Parent() != nil {
 		w = w.Parent()
 	}
-	if u.Container != nil && w == u.Container.GetWidget() {
-		return true
-	}
-	return slices.ContainsFunc(u.windows, func(win *widget.Window) bool { return w == win.GetContainer().GetWidget() })
+	return w
 }
 
 func (u *UI) removeWindow(w *widget.Window) {

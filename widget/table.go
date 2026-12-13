@@ -75,7 +75,7 @@ type TableParams struct {
 // as a click and a double click do; Up at the first row moves them to the
 // header, Down back. There Left and Right choose a column, Press or
 // Activate sorts by it, AddSortKey held or a gamepad's button bound to it
-// adds it to the sort, and Left and Right with the ResizeColumn command
+// adds it to the sort, and Left and Right with the Resize command
 // held, Ctrl by default, or a gamepad's buttons bound to PreviousTab and
 // NextTab, the shoulders by default, narrow and widen it.
 type Table struct {
