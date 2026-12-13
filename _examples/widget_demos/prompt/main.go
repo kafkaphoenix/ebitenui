@@ -14,8 +14,9 @@ import (
 
 // Prompts at the bottom of the screen, as a game shows over its world:
 // each shows its key while the player uses the keyboard and its gamepad
-// button once they use a gamepad. Hold F, or X on a gamepad, to pay
-// respects, the ring filling as it is held; press E, or A, to speak. The
+// button once they use a gamepad. Hold F, or X on a gamepad, or the mouse
+// or a finger on it, to pay respects, the ring filling as it is held;
+// press E, or A, or click or tap it, to speak. The
 // one at the top shows on a background, as in a hint bar. The line in the
 // middle follows the device in hand and the gamepads connected, told by
 // the UI's DeviceHandler and GamepadsHandler. At the left, two columns of

@@ -373,7 +373,8 @@ var widgetCases = []widgetCase{
 	{widget: "Prompt", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
 			widget.PromptOpts.Hold(time.Second)))
-	}, states: []caseState{idle, {name: "held", moves: true, set: func(e *caseEnv) { e.devices.Keys[ebiten.KeyF] = true }}}},
+	}, states: []caseState{idle, hovered, {name: "held", moves: true, set: func(e *caseEnv) { e.devices.Keys[ebiten.KeyF] = true }},
+		{name: "pressed", points: true, moves: true, set: pressed.set}}}, // the pointer holding it fills the ring as its key
 	{widget: "ScrollContainer", make: func(e *caseEnv) widget.HasWidget {
 		c := widgetcatalog.Column()
 		for i := range 30 {
