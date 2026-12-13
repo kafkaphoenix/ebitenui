@@ -38,7 +38,8 @@ type listRows struct {
 	width    int
 	measured bool // whether tops and width match the entries
 
-	first, last int // the entries in view, last excluded
+	first, last int  // the entries in view, last excluded
+	drawn       bool // whether the view drew the rows this frame, laying them out
 
 	hovering bool
 	hoverY   int // the pointer's y while it is over the rows
@@ -427,6 +428,7 @@ func (r *listRows) labelColor(i int) color.Color {
 
 func (r *listRows) Render(screen *ebiten.Image) {
 	r.widget.Render(screen)
+	r.drawn = true
 	r.layOut()
 	for i := r.first; i < r.last; i++ {
 		row := r.rowRect(i)

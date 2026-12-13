@@ -5,7 +5,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -54,6 +56,43 @@ func TestList_MeasureLabels(t *testing.T) {
 	all.AddEntry(&named{strings.Repeat("wider ", 20)})
 	w, _ = all.Rows().PreferredSize()
 	is.True(w > wide)
+}
+
+// A list in a column as wide as it prefers widens to the labels it shows
+// though its view draws nothing, as wide as a list measuring all its
+// labels: as it starts with no width, and off the screen as its entries
+// change, after its view drew them.
+func TestList_WidensUndrawn(t *testing.T) {
+	is := is.New(t)
+	label := widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) })
+	measured := func(entries []any) int {
+		w, _ := newList(t, widget.ListOpts.Entries(entries), label, widget.ListOpts.MeasureLabels()).PreferredSize()
+		return w
+	}
+	short, long := []any{"Alpha Centauri", "Barnard"}, []any{"Alpha Centauri", "Barnard", "Proxima Centauri b and c"}
+
+	l := widget.NewList(widget.ListOpts.Entries(short), label,
+		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.EntryFontFace(loadFont(t)),
+		widget.ListOpts.EntryColor(clearColors()),
+	)
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(2))))
+	root.AddChild(newSimpleWidget(500, 10, nil), l) // the list right of x 500
+	ui := &ebitenui.UI{Container: root}
+	wide, narrow := ebiten.NewImage(800, 300), ebiten.NewImage(400, 300)
+	for range 3 {
+		frame(ui, wide)
+	}
+	is.True(measured(short) > 60) // the labels' width
+	is.Equal(l.GetWidget().Rect.Dx(), measured(short))
+
+	l.SetEntries(long)
+	for range 3 {
+		frame(ui, narrow) // the list off the screen
+	}
+	is.True(measured(long) > measured(short))
+	is.Equal(l.GetWidget().Rect.Dx(), measured(long))
 }
 
 // A list measuring its labels may have at most ListMeasureLabelsMax

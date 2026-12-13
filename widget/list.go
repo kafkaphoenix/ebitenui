@@ -503,7 +503,13 @@ func (l *List) Render(screen *ebiten.Image) {
 		l.scrollVisible(l.rows.rowRect(l.focusIndex))
 	}
 
+	l.rows.drawn = false
 	l.container.Render(screen)
+	if !l.rows.drawn {
+		// A view that draws nothing, with no width or off the screen,
+		// still binds the rows: a list as wide as its rows grows to them.
+		l.rows.layOut()
+	}
 }
 
 func (l *List) Update(updObj *UpdateObject) {
