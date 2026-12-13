@@ -18,13 +18,13 @@ import (
 // column and again the other way, Shift and a click adds a column to the
 // sort, and dragging a header's edge resizes its column; the masses are in
 // scientific notation, as the game formats them. Under it, the body chosen,
-// and the one a double click travels to. At the right, a
-// leaderboard: a rank column, sorted by score, the player's row
-// highlighted. With the keys or a gamepad, Tab or the D-pad reaches a
-// table and Up from its first row its header: Left and Right choose a
-// column, Enter or A sorts by it, Shift+Enter or X adds it to the sort,
-// Ctrl+Left and Ctrl+Right or the shoulders resize it, Down goes back to
-// the rows.
+// and the one a double click travels to. At the right, a leaderboard: a
+// rank column, sorted by score, the player's row highlighted. With the keys
+// or a gamepad, Tab or the D-pad reaches a table, Enter or A chooses the
+// row they are on and again travels to it, and Up from its first row
+// reaches its header: Left and Right choose a column, Enter or A sorts by
+// it, Shift+Enter or X adds it to the sort, Ctrl+Left and Ctrl+Right or the
+// shoulders resize it, Down goes back to the rows.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 

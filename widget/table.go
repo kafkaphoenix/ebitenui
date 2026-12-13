@@ -70,13 +70,14 @@ type TableParams struct {
 // The rows scroll, and are chosen, as a list's entries are: rows are
 // pointers or other values that compare equal only to themselves.
 //
-// Focused, the keys and a gamepad move through the rows as a list's; Up
-// at the first row moves them to the header, Down back. There Left and
-// Right choose a column, Press or Activate sorts by it, AddSortKey held or
-// a gamepad's button bound to it adds it to the sort, and Left and Right
-// with the ResizeColumn command held, Ctrl by default, or a gamepad's
-// buttons bound to PreviousTab and NextTab, the shoulders by default,
-// narrow and widen it.
+// Focused, the keys and a gamepad move through the rows as a list's, and
+// Press or Activate chooses the row they are on, and again activates it,
+// as a click and a double click do; Up at the first row moves them to the
+// header, Down back. There Left and Right choose a column, Press or
+// Activate sorts by it, AddSortKey held or a gamepad's button bound to it
+// adds it to the sort, and Left and Right with the ResizeColumn command
+// held, Ctrl by default, or a gamepad's buttons bound to PreviousTab and
+// NextTab, the shoulders by default, narrow and widen it.
 type Table struct {
 	definedParams  TableParams
 	computedParams TableParams
@@ -189,7 +190,8 @@ func (o TableOptions) RowSelectedHandler(f TableRowHandlerFunc) TableOpt {
 	return func(t *Table) { t.RowSelectedEvent.AddHandler(event.WrapHandler(f)) }
 }
 
-// RowActivatedHandler is called as a row is double clicked.
+// RowActivatedHandler is called as a row is activated: double clicked or
+// double tapped, or chosen again by Press or Activate.
 func (o TableOptions) RowActivatedHandler(f TableRowHandlerFunc) TableOpt {
 	return func(t *Table) { t.RowActivatedEvent.AddHandler(event.WrapHandler(f)) }
 }
@@ -303,6 +305,14 @@ func (t *Table) HeaderFocus() int {
 func (t *Table) SelectedRow() any {
 	t.init.Do()
 	return t.list.SelectedEntry()
+}
+
+// SetSelectedRow chooses row, as a click on it does, and tells of it
+// (RowSelectedEvent); nil clears the choice, and a row the table doesn't
+// hold changes nothing.
+func (t *Table) SetSelectedRow(row any) {
+	t.init.Do()
+	t.list.SetSelectedEntry(row)
 }
 
 // ColumnWidth returns column i's width, in pixels: before the table is
@@ -651,6 +661,7 @@ func (t *Table) createWidget() {
 			t.RowSelectedEvent.Fire(&TableRowEventArgs{Table: t, Row: a.Entry})
 		}),
 	}, t.listOpts...)...)
+	t.list.rechosen = func(row any) { t.RowActivatedEvent.Fire(&TableRowEventArgs{Table: t, Row: row}) }
 	t.list.GetWidget().LayoutData = GridLayoutData{}
 	t.container.AddChild(t.header, t.list)
 	t.reorder()

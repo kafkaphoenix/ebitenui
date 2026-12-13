@@ -262,3 +262,33 @@ func TestTable_DisabledTakesNoInput(t *testing.T) {
 	is.Equal(tb.SelectedRow(), nil)
 	is.Equal(tb.Header().Face(2), off)
 }
+
+// Press or Activate on a row chooses it, as a click does, and again on the
+// chosen row activates it, as a double click does, which a double tap does
+// too; the keys on another row choose that one.
+func TestTable_KeysActivateTheChosenRow(t *testing.T) {
+	is := is.New(t)
+	var chosen, activated []string
+	tb, v := keyTable(t,
+		widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { chosen = append(chosen, bodyName(a.Row)) }),
+		widget.TableOpts.RowActivatedHandler(func(a *widget.TableRowEventArgs) { activated = append(activated, bodyName(a.Row)) }))
+	v.drv.Key(ebiten.KeyEnter)
+	is.Equal(chosen, []string{"Mars"})
+	is.Equal(activated, nil)
+	v.drv.Key(ebiten.KeyEnter)
+	is.Equal(chosen, []string{"Mars"})
+	is.Equal(activated, []string{"Mars"})
+
+	v.drv.Key(ebiten.KeyArrowDown)
+	v.drv.Button(ebiten.StandardGamepadButtonRightBottom)
+	is.Equal(chosen, []string{"Mars", "Earth"})
+	is.Equal(activated, []string{"Mars"})
+	v.drv.Button(ebiten.StandardGamepadButtonRightBottom)
+	is.Equal(activated, []string{"Mars", "Earth"})
+
+	io := center(tb.List().Rows().RowRect(2))
+	v.drv.Tap(io)
+	v.drv.Tap(io)
+	is.Equal(chosen, []string{"Mars", "Earth", "Io"})
+	is.Equal(activated, []string{"Mars", "Earth", "Io"})
+}

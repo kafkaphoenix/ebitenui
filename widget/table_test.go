@@ -367,6 +367,26 @@ func TestTable_SelectionFollowsTheRows(t *testing.T) {
 	is.Equal([]any{tb.SelectedRow(), told}, []any{nil, []any{nil}})
 }
 
+// SetSelectedRow chooses a row, as a click does, and tells of it, from
+// New; nil clears the choice, and a row the table doesn't hold changes
+// nothing.
+func TestTable_SetSelectedRow(t *testing.T) {
+	is := is.New(t)
+	rows := bodies()
+	var told []any
+	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(rows),
+		widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { told = append(told, a.Row) }))
+	tb.SetSelectedRow(rows[2])
+	event.ExecuteDeferred()
+	is.Equal([]any{tb.SelectedRow(), told}, []any{rows[2], []any{rows[2]}})
+	tb.SetSelectedRow(&body{"Io", 8.93e22, 1610}) // equal to a row, not one
+	event.ExecuteDeferred()
+	is.Equal([]any{tb.SelectedRow(), len(told)}, []any{rows[2], 1})
+	tb.SetSelectedRow(nil)
+	event.ExecuteDeferred()
+	is.Equal([]any{tb.SelectedRow(), told}, []any{nil, []any{rows[2], nil}})
+}
+
 // A table keeps none of the rows taken from it: given fewer, it holds none
 // of the others.
 func TestTable_KeepsNoRowGone(t *testing.T) {
