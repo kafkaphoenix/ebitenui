@@ -93,6 +93,10 @@ type Window struct {
 	DrawLayer int
 	// Used to indicate this window should close if other windows close.
 	Ephemeral bool
+	// FocusOnOpen, when set, takes the focus as the window opens in a UI;
+	// as the window closes, the focus goes back to the widget focused
+	// before, unless it moved out of the window meanwhile.
+	FocusOnOpen Focuser
 
 	// INTERNAL USE ONLY: Used to indicate that this window is the currently focused window.
 	FocusedWindow bool
@@ -222,6 +226,15 @@ func (o WindowOptions) TitleBar(tb Containerer, height int) WindowOpt {
 func (o WindowOptions) Modal() WindowOpt {
 	return func(w *Window) {
 		w.Modal = true
+	}
+}
+
+// FocusOnOpen has f take the focus as the window opens in a UI, and the
+// focus go back to the widget focused before as the window closes, unless
+// it moved out of the window meanwhile (Window.FocusOnOpen).
+func (o WindowOptions) FocusOnOpen(f Focuser) WindowOpt {
+	return func(w *Window) {
+		w.FocusOnOpen = f
 	}
 }
 

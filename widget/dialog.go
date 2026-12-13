@@ -15,7 +15,8 @@ import (
 // and closes the dialog, unless KeepOpen was set. Add Window to a UI to show
 // it: in the middle of the UI's screen, there as the screen's size changes,
 // or where CenterIn places it. With BackChoice, Back, from Escape or a
-// gamepad by default, chooses a choice as its button would.
+// gamepad by default, chooses a choice as its button would; with
+// FocusChoice, a choice takes the focus as the dialog opens.
 type Dialog struct {
 	ChoiceEvent *event.Event
 
@@ -31,6 +32,7 @@ type Dialog struct {
 	padding        *Insets
 	spacing        int
 	keepOpen       bool
+	focus          int // the choice taking the focus as the dialog opens, -1 for none
 	windowOpts     []WindowOpt
 
 	window   *Window
@@ -68,6 +70,7 @@ func NewDialog(opts ...DialogOpt) *Dialog {
 		ChoiceEvent: &event.Event{},
 		padding:     NewInsetsSimple(16),
 		spacing:     10,
+		focus:       -1,
 		back:        -1,
 	}
 	for _, o := range opts {
@@ -183,13 +186,22 @@ func (o DialogOptions) BackChoice(i int) DialogOpt {
 	return func(d *Dialog) { d.back = i }
 }
 
+// FocusChoice has choice i take the focus as the dialog opens, so Enter or
+// a gamepad's Activate chooses it at once, and the focus go back to the
+// widget focused before as the dialog closes (WindowOpts.FocusOnOpen).
+func (o DialogOptions) FocusChoice(i int) DialogOpt {
+	return func(d *Dialog) { d.focus = i }
+}
+
 // Window returns the dialog's window, to add to a UI.
 func (d *Dialog) Window() *Window {
 	return d.window
 }
 
 // CenterIn places the dialog, at its preferred size, in the middle of an
-// area, where it stays: no longer kept in the middle of the screen.
+// area, where it stays: no longer kept in the middle of the screen. Its
+// size is measured as it is: a dialog taking its looks from the UI's theme
+// is measured with them once given the theme (ebitenui.UI.ThemeWindow).
 func (d *Dialog) CenterIn(area image.Rectangle) {
 	d.window.Anchor = nil
 	w, h := d.contents.PreferredSize()
@@ -216,11 +228,16 @@ func (d *Dialog) build() {
 	if d.message != "" {
 		d.contents.AddChild(d.text(d.message, d.messageFace, d.messageColor))
 	}
-	for i, label := range d.choices {
-		d.contents.AddChild(d.choiceButton(i, label))
-	}
 	contents := &dialogPanel{themedPanel: d.contents, dialog: d}
-	d.window = NewWindow(append([]WindowOpt{WindowOpts.Contents(contents), WindowOpts.Modal(), WindowOpts.Centered()}, d.windowOpts...)...)
+	windowOpts := []WindowOpt{WindowOpts.Contents(contents), WindowOpts.Modal(), WindowOpts.Centered()}
+	for i, label := range d.choices {
+		b := d.choiceButton(i, label)
+		d.contents.AddChild(b)
+		if i == d.focus {
+			windowOpts = append(windowOpts, WindowOpts.FocusOnOpen(b))
+		}
+	}
+	d.window = NewWindow(append(windowOpts, d.windowOpts...)...)
 }
 
 // dialogPanel is a dialog's contents in its window, taking Back for its

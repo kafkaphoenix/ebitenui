@@ -161,7 +161,7 @@ type UI struct {
 	inputLayerers      []input.Layerer
 	over               overWindows // the container's input over the windows drawn under it
 	windows            []*widget.Window
-	windowHandlers     map[*widget.Window][]event.RemoveHandlerFunc // the UI's handlers on the windows AddWindow added, while they are in it
+	opened             map[*widget.Window]openWindow // what the UI keeps of each window AddWindow added, while it is in it
 
 	previousContainer          widget.Containerer
 	previousRemoveHandlerFuncs []event.RemoveHandlerFunc
@@ -541,7 +541,7 @@ func (u *UI) handleToolTipEvent(a *widget.ToolTipEventArgs) {
 func (u *UI) handleDragAndDropEvent(a *widget.DragAndDropEventArgs) {
 	if a.Show {
 		if m := u.contextMenu.window; m != nil && !within(a.Source, m.GetContainer().GetWidget()) {
-			u.closeContextMenu() // a finger's long press opened it, then dragged
+			u.CloseContextMenu() // a finger's long press opened it, then dragged
 		}
 		a.Window.Ephemeral = true
 		a.DnD.AvailableDropTargets = u.getDropTargets()
@@ -682,18 +682,25 @@ func (u *UI) AddWindow(w *widget.Window) widget.RemoveWindowFunc {
 func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widget.RemoveWindowFunc {
 	if u.addWindow(w) {
 		c := w.GetContainer().GetWidget()
-		if u.windowHandlers == nil {
-			u.windowHandlers = map[*widget.Window][]event.RemoveHandlerFunc{}
-		}
-		u.windowHandlers[w] = []event.RemoveHandlerFunc{
+		o := openWindow{handlers: []event.RemoveHandlerFunc{
 			c.ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
 			c.FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
 			c.ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
 			c.DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
+		}}
+		if w.FocusOnOpen != nil {
+			o.tookFocus, o.focusBack = true, u.focusedWidget
 		}
+		if u.opened == nil {
+			u.opened = map[*widget.Window]openWindow{}
+		}
+		u.opened[w] = o
 
 		if w.Modal && u.focusedWidget != nil {
 			u.focusedWidget.Focus(false)
+		}
+		if o.tookFocus {
+			u.SetFocusedWidget(w.FocusOnOpen)
 		}
 		if closeEphemeralWindows {
 			// Close all Ephemeral Windows (tooltip/dnd/etc)
@@ -783,13 +790,45 @@ func (u *UI) removeWindow(w *widget.Window) {
 func (u *UI) dropWindow(i int) {
 	w := u.windows[i]
 	u.windows = slices.Delete(u.windows, i, i+1)
+	o := u.opened[w]
+	delete(u.opened, w)
+	if o.tookFocus {
+		u.giveFocusBack(w, o.focusBack)
+	}
 	w.ReleaseBuffers()
 	w.GetContainer().GetWidget().SetUITheme(nil)
 	w.GetContainer().GetWidget().SetUIState(nil)
-	for _, remove := range u.windowHandlers[w] {
+	for _, remove := range o.handlers {
 		remove()
 	}
-	delete(u.windowHandlers, w)
+}
+
+// openWindow is what the UI keeps of a window AddWindow added, while the
+// window is in it: its handlers on the window's events and, for a window
+// that took the focus as it opened (Window.FocusOnOpen), the widget
+// focused before.
+type openWindow struct {
+	handlers  []event.RemoveHandlerFunc
+	tookFocus bool
+	focusBack widget.Focuser
+}
+
+// giveFocusBack gives the focus back from w, a window going that took it
+// as it opened, to back, the widget focused before, unless the focus went
+// out of w; a window opened from w gives the focus back there too as it
+// goes.
+func (u *UI) giveFocusBack(w *widget.Window, back widget.Focuser) {
+	root := w.GetContainer().GetWidget()
+	in := func(f widget.Focuser) bool { return f != nil && rootOf(f.GetWidget()) == root }
+	for other, o := range u.opened {
+		if in(o.focusBack) {
+			o.focusBack = back
+			u.opened[other] = o
+		}
+	}
+	if f := u.focusedWidget; f == nil || in(f) {
+		u.SetFocusedWidget(back)
+	}
 }
 
 // closeEphemeralWindows closes the ephemeral windows (tooltips, drags) from
@@ -813,6 +852,17 @@ func (u *UI) SortWindows() {
 	slices.SortStableFunc(u.windows, func(a, b *widget.Window) int {
 		return cmp.Compare(a.DrawLayer, b.DrawLayer)
 	})
+}
+
+// Typing reports whether the keys typed are a text input's: one shown and
+// enabled has the focus, or the on-screen keyboard types into one. A game
+// keeps its own keys off meanwhile.
+func (u *UI) Typing() bool {
+	if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
+		return true
+	}
+	t, ok := u.focusedWidget.(*widget.TextInput)
+	return ok && t.GetWidget().IsVisible() && !t.GetWidget().IsDisabled()
 }
 
 // HasFocus reports whether the UI holds the focus: a widget has it, or a

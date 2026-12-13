@@ -168,11 +168,11 @@ func (u *UI) actOnActionsLeft() {
 	if n.actions.Left(widget.ActionBack) {
 		if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
 			k.Close()
-		} else if !u.closeContextMenu() && !u.state.TakeBack() && !u.closeFocusedWindow() && u.BackHandler != nil {
+		} else if !u.CloseContextMenu() && !u.state.TakeBack() && !u.closeFocusedWindow() && u.BackHandler != nil {
 			u.BackHandler()
 		}
 	}
-	if n.actions.Left(widget.ActionMenu) && !u.openFocusedContextMenu() {
+	if n.actions.Left(widget.ActionMenu) && !u.OpenContextMenu(u.focusedWidget) {
 		u.moveFocusedWindow()
 	}
 	u.scrollFocusedPane()
@@ -238,11 +238,7 @@ func (u *UI) openKeyboard() bool {
 			// Across the bottom of the screen, as tall as its keys.
 			widget.WindowOpts.AnchorAt(widget.WindowAnchor{Vertical: widget.AnchorEnd, StretchHorizontal: true}))
 	}
-	remove := u.AddWindow(u.keyboardWindow)
-	k.Open(t, func() {
-		remove()
-		u.SetFocusedWidget(t)
-	})
-	u.SetFocusedWidget(k.FirstKey())
+	u.keyboardWindow.FocusOnOpen = k.FirstKey()
+	k.Open(t, u.AddWindow(u.keyboardWindow))
 	return true
 }
