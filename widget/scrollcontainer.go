@@ -90,6 +90,7 @@ type scrollDrag struct {
 	finger              bool    // whether a finger pressed: it drags without DragToScroll
 	startX, startY      int     // where the press began
 	startLeft, startTop float64 // the scroll then, in pixels
+	cancels             uint64  // the UI's press cancels then: the press is another's once they change
 	lastX, lastY        int     // the pointer on the last update
 	vx, vy              float64 // the scroll's speed, in pixels an update
 }
@@ -489,7 +490,8 @@ func (s *ScrollContainer) contains(w *Widget) bool {
 }
 
 // updateDrag follows a drag of the content, by a finger or, with
-// DragToScroll, the mouse, or moves it on after one. Hidden, it takes no
+// DragToScroll, the mouse, or moves it on after one; a press another took
+// before it dragged, as a long press, it lets go. Hidden, it takes no
 // pointer, and stops where it is.
 func (s *ScrollContainer) updateDrag() {
 	d := &s.drag
@@ -509,7 +511,11 @@ func (s *ScrollContainer) updateDrag() {
 	if in.MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, s.content.GetWidget().EffectiveInputLayer()) &&
 		img.Pt(x, y).In(s.ViewRect()) {
 		*d = scrollDrag{pressed: true, finger: in.TouchCount() > 0, startX: x, startY: y, lastX: x, lastY: y,
-			startLeft: s.ScrollLeft * float64(spanX), startTop: s.ScrollTop * float64(spanY)}
+			startLeft: s.ScrollLeft * float64(spanX), startTop: s.ScrollTop * float64(spanY), cancels: s.widget.pressCancelCount()}
+		return
+	}
+	if d.pressed && !d.dragging && s.widget.pressCancelCount() != d.cancels { // another took the press first, as a long press
+		*d = scrollDrag{}
 		return
 	}
 	if d.pressed && s.widget.Input().MouseButtonPressed(ebiten.MouseButtonLeft) {
@@ -533,7 +539,7 @@ func (s *ScrollContainer) followDrag(x, y, spanX, spanY int) {
 	dx, dy := x-d.startX, y-d.startY
 	if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
 		d.dragging = true
-		s.widget.cancelPresses()
+		s.widget.takePress()
 	}
 	if d.dragging {
 		d.vx, d.vy = float64(d.lastX-x), float64(d.lastY-y)

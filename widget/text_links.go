@@ -35,35 +35,18 @@ type linksPlace struct {
 
 // textLink is a link of a text as a focus stop.
 type textLink struct {
-	t        *Text
-	widget   *Widget   // where the link's first piece is, under the text's widget
-	link     *linkData // the link, as last shown
-	shown    bool      // whether the label has the link, in a piece of its lines
-	focused  bool
-	focusMap map[FocusDirection]Focuser
+	t      *Text
+	widget *Widget   // where the link's first piece is, under the text's widget
+	link   *linkData // the link, as last shown
+	shown  bool      // whether the label has the link, in a piece of its lines
+	stopState
 }
 
 func (l *textLink) GetWidget() *Widget { return l.widget }
 
-func (l *textLink) Focus(focused bool) {
-	if focused != l.focused { // a change of the focus only
-		l.t.widget.FireFocusEvent(l, focused, img.Point{-1, -1})
-	}
-	l.focused = focused
-}
-
-func (l *textLink) IsFocused() bool { return l.focused }
+func (l *textLink) Focus(focused bool) { l.setFocus(l, l.t.widget, focused) }
 
 func (l *textLink) TabOrder() int { return l.t.links.tabOrder }
-
-func (l *textLink) GetFocus(direction FocusDirection) Focuser { return l.focusMap[direction] }
-
-func (l *textLink) AddFocus(direction FocusDirection, focus Focuser) {
-	if l.focusMap == nil {
-		l.focusMap = map[FocusDirection]Focuser{}
-	}
-	l.focusMap[direction] = focus
-}
 
 // Click follows the link as a click on it does (LinkClickedEvent), its
 // offset the link's top left corner.

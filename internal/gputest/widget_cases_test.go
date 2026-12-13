@@ -157,6 +157,22 @@ var (
 			e.devices.Keys[ebiten.KeyLeft] = frame > 0 && tap && frame%20 >= 10
 		},
 		inUse: func(e *caseEnv) bool { return e.ui.MovingWindow() == e.window }}
+	// padDragged picks up the drag source holding the focus by a gamepad's
+	// Activate, then has the drag go down a drop target every other frame,
+	// five times, then up five.
+	padDragged = caseState{name: "pad", moves: true,
+		set: func(e *caseEnv) {
+			e.ui.GamepadFocus = true
+			e.devices.Pads = make([]uitest.Pad, 1)
+			focused.set(e)
+		},
+		step: func(e *caseEnv, frame int) {
+			b, tap := &e.devices.Pads[0].Buttons, frame%2 == 0
+			b[ebiten.StandardGamepadButtonRightBottom] = frame == 0
+			b[ebiten.StandardGamepadButtonLeftBottom] = frame > 0 && tap && frame%20 < 10
+			b[ebiten.StandardGamepadButtonLeftTop] = frame > 0 && tap && frame%20 >= 10
+		},
+		inUse: func(e *caseEnv) bool { return e.window != nil && e.ui.IsWindowOpen(e.window) }}
 	// wheeled turns the wheel over the widget a notch a frame, 40 pixels,
 	// down five times then up five. A notch fires the ScrolledEvent of
 	// each widget under the pointer, the view's ScrollMovedEvent and the
@@ -513,9 +529,16 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, pressed}},
 	{widget: "DragAndDrop", make: func(e *caseEnv) widget.HasWidget {
 		contents := widgetcatalog.Column(widgetcatalog.Line("Dragged"))
-		return e.add(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
-			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents)))))))
-	}, states: []caseState{idle, dragged.allowing(3, 0)}}, // the drag's next state, a closure made anew each update, and the two variables it changes
+		source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
+			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents))))))
+		source.GetWidget().DragAndDropEvent.AddHandler(func(a any) { e.window = a.(*widget.DragAndDropEventArgs).Window })
+		e.add(source)
+		for range 2 { // drop targets below it
+			e.root.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 30),
+				widget.Opts.Dropped(func(*widget.DragAndDropDroppedEventArgs) {}))))
+		}
+		return source
+	}, states: []caseState{idle, dragged, focused, padDragged}},
 }
 
 // Every type a New function of the widget package makes has a case or a

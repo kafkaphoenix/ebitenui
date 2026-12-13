@@ -147,7 +147,8 @@ func stickDirection(pushed [len(directions)]float64, last int) int {
 // actOnActionsLeft acts on the actions no widget took: a direction from a
 // gamepad moves the focus, Activate, or Press, on a window's own focus stop
 // has the keys move the window, Activate opens the on-screen keyboard for a
-// text input or activates the focused widget, Back closes the open keyboard or
+// text input or activates the focused widget, or picks up a drag source
+// (activate), Back closes the open keyboard or
 // context menu, dismisses the newest dismissible toast, closes the window
 // holding the focus if the player can, or calls BackHandler, Menu opens the
 // focused widget's context menu, or else has the keys move the window
@@ -162,7 +163,7 @@ func (u *UI) actOnActionsLeft() {
 	if n.actions.Left(widget.ActionActivate) || u.state.Input().CommandJustPressed(input.CommandPress) {
 		u.moveFromStop()
 	}
-	activated := n.actions.Left(widget.ActionActivate) && !u.openKeyboard() && u.ActivateFocused()
+	activated := n.actions.Left(widget.ActionActivate) && !u.openKeyboard() && u.activate()
 	u.closeContextMenuOnChoice(activated)
 	if n.actions.Left(widget.ActionBack) {
 		if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {

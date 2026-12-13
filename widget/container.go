@@ -192,7 +192,7 @@ func (w *Widget) forward(to *Widget, focus bool) {
 		case *ToolTipEventArgs:
 			to.FireToolTipEvent(a.Window, a.Show)
 		case *DragAndDropEventArgs:
-			to.FireDragAndDropEvent(a.Window, a.Show, a.DnD)
+			to.DragAndDropEvent.Fire(to.Queue(), a) // the same: its Source the widget dragged from
 		}
 	})
 	w.forwards = [4]event.RemoveHandlerFunc{
@@ -405,6 +405,9 @@ func (c *Container) renderContent(screen *ebiten.Image) {
 				continue
 			}
 			cr.Render(screen)
+			if d := ch.GetWidget().DragAndDrop; d != nil {
+				d.drawFocus(screen, ch)
+			}
 		}
 	}
 }
@@ -494,7 +497,8 @@ func (c *Container) GetFocusers() []Focuser {
 // appendFocusers appends what w is or holds that takes the focus now: in
 // the tab order, enabled and shown. A widget that gives GetFocusers is
 // asked, though it is a Focuser too, as a list whose entries take the
-// focus in its place.
+// focus in its place. A drag source giving none is a focus stop of its own
+// (DragAndDrop).
 func appendFocusers(to []Focuser, w any) []Focuser {
 	var fs []Focuser
 	switch v := w.(type) {
@@ -502,6 +506,9 @@ func appendFocusers(to []Focuser, w any) []Focuser {
 		fs = v.GetFocusers()
 	case Focuser:
 		fs = []Focuser{v}
+	}
+	if h, ok := w.(HasWidget); ok && len(fs) == 0 && h.GetWidget().DragAndDrop != nil {
+		fs = []Focuser{h.GetWidget().DragAndDrop.focusStop(h.GetWidget())}
 	}
 	for _, f := range fs {
 		if fw := f.GetWidget(); f.TabOrder() >= 0 && !fw.IsDisabled() && fw.IsVisible() {

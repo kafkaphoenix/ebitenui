@@ -129,7 +129,7 @@ func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
-			theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+			theme := textTheme(t)
 			tip := widget.NewTextToolTip("tip", nil, nil, nil)
 			tip.Delay = 0
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

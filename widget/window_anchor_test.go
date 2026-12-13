@@ -130,7 +130,7 @@ func TestWindow_Anchored(t *testing.T) {
 // shows in the new theme, its widgets validated with it.
 func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
 	is := is.New(t)
-	first := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	first := textTheme(t)
 	second := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.Black}}
 	label := widget.NewText(widget.TextOpts.TextLabel("Hello"))
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
