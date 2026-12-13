@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -61,7 +60,7 @@ func pressBound(w interface {
 		in.update()
 		w.Update(&widget.UpdateObject{Actions: actions})
 		in.after()
-		event.ExecuteDeferred()
+		widgetOf(w).Queue().Run()
 	}
 }
 
@@ -200,10 +199,10 @@ func TestBindings_TextEditing(t *testing.T) {
 	is.Equal(ti.SelectedText(), "hell")
 
 	holdKey(ti, d, ebiten.KeyEnter, 1)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	is.Equal(submitted, 0)
 	holdKey(ti, d, ebiten.KeyF2, 1)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	is.Equal(submitted, 1)
 }
 

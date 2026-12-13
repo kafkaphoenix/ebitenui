@@ -31,19 +31,22 @@ func TestRadioGroup_Active_Initial(t *testing.T) {
 
 			is.True(r.Active() == cbs[tc.active])
 			is.Equal(cbs[tc.active].State(), widget.Checked)
-			event.ExecuteDeferred()
+			for _, c := range cbs {
+				c.GetWidget().Queue().Run()
+			}
 			is.Equal(told, 0)
 		})
 	}
 }
 
 // The game setting a member active, or a click on it, makes it the active
-// one, checked and the others not, and tells of it once.
+// one, checked and the others not, and tells of it once; set active again,
+// it tells nothing.
 func TestRadioGroup_Activate(t *testing.T) {
 	for name, activate := range map[string]func(drv *uitest.Driver, r *widget.RadioGroup, c *widget.Checkbox){
 		"by the game": func(_ *uitest.Driver, r *widget.RadioGroup, c *widget.Checkbox) {
 			r.SetActive(c)
-			event.ExecuteDeferred()
+			c.GetWidget().Queue().Run() // the UI's, as the column's
 		},
 		"by a click": func(drv *uitest.Driver, _ *widget.RadioGroup, c *widget.Checkbox) { drv.ClickIn(c.GetWidget().Rect) },
 	} {
@@ -62,8 +65,28 @@ func TestRadioGroup_Activate(t *testing.T) {
 			is.True(r.Active() == cbs[1])
 			is.True(len(told) == 1 && told[0] == cbs[1])
 			is.Equal([]widget.CheckState{cbs[0].State(), cbs[1].State(), cbs[2].State()}, []widget.CheckState{widget.Unchecked, widget.Checked, widget.Unchecked})
+
+			r.SetActive(cbs[1])
+			drv.Frames(1)
+			is.Equal(len(told), 1)
 		})
 	}
+}
+
+// A click on the active member, which unchecks a checkbox, leaves it the
+// active one, checked again, and tells nothing.
+func TestRadioGroup_ClickOnTheActive(t *testing.T) {
+	is := is.New(t)
+	cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
+	r := newRadioGroup(t, cbs)
+	told := 0
+	r.ChangedEvent.AddHandler(func(any) { told++ })
+	_, drv := column(t, cbs[0], cbs[1], cbs[2])
+	drv.ClickIn(cbs[0].GetWidget().Rect)
+	drv.Frames(1)
+	is.True(r.Active() == cbs[0])
+	is.Equal([]widget.CheckState{cbs[0].State(), cbs[1].State(), cbs[2].State()}, []widget.CheckState{widget.Checked, widget.Unchecked, widget.Unchecked})
+	is.Equal(told, 0)
 }
 
 func newRadioGroup(t *testing.T, cbs []*widget.Checkbox, opts ...widget.RadioGroupOpt) *widget.RadioGroup {

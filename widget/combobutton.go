@@ -332,7 +332,7 @@ func (c *ComboButton) createWidget() {
 	// The content is in the button's UI, under it: it takes the UI's theme
 	// and input.
 	if c.content != nil {
-		c.content.GetWidget().parent = c.button.GetWidget()
+		c.content.GetWidget().setParent(c.button.GetWidget())
 		c.content.GetWidget().passEventsTo(c.button.GetWidget()) // its menus, tooltips, drags and focus reach the UI
 	}
 }

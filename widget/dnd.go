@@ -203,7 +203,7 @@ func (d *DragAndDrop) endDrag(dropped bool, source HasWidget, data any) {
 		event.AddEventHandlerOneShot(e, func(any) {
 			dce.EndDrag(dropped, source, data)
 		})
-		e.Fire(nil)
+		e.Fire(source.GetWidget().Queue(), nil)
 	}
 }
 
@@ -348,7 +348,7 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int, dragData a
 			event.AddEventHandlerOneShot(e, func(any) {
 				target.GetWidget().drop(args)
 			})
-			e.Fire(nil)
+			e.Fire(parent.GetWidget().Queue(), nil)
 			dropSuccessful = true
 		}
 		d.endDrag(dropSuccessful, parent, dragData)

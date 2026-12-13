@@ -328,7 +328,7 @@ func (c *Carousel) move(to, dir int) {
 	}
 	c.widget.markChanged()
 	c.updateArrows()
-	c.PageChangedEvent.Fire(&CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
+	c.PageChangedEvent.Fire(c.GetWidget().Queue(), &CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
 }
 
 // updateArrows disables an arrow that can't move the carousel. One that
@@ -452,7 +452,7 @@ func (c *Carousel) arrowButton(move func()) *Button {
 		ButtonOpts.TextPadding(&Insets{}), // the theme's pads text, not the arrow in its box
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { move() }),
 	)
-	b.GetWidget().parent = c.widget
+	b.GetWidget().setParent(c.widget)
 	b.GetWidget().passEventsTo(c.widget)
 	return b
 }
@@ -892,7 +892,7 @@ func (c *Carousel) createWidget() {
 	}, c.widgetOpts...)...)
 	c.widgetOpts = nil
 	for _, pg := range c.pages { // in the carousel's UI, under it: their menus, tooltips, drags and focus reach it
-		pg.GetWidget().parent = c.widget
+		pg.GetWidget().setParent(c.widget)
 		pg.GetWidget().passEventsTo(c.widget)
 	}
 }

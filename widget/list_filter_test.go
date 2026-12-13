@@ -5,7 +5,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -72,7 +71,7 @@ func TestList_FilterChooses(t *testing.T) {
 	}
 	is.Equal(shownLabel(l, 1), "12") // the rows show the entries shown
 	clickListEntry(l, d, 1)
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	is.Equal(chosen, "12")
 	l.SetFilter(containing("3"))
 	is.Equal(l.SelectedEntry(), "12") // hidden, still chosen

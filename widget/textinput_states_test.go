@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -23,7 +22,7 @@ func statesInput(t *testing.T, images *widget.TextInputImage, colors *widget.Tex
 		widget.TextInputOpts.Image(images), widget.TextInputOpts.Color(colors))...)
 	ti.SetText("text")
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 20)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	render(ti, t)
 	return ti, d
 }

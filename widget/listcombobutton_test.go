@@ -5,7 +5,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -59,7 +58,7 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 			}, label))
 
 	l.SetSelectedEntry(entries[1])
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 
 	is.Equal(l.SelectedEntry(), entries[1])
 	is.Equal(eventArgs.Entry, entries[1])
@@ -67,7 +66,7 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 	is.Equal(l.Label(), "label second")
 
 	l.SetSelectedEntry(entries[1])
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
 }
 
@@ -159,7 +158,7 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 		}),
 	}...)...)
 
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	render(l, t)
 	return l
 }

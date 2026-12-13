@@ -236,16 +236,9 @@ func TestContract_NoEventsWithoutAChange(t *testing.T) {
 	}
 }
 
-// try runs f, returning what it panicked with, if it did; the events it
-// left deferred are dropped.
+// try runs f, returning what it panicked with, if it did.
 func try(f func()) (panicked any) {
-	defer func() {
-		panicked = recover()
-		func() {
-			defer func() { _ = recover() }()
-			event.ExecuteDeferred()
-		}()
-	}()
+	defer func() { panicked = recover() }()
 	f()
 	return nil
 }

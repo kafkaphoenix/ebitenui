@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -40,7 +39,7 @@ func TestProgressBar_Levels(t *testing.T) {
 		lowest, highest := p.LevelRange()
 		is.Equal([3]int{p.Level(), lowest, highest}, [3]int{c.level, c.lowest, c.highest}) // set
 	}
-	event.ExecuteDeferred() // events tell as the UI's update ends
+	p.GetWidget().Queue().Run() // events tell as the UI's update ends
 	is.Equal(told, [][2]int{{0, 1}, {1, 2}, {2, 3}, {3, 0}})
 
 	unsorted := widget.NewProgressBar(widget.ProgressBarOpts.Levels(250, 0, 500, 100)) // in any order
@@ -71,7 +70,7 @@ func toldBar(value int, opts ...widget.ProgressBarOpt) (*widget.ProgressBar, fun
 		}),
 	}, opts...)...)
 	return p, func() []string {
-		event.ExecuteDeferred() // events tell as the UI's update ends
+		p.GetWidget().Queue().Run() // events tell as the UI's update ends
 		t := told
 		told = nil
 		return t

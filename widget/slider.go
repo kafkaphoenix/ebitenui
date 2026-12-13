@@ -547,7 +547,7 @@ func (s *Slider) handleActions(actions *Actions) {
 }
 
 func (s *Slider) fireEvents() {
-	s.ChangedEvent.Fire(&SliderChangedEventArgs{
+	s.ChangedEvent.Fire(s.GetWidget().Queue(), &SliderChangedEventArgs{
 		Slider:   s,
 		Current:  s.Current,
 		Dragging: s.dragging,
@@ -728,7 +728,7 @@ func (s *Slider) createWidget() {
 			}
 		})),
 	}...)
-	s.handle.GetWidget().parent = s.widget // it reads the slider's UI's input
+	s.handle.GetWidget().setParent(s.widget) // it reads the slider's UI's input
 	s.createMarkLabels()
 }
 

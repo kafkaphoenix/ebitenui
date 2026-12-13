@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -68,7 +67,7 @@ func TestChecklist_States(t *testing.T) {
 	c.SetState(0, widget.ChecklistDone) // no change
 	c.SetDetail(1, "4/4")
 	c.SetState(1, widget.ChecklistFailed)
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	is.Equal(len(changed), 2)
 	is.Equal([]any{changed[0].Index, changed[0].Previous, changed[0].Item.State}, []any{0, widget.ChecklistPending, widget.ChecklistDone})
 	is.Equal([]any{changed[1].Index, changed[1].Previous, changed[1].Item.Detail}, []any{1, widget.ChecklistPending, "4/4"})
@@ -77,7 +76,7 @@ func TestChecklist_States(t *testing.T) {
 
 	c.SetState(1, widget.ChecklistDone)
 	c.SetState(2, widget.ChecklistDone) // optional: complete already
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	is.True(c.Complete())
 	is.Equal(completed, 1)
 	done, total = c.Progress()
@@ -85,7 +84,7 @@ func TestChecklist_States(t *testing.T) {
 
 	c.SetState(0, widget.ChecklistPending)
 	c.SetState(0, widget.ChecklistDone)
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	is.Equal(completed, 2) // complete again
 	is.Equal(c.Item(1).Detail, "4/4")
 	is.Equal(len(c.Items()), 3)
@@ -449,7 +448,7 @@ func TestChecklist_ToggleOutOfRange(t *testing.T) {
 	c.ItemChangedEvent.AddHandler(func(any) { told++ })
 	c.Toggle(-1)
 	c.Toggle(1)
-	event.ExecuteDeferred()
+	c.GetWidget().Queue().Run()
 	if told != 0 || c.Items()[0].State != widget.ChecklistPending {
 		t.Errorf("told %d times, the item %v", told, c.Items()[0].State)
 	}

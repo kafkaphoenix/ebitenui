@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -57,7 +56,6 @@ func useDevices(t *testing.T, ui *ebitenui.UI) (d *uitest.Devices, press func(an
 				d.Pads[0].Buttons[k] = down
 			}
 			ui.Update()
-			event.ExecuteDeferred()
 		}
 	}
 	return d, press

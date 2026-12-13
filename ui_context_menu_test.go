@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -165,7 +164,6 @@ func TestUI_ContextMenuTakesTheUIsTheme(t *testing.T) {
 func TestUI_AWidgetShownAgainOpensOneContextMenu(t *testing.T) {
 	update := func(ui *ebitenui.UI) {
 		ui.Update()
-		event.ExecuteDeferred()
 	}
 	for name, tc := range map[string]func(ui *ebitenui.UI, root, page *widget.Container){
 		"window opened again": func(ui *ebitenui.UI, _, page *widget.Container) {

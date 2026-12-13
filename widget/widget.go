@@ -38,13 +38,6 @@ type Widget struct {
 	// sets a least size of its own: the larger counts.
 	MinHeight int
 
-	// Disabled disables the widget, and the widgets in it (IsDisabled): they
-	// show their disabled look and take no input, no press, click, long
-	// press, key or focus. The pointer still hovers them, for their tool
-	// tips, and the wheel still scrolls their views, which changes only
-	// what shows.
-	Disabled bool
-
 	// Hidden specifies whether the widget is visible. Hidden widgets should
 	// not render anything or react to user input.
 	visibility Visibility
@@ -108,6 +101,13 @@ type Widget struct {
 	// This means the last widiget added where this value is true will have the highest input layer.
 	ElevateLayer bool
 
+	// Disabled disables the widget, and the widgets in it (IsDisabled): they
+	// show their disabled look and take no input, no press, click, long
+	// press, key or focus. The pointer still hovers them, for their tool
+	// tips, and the wheel still scrolls their views, which changes only
+	// what shows.
+	Disabled bool
+
 	canDrop CanDropFunc
 	drop    DropFunc
 
@@ -125,6 +125,7 @@ type Widget struct {
 	uiTheme                  *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
 	doubleClick              *DoubleClickSettings // the UI's, as of the last update
 	uiState                  *UIState             // at the top of a UI's tree, the UI's (SetUIState)
+	queue                    *event.Queue         // at the top of a tree out of every UI, where its events fire: the last UI's, or its own (Queue)
 	longPressButton          ebiten.MouseButton
 	longPressDuration        time.Duration
 	longPressCurrent         int
@@ -151,6 +152,7 @@ type Widget struct {
 	mouseRightPressedInside bool
 	resumed                 bool // its update follows updates it missed, out of its UI meanwhile, or runs in no UI: what it held then is over
 	pressedByTouch          bool // whether the left button's press on it is a touch
+	ownQueue                bool // queue is its tree's own, never in a UI, not the last UI's
 }
 
 // Opt is an option of NewWidget: it configures the widget.
@@ -803,7 +805,7 @@ func (w *Widget) endPresses(all bool) {
 		}
 		*b.held = false
 		off := w.cursorOffset()
-		w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+		w.MouseButtonReleasedEvent.Fire(w.Queue(), &MouseButtonReleasedEventArgs{
 			Widget:  w,
 			Button:  b.button,
 			OffsetX: off.X,
@@ -888,13 +890,13 @@ func (w *Widget) firePointerMoves(p image.Point, layer *input.Layer, inside, dis
 		off := p.Sub(w.Rect.Min)
 		if entered {
 			w.lastUpdateCursorPosition = p // moves on it are from here: entering is no move
-			w.CursorEnterEvent.Fire(&CursorEnterEventArgs{
+			w.CursorEnterEvent.Fire(w.Queue(), &CursorEnterEventArgs{
 				Widget:  w,
 				OffsetX: off.X,
 				OffsetY: off.Y,
 			})
 		} else {
-			w.CursorExitEvent.Fire(&CursorExitEventArgs{
+			w.CursorExitEvent.Fire(w.Queue(), &CursorExitEventArgs{
 				Widget:  w,
 				OffsetX: off.X,
 				OffsetY: off.Y,
@@ -907,7 +909,7 @@ func (w *Widget) firePointerMoves(p image.Point, layer *input.Layer, inside, dis
 	}
 	if w.lastUpdateCursorPosition != p {
 		off := p.Sub(w.Rect.Min)
-		w.CursorMoveEvent.Fire(&CursorMoveEventArgs{
+		w.CursorMoveEvent.Fire(w.Queue(), &CursorMoveEventArgs{
 			Widget:  w,
 			OffsetX: off.X,
 			OffsetY: off.Y,
@@ -928,7 +930,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 	if w.Input().MouseButtonJustPressedLayer(right, layer) && inside && !disabled {
 		w.mouseRightPressedInside = true
 		off := p.Sub(w.Rect.Min)
-		w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
+		w.MouseButtonPressedEvent.Fire(w.Queue(), &MouseButtonPressedEventArgs{
 			Widget:  w,
 			Button:  right,
 			OffsetX: off.X,
@@ -944,7 +946,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+	w.MouseButtonReleasedEvent.Fire(w.Queue(), &MouseButtonReleasedEventArgs{
 		Widget:  w,
 		Button:  right,
 		Inside:  inside,
@@ -952,7 +954,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 		OffsetY: off.Y,
 	})
 	if inside && !disabled {
-		w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
+		w.MouseButtonClickedEvent.Fire(w.Queue(), &MouseButtonClickedEventArgs{
 			Widget:  w,
 			Button:  right,
 			OffsetX: off.X,
@@ -982,7 +984,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		}
 
 		off := p.Sub(w.Rect.Min)
-		w.MouseButtonPressedEvent.Fire(&MouseButtonPressedEventArgs{
+		w.MouseButtonPressedEvent.Fire(w.Queue(), &MouseButtonPressedEventArgs{
 			Widget:  w,
 			Button:  left,
 			OffsetX: off.X,
@@ -1001,7 +1003,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	w.MouseButtonReleasedEvent.Fire(&MouseButtonReleasedEventArgs{
+	w.MouseButtonReleasedEvent.Fire(w.Queue(), &MouseButtonReleasedEventArgs{
 		Widget:  w,
 		Button:  left,
 		Inside:  inside,
@@ -1009,7 +1011,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		OffsetY: off.Y,
 	})
 	if inside && !disabled && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
-		w.MouseButtonClickedEvent.Fire(&MouseButtonClickedEventArgs{
+		w.MouseButtonClickedEvent.Fire(w.Queue(), &MouseButtonClickedEventArgs{
 			Widget:  w,
 			Button:  left,
 			OffsetX: off.X,
@@ -1037,7 +1039,7 @@ func (w *Widget) fireLongPress(p image.Point, inside, disabled bool) {
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	w.MouseButtonLongPressedEvent.Fire(&MouseButtonLongPressedEventArgs{
+	w.MouseButtonLongPressedEvent.Fire(w.Queue(), &MouseButtonLongPressedEventArgs{
 		Widget:  w,
 		Button:  w.longPressButton,
 		OffsetX: off.X,
@@ -1057,7 +1059,7 @@ func (w *Widget) fireWheel(layer *input.Layer, inside bool) {
 		return
 	}
 	dx, dy := w.Input().ScrollDelta()
-	w.ScrolledEvent.Fire(&ScrolledEventArgs{
+	w.ScrolledEvent.Fire(w.Queue(), &ScrolledEventArgs{
 		Widget: w,
 		X:      scrollX,
 		Y:      scrollY,
@@ -1159,7 +1161,7 @@ func (w *Widget) Parent() *Widget {
 // FireFocusEvent tells of focuser taking or losing the focus (FocusEvent),
 // clicked at location or -1, -1; a widget's Focus calls it on a change.
 func (w *Widget) FireFocusEvent(focuser Focuser, focused bool, location image.Point) {
-	w.FocusEvent.Fire(&FocusEventArgs{
+	w.FocusEvent.Fire(w.Queue(), &FocusEventArgs{
 		Widget:   focuser,
 		Focused:  focused,
 		Location: location,
@@ -1174,7 +1176,7 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 		target = w
 	}
 	if target.ContextMenu != nil {
-		w.ContextMenuEvent.Fire(&ContextMenuEventArgs{
+		w.ContextMenuEvent.Fire(w.Queue(), &ContextMenuEventArgs{
 			Widget:   target,
 			Location: l,
 		})
@@ -1185,7 +1187,7 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 // (ToolTipEvent).
 func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 	w.markChanged()
-	w.ToolTipEvent.Fire(&ToolTipEventArgs{
+	w.ToolTipEvent.Fire(w.Queue(), &ToolTipEventArgs{
 		Window: window,
 		Show:   show,
 	})
@@ -1194,7 +1196,7 @@ func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 // FireDragAndDropEvent asks the UI to show the window of dnd's drag, or to
 // hide it (DragAndDropEvent).
 func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDrop) {
-	w.DragAndDropEvent.Fire(&DragAndDropEventArgs{
+	w.DragAndDropEvent.Fire(w.Queue(), &DragAndDropEventArgs{
 		Window: window,
 		Show:   show,
 		DnD:    dnd,

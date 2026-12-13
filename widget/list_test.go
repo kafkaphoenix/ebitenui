@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -60,7 +59,7 @@ func TestList_SelectEntry(t *testing.T) {
 	for name, choose := range map[string]func(l *widget.List, d *uitest.Devices){
 		"by the game": func(l *widget.List, _ *uitest.Devices) {
 			l.SetSelectedEntry(entries[1])
-			event.ExecuteDeferred()
+			l.GetWidget().Queue().Run()
 		},
 		"by a click": func(l *widget.List, d *uitest.Devices) { clickListEntry(l, d, 1) },
 	} {
@@ -136,7 +135,7 @@ func TestList_EntrySelectedEvent_IncludesList(t *testing.T) {
 		}))
 
 	list.SetSelectedEntry(entries[1])
-	event.ExecuteDeferred()
+	list.GetWidget().Queue().Run()
 
 	is.Equal(eventArgs.List, list)
 	is.Equal(selectedEntry, entries[1])
@@ -239,7 +238,7 @@ func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	}...)...)
 
 	l.SetLocation(img.Rect(0, 0, 200, 300))
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	render(l, t)
 	render(l, t) // the rows in view, laid out
 	return l
@@ -313,7 +312,7 @@ func TestList_EntryWidgets(t *testing.T) {
 		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 100, 100))
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	render(l, t)
 
 	is.Equal(len(built), 2)
@@ -465,7 +464,7 @@ func TestList_WideEntriesScroll(t *testing.T) {
 		for range n {
 			l.Update(&widget.UpdateObject{})
 			l.Render(screen)
-			event.ExecuteDeferred()
+			l.GetWidget().Queue().Run()
 		}
 	}
 	frames(3)
@@ -484,9 +483,9 @@ func TestList_WideEntriesScroll(t *testing.T) {
 	frames(5)
 	is.Equal([]float64{sc.ScrollTop, sc.ScrollLeft}, []float64{top, left}) // settled
 
-	sc.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
-	l.HSlider().Current = l.HSlider().Max / 2                                                   // the scrollbar, sideways
-	event.ExecuteDeferred()
+	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), &widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
+	l.HSlider().Current = l.HSlider().Max / 2                                                                           // the scrollbar, sideways
+	l.GetWidget().Queue().Run()
 	frames(5)
 	is.True(sc.ScrollTop > top)                 // still down
 	is.True(math.Abs(sc.ScrollLeft-0.5) < 0.01) // still sideways, halfway
@@ -516,13 +515,13 @@ func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 		for range n {
 			l.Update(&widget.UpdateObject{})
 			l.Render(screen)
-			event.ExecuteDeferred()
+			l.GetWidget().Queue().Run()
 		}
 	}
 	frames(3)
 	sc := l.ScrollContainer()
-	sc.GetWidget().ScrolledEvent.Fire(&widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
-	event.ExecuteDeferred()
+	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), &widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
+	sc.GetWidget().Queue().Run()
 	frames(5)
 	is.True(sc.ScrollTop > 0)        // still down
 	is.Equal(l.SelectedEntry(), "0") // the focused entry, selected
@@ -645,7 +644,7 @@ func TestList_SelectionFollowsTheEntries(t *testing.T) {
 	step := func(f func()) {
 		told = nil
 		f()
-		event.ExecuteDeferred()
+		l.GetWidget().Queue().Run()
 	}
 	step(func() { l.RemoveEntry("b") })
 	is.Equal([]any{l.SelectedEntry(), len(told)}, []any{nil, 0}) // nothing selected stays so
@@ -670,17 +669,17 @@ func TestList_SelectsOnlyItsEntries(t *testing.T) {
 		widget.ListOpts.EntrySelectedHandler(func(*widget.ListEntrySelectedEventArgs) { told++ }))
 	l.SetSelectedEntry("a")
 	l.SetSelectedEntry("z")
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	is.Equal([]any{l.SelectedEntry(), told}, []any{"a", 1})
 
 	name := func(e any) string { s, _ := e.(string); return s } // "" for none
 	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
 	combo.SetSelectedEntry("z")
-	event.ExecuteDeferred()
+	combo.GetWidget().Queue().Run()
 	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), told}, []any{"a", "a", 1})
 	combo.SetSelectedEntry(nil)
-	event.ExecuteDeferred()
+	combo.GetWidget().Queue().Run()
 	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), told}, []any{nil, nil, 2})
 }
 

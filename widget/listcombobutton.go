@@ -412,11 +412,11 @@ func (l *ListComboButton) createWidget() {
 	// Its parts pass on the menus, tooltips and drags of the widgets in its
 	// list (EntryWidgetFunc), not their focus: it is the focuser, telling
 	// its own.
-	l.button.GetWidget().parent = l.widget
+	l.button.GetWidget().setParent(l.widget)
 	l.button.GetWidget().passEventsButFocusTo(l.widget)
 
 	l.button.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
-		l.EntrySelectedEvent.Fire(&ListComboButtonEntrySelectedEventArgs{
+		l.EntrySelectedEvent.Fire(l.GetWidget().Queue(), &ListComboButtonEntrySelectedEventArgs{
 			Button:        l,
 			Entry:         a.Entry,
 			PreviousEntry: a.PreviousEntry,

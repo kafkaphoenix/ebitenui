@@ -110,7 +110,7 @@ func (o ContainerOptions) Layout(layout Layouter) ContainerOpt {
 }
 
 func (c *Container) addChildInit(child PreferredSizeLocateableWidget) {
-	child.GetWidget().parent = c.widget
+	child.GetWidget().setParent(c.widget)
 	child.GetWidget().self = child
 
 	if c.validated {
@@ -162,7 +162,7 @@ func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add Prefe
 // releaseBuffers).
 func closeWidget(child HasWidget) {
 	w := child.GetWidget()
-	w.parent = nil
+	w.leaveParent()
 	w.unforward()
 	releaseBuffers(child)
 }

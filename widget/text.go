@@ -606,7 +606,7 @@ func (t *Text) hovers(l *linkData) bool {
 // corner.
 func (t *Text) fireLink(e *event.Event, l *linkData) {
 	off := t.widget.cursorOffset()
-	e.Fire(&LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: l.args, OffsetX: off.X, OffsetY: off.Y})
+	e.Fire(t.GetWidget().Queue(), &LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: l.args, OffsetX: off.X, OffsetY: off.Y})
 }
 
 func (t *Text) draw(screen *ebiten.Image) {

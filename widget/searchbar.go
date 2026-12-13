@@ -300,7 +300,7 @@ func (s *SearchBar) fire(q string) {
 	s.clear.GetWidget().SetVisibility(visibleIf(q != ""))
 	if changed {
 		s.matcher = newSearchMatcher(q, s.matchCase, s.regex)
-		s.ChangedEvent.Fire(&SearchBarChangedEventArgs{
+		s.ChangedEvent.Fire(s.GetWidget().Queue(), &SearchBarChangedEventArgs{
 			SearchBar: s, Query: q, MatchCase: s.matchCase, Regex: s.regex, Err: s.matcher.err, matcher: s.matcher,
 		})
 	}

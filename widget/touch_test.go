@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -202,11 +201,11 @@ func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 	for range b.GetWidget().LongPressDuration() + 2 {
 		inputOf(b).point(d, 50, 20, true)
 		b.Update(&widget.UpdateObject{})
-		event.ExecuteDeferred()
+		b.GetWidget().Queue().Run()
 	}
 	inputOf(b).point(d, 50, 20, false)
 	b.Update(&widget.UpdateObject{})
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	is.Equal(menus, 0)
 	is.Equal(clicks, 1)
 }

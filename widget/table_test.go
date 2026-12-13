@@ -12,7 +12,6 @@ import (
 	"unicode/utf8"
 	"weak"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -357,13 +356,13 @@ func TestTable_SelectionFollowsTheRows(t *testing.T) {
 	var told []any
 	tb := newTable(t, 400, rows, widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { told = append(told, a.Row) }))
 	tb.List().SetSelectedEntry(rows[1])
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	told = nil
 	tb.RemoveRow(rows[0])
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal([]any{tb.SelectedRow(), len(told)}, []any{rows[1], 0})
 	tb.RemoveRow(rows[1])
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal([]any{tb.SelectedRow(), told}, []any{nil, []any{nil}})
 }
 
@@ -377,13 +376,13 @@ func TestTable_SetSelectedRow(t *testing.T) {
 	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(rows),
 		widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { told = append(told, a.Row) }))
 	tb.SetSelectedRow(rows[2])
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal([]any{tb.SelectedRow(), told}, []any{rows[2], []any{rows[2]}})
 	tb.SetSelectedRow(&body{"Io", 8.93e22, 1610}) // equal to a row, not one
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal([]any{tb.SelectedRow(), len(told)}, []any{rows[2], 1})
 	tb.SetSelectedRow(nil)
-	event.ExecuteDeferred()
+	tb.GetWidget().Queue().Run()
 	is.Equal([]any{tb.SelectedRow(), told}, []any{nil, []any{rows[2], nil}})
 }
 

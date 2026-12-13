@@ -9,7 +9,6 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -83,7 +82,7 @@ func newButton(t *testing.T, opts ...widget.ButtonOpt) *widget.Button {
 		Idle:    newNineSliceEmpty(t),
 		Pressed: newNineSliceEmpty(t),
 	}))...)
-	event.ExecuteDeferred()
+	b.GetWidget().Queue().Run()
 	render(b, t)
 	return b
 }

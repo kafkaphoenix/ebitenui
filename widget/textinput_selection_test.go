@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -109,7 +108,7 @@ func monoInput(t *testing.T, s string) *widget.TextInput {
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 20)
-	event.ExecuteDeferred()
+	ti.GetWidget().Queue().Run()
 	render(ti, t)
 	ti.Focus(true)
 	return ti

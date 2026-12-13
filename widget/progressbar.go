@@ -562,13 +562,13 @@ func (p *ProgressBar) SetCurrent(value int) bool {
 	if level := p.levelOf(p.current); level != p.level {
 		previous := p.level
 		p.level = level
-		p.LevelChangedEvent.Fire(&ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
+		p.LevelChangedEvent.Fire(p.GetWidget().Queue(), &ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
 	}
 	switch {
 	case old < p.Max && p.current == p.Max:
-		p.FilledEvent.Fire(&ProgressBarFilledEventArgs{ProgressBar: p})
+		p.FilledEvent.Fire(p.GetWidget().Queue(), &ProgressBarFilledEventArgs{ProgressBar: p})
 	case old > p.Min && p.current == p.Min:
-		p.EmptiedEvent.Fire(&ProgressBarEmptiedEventArgs{ProgressBar: p})
+		p.EmptiedEvent.Fire(p.GetWidget().Queue(), &ProgressBarEmptiedEventArgs{ProgressBar: p})
 	}
 	return old != p.current
 }
@@ -579,14 +579,14 @@ func (p *ProgressBar) tellMarksPassed(old int) {
 	if p.current > old {
 		for _, m := range p.marks {
 			if old < m && m <= p.current {
-				p.MarkPassedEvent.Fire(&ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m, Reached: true})
+				p.MarkPassedEvent.Fire(p.GetWidget().Queue(), &ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m, Reached: true})
 			}
 		}
 		return
 	}
 	for _, m := range slices.Backward(p.marks) {
 		if p.current < m && m <= old {
-			p.MarkPassedEvent.Fire(&ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m})
+			p.MarkPassedEvent.Fire(p.GetWidget().Queue(), &ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m})
 		}
 	}
 }
@@ -648,6 +648,6 @@ func (p *ProgressBar) createWidget() {
 	}, p.widgetOpts...)...)
 	if p.labelFunc != nil {
 		p.label = NewText(TextOpts.Position(TextPositionCenter, TextPositionCenter))
-		p.label.GetWidget().parent = p.widget
+		p.label.GetWidget().setParent(p.widget)
 	}
 }

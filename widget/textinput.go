@@ -509,7 +509,7 @@ func (t *TextInput) Update(updObj *UpdateObject) {
 	}()
 
 	if t.inputText != t.lastInputText {
-		t.ChangedEvent.Fire(&TextInputChangedEventArgs{
+		t.ChangedEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
 			TextInput: t,
 			InputText: t.inputText,
 		})
@@ -910,7 +910,7 @@ func (t *TextInput) Submit() {
 	t.earlyParams()
 	if !*t.computedParams.IgnoreEmptySubmit || len(t.inputText) > 0 {
 		if *t.computedParams.AllowDuplicateSubmit || t.previousSubmittedText == nil || t.inputText != *t.previousSubmittedText {
-			t.SubmitEvent.Fire(&TextInputChangedEventArgs{
+			t.SubmitEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
 				TextInput: t,
 				InputText: t.inputText,
 			})
@@ -1135,7 +1135,7 @@ func (t *TextInput) setText(text string, isJS bool) {
 		t.cursorPosition = min(cursor, utf8.RuneCountInString(t.inputText))
 		return
 	}
-	t.ChangedEvent.Fire(&TextInputChangedEventArgs{
+	t.ChangedEvent.Fire(t.GetWidget().Queue(), &TextInputChangedEventArgs{
 		TextInput: t,
 		InputText: t.inputText,
 	})
@@ -1195,7 +1195,7 @@ func (t *TextInput) createWidget() {
 	t.widget = NewWidget(append(append([]Opt{Opts.TrackHover(true)}, t.pointerOpts()...), t.widgetOpts...)...)
 	t.widget.focusable = t
 	t.caret = NewCaret()
-	t.caret.GetWidget().parent = t.widget // it marks its blinks in the input's UI
+	t.caret.GetWidget().setParent(t.widget) // it marks its blinks in the input's UI
 	t.mask = image.NewNineSliceColor(color.NRGBA{255, 0, 255, 255})
 }
 
@@ -1209,7 +1209,7 @@ func (t *TextInput) initWidget() {
 	t.caret.Validate()
 
 	t.text = NewText(TextOpts.Text("", t.computedParams.Face, color.White))
-	t.text.GetWidget().parent = t.widget // it draws from the input's UI's text cache
+	t.text.GetWidget().setParent(t.widget) // it draws from the input's UI's text cache
 	t.text.Validate()
 	t.makePane()
 }

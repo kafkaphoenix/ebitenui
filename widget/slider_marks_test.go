@@ -4,7 +4,6 @@ import (
 	"image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -124,7 +123,6 @@ func TestSlider_SnapsWhenDragged(t *testing.T) {
 	ui.Update()
 	drv.Mouse[ebiten.MouseButtonLeft] = false
 	ui.Update()
-	event.ExecuteDeferred()
 	is.Equal(s.Current, 50)
 	is.Equal(told[0], 50)
 	for _, v := range told {

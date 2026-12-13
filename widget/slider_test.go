@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/matryer/is"
 )
 
@@ -26,7 +25,7 @@ func TestSlider_Current_Initial(t *testing.T) {
 		s := newSlider(t, append(opts, widget.SliderOpts.ChangedHandler(func(*widget.SliderChangedEventArgs) { told++ }))...)
 		start := s.Current
 		s.Update(&widget.UpdateObject{})
-		event.ExecuteDeferred()
+		s.GetWidget().Queue().Run()
 		is.Equal(s.Current, start)
 		is.Equal(told, 0)
 	}
@@ -50,7 +49,7 @@ func newSlider(t *testing.T, opts ...widget.SliderOpt) *widget.Slider {
 		Idle:    newNineSliceEmpty(t),
 		Pressed: newNineSliceEmpty(t),
 	}))...)
-	event.ExecuteDeferred()
+	s.GetWidget().Queue().Run()
 	render(s, t)
 	return s
 }

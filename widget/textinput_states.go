@@ -107,7 +107,7 @@ func (t *TextInput) tellHover(off img.Point) {
 	if entered {
 		e = t.CursorEnteredEvent
 	}
-	e.Fire(&TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
+	e.Fire(t.GetWidget().Queue(), &TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // pointerOpts are the widget options that track the pointer and the left
@@ -120,7 +120,7 @@ func (t *TextInput) pointerOpts() []Opt {
 		}),
 		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if t.hover.told {
-				t.CursorMovedEvent.Fire(&TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+				t.CursorMovedEvent.Fire(t.GetWidget().Queue(), &TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
 		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
@@ -132,17 +132,17 @@ func (t *TextInput) pointerOpts() []Opt {
 				return
 			}
 			t.pressing = true
-			t.PressedEvent.Fire(&TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+			t.PressedEvent.Fire(t.GetWidget().Queue(), &TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 		}),
 		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if t.pressing && !t.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				t.ReleasedEvent.Fire(&TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+				t.ReleasedEvent.Fire(t.GetWidget().Queue(), &TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 			t.pressing = false
 		}),
 		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft {
-				t.ClickedEvent.Fire(&TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+				t.ClickedEvent.Fire(t.GetWidget().Queue(), &TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 		}),
 	}

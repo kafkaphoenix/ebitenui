@@ -3,7 +3,6 @@ package widget_test
 import (
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
@@ -39,7 +38,7 @@ func newFlipBook(t *testing.T, opts ...widget.FlipBookOpt) *widget.FlipBook {
 	t.Helper()
 
 	f := widget.NewFlipBook(opts...)
-	event.ExecuteDeferred()
+	f.GetWidget().Queue().Run()
 	render(f, t)
 	return f
 }

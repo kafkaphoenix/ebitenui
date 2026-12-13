@@ -5,7 +5,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -51,7 +50,7 @@ func TestList_TakesActions(t *testing.T) {
 
 	a = given(widget.ActionActivate)
 	l.Update(&widget.UpdateObject{Actions: a})
-	event.ExecuteDeferred()
+	l.GetWidget().Queue().Run()
 	is.True(!a.Left(widget.ActionActivate))
 	is.Equal(l.SelectedEntry(), "b")
 
@@ -123,7 +122,7 @@ func TestListComboButton_TakesActions(t *testing.T) {
 		a := given(acts...)
 		l.Update(&widget.UpdateObject{Actions: a})
 		l.Render(ebiten.NewImage(1, 1))
-		event.ExecuteDeferred()
+		l.GetWidget().Queue().Run()
 		return a
 	}
 	a := update(widget.ActionActivate)

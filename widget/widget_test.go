@@ -12,7 +12,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -133,7 +132,7 @@ func render(r ValidatedRenderer, t *testing.T) {
 	r.Validate()
 	screen := ebiten.NewImage(1, 1)
 	r.Render(screen)
-	event.ExecuteDeferred()
+	widgetOf(r).Queue().Run()
 }
 
 // widgetOf returns w's widget: w itself, or a widget's.
@@ -236,13 +235,13 @@ func as[T any](t testing.TB, x any) T {
 
 // updateOnce runs an update of w as its UI does: its input reads the
 // stand-in devices, w updates with u, the input ends its frame and the
-// deferred events run.
+// events fired run.
 func updateOnce(w widget.Updater, u *widget.UpdateObject) {
 	in := inputOf(w)
 	in.update()
 	w.Update(u)
 	in.after()
-	event.ExecuteDeferred()
+	widgetOf(w).Queue().Run()
 }
 
 // updateAllocs returns the allocations of an update of w, as its UI runs

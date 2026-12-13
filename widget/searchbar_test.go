@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -112,7 +111,7 @@ func TestSearchBar_SetQuery(t *testing.T) {
 
 	s, got := newSearchBar(t)
 	s.SetQuery("gas")
-	event.ExecuteDeferred()
+	s.GetWidget().Queue().Run()
 	is.Equal(s.TextInput().GetText(), "gas")
 	is.Equal(*got, []string{"gas"})
 }

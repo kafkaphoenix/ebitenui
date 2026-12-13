@@ -21,7 +21,7 @@ func pointerAt(t *testing.T, r ValidatedRenderer, u widget.Updater, d *uitest.De
 	t.Helper()
 	pointAt(u, d, img.Pt(25, y), pressed)
 	r.Render(ebiten.NewImage(1, 1))
-	event.ExecuteDeferred()
+	widgetOf(r).Queue().Run()
 }
 
 // newDragScroll returns a scroll container over ten rows of 20 px in a
@@ -202,7 +202,7 @@ func TestScrollContainer_FingerDragsAlways(t *testing.T) {
 		}
 		inputOf(s).update()
 		s.Update(&widget.UpdateObject{})
-		event.ExecuteDeferred()
+		s.GetWidget().Queue().Run()
 		s.Render(ebiten.NewImage(1, 1))
 	}
 	finger(40, true)

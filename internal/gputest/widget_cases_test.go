@@ -38,8 +38,7 @@ type widgetCase struct {
 // measures a widget doing nothing. A state in use changes something on
 // most frames. allocs and drawAllocs are how many allocations an update
 // and a draw make at most, the text cache on or off, none unless the case
-// says why (allowing). An event fired costs two: its deferred call and its
-// args.
+// says why (allowing). An event fired costs one: its args.
 type caseState struct {
 	name               string
 	set                func(e *caseEnv)
@@ -270,10 +269,10 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "ColorPicker", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker())
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(7, 1), keyedMarker.allowing(7, 0)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads; keyed, the fewest a draw makes is between taps
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(6, 1), keyedMarker.allowing(6, 0)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads; keyed, the fewest a draw makes is between taps
 	{widget: "ColorPicker", name: "square", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Square()))
-	}, states: []caseState{idle, focused, dragged.allowing(2, 0), keyedMarker.allowing(2, 0)}}, // a pick: its event
+	}, states: []caseState{idle, focused, dragged.allowing(1, 0), keyedMarker.allowing(1, 0)}}, // a pick: its event
 	{widget: "ColorPicker", name: "swatches", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Swatches(24, color.Black, color.White), widget.ColorPickerOpts.SwatchRadius(6)))
 	}, states: []caseState{idle, {name: "swatch focused", set: func(e *caseEnv) {
@@ -299,17 +298,17 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered}},
 	{widget: "Knob", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.InitialCurrent(50)))
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(2, 0)}}, // a turn: its event
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(1, 0)}}, // a turn: its event
 	{widget: "Knob", name: "circular", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.Drag(widget.KnobDragCircular), widget.KnobOpts.InitialCurrent(50)))
-	}, states: []caseState{circled.allowing(2, 0)}}, // a turn: its event
+	}, states: []caseState{circled.allowing(1, 0)}}, // a turn: its event
 	{widget: "Label", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewLabel(widget.LabelOpts.LabelText("Volume")))
 	}, states: []caseState{idle}},
 	{widget: "List", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(10, 0)}}, // a notch: five events
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(5, 0)}}, // a notch: five events
 	{widget: "List", name: "entry widgets", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)),
 			widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
@@ -354,14 +353,14 @@ var widgetCases = []widgetCase{
 		}
 		return e.addHigh(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(c), widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.WidgetOpts(minSize(200, 150))), 150)
-	}, states: []caseState{idle, hovered, dragged.allowing(2, 0), keyedScroll.allowing(2, 0)}}, // a drag or a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, dragged.allowing(1, 0), keyedScroll.allowing(1, 0)}}, // a drag or a tap: ScrollMovedEvent
 	{widget: "ScrollPane", make: func(e *caseEnv) widget.HasWidget {
 		c := widgetcatalog.Column()
 		for i := range 30 {
 			c.AddChild(widgetcatalog.Line(fmt.Sprintf("Line %d", i)))
 		}
 		return e.add(widget.NewScrollPane(widget.ScrollPaneOpts.Content(c), widget.ScrollPaneOpts.MaxHeight(150)))
-	}, states: []caseState{idle, hovered, wheeled.allowing(12, 0), keyedScroll.allowing(2, 0)}}, // a notch: six events; a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, wheeled.allowing(6, 0), keyedScroll.allowing(1, 0)}}, // a notch: six events; a tap: ScrollMovedEvent
 	{widget: "SearchBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(minSize(200, 30))))
 	}, states: []caseState{idle, hovered, focused}},
@@ -374,7 +373,7 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Slider", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.WidgetOpts(minSize(200, 20))))
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(2, 0)}}, // a move: its event
+	}, states: []caseState{idle, hovered, focused, dragged.allowing(1, 0)}}, // a move: its event
 	{widget: "Slider", name: "marks", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(minSize(200, 20)),
 			widget.SliderOpts.Marks(widget.SliderMark{Value: 0, Label: "Off"}, widget.SliderMark{Value: 100, Label: "Max"})))
@@ -411,7 +410,7 @@ var widgetCases = []widgetCase{
 		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
 			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
 				col("Rank", strconv.Itoa))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(12, 5), headerKeys, headerResized}}, // a notch: six events; the rows coming into view lay out their texts
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(6, 5), headerKeys, headerResized}}, // a notch: six events; the rows coming into view lay out their texts
 	{widget: "Text", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widgetcatalog.Line("Hello"))
 	}, states: []caseState{idle}},
@@ -433,7 +432,7 @@ var widgetCases = []widgetCase{
 			fmt.Fprintf(&s, "Line %d\n", i)
 		}
 		return e.addHigh(widget.NewTextArea(widget.TextAreaOpts.Text(s.String()), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 150)))), 150)
-	}, states: []caseState{idle, hovered, wheeled.allowing(10, 0), keyedScroll.allowing(2, 0)}}, // a notch: five events; a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, wheeled.allowing(5, 0), keyedScroll.allowing(1, 0)}}, // a notch: five events; a tap: ScrollMovedEvent
 	{widget: "TextInput", make: func(e *caseEnv) widget.HasWidget {
 		in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(minSize(200, 30)))
 		in.SetText("Some text")
@@ -480,7 +479,7 @@ var widgetCases = []widgetCase{
 		return contents
 	}, states: []caseState{idle, hovered, {name: "minimizing", moves: true, step: func(e *caseEnv, frame int) { // minimized and shown again in turn
 		e.window.SetMinimized(frame%2 == 1)
-	}}, windowDragged.allowing(2, 0)}}, // a move: its DragEvent
+	}}, windowDragged.allowing(1, 0)}}, // a move: its DragEvent
 	{widget: "Dialog", make: func(e *caseEnv) widget.HasWidget {
 		d := widget.NewDialog(widget.DialogOpts.Title("Quit?"), widget.DialogOpts.Message("Unsaved progress is lost."),
 			widget.DialogOpts.Choices("Quit", "Stay"))

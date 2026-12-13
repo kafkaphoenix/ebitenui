@@ -82,7 +82,7 @@ func (s *Slider) createMarkLabels() {
 	for i, m := range s.marks {
 		if m.Label != "" {
 			s.markLabels[i] = NewText(TextOpts.TextLabel(m.Label))
-			s.markLabels[i].GetWidget().parent = s.widget
+			s.markLabels[i].GetWidget().setParent(s.widget)
 		}
 	}
 }
