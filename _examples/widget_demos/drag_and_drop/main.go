@@ -141,7 +141,7 @@ func main() {
 		),
 	)
 
-	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click\nOr Tab, Enter", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	}))))
@@ -209,6 +209,7 @@ func main() {
 	// construct the UI
 	ui := ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    rootContainer,
 	}

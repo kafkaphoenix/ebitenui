@@ -20,6 +20,7 @@ type UIState struct {
 	queue        event.Queue
 	changes      uint64
 	pressCancels uint64
+	takeovers    uint64 // the presses a motion took over (Widget.takePress)
 	updates      uint64 // updates begun: a widget that missed one holding a press lost it
 	textCache    bool
 	textPages    textPagePool

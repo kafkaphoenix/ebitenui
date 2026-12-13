@@ -68,6 +68,12 @@ func gone(w *simpleWidget) *simpleWidget {
 	return w
 }
 
+// textTheme returns a theme of texts only: in the test font, white.
+func textTheme(t *testing.T) *widget.Theme {
+	t.Helper()
+	return &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+}
+
 func loadFont(t *testing.T) *text.Face {
 	t.Helper()
 

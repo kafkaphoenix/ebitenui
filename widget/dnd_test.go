@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"image/color"
 	"testing"
 	"time"
 
@@ -29,7 +28,7 @@ func (d *textDrag) Create(widget.HasWidget) (*widget.Container, any) {
 func TestDragAndDrop_ContentsTakeTheTheme(t *testing.T) {
 	is := is.New(t)
 
-	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	theme := textTheme(t)
 	drag := &textDrag{}
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
 		widget.Opts.MinSize(100, 40),
@@ -81,7 +80,8 @@ type dragScene struct {
 	root, source, target, spare *widget.Container
 	dnd                         *widget.DragAndDrop
 	drops                       int
-	window                      *widget.Window // the drag's, as it last showed
+	dropped                     *widget.DragAndDropDroppedEventArgs // the last drop's
+	window                      *widget.Window                      // the drag's, as it last showed
 	ui                          *ebitenui.UI
 	drv                         *uitest.Driver
 }
@@ -96,11 +96,11 @@ func newDragScene(t *testing.T, contents widget.DragContentsCreator, opts ...wid
 	s.source.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { s.window = a.Window }))
 	s.target = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size,
 		widget.Opts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
-		widget.Opts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { s.drops++ })))
+		widget.Opts.Dropped(func(a *widget.DragAndDropDroppedEventArgs) { s.drops, s.dropped = s.drops+1, a })))
 	s.spare = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size))
 	s.root = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	s.root.AddChild(s.source, s.target, s.spare)
-	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	theme := textTheme(t)
 	s.ui = &ebitenui.UI{Container: s.root, PrimaryTheme: theme, KeyFocus: true}
 	s.drv = uitest.New(t, 640, 480, s.ui.Update, s.ui.Draw)
 	s.drv.Frames(1)
@@ -193,8 +193,8 @@ func TestDragAndDrop_ATargetHiddenDisabledOrOutOfItsUITakesNoDrop(t *testing.T) 
 }
 
 // A press on a hidden or disabled widget starts no drag of it, nor does a
-// drag asked of it as it is so, once it is shown or enabled; then a press
-// does.
+// drag asked of it as it is so, the pointer's or the keys', once it is
+// shown or enabled; then a press does.
 func TestDragAndDrop_AHiddenOrDisabledSourceStartsNoDrag(t *testing.T) {
 	for name, lose := range map[string]func(*dragScene, *widget.Container) func(){
 		"hidden": hide, "disabled": disable,
@@ -207,6 +207,8 @@ func TestDragAndDrop_AHiddenOrDisabledSourceStartsNoDrag(t *testing.T) {
 			s.grab()
 			s.release()
 			s.dnd.StartDrag()
+			s.drv.Frames(2)
+			s.dnd.StartDragByKeys()
 			s.drv.Frames(2)
 			back()
 			s.drv.Frames(2)
@@ -240,6 +242,44 @@ func TestDragAndDrop_ADragEndsCanceledWithItsSource(t *testing.T) {
 			s.drv.Frames(3)
 			is.Equal(drag.ended, []bool{false}) // once
 			is.Equal(s.drops, 0)
+		})
+	}
+}
+
+// The drag's event tells the widget dragged from, as it reaches the
+// widgets holding it too.
+func TestDragAndDrop_TheEventTellsTheWidgetDraggedFrom(t *testing.T) {
+	is := is.New(t)
+	s := newDragScene(t, &textDrag{})
+	var told []*widget.Widget
+	s.root.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { told = append(told, a.Source) }))
+	s.grab()
+	s.release()
+	is.Equal(told, []*widget.Widget{s.source.GetWidget(), s.source.GetWidget()}) // shown, then hidden
+}
+
+// A drag ended, dropped or canceled by Back, tells its contents of its end
+// once, its source hidden as it ends.
+func TestDragAndDrop_AnEndIsToldOnce(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		end    func(s *dragScene)
+		frames int // to its end: a drop goes an update after the release
+	}{
+		{"dropped", func(s *dragScene) { s.drv.Mouse[ebiten.MouseButtonLeft] = false }, 2},
+		{"canceled", func(s *dragScene) { s.drv.Keys[ebiten.KeyEscape] = true }, 1},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			drag := &recordDrag{}
+			s := newDragScene(t, drag)
+			s.grab()
+			c.end(s)
+			s.drv.Frames(c.frames)
+			s.drv.Keys[ebiten.KeyEscape] = false
+			hide(s, s.source)
+			s.drv.Frames(2)
+			is.Equal(len(drag.ended), 1)
 		})
 	}
 }
@@ -513,7 +553,7 @@ func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 		}
 		dnd := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))
 		root := widget.NewContainer(widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "root")...))
-		ui := &ebitenui.UI{Container: root, PrimaryTheme: &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}}
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: textTheme(t)}
 		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 		ui.AddWindow(window(300)(takesDrops(&dropped, "under")...))
 		modal := window(450, widget.WindowOpts.Modal(), widget.WindowOpts.BlockLower(blocks))(takesDrops(&dropped, "modal")...)

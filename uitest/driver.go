@@ -67,6 +67,14 @@ func (d *Driver) Drag(from, to image.Point, steps int) { d.stroke(from, to, step
 // Tap puts a finger down at at for a frame and lifts it for another.
 func (d *Driver) Tap(at image.Point) { d.stroke(at, at, 0, d.finger) }
 
+// Hold puts a finger down at at for frames frames, still, and keeps it
+// down: held past a widget's long press (widget.Opts.LongPressDuration),
+// a Swipe from at then drags on from it.
+func (d *Driver) Hold(at image.Point, frames int) {
+	d.finger(at, true)
+	d.Frames(frames)
+}
+
 // Swipe drags as Drag does with a finger, lifted at to.
 func (d *Driver) Swipe(from, to image.Point, steps int) { d.stroke(from, to, steps, d.finger) }
 
@@ -116,13 +124,22 @@ func (d *Driver) HoldKey(k ebiten.Key, frames int, held ...ebiten.Key) {
 	}
 }
 
-// Button presses b on the first gamepad for a frame and lets go of it for
-// another, connecting a gamepad if none is.
-func (d *Driver) Button(b ebiten.StandardGamepadButton) {
+// Button presses b, and with it the buttons with, on the first gamepad for
+// a frame and lets go of them for another, connecting a gamepad if none
+// is: Button(ebiten.StandardGamepadButtonLeftBottom,
+// ebiten.StandardGamepadButtonLeftRight) presses the D-pad's down and
+// right at once.
+func (d *Driver) Button(b ebiten.StandardGamepadButton, with ...ebiten.StandardGamepadButton) {
 	p := d.pad()
 	p.Buttons[b] = true
+	for _, w := range with {
+		p.Buttons[w] = true
+	}
 	d.Frames(1)
 	p.Buttons[b] = false
+	for _, w := range with {
+		p.Buttons[w] = false
+	}
 	d.Frames(1)
 }
 

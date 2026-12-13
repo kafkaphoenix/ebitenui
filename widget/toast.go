@@ -304,7 +304,7 @@ func (t *Toast) updateSwipe() {
 		}
 		if !s.moving && abs(s.offset) > swipeStart {
 			s.moving = true
-			w.cancelPresses()
+			w.takePress()
 		}
 	case s.down:
 		off := s.offset

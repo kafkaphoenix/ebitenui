@@ -684,7 +684,7 @@ func (c *Carousel) followSwipe(off int) {
 	}
 	if !s.moving && abs(off) > swipeStart {
 		s.moving = true
-		c.widget.cancelPresses()
+		c.widget.takePress()
 	}
 }
 

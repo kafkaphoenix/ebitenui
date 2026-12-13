@@ -45,7 +45,7 @@ func TestUIState_MovedTreeTakesItsNewUIs(t *testing.T) {
 func TestUITheme_NewRootTakesTheUIs(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(200, 200)
-	first := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	first := textTheme(t)
 	second := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.Black}}
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	label := widget.NewText(widget.TextOpts.TextLabel("Hello"))
@@ -67,7 +67,7 @@ func TestUITheme_NewRootTakesTheUIs(t *testing.T) {
 func TestUIState_ClosedWindowIsInNoUI(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(200, 200)
-	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	theme := textTheme(t)
 	canvas := widget.NewCanvas()
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	contents.AddChild(canvas)
@@ -109,7 +109,7 @@ func TestTextCache_MovedTextUsesItsNewUIsPages(t *testing.T) {
 func TestTextCache_ThemeChangeRedraws(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(200, 200)
-	light := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	light := textTheme(t)
 	dark := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.Black}}
 	txt := widget.NewText(widget.TextOpts.TextLabel("Hello"))
 	ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout())), PrimaryTheme: light, TextCache: true}

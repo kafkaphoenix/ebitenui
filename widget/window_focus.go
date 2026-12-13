@@ -1,8 +1,6 @@
 package widget
 
 import (
-	img "image"
-
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -13,12 +11,11 @@ import (
 
 // windowFocus is a window's own focus stop (Window.FocusStop).
 type windowFocus struct {
-	w        *Window
-	focused  bool
-	focusMap map[FocusDirection]Focuser
-	theme    *Theme            // the theme frame was taken from
-	frame    *eimage.NineSlice // drawn over the stop while it holds the focus
-	edge     *eimage.NineSlice // the frame without a FocusFrame, made as first drawn
+	w *Window
+	stopState
+	theme *Theme            // the theme frame was taken from
+	frame *eimage.NineSlice // drawn over the stop while it holds the focus
+	edge  *eimage.NineSlice // the frame without a FocusFrame, made as first drawn
 }
 
 func (f *windowFocus) GetWidget() *Widget {
@@ -28,25 +25,9 @@ func (f *windowFocus) GetWidget() *Widget {
 	return f.w.container.GetWidget()
 }
 
-func (f *windowFocus) Focus(focused bool) {
-	if focused != f.focused { // a change of the focus only
-		f.GetWidget().FireFocusEvent(f, focused, img.Point{-1, -1})
-	}
-	f.focused = focused
-}
-
-func (f *windowFocus) IsFocused() bool { return f.focused }
+func (f *windowFocus) Focus(focused bool) { f.setFocus(f, f.GetWidget(), focused) }
 
 func (f *windowFocus) TabOrder() int { return 0 }
-
-func (f *windowFocus) GetFocus(direction FocusDirection) Focuser { return f.focusMap[direction] }
-
-func (f *windowFocus) AddFocus(direction FocusDirection, focus Focuser) {
-	if f.focusMap == nil {
-		f.focusMap = map[FocusDirection]Focuser{}
-	}
-	f.focusMap[direction] = focus
-}
 
 // FocusStop returns the window's own focus stop, which the UI gives the
 // keys and the gamepads for a window shown and enabled with nothing inside

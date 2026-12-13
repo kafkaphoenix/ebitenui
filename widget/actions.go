@@ -13,21 +13,25 @@ const (
 	// ActionUp to ActionRight are the directions (input.CommandUp...):
 	// arrow keys, and a gamepad's D-pad and left stick with
 	// ebitenui.UI.GamepadFocus on. Left by the focused widget, a gamepad's
-	// move the focus.
+	// move the focus. A drag by the keys takes them to choose its drop
+	// target (DragAndDrop.StartDragByKeys).
 	ActionUp Action = iota
 	ActionDown
 	ActionLeft
 	ActionRight
 	// ActionActivate comes from input.CommandActivate, a gamepad's bottom
-	// face button. Left by the focused widget, it clicks, toggles or submits
-	// it (ebitenui.UI.ActivateFocused). The Press command, Enter and Space,
-	// activates widgets themselves.
+	// face button. Left by the focused widget, it picks the widget up if it
+	// is a drag source, else clicks, toggles or submits it
+	// (ebitenui.UI.ActivateFocused), else picks up the drag source holding
+	// it (DragAndDrop.StartDragByKeys); a drag by the keys takes it to drop.
+	// The Press command, Enter and Space, activates widgets themselves.
 	ActionActivate
 	// ActionBack comes from input.CommandBack, Escape and a gamepad's right
-	// face button. An open list combo button takes it and closes; left, the
-	// UI closes the open context menu, dismisses the newest dismissible
-	// toast showing (ToastOpts.Dismissible), closes the window holding the
-	// focus if the player can (Window.Closable), or calls its BackHandler.
+	// face button. A drag takes it and cancels; an open list combo button
+	// takes it and closes; left, the UI closes the open context menu,
+	// dismisses the newest dismissible toast showing (ToastOpts.Dismissible),
+	// closes the window holding the focus if the player can
+	// (Window.Closable), or calls its BackHandler.
 	ActionBack
 	// ActionMenu comes from input.CommandMenu, the context-menu key, Shift+F10 and a
 	// gamepad's Menu button, the right one in its middle. Left by the

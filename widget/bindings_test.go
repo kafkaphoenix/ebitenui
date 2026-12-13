@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"image/color"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -210,7 +209,7 @@ func TestBindings_TextEditing(t *testing.T) {
 // drops nothing, and Escape no more.
 func TestBindings_BackCancelsADrag(t *testing.T) {
 	is := is.New(t)
-	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
+	theme := textTheme(t)
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
 		widget.Opts.MinSize(100, 40),
 		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))),

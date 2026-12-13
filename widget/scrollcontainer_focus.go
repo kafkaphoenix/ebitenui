@@ -1,9 +1,6 @@
 package widget
 
-import (
-	img "image"
-	"math"
-)
+import "math"
 
 // A scroll container whose content has nothing that takes the focus, as a
 // text area's text, takes it itself while the content overflows it, so the
@@ -14,32 +11,15 @@ import (
 // its GetFocusers gives. The container isn't one itself, so the containers
 // holding it still look into its content for focusers.
 type scrollFocus struct {
-	s        *ScrollContainer
-	focused  bool
-	focusMap map[FocusDirection]Focuser
+	s *ScrollContainer
+	stopState
 }
 
 func (f *scrollFocus) GetWidget() *Widget { return f.s.GetWidget() }
 
-func (f *scrollFocus) Focus(focused bool) {
-	if focused != f.focused { // a change of the focus only
-		f.s.GetWidget().FireFocusEvent(f, focused, img.Point{-1, -1})
-	}
-	f.focused = focused
-}
-
-func (f *scrollFocus) IsFocused() bool { return f.focused }
+func (f *scrollFocus) Focus(focused bool) { f.setFocus(f, f.s.GetWidget(), focused) }
 
 func (f *scrollFocus) TabOrder() int { return f.s.tabOrder }
-
-func (f *scrollFocus) GetFocus(direction FocusDirection) Focuser { return f.focusMap[direction] }
-
-func (f *scrollFocus) AddFocus(direction FocusDirection, focus Focuser) {
-	if f.focusMap == nil {
-		f.focusMap = map[FocusDirection]Focuser{}
-	}
-	f.focusMap[direction] = focus
-}
 
 // Focus gives the view itself the focus, or takes it away, as moving the
 // focus onto it does, for a view whose content has nothing that takes the

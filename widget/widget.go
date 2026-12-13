@@ -129,6 +129,7 @@ type Widget struct {
 	longPressButton          ebiten.MouseButton
 	longPressDuration        time.Duration
 	longPressCurrent         int
+	longPressTakeovers       uint64     // the UI's press takeovers as the long press began
 	firstClick               firstClick // a click a second may make a double click of
 
 	ContextMenu          *Container
@@ -441,18 +442,20 @@ type ToolTipEventArgs struct {
 }
 
 // DragAndDropEventArgs are the arguments of a widget's DragAndDropEvent:
-// the window of a drag's contents to show, or to hide, and the drag and
-// drop.
+// the window of a drag's contents to show, or to hide, the drag and drop
+// and the widget it drags from.
 type DragAndDropEventArgs struct {
 	Window *Window
 	Show   bool
 	DnD    *DragAndDrop
+	Source *Widget
 }
 
 // DragAndDropDroppedEventArgs tell a drop target of a drag over it or
 // dropped on it: the widget dragged from and where the drag began, where
 // the pointer is, on the screen, and the drag's data; Target is the target,
-// set as the drag drops.
+// set as the drag drops. A drag by the keys begins at the middle of the
+// widget dragged from and is at the middle of the target the keys chose.
 type DragAndDropDroppedEventArgs struct {
 	Source  HasWidget
 	SourceX int
@@ -464,7 +467,8 @@ type DragAndDropDroppedEventArgs struct {
 }
 
 // CanDropFunc reports whether a drop target takes the drag args tells of
-// (Opts.CanDrop).
+// (Opts.CanDrop). As the drag goes, args is the same each time, filled
+// anew: keep its values, not args.
 type CanDropFunc func(args *DragAndDropDroppedEventArgs) bool
 
 // DropFunc takes a drag dropped on a drop target (Opts.Dropped).
@@ -775,7 +779,7 @@ func (w *Widget) Update(updObj *UpdateObject) {
 		w.endPresses(false)
 	}
 	if w.DragAndDrop != nil {
-		w.DragAndDrop.Update(w.self)
+		w.DragAndDrop.update(w.self, updObj.Actions)
 	}
 	for _, t := range w.ToolTips {
 		t.Update(w)
@@ -828,12 +832,21 @@ func (w *Widget) GetVisibility() Visibility {
 	return w.visibility
 }
 
-// cancelPresses takes over the left button's press in progress in the
-// widget's UI, as a scroll container dragging its content does: released,
-// it clicks nothing.
+// cancelPresses has the left button's press in progress in the widget's
+// UI click nothing as it is released, as a touch's long press does.
 func (w *Widget) cancelPresses() {
 	if s := w.uiStateOf(); s != nil {
 		s.pressCancels++
+	}
+}
+
+// takePress takes over the left button's press in progress in the
+// widget's UI for a motion, as a scroll container dragging its content
+// does: released, it clicks nothing, and held, it long-presses nothing.
+func (w *Widget) takePress() {
+	w.cancelPresses()
+	if s := w.uiStateOf(); s != nil {
+		s.takeovers++
 	}
 }
 
@@ -847,10 +860,14 @@ func (w *Widget) pressCancelCount() uint64 {
 // touchLongPress makes a touch's long press on w what a right click and a
 // hover are to a mouse: it opens w's context menu, the touch clicks nothing
 // when it lifts, and the pointer stays where it lifts, so w's tooltip
-// shows, until the next touch.
+// shows, until the next touch. The touch may then drag from w
+// (DragAndDrop).
 func (w *Widget) touchLongPress(p image.Point) {
 	if w.ContextMenu != nil {
 		w.FireContextMenuEvent(nil, p)
+	}
+	if w.DragAndDrop != nil {
+		w.DragAndDrop.longPressed = true
 	}
 	w.cancelPresses()
 	w.Input().KeepTouchHover()
@@ -940,7 +957,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 			w.FireContextMenuEvent(nil, p)
 		}
 		w.longPressButton = right
-		w.longPressCurrent = 0
+		w.longPressCurrent, w.longPressTakeovers = 0, w.uiStateOf().takeovers
 	}
 	if !w.mouseRightPressedInside || w.Input().MouseButtonPressed(right) {
 		return
@@ -991,7 +1008,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 			OffsetY: off.Y,
 		})
 		w.longPressButton = left
-		w.longPressCurrent = 0
+		w.longPressCurrent, w.longPressTakeovers = 0, w.uiStateOf().takeovers
 	}
 	if !w.mouseLeftPressedInside {
 		return
@@ -1023,13 +1040,15 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 }
 
 // fireLongPress counts the updates a button is held on the widget and
-// fires its long press once it is held long enough; a finger's long press
+// fires its long press once it is held long enough, unless a motion took
+// a press in the widget's UI meanwhile (takePress); a finger's long press
 // also opens the context menu (touchLongPress).
 func (w *Widget) fireLongPress(p image.Point, inside, disabled bool) {
 	if w.longPressButton == -1 {
 		return
 	}
-	if w.Input().MouseButtonPressed(w.longPressButton) && inside && !disabled && !w.Input().TouchGesture() {
+	if w.Input().MouseButtonPressed(w.longPressButton) && inside && !disabled && !w.Input().TouchGesture() &&
+		w.uiStateOf().takeovers == w.longPressTakeovers {
 		w.longPressCurrent++
 	} else {
 		w.longPressCurrent = 0
@@ -1200,6 +1219,7 @@ func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDro
 		Window: window,
 		Show:   show,
 		DnD:    dnd,
+		Source: w,
 	})
 }
 
