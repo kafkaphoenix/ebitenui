@@ -172,7 +172,7 @@ func (u *UI) actOnActionsLeft() {
 			u.BackHandler()
 		}
 	}
-	if n.actions.Left(widget.ActionMenu) && !u.openFocusedContextMenu() {
+	if n.actions.Left(widget.ActionMenu) && !u.OpenContextMenu(u.focusedWidget) {
 		u.moveFocusedWindow()
 	}
 	u.scrollFocusedPane()

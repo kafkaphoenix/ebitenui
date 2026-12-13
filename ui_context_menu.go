@@ -7,10 +7,12 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
-// contextMenu is the context menu open, from a right click, a long press or
-// the keys.
+// contextMenu is the context menu open, from a right click, a long press,
+// the keys or OpenContextMenu.
 type contextMenu struct {
 	window *widget.Window
+	// focusBack is the widget focused as the menu opened.
+	focusBack widget.Focuser
 	// closeOnChoice is set for a menu the keys opened that closes on a
 	// click: it closes as a key chooses in it, as it would on a click.
 	// choosing is whether the Press command is held in it.
@@ -32,32 +34,45 @@ func (u *UI) openContextMenu(owner *widget.Widget, location image.Point) *widget
 	u.ThemeWindow(owner.ContextMenuWindow)
 	x, y := owner.ContextMenu.PreferredSize()
 	owner.ContextMenuWindow.SetLocation(image.Rect(0, 0, x, y).Add(location))
-	u.contextMenu = contextMenu{window: owner.ContextMenuWindow}
+	u.contextMenu = contextMenu{window: owner.ContextMenuWindow, focusBack: u.focusedWidget}
 	u.AddWindow(owner.ContextMenuWindow)
 	return owner.ContextMenuWindow
 }
 
-// openFocusedContextMenu opens, for ActionMenu, the context menu of the
-// focused widget, or of its nearest parent with one, below the focused
-// widget, and focuses the menu's first widget that takes the focus; as the
-// menu closes, the focus goes back. It reports whether a menu opened.
-func (u *UI) openFocusedContextMenu() bool {
-	focused := u.focusedWidget
-	if focused == nil {
+// OpenContextMenu opens the context menu of w, or of its nearest parent
+// with one, below w, as the context-menu key does for the focused widget:
+// the menu's first widget that takes the focus takes it, and as the menu
+// closes, the focus goes back to the widget focused before. A context menu
+// open closes first. It reports whether a menu opened: none does for a
+// nil, hidden or disabled w, one the UI doesn't hold, or one with no
+// context menu up its tree.
+func (u *UI) OpenContextMenu(w widget.HasWidget) bool {
+	if w == nil {
 		return false
 	}
-	owner := focused.GetWidget()
+	at := w.GetWidget()
+	if !at.IsVisible() || at.IsDisabled() || !u.holds(at) {
+		return false
+	}
+	owner := at
 	for owner != nil && owner.ContextMenu == nil {
 		owner = owner.Parent()
 	}
 	if owner == nil {
 		return false
 	}
-	r := focused.GetWidget().Rect
+	back := u.focusedWidget
+	if u.closeContextMenu() {
+		back = u.contextMenu.focusBack // the focus before the menu closed
+	}
+	r := at.Rect
 	window := u.openContextMenu(owner, image.Pt(r.Min.X, r.Max.Y))
+	u.contextMenu.focusBack = back
 	u.contextMenu.closeOnChoice = owner.ContextMenuCloseMode == widget.WindowCloseClick
 	window.ClosedEvent.AddHandler(func(any) {
-		u.SetFocusedWidget(focused)
+		if u.contextMenu.window == window { // no other menu opened in its place
+			u.SetFocusedWidget(back)
+		}
 	})
 	if f := owner.ContextMenu.GetFocusers(); len(f) > 0 {
 		u.SetFocusedWidget(f[0])
