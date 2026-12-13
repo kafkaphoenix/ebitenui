@@ -67,14 +67,6 @@ const (
 
 type TextAreaOpt func(l *TextArea)
 
-type TextAreaEntrySelectedEventArgs struct {
-	TextArea      *TextArea
-	Entry         any
-	PreviousEntry any
-}
-
-type TextAreaEntrySelectedHandlerFunc func(args *TextAreaEntrySelectedEventArgs)
-
 type TextAreaOptions struct {
 }
 

@@ -59,7 +59,7 @@ func newSlider(t *testing.T, opts ...widget.SliderOpt) *widget.Slider {
 // one, a volume control, its largest values at the top. Up raises it, and
 // a click on the track above the handle does too.
 func TestSlider_Inverted(t *testing.T) {
-	s := newSlider(t, widget.SliderOpts.Direction(widget.DirectionVertical), widget.SliderOpts.MinMax(0, 100),
+	s := newSlider(t, widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(100), widget.SliderOpts.Inverted(), widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
 	s.SetLocation(img.Rect(0, 0, 20, 200))
 	screen := ebiten.NewImage(20, 200)
