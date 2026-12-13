@@ -9,6 +9,7 @@ import (
 	"github.com/ebitenui/ebitenui"
 
 	eimage "github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -478,4 +479,62 @@ func TestUI_KeepsNothingOfAWindowClosed(t *testing.T) {
 	plain.Close()
 	ui.Update()
 	is.Equal(ui.WindowsKept(), 0)
+}
+
+// typingScene is a UI holding a text input and a button, and a press of
+// its devices.
+type typingScene struct {
+	ui    *ebitenui.UI
+	input *widget.TextInput
+	other *widget.Button
+	press func(any)
+}
+
+// Typing tells the keys typed are a text input's: one shown and enabled
+// has the focus, or the on-screen keyboard types into one; with anything
+// else focused, or nothing, they are the game's.
+func TestUI_Typing(t *testing.T) {
+	for name, tc := range map[string]struct {
+		set    func(s *typingScene)
+		typing bool
+	}{
+		"nothing focused":      {func(*typingScene) {}, false},
+		"a button focused":     {func(s *typingScene) { s.ui.SetFocusedWidget(s.other) }, false},
+		"a text input focused": {func(s *typingScene) { s.ui.SetFocusedWidget(s.input) }, true},
+		"a hidden one focused": {func(s *typingScene) {
+			s.ui.SetFocusedWidget(s.input)
+			s.input.GetWidget().SetVisibility(widget.VisibilityHide)
+		}, false},
+		"the interface hidden": {func(s *typingScene) {
+			s.ui.SetFocusedWidget(s.input)
+			s.ui.Container.GetWidget().SetVisibility(widget.VisibilityHide)
+		}, false},
+		"a disabled one focused": {func(s *typingScene) {
+			s.ui.SetFocusedWidget(s.input)
+			s.input.GetWidget().Disabled = true
+		}, false},
+		"the on-screen keyboard closed": {func(s *typingScene) {
+			s.ui.OnScreenKeyboard = widget.NewOnScreenKeyboard()
+			s.ui.SetFocusedWidget(s.other)
+		}, false},
+		"the on-screen keyboard typing": {func(s *typingScene) {
+			s.ui.OnScreenKeyboard = widget.NewOnScreenKeyboard()
+			s.ui.SetFocusedWidget(s.input)
+			s.press(ebiten.StandardGamepadButtonRightBottom) // opens it, on its first key
+		}, true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+
+			s := &typingScene{input: widget.NewTextInput(), other: focusButton(image.Rect(0, 30, 50, 50))}
+			s.input.GetWidget().Rect = image.Rect(0, 0, 100, 20)
+			s.ui = focusUI(s.input, s.other)
+			s.ui.PrimaryTheme = themes.GetBasicDarkTheme() // the input's and the keys' looks
+			s.ui.GamepadFocus = true
+			_, s.press = useDevices(t, s.ui)
+
+			tc.set(s)
+			is.Equal(s.ui.Typing(), tc.typing)
+		})
+	}
 }

@@ -854,6 +854,17 @@ func (u *UI) SortWindows() {
 	})
 }
 
+// Typing reports whether the keys typed are a text input's: one shown and
+// enabled has the focus, or the on-screen keyboard types into one. A game
+// keeps its own keys off meanwhile.
+func (u *UI) Typing() bool {
+	if k := u.OnScreenKeyboard; k != nil && k.IsOpen() {
+		return true
+	}
+	t, ok := u.focusedWidget.(*widget.TextInput)
+	return ok && t.GetWidget().IsVisible() && !t.GetWidget().IsDisabled()
+}
+
 // HasFocus reports whether the UI holds the focus: a widget has it, or a
 // modal window is open.
 func (u *UI) HasFocus() bool {
