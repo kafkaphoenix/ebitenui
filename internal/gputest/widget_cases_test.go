@@ -63,6 +63,7 @@ type caseEnv struct {
 	devices *uitest.Devices
 	shown   widget.HasWidget
 	window  *widget.Window
+	pressAt image.Point // where a state pressed, for one whose widget moves
 }
 
 // add puts w in the root, at its preferred size.
@@ -124,6 +125,20 @@ var (
 		step: func(e *caseEnv, frame int) {
 			e.devices.Cursor = e.center().Add(image.Pt(offset(frame), offset(frame)))
 		}}
+	// windowDragged holds the button down on the window's title and moves
+	// the pointer back and forth from there, diagonally, the window
+	// following it.
+	windowDragged = caseState{name: "dragged", moves: true,
+		set: func(e *caseEnv) {
+			r := e.window.TitleBar.GetWidget().Rect
+			e.pressAt = image.Pt(r.Min.X+20, (r.Min.Y+r.Max.Y)/2) // clear of its buttons
+			e.devices.Cursor = e.pressAt
+			e.devices.Mouse[ebiten.MouseButtonLeft] = true
+		},
+		step: func(e *caseEnv, frame int) {
+			e.devices.Cursor = e.pressAt.Add(image.Pt(offset(frame), offset(frame)))
+		},
+		inUse: func(e *caseEnv) bool { return e.window.GetContainer().GetWidget().Rect.Min != image.Pt(300, 20) }}
 	// wheeled turns the wheel over the widget a notch a frame, 40 pixels,
 	// down five times then up five. A notch fires the ScrolledEvent of
 	// each widget under the pointer, the view's ScrollMovedEvent and the
@@ -454,7 +469,7 @@ var widgetCases = []widgetCase{
 		return contents
 	}, states: []caseState{idle, hovered, {name: "minimizing", moves: true, step: func(e *caseEnv, frame int) { // minimized and shown again in turn
 		e.window.SetMinimized(frame%2 == 1)
-	}}}},
+	}}, windowDragged.allowing(2, 0)}}, // a move: its DragEvent
 	{widget: "Dialog", make: func(e *caseEnv) widget.HasWidget {
 		d := widget.NewDialog(widget.DialogOpts.Title("Quit?"), widget.DialogOpts.Message("Unsaved progress is lost."),
 			widget.DialogOpts.Choices("Quit", "Stay"))
