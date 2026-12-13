@@ -183,6 +183,46 @@ func TestDialog_BackChoice(t *testing.T) {
 	}
 }
 
+// With FocusChoice, the choice takes the focus as the dialog opens and
+// Enter chooses it; as the dialog closes, the focus goes back to the
+// widget focused before. A choice out of range takes nothing.
+func TestDialog_FocusChoice(t *testing.T) {
+	for name, c := range map[string]struct {
+		focus  int
+		chosen bool
+	}{
+		"the second":       {1, true},
+		"past the last":    {2, false},
+		"before the first": {-1, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+
+			d, choices := newDialog(t, widget.DialogOpts.FocusChoice(c.focus))
+			ns := newNineSliceEmpty(t)
+			before := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: ns, Pressed: ns}))
+			ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout())), KeyFocus: true}
+			ui.Container.AddChild(before)
+			drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+			drv.Frames(1)
+			ui.SetFocusedWidget(before)
+
+			ui.AddWindow(d.Window())
+			drv.Frames(1)
+			drv.Key(ebiten.KeyEnter)
+			if !c.chosen {
+				is.Equal(len(*choices), 0)
+				is.True(ui.IsWindowOpen(d.Window()))
+				return
+			}
+			is.Equal(len(*choices), 1)
+			is.Equal((*choices)[0].Choice, 1)
+			is.True(!ui.IsWindowOpen(d.Window()))
+			is.True(ui.GetFocusedWidget() == before)
+		})
+	}
+}
+
 // Padding sets the room around the dialog's contents and Spacing the room
 // between them; ButtonParams is the choice buttons' whole look, their
 // least size too.

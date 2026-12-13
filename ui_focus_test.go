@@ -277,13 +277,18 @@ func TestUI_HasFocusAndClearFocus(t *testing.T) {
 	is.True(ui.HasFocus()) // a modal window open
 }
 
-// focusWindow opens a window in ui at rect holding a button, 40 by 20, at
-// its top left, and returns the window and the button.
-func focusWindow(ui *ebitenui.UI, rect image.Rectangle, opts ...widget.WindowOpt) (*widget.Window, *widget.Button) {
+// newFocusWindow returns a window at rect holding a button, 40 by 20, at
+// its top left, and the button.
+func newFocusWindow(rect image.Rectangle, opts ...widget.WindowOpt) (*widget.Window, *widget.Button) {
 	b := focusButton(image.Rect(rect.Min.X+5, rect.Min.Y+5, rect.Min.X+45, rect.Min.Y+25))
 	contents := widget.NewContainer()
 	contents.AddChild(b)
-	w := widget.NewWindow(append(opts, widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(rect))...)
+	return widget.NewWindow(append(opts, widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(rect))...), b
+}
+
+// focusWindow opens newFocusWindow's window in ui.
+func focusWindow(ui *ebitenui.UI, rect image.Rectangle, opts ...widget.WindowOpt) (*widget.Window, *widget.Button) {
+	w, b := newFocusWindow(rect, opts...)
 	ui.AddWindow(w)
 	return w, b
 }
@@ -335,4 +340,142 @@ func TestUI_DisableDefaultFocus(t *testing.T) {
 	ui.DisableDefaultFocus = false
 	drv.Key(ebiten.KeyTab)
 	is.True(ui.GetFocusedWidget() == b)
+}
+
+// A window with FocusOnOpen gives that widget the focus as it opens, modal
+// or not; as it closes, the focus goes back to the widget focused before,
+// unless it went out of the window meanwhile.
+func TestUI_AWindowTakesTheFocusAsItOpens(t *testing.T) {
+	for name, tc := range map[string]struct {
+		modal bool
+		move  func(inside, outside *widget.Button) widget.Focuser // where the focus goes while the window is open
+		stays bool                                                // and stays there as it closes
+	}{
+		"modal":                 {modal: true},
+		"not modal":             {},
+		"the focus moved in it": {move: func(inside, _ *widget.Button) widget.Focuser { return inside }},
+		"the focus cleared":     {move: func(*widget.Button, *widget.Button) widget.Focuser { return nil }},
+		"the focus moved out":   {move: func(_, outside *widget.Button) widget.Focuser { return outside }, stays: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+
+			var opts []widget.WindowOpt
+			if tc.modal {
+				opts = append(opts, widget.WindowOpts.Modal())
+			}
+			w, first := newFocusWindow(image.Rect(0, 40, 200, 80), opts...)
+			w.FocusOnOpen = first
+			second := focusButton(image.Rect(60, 45, 100, 65))
+			w.GetContainer().AddChild(second)
+			before := focusButton(image.Rect(10, 10, 60, 30))
+			outside := focusButton(image.Rect(70, 10, 120, 30))
+			ui := focusUI(before, outside)
+			useDevices(t, ui)
+			ui.SetFocusedWidget(before)
+
+			ui.AddWindow(w)
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == first)
+
+			var want widget.Focuser = before
+			if tc.move != nil {
+				f := tc.move(second, outside)
+				ui.SetFocusedWidget(f)
+				if tc.stays {
+					want = f
+				}
+			}
+			w.Close()
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == want)
+		})
+	}
+}
+
+// A window taking the focus over another that took it gives it back to
+// the other as it closes, and the other back to the widget focused before.
+func TestUI_AWindowOverAnotherGivesItTheFocusBack(t *testing.T) {
+	is := is.New(t)
+
+	under, firstUnder := newFocusWindow(image.Rect(0, 40, 60, 80))
+	under.FocusOnOpen = firstUnder
+	over, firstOver := newFocusWindow(image.Rect(0, 100, 60, 140), widget.WindowOpts.Modal())
+	over.FocusOnOpen = firstOver
+	before := focusButton(image.Rect(10, 10, 60, 30))
+	decoy := focusButton(image.Rect(70, 10, 120, 30)) // the focus goes here from a widget gone
+	ui := focusUI(decoy, before)
+	useDevices(t, ui)
+	ui.SetFocusedWidget(before)
+	ui.AddWindow(under)
+	ui.Update()
+	ui.AddWindow(over)
+	ui.Update()
+	is.True(ui.GetFocusedWidget() == firstOver)
+
+	over.Close()
+	ui.Update()
+	is.True(ui.GetFocusedWidget() == firstUnder)
+	under.Close()
+	ui.Update()
+	is.True(ui.GetFocusedWidget() == before)
+}
+
+// A window taking the focus as another that took it closes, as a dialog's
+// choice opens the next, takes the focus, whichever goes first; as the
+// last closes, the focus goes back to the widget focused before the first
+// opened.
+func TestUI_WindowsTakeTheFocusInTurn(t *testing.T) {
+	for name, closeFirst := range map[string]bool{"closed, then the next opened": true, "the next opened, then closed": false} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+
+			w1, first1 := newFocusWindow(image.Rect(0, 40, 60, 80), widget.WindowOpts.Modal())
+			w1.FocusOnOpen = first1
+			w2, first2 := newFocusWindow(image.Rect(0, 100, 60, 140), widget.WindowOpts.Modal())
+			w2.FocusOnOpen = first2
+			before := focusButton(image.Rect(10, 10, 60, 30))
+			decoy := focusButton(image.Rect(70, 10, 120, 30)) // the focus goes here from a widget gone
+			ui := focusUI(decoy, before)
+			useDevices(t, ui)
+			ui.SetFocusedWidget(before)
+			ui.AddWindow(w1)
+			ui.Update()
+
+			if closeFirst {
+				w1.Close()
+				ui.AddWindow(w2)
+			} else {
+				ui.AddWindow(w2)
+				w1.Close()
+			}
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == first2)
+
+			w2.Close()
+			ui.Update()
+			is.True(ui.GetFocusedWidget() == before)
+		})
+	}
+}
+
+// The UI keeps nothing of a window once it closes: neither its handlers
+// nor, for one that took the focus, the widget focused before.
+func TestUI_KeepsNothingOfAWindowClosed(t *testing.T) {
+	is := is.New(t)
+
+	took, first := newFocusWindow(image.Rect(0, 40, 60, 80))
+	took.FocusOnOpen = first
+	plain, _ := newFocusWindow(image.Rect(0, 100, 60, 140))
+	ui := focusUI(focusButton(image.Rect(10, 10, 60, 30)))
+	useDevices(t, ui)
+	ui.AddWindow(took)
+	ui.AddWindow(plain)
+	ui.Update()
+	is.Equal(ui.WindowsKept(), 2)
+
+	took.Close()
+	plain.Close()
+	ui.Update()
+	is.Equal(ui.WindowsKept(), 0)
 }

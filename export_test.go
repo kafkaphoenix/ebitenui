@@ -14,3 +14,6 @@ func (x *UI) SetColorMode(f func() ebiten.ColorMode) { x.colorMode = f }
 
 // WindowCount is the number of windows open in the UI.
 func (x *UI) WindowCount() int { return len(x.windows) }
+
+// WindowsKept is the number of windows the UI keeps a record of.
+func (x *UI) WindowsKept() int { return len(x.opened) }

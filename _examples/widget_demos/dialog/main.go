@@ -37,7 +37,7 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
-	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: rootContainer}
+	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: rootContainer}
 
 	// a button that opens a confirmation dialog
 	rootContainer.AddChild(widget.NewButton(
@@ -56,6 +56,10 @@ func main() {
 				widget.DialogOpts.Choices("Recall", "Keep going"),
 				// Escape, or a gamepad's B, keeps going, as the second button
 				widget.DialogOpts.BackChoice(1),
+				// Recall takes the focus as the dialog opens, so Enter or a
+				// gamepad's A recalls; the focus goes back to the button that
+				// opened the dialog as it closes
+				widget.DialogOpts.FocusChoice(0),
 				// Wrap the title and the message at a width
 				widget.DialogOpts.MaxWidth(280),
 				// Set the look of the dialog
