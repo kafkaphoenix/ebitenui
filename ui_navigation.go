@@ -238,11 +238,7 @@ func (u *UI) openKeyboard() bool {
 			// Across the bottom of the screen, as tall as its keys.
 			widget.WindowOpts.AnchorAt(widget.WindowAnchor{Vertical: widget.AnchorEnd, StretchHorizontal: true}))
 	}
-	remove := u.AddWindow(u.keyboardWindow)
-	k.Open(t, func() {
-		remove()
-		u.SetFocusedWidget(t)
-	})
-	u.SetFocusedWidget(k.FirstKey())
+	u.keyboardWindow.FocusOnOpen = k.FirstKey()
+	k.Open(t, u.AddWindow(u.keyboardWindow))
 	return true
 }
