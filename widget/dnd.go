@@ -208,14 +208,14 @@ func (d *DragAndDrop) endDrag(dropped bool, source HasWidget, data any) {
 }
 
 // targetAt returns the drop target the pointer at x, y reaches that takes
-// the drop args tells of, the topmost and, of those holding one another,
-// the innermost: shown, enabled, in the UI of source, the widget dragged
-// from; nil if none does.
+// the drop args tells of, as its CanDropFunc says or always without one:
+// the topmost and, of those holding one another, the innermost; shown,
+// enabled, in the UI of source, the widget dragged from. Nil if none does.
 func (d *DragAndDrop) targetAt(x, y int, source HasWidget, args *DragAndDropDroppedEventArgs) HasWidget {
 	ui := source.GetWidget().uiStateOf()
 	for _, target := range slices.Backward(d.AvailableDropTargets) { // drawn last first: on top, inside
 		w := target.GetWidget()
-		if w.IsVisible() && !w.IsDisabled() && w.uiStateOf() == ui && w.reaches(x, y) && w.canDrop(args) {
+		if w.IsVisible() && !w.IsDisabled() && w.uiStateOf() == ui && w.reaches(x, y) && (w.canDrop == nil || w.canDrop(args)) {
 			return target
 		}
 	}

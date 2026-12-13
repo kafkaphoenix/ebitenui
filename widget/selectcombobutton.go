@@ -157,6 +157,13 @@ func (s *SelectComboButton) GetFocusers() []Focuser {
 	return s.button.GetFocusers()
 }
 
+// GetDropTargets returns the drop targets the button is and its combo
+// button holds: the content while it shows.
+func (s *SelectComboButton) GetDropTargets() []HasWidget {
+	s.init.Do()
+	return s.button.appendHeldDropTargets(appendDropTarget(nil, s))
+}
+
 func (s *SelectComboButton) createWidget() {
 	s.button = NewComboButton(s.buttonOpts...)
 }

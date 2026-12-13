@@ -322,15 +322,10 @@ func (s *ScrollContainer) GetFocusers() []Focuser {
 // GetDropTargets returns the drop targets the scroll container is and its
 // content holds.
 func (s *ScrollContainer) GetDropTargets() []HasWidget {
-	result := []HasWidget{}
-	if s.GetWidget().drop != nil {
-		result = append(result, s)
+	result := appendDropTarget(nil, s)
+	if s.content != nil {
+		result = appendDropTargets(result, s.content)
 	}
-
-	if v, ok := s.content.(Dropper); ok {
-		result = append(result, v.GetDropTargets()...)
-	}
-
 	return result
 }
 

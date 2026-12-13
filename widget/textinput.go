@@ -950,7 +950,8 @@ func (t *TextInput) SelectAll() {
 	t.init.Do()
 	if len(t.inputText) > 0 {
 		t.dragStartIndex = 0
-		t.CursorMoveEnd()
+		t.cursorPosition = len([]rune(t.inputText)) // past every line
+		t.caret.ResetBlinking()
 		if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
 			dragStartDraw := min(t.cursorPosition, t.dragStartIndex)
 			dragEndDraw := max(t.cursorPosition, t.dragStartIndex)

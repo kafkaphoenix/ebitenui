@@ -255,6 +255,7 @@ func (c *Carousel) Next() {
 
 // Previous moves to the page before, round to the last with Loop.
 func (c *Carousel) Previous() {
+	c.init.Do()
 	to := c.current - 1
 	if to < 0 {
 		if !c.loop || c.steps {
@@ -267,6 +268,7 @@ func (c *Carousel) Previous() {
 
 // SetPage moves to page i, if it may.
 func (c *Carousel) SetPage(i int) {
+	c.init.Do()
 	if i == c.current || !c.canGo(i) {
 		return
 	}
@@ -280,6 +282,7 @@ func (c *Carousel) SetPage(i int) {
 // SetStepDone marks step i done or not, in Steps mode; with
 // AdvanceWhenDone, the step shown marked done moves on.
 func (c *Carousel) SetStepDone(i int, done bool) {
+	c.init.Do()
 	if i < 0 || i >= len(c.done) || c.done[i] == done {
 		return
 	}
@@ -359,6 +362,17 @@ func (c *Carousel) Sliding() bool { return c.from >= 0 }
 func (c *Carousel) GetWidget() *Widget {
 	c.init.Do()
 	return c.widget
+}
+
+// GetDropTargets returns the drop targets the carousel is and its page
+// shown holds.
+func (c *Carousel) GetDropTargets() []HasWidget {
+	c.init.Do()
+	ts := appendDropTarget(nil, c)
+	if len(c.pages) > 0 {
+		ts = appendDropTargets(ts, c.pages[c.current])
+	}
+	return ts
 }
 
 // SetLocation places the carousel in rect.

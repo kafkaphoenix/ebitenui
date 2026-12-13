@@ -4,8 +4,10 @@ import (
 	img "image"
 	"image/color"
 	"testing"
+	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -114,8 +116,11 @@ func (s *dragScene) grab() {
 }
 
 // dropAt drags from the source and lets go at p.
-func (s *dragScene) dropAt(p img.Point) {
-	s.drv.Cursor, s.drv.Mouse[0] = img.Pt(20, 20), true
+func (s *dragScene) dropAt(p img.Point) { s.dropFrom(img.Pt(20, 20), p) }
+
+// dropFrom presses at from, drags to p and lets go.
+func (s *dragScene) dropFrom(from, p img.Point) {
+	s.drv.Cursor, s.drv.Mouse[0] = from, true
 	s.drv.Frames(1)
 	s.drv.Cursor = p
 	s.drv.Frames(3)
@@ -403,6 +408,39 @@ func TestDragAndDrop_DropsOnAnyWidget(t *testing.T) {
 	is.Equal(dropped, []string{"button", "view"})
 }
 
+// A drop target without CanDrop takes every drag.
+func TestDragAndDrop_ATargetWithoutCanDropTakesEveryDrag(t *testing.T) {
+	is := is.New(t)
+	s := newDragScene(t, &textDrag{})
+	var dropped []string
+	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { dropped = append(dropped, "target") })))
+	s.root.RemoveChildren()
+	s.root.AddChild(s.source, target)
+	s.drv.Frames(1)
+	s.dropAt(center(target.GetWidget().Rect))
+	is.Equal(dropped, []string{"target"})
+}
+
+// A target whose CanDrop refuses the drag takes no drop: the target under
+// it that takes it does.
+func TestDragAndDrop_ATargetRefusingTheDragTakesNoDrop(t *testing.T) {
+	is := is.New(t)
+	s := newDragScene(t, &textDrag{})
+	var dropped []string
+	child := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
+		widget.WidgetOpts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return false }),
+		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { dropped = append(dropped, "child") })))
+	parent := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
+		widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "parent")...))
+	parent.AddChild(child)
+	s.root.RemoveChildren()
+	s.root.AddChild(s.source, parent)
+	s.drv.Frames(1)
+	s.dropAt(center(child.GetWidget().Rect))
+	is.Equal(dropped, []string{"parent"})
+}
+
 // Of the targets under the pointer the topmost takes the drop, and of
 // those holding one another the innermost: a child before its parent, the
 // parent beside it, of two stacked the one drawn last.
@@ -500,4 +538,233 @@ func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 		dropAt(img.Pt(350, 20), img.Pt(500, 300))
 		is.Equal(dropped, []string{"under", "root"})
 	}
+}
+
+// heldTarget is a widget to drop on, without widgets of its own.
+func heldTarget(dropped *[]string) *simpleWidget {
+	return &simpleWidget{widget: widget.NewWidget(takesDrops(dropped, "held")...), preferredWidth: 80, preferredHeight: 30}
+}
+
+// withSource returns a column of the scene's source and target, for a
+// combo button's content: a press outside it closes it.
+func withSource(s *dragScene, target widget.PreferredSizeLocateableWidget) *widget.Container {
+	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	c.AddChild(s.source, target)
+	return c
+}
+
+// A widget held in another takes the drops on it: in a scroll view, in a
+// button, in a combo button's content shown, on a carousel's page shown, in
+// a toast or a notice showing, and as a list's entry or row.
+func TestDragAndDrop_DropsOnWhatAWidgetHolds(t *testing.T) {
+	size := widget.WidgetOpts.MinSize(100, 80)
+	comboButton := func(t *testing.T) widget.ComboButtonOpt {
+		return widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}),
+			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)))
+	}
+	for name, hold := range map[string]func(*testing.T, *dragScene, *simpleWidget) (holder widget.PreferredSizeLocateableWidget, show func()){
+		"scroll view": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(target), widget.ScrollContainerOpts.Image(emptyView(t)),
+				widget.ScrollContainerOpts.WidgetOpts(size)), nil
+		},
+		"button": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			return newButton(t, widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size)), nil
+		},
+		"combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewComboButton(comboButton(t), widget.ComboButtonOpts.Content(withSource(s, target)))
+			return c, func() { c.ContentVisible = true }
+		},
+		"combo button's button": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			return newComboButton(t, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size))), nil
+		},
+		"select combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewSelectComboButton(widget.SelectComboButtonOpts.ComboButtonOpts(comboButton(t), widget.ComboButtonOpts.Content(withSource(s, target))),
+				widget.SelectComboButtonOpts.EntryLabelFunc(func(any) string { return "" }))
+			return c, func() { c.SetContentVisible(true) }
+		},
+		"list combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{0, 1}),
+				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "" }, nil),
+				widget.ListComboButtonOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+					if e == 0 {
+						return s.source
+					}
+					return target
+				}))
+			return c, func() { c.SetContentVisible(true) }
+		},
+		"carousel": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewCarousel(widget.CarouselOpts.Pages(target), widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots(),
+				widget.CarouselOpts.WidgetOpts(size)), nil
+		},
+		"toast": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			toast := widget.NewToast(widget.ToastOpts.Duration(time.Second))
+			return toast, func() { toast.ShowContent(target) }
+		},
+		"notifications": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			n := widget.NewNotifications(widget.NotificationsOpts.ToastOpts(widget.ToastOpts.Duration(time.Second)))
+			return n, func() { n.Push(target) }
+		},
+		"list entry": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			return listOf(t, widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return target })), nil
+		},
+		"list row": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			made := 0
+			return listOf(t, widget.ListOpts.EntryRows(func() widget.PreferredSizeLocateableWidget {
+				made++
+				if made == 1 {
+					return target
+				}
+				return newSimpleWidget(80, 30, nil)
+			}, func(widget.PreferredSizeLocateableWidget, any) {})), nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			s := newDragScene(t, &textDrag{})
+			var dropped []string
+			target := heldTarget(&dropped)
+			s.root.RemoveChildren()
+			holder, show := hold(t, s, target)
+			if s.source.GetWidget().Parent() == nil { // not in the holder
+				s.root.AddChild(s.source)
+			}
+			s.root.AddChild(holder)
+			s.drv.Frames(1)
+			if show != nil {
+				show()
+			}
+			s.drv.Frames(2)
+			s.dropFrom(s.source.GetWidget().Rect.Min.Add(img.Pt(20, 20)), center(target.GetWidget().Rect))
+			is.Equal(dropped, []string{"held"})
+		})
+	}
+}
+
+// A widget holding others that takes drops itself is their target, not
+// a part of it.
+func TestDragAndDrop_AHolderTakingDropsIsTheirTarget(t *testing.T) {
+	page := func() widget.PreferredSizeLocateableWidget { return newSimpleWidget(80, 30, nil) }
+	for name, hold := range map[string]func(*testing.T, ...widget.WidgetOpt) (holder widget.PreferredSizeLocateableWidget, show func()){
+		"flip book": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewFlipBook(widget.FlipBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
+		},
+		"tab book": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewTabBook(widget.TabBookOpts.Tabs(widget.NewTabBookTab(widget.TabBookTabOpts.Label("tab"))),
+				widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
+		},
+		"scroll pane": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewScrollPane(widget.ScrollPaneOpts.Content(page()), widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
+		},
+		"button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return newButton(t, widget.ButtonOpts.Content(page()), widget.ButtonOpts.WidgetOpts(opts...)), nil
+		},
+		"combo button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return newComboButton(t, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...))), nil
+		},
+		"select combo button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return newSelectComboButton(t, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...)))), nil
+		},
+		"list combo button": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
+				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, func(any) string { return "a" }),
+				widget.ListComboButtonOpts.WidgetOpts(opts...)), nil
+		},
+		"carousel": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return widget.NewCarousel(widget.CarouselOpts.Pages(page()), widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots(),
+				widget.CarouselOpts.WidgetOpts(opts...)), nil
+		},
+		"toast": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			toast := widget.NewToast(widget.ToastOpts.Duration(time.Second), widget.ToastOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...)))
+			return toast, func() { toast.ShowContent(page()) }
+		},
+		"notifications": func(_ *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			n := widget.NewNotifications(widget.NotificationsOpts.ToastOpts(widget.ToastOpts.Duration(time.Second)),
+				widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...)))
+			return n, func() { n.Push(page()) }
+		},
+		"list": func(t *testing.T, opts ...widget.WidgetOpt) (widget.PreferredSizeLocateableWidget, func()) {
+			return listOf(t, widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return page() }),
+				widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			s := newDragScene(t, &textDrag{})
+			s.ui.PrimaryTheme = themes.GetBasicDarkTheme() // a tab book's buttons take it
+			s.drv.Frames(1)
+			var target widget.HasWidget
+			holder, show := hold(t, widget.WidgetOpts.MinSize(100, 80),
+				widget.WidgetOpts.Dropped(func(a *widget.DragAndDropDroppedEventArgs) { target = a.Target }))
+			s.root.RemoveChildren()
+			s.root.AddChild(s.source, holder)
+			s.drv.Frames(1)
+			if show != nil {
+				show()
+			}
+			s.drv.Frames(2)
+			s.dropAt(holder.GetWidget().Rect.Min.Add(img.Pt(2, 2)))
+			is.True(target != nil)
+			is.True(target == widget.HasWidget(holder))
+		})
+	}
+}
+
+// A widget held but no longer shown takes no drop where it last showed: a
+// combo button's content closed, a carousel's page turned from, a list's
+// entry scrolled out of view.
+func TestDragAndDrop_WhatAWidgetHoldsOutOfViewTakesNoDrop(t *testing.T) {
+	for name, hold := range map[string]func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (holder widget.PreferredSizeLocateableWidget, hide func()){
+		"combo button": func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := newComboButton(t, widget.ComboButtonOpts.Content(gone))
+			c.ContentVisible = true
+			return c, func() { c.ContentVisible = false }
+		},
+		"carousel": func(_ *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(80, 30, nil), gone), widget.CarouselOpts.NoArrows(),
+				widget.CarouselOpts.NoDots(), widget.CarouselOpts.SlideTime(0), widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 80)))
+			c.SetPage(1)
+			return c, func() { c.SetPage(0) }
+		},
+		"list": func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
+			entries := make([]any, 10)
+			for i := range entries {
+				entries[i] = i
+			}
+			l := listOf(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+				if e == 0 {
+					return gone
+				}
+				return newSimpleWidget(80, 30, nil)
+			}), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 80}))))
+			return l, func() { l.ScrollToIndex(len(entries) - 1) }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			s := newDragScene(t, &textDrag{})
+			var dropped []string
+			gone := heldTarget(&dropped)
+			holder, hide := hold(t, gone)
+			s.root.RemoveChildren()
+			s.root.AddChild(s.source, holder)
+			s.drv.Frames(2)
+			at := center(gone.GetWidget().Rect)
+			is.True(!at.Eq(img.Point{})) // shown first
+			hide()
+			s.drv.Frames(2)
+			s.dropAt(at)
+			is.Equal(dropped, nil)
+		})
+	}
+}
+
+// listOf returns a 100 by 80 list, of one entry unless opts give others,
+// as opts make it.
+func listOf(t *testing.T, opts ...widget.ListOpt) *widget.List {
+	t.Helper()
+	return widget.NewList(append([]widget.ListOpt{widget.ListOpts.Entries([]any{"a"})}, append(opts,
+		widget.ListOpts.ScrollContainerImage(emptyView(t)), widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.EntryFontFace(loadFont(t)), widget.ListOpts.EntryColor(clearColors()),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 80))))...)...)
 }

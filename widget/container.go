@@ -134,8 +134,7 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 		c.addChildInit(child)
 		c.children = append(c.children, child)
 	}
-	c.RequestRelayout()
-	c.relayoutParent = true
+	c.childrenChanged(false)
 	return func() {
 		for _, child := range children {
 			c.RemoveChild(child)
@@ -144,15 +143,15 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 }
 
 // ReplaceChild puts add in the place of remove among the container's
-// children, taking remove out; a remove the container doesn't hold changes
-// nothing.
+// children, taking remove out as RemoveChild does; a remove the container
+// doesn't hold changes nothing.
 func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add PreferredSizeLocateableWidget) {
 	for i, ch := range c.children {
 		if ch == remove {
 			c.addChildInit(add)
 			c.children[i] = add
 			closeWidget(remove)
-			c.RequestRelayout()
+			c.childrenChanged(true)
 			return
 		}
 	}
@@ -172,7 +171,15 @@ func closeWidget(child HasWidget) {
 // as to's, until it leaves to (unforward): a widget holding others passes
 // theirs on so, a container its children's, up to their UI, which shows
 // their menus, tooltips and drags and follows their focus.
-func (w *Widget) passEventsTo(to *Widget) {
+func (w *Widget) passEventsTo(to *Widget) { w.forward(to, true) }
+
+// passEventsButFocusTo passes w's context menu, tooltip and drag events on
+// as to's, as passEventsTo does, but not its focus events: the parts of a
+// widget that tells its own focus, as a list combo button does.
+func (w *Widget) passEventsButFocusTo(to *Widget) { w.forward(to, false) }
+
+// forward passes w's events on as to's: its focus events too, with focus.
+func (w *Widget) forward(to *Widget, focus bool) {
 	w.unforward()
 	// One handler for the four, told apart by their arguments: a widget
 	// held costs one closure, not one each.
@@ -190,9 +197,12 @@ func (w *Widget) passEventsTo(to *Widget) {
 	})
 	w.forwards = [4]event.RemoveHandlerFunc{
 		w.ContextMenuEvent.AddHandler(pass),
-		w.FocusEvent.AddHandler(pass),
+		nil,
 		w.ToolTipEvent.AddHandler(pass),
 		w.DragAndDropEvent.AddHandler(pass),
+	}
+	if focus {
+		w.forwards[1] = w.FocusEvent.AddHandler(pass)
 	}
 }
 
@@ -225,10 +235,7 @@ func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
 	c.children = append(c.children[:index], c.children[index+1:]...)
 
 	closeWidget(child)
-
-	c.RequestRelayout()
-	c.relayoutParent = true
-	c.closeEphemeralWindows = true
+	c.childrenChanged(true)
 }
 
 // RemoveChildren takes every child out of the container, closing the
@@ -238,10 +245,18 @@ func (c *Container) RemoveChildren() {
 		closeWidget(c.children[i])
 	}
 	c.children = nil
+	c.childrenChanged(true)
+}
 
+// childrenChanged lays the container out again, its parents too, as its
+// children change; with one taken out, the UI also closes the ephemeral
+// windows open, a tooltip or a drag that may be the child's.
+func (c *Container) childrenChanged(takenOut bool) {
 	c.RequestRelayout()
 	c.relayoutParent = true
-	c.closeEphemeralWindows = true
+	if takenOut {
+		c.closeEphemeralWindows = true
+	}
 }
 
 // Children returns the container's children, in order; the slice is the
@@ -499,22 +514,34 @@ func appendFocusers(to []Focuser, w any) []Focuser {
 // GetDropTargets returns the drop targets the container and its children
 // are and hold.
 func (c *Container) GetDropTargets() []HasWidget {
-	var result []HasWidget
-	if c.GetWidget().drop != nil {
-		result = append(result, c)
-	}
-	for _, child := range c.children {
-		if v, ok := child.(Dropper); ok {
-			result = append(result, v.GetDropTargets()...)
-		} else if child.GetWidget().drop != nil {
-			// If the Widget has 'drop' implemented then
-			// we have to push them to the 'result' as
-			// it means it has a handler for it
-			result = append(result, child)
-		}
-	}
+	return c.appendChildDropTargets(appendDropTarget(nil, c))
+}
 
-	return result
+// appendChildDropTargets appends to to the drop targets the container's
+// children are and hold. A widget built on a container gives its own drop
+// targets so, after itself: the drops on it name it, not its container.
+func (c *Container) appendChildDropTargets(to []HasWidget) []HasWidget {
+	for _, child := range c.children {
+		to = appendDropTargets(to, child)
+	}
+	return to
+}
+
+// appendDropTargets appends to to the drop targets w is and holds: a
+// widget holding others first, those it holds after, as they draw over it.
+func appendDropTargets(to []HasWidget, w HasWidget) []HasWidget {
+	if d, ok := w.(Dropper); ok {
+		return append(to, d.GetDropTargets()...)
+	}
+	return appendDropTarget(to, w)
+}
+
+// appendDropTarget appends w to to if it takes drops (WidgetOpts.Dropped).
+func appendDropTarget(to []HasWidget, w HasWidget) []HasWidget {
+	if w.GetWidget().drop != nil {
+		to = append(to, w)
+	}
+	return to
 }
 
 // WidgetAt returns the widget shown at x, y: the topmost of its children

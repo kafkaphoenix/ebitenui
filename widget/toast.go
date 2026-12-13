@@ -189,6 +189,13 @@ func (t *Toast) GetFocusers() []Focuser {
 	return t.container.GetFocusers()
 }
 
+// GetDropTargets returns the drop targets the toast is and the content
+// showing holds.
+func (t *Toast) GetDropTargets() []HasWidget {
+	t.init.Do()
+	return t.container.appendChildDropTargets(appendDropTarget(nil, t))
+}
+
 // Container returns the toast's container.
 func (t *Toast) Container() *Container {
 	t.init.Do()

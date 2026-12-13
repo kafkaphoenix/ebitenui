@@ -127,12 +127,15 @@ type ProgressBar struct {
 	labeledAt [3]int // the value and range the label shows
 	labelSet  bool
 
+	hovering bool // the pointer over the bar: its images' Hover shown
+
 	init   *MultiOnce
 	widget *Widget
 }
 
-// ProgressBarImage is a progress bar's track or fill image: Idle, and
-// Disabled while the bar is disabled, Idle without one. Hover isn't drawn.
+// ProgressBarImage is a progress bar's track or fill image: Idle, Hover
+// while the pointer is over the bar and Disabled while the bar is
+// disabled, Idle for either without one.
 type ProgressBarImage struct {
 	Idle     *image.NineSlice
 	Hover    *image.NineSlice
@@ -398,7 +401,7 @@ func (p *ProgressBar) Update(updObj *UpdateObject) {
 // the label over all.
 func (p *ProgressBar) draw(screen *ebiten.Image) {
 	disabled := p.widget.IsDisabled()
-	if t := p.computedParams.TrackImage.state(disabled); t != nil {
+	if t := p.computedParams.TrackImage.state(disabled, p.hovering); t != nil {
 		t.Draw(screen, p.widget.Rect.Dx(), p.widget.Rect.Dy(), p.widget.drawImageOptions)
 	}
 	area := p.computedParams.TrackPadding.Apply(p.widget.Rect)
@@ -416,7 +419,7 @@ func (p *ProgressBar) draw(screen *ebiten.Image) {
 func (p *ProgressBar) drawFill(screen *ebiten.Image, area img.Rectangle, disabled bool) {
 	from, _ := p.LevelRange()
 	if p.fillByZone || len(p.zones) == 0 {
-		p.drawPart(screen, area, p.zoneFill(p.current).state(disabled), from, p.current)
+		p.drawPart(screen, area, p.zoneFill(p.current).state(disabled, p.hovering), from, p.current)
 		return
 	}
 	for _, z := range p.zones {
@@ -424,11 +427,11 @@ func (p *ProgressBar) drawFill(screen *ebiten.Image, area img.Rectangle, disable
 			return
 		}
 		if to := min(z.Until, p.current); to > from {
-			p.drawPart(screen, area, first(z.Fill, p.computedParams.FillImage).state(disabled), from, to)
+			p.drawPart(screen, area, first(z.Fill, p.computedParams.FillImage).state(disabled, p.hovering), from, to)
 			from = to
 		}
 	}
-	p.drawPart(screen, area, p.computedParams.FillImage.state(disabled), from, p.current)
+	p.drawPart(screen, area, p.computedParams.FillImage.state(disabled, p.hovering), from, p.current)
 }
 
 // zoneFill is the fill of the zone v is in, or the FillImage past them or
@@ -527,14 +530,16 @@ func (p *ProgressBar) showLabel() {
 	p.label.SetLocation(p.widget.Rect)
 }
 
-// state is the image for a bar's state: Disabled while disabled, if
-// given, else Idle; nil without the image.
-func (i *ProgressBarImage) state(disabled bool) *image.NineSlice {
+// state is the image for a bar's state: Disabled while disabled, Hover
+// while hovered, if given, else Idle; nil without the image.
+func (i *ProgressBarImage) state(disabled, hovering bool) *image.NineSlice {
 	switch {
 	case i == nil:
 		return nil
-	case disabled && i.Disabled != nil:
-		return i.Disabled
+	case disabled:
+		return first(i.Disabled, i.Idle)
+	case hovering:
+		return first(i.Hover, i.Idle)
 	default:
 		return i.Idle
 	}
@@ -636,7 +641,11 @@ func ProgressBarFraction(p *ProgressBar) string {
 }
 
 func (p *ProgressBar) createWidget() {
-	p.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, p.widgetOpts...)...)
+	p.widget = NewWidget(append([]WidgetOpt{
+		WidgetOpts.TrackHover(true),
+		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { p.hovering = true }),
+		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { p.hovering = false }),
+	}, p.widgetOpts...)...)
 	if p.labelFunc != nil {
 		p.label = NewText(TextOpts.Position(TextPositionCenter, TextPositionCenter))
 		p.label.GetWidget().parent = p.widget

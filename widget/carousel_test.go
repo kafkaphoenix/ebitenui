@@ -475,3 +475,32 @@ func TestCarousel_NoDotsNoDotClicks(t *testing.T) {
 		t.Errorf("page %d, want 0", c.Page())
 	}
 }
+
+// A step marked done straight from NewCarousel, before the carousel is
+// built, stays done, and with AdvanceWhenDone the carousel moves on.
+func TestCarousel_StepDoneBeforeItIsBuilt(t *testing.T) {
+	is := is.New(t)
+	pages := func() widget.CarouselOpt {
+		return widget.CarouselOpts.Pages(newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil))
+	}
+	c := widget.NewCarousel(pages(), widget.CarouselOpts.Steps())
+	c.SetStepDone(0, true)
+	is.True(c.StepDone(0))
+	auto := widget.NewCarousel(pages(), widget.CarouselOpts.Steps(), widget.CarouselOpts.AdvanceWhenDone(), widget.CarouselOpts.SlideTime(0))
+	auto.SetStepDone(0, true)
+	is.Equal(auto.Page(), 1)
+}
+
+// A carousel turned straight from NewCarousel, before it is built, shows
+// the page it was turned to.
+func TestCarousel_TurnsBeforeItIsBuilt(t *testing.T) {
+	is := is.New(t)
+	c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil), newSimpleWidget(100, 50, nil)),
+		widget.CarouselOpts.SlideTime(0))
+	c.SetPage(2)
+	is.Equal(c.Page(), 2)
+	c.Previous()
+	is.Equal(c.Page(), 1)
+	c.Validate()
+	is.Equal(c.Page(), 1)
+}
