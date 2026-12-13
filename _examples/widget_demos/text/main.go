@@ -26,7 +26,8 @@ type game struct {
 }
 
 // Texts, a tab each. Labels: texts and labels, enabled and disabled, a
-// colored word and a link the game is told of, a padded and shadowed text
+// colored word and a link the game is told of, clicked or reached by Tab
+// or a gamepad and followed by Enter or Activate, a padded and shadowed text
 // on a bright panel, and a text too long for its room cut with "…" or
 // scrolling as a marquee. Text cache: three hundred texts drawn glyph by
 // glyph or, with the checkbox ticked, each from an image of itself
@@ -50,6 +51,7 @@ func main() {
 	// construct the UI, its tabs and the cache tab's texts in the theme's look
 	g.ui = &ebitenui.UI{
 		KeyFocus:     true,
+		GamepadFocus: true,
 		ManageCursor: true,
 		Container:    root,
 		PrimaryTheme: themes.GetBasicDarkTheme(),
@@ -135,7 +137,8 @@ func labelsPage(face *text.Face) *widget.Container {
 	label3.GetWidget().Disabled = true
 
 	// BBCode colors a word and makes a link, as a game's dialogue might;
-	// a click on the link is told to the game, here shown under it.
+	// a click on the link, or Enter or a gamepad's Activate on it once Tab
+	// or the gamepad reach it, is told to the game, here shown under it.
 	center := widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 		Position: widget.RowLayoutPositionCenter,
 	}))

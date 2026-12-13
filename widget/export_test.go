@@ -262,6 +262,14 @@ func (x *Text) SetHoveredLink(b *bbCodeText) { x.hoveredLink = b.linkValue }
 // link's hover color.
 func (x *Text) ShownHovered(b *bbCodeText) bool { return b.linkValue != nil && x.hovers(b.linkValue) }
 
+// LinkOf returns the id of the link f is the focus stop of, "" for none.
+func LinkOf(f Focuser) string {
+	if l, ok := f.(*textLink); ok && l.link != nil {
+		return l.link.id
+	}
+	return ""
+}
+
 // SetCursorPosition puts the caret before rune i.
 func (x *TextInput) SetCursorPosition(i int) { x.cursorPosition = i }
 

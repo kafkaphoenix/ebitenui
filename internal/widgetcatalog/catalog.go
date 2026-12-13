@@ -151,6 +151,9 @@ func Entries() []Entry {
 					Compare: func(a, b any) int { return rank(a) - rank(b) }})))
 		}},
 		{Widget: "Text", Make: func() Built { return shown(Line("Hello")) }},
+		{Widget: "Text", Name: "links", Make: func() Built {
+			return shown(widget.NewText(widget.TextOpts.TextLabel("[link=a]The map, [/link][link=b]the log[/link]"), widget.TextOpts.ProcessBBCode(true)))
+		}},
 		{Widget: "TextArea", Make: func() Built {
 			return shown(widget.NewTextArea(widget.TextAreaOpts.Text(strings.Repeat("A line\n", 20)),
 				widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80)))))

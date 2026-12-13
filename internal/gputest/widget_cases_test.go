@@ -437,7 +437,7 @@ var widgetCases = []widgetCase{
 	{widget: "Text", name: "links", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewText(widget.TextOpts.TextLabel("See [link=a]the map[/link] or [link=b]the log[/link]"),
 			widget.TextOpts.ProcessBBCode(true)))
-	}, states: []caseState{idle, hovered}},
+	}, states: []caseState{idle, hovered, focused}},
 	{widget: "TextArea", make: func(e *caseEnv) widget.HasWidget {
 		var s strings.Builder
 		for i := range 30 {

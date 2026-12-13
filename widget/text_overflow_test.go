@@ -25,13 +25,22 @@ const longTitle = "A title far too long for its room"
 func overflowText(t *testing.T, label string, opts ...widget.TextOpt) (*widget.Text, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
 	txt := widget.NewText(append([]widget.TextOpt{widget.TextOpts.TextLabel(label)}, opts...)...)
-	root := widget.NewContainer() // no layout: the text stays where it is put
-	root.AddChild(txt)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	txt.SetLocation(image.Rect(10, 10, 110, 40))
+	ui, drv := placed(t, txt, image.Rect(10, 10, 110, 40))
+	return txt, ui, drv
+}
+
+// placed shows w at rect in a container with no layout, where it stays, in
+// the dark theme with the keys moving the focus, on a 320 by 240 screen,
+// after a frame.
+func placed(t *testing.T, w widget.PreferredSizeLocateableWidget, rect image.Rectangle) (*ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	root := widget.NewContainer()
+	root.AddChild(w)
+	w.SetLocation(rect)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
 	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
 	drv.Frames(1)
-	return txt, ui, drv
+	return ui, drv
 }
 
 // width is how wide s is in the dark theme's face.
