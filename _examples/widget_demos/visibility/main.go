@@ -50,7 +50,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(5)),
 		)),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			}),
 		),
@@ -69,7 +69,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(5)),
 		)),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			}),
 		),
@@ -88,10 +88,10 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)),
 		)),
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			}),
-			widget.WidgetOpts.MinSize(100, 100),
+			widget.Opts.MinSize(100, 100),
 		),
 	)
 

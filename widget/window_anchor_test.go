@@ -17,7 +17,7 @@ import (
 // theme's UI on a 640 by 480 screen, and draws two frames.
 func placedWindow(t *testing.T, at, size image.Point, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(size.X, size.Y)))
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(size.X, size.Y)))
 	w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(contents)}, opts...)...)
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(w)
@@ -64,13 +64,13 @@ func TestWindow_Centered(t *testing.T) {
 func TestWindow_CenteredAtItsContentsSize(t *testing.T) {
 	is := is.New(t)
 	fixed := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 80)))),
+		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80)))),
 		widget.WindowOpts.Centered(),
 	)
 	openWindow(t, fixed)
 	is.Equal(shownRect(fixed), image.Rect(260, 200, 380, 280)) // its contents' size
 
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(120, 80)))
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80)))
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
 	_, drv := openWindow(t, w)
 	is.Equal(shownRect(w), image.Rect(260, 200, 380, 280))

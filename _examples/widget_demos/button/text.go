@@ -30,11 +30,11 @@ func textPage() (*widget.Container, *widget.Button) {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically.
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
-			widget.WidgetOpts.MouseButtonLongPressedHandler(func(args *widget.MouseButtonLongPressedEventArgs) {
+			widget.Opts.MouseButtonLongPressedHandler(func(args *widget.MouseButtonLongPressedEventArgs) {
 				fmt.Println("Long Press button ", args)
 			}),
 		),
@@ -116,7 +116,7 @@ func textPage() (*widget.Container, *widget.Button) {
 				args.Button.SetText("Music: off")
 			}
 		}),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0), widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(160, 0), widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, Padding: widget.NewInsetsSimple(30),
 		})),
 	))
@@ -128,7 +128,7 @@ func textPage() (*widget.Container, *widget.Button) {
 	calling := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(12))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
 			Padding: widget.NewInsetsSimple(30),
 		})),
@@ -146,7 +146,7 @@ func textPage() (*widget.Container, *widget.Button) {
 			widget.ButtonOpts.Text(a.label, &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
 			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
 			widget.ButtonOpts.Attention(a.style),
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0)),
+			widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(160, 0)),
 			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 				args.Button.SetAttention(widget.ButtonAttentionNone)
 			}),

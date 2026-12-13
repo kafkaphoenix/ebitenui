@@ -19,7 +19,7 @@ func paneUI(t *testing.T, gamepad bool) (*ebitenui.UI, *widget.ScrollPane, *widg
 	column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	var first *widget.Button
 	for range 30 {
-		b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)))
+		b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20)))
 		if first == nil {
 			first = b
 		}

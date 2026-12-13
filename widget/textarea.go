@@ -62,8 +62,8 @@ type TextArea struct {
 type ScrollMode int
 
 const (
-	// None leaves the scroll where it is; the default.
-	None ScrollMode = iota
+	// ScrollNone leaves the scroll where it is; the default.
+	ScrollNone ScrollMode = iota
 
 	// ScrollBeginning scrolls to the start of the text at each change.
 	ScrollBeginning
@@ -391,7 +391,7 @@ func (t *TextArea) Update(updObj *UpdateObject) {
 func (t *TextArea) createWidget() {
 	t.container = NewContainer(
 		append([]ContainerOpt{
-			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
+			ContainerOpts.WidgetOpts(Opts.TrackHover(true)),
 			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))),
 		}, t.containerOpts...,
 		)...)
@@ -528,7 +528,7 @@ func scrollTo(scroll *float64, mode ScrollMode) {
 		*scroll = 0
 	case ScrollEnd:
 		*scroll = 1
-	case None, PositionAtEnd:
+	case ScrollNone, PositionAtEnd:
 	}
 }
 

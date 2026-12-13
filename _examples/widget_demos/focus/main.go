@@ -23,7 +23,7 @@ import (
 // W, A, S, D, Q, E, Z and C moving it.
 func main() {
 	g := &game{}
-	stretch := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true})
+	stretch := widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})
 	// A panel: the theme's background.
 	root := widget.NewPanel(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -42,7 +42,7 @@ func main() {
 	}
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 160}))),
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 160}))),
 		widget.ListOpts.Entries(entries),
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.EntryLabelFunc(label),
@@ -51,7 +51,7 @@ func main() {
 		}),
 	)
 	slider := widget.NewSlider(
-		widget.SliderOpts.WidgetOpts(stretch, widget.WidgetOpts.MinSize(0, 24)),
+		widget.SliderOpts.WidgetOpts(stretch, widget.Opts.MinSize(0, 24)),
 		widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(50),
 		widget.SliderOpts.PageSizeFunc(func() int { return 5 }),
@@ -186,7 +186,7 @@ func tabsFor(g *game, gamepad widget.PreferredSizeLocateableWidget) *widget.Cont
 		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
 			g.manualShown = args.Tab == manual
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)

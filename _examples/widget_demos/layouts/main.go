@@ -21,7 +21,7 @@ func main() {
 			page("Row", rowPage()),
 			page("Stacked", stackedPage()),
 		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)

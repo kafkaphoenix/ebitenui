@@ -44,7 +44,7 @@ func main() {
 	}
 	loading := widget.NewCarousel(widget.CarouselOpts.Pages(screens...), widget.CarouselOpts.Loop(),
 		widget.CarouselOpts.AutoAdvance(3*time.Second),
-		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
+		widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(320, 240)))
 
 	steps := []string{"Step 1: tick the box below.", "Step 2: and this one.", "Step 3: one more."}
 	var tutorial *widget.Carousel
@@ -79,7 +79,7 @@ func main() {
 				progress.Label = "Tutorial done"
 			}
 		}),
-		widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(320, 240)))
+		widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(320, 240)))
 
 	column := func() *widget.Container {
 		return widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

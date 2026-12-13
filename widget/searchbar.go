@@ -55,7 +55,7 @@ type SearchBar struct {
 	fired      string // the search last told of
 	waited     int    // the updates since the text last changed
 	pending    bool   // whether the text differs from the search told of
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 
 	matchCase, regex bool
 	toggles          [2]bool        // whether it shows the match case and the regex toggle
@@ -154,7 +154,7 @@ func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 }
 
 // WidgetOpts sets the options of the search bar's widget.
-func (o SearchBarOptions) WidgetOpts(opts ...WidgetOpt) SearchBarOpt {
+func (o SearchBarOptions) WidgetOpts(opts ...Opt) SearchBarOpt {
 	return func(s *SearchBar) { s.widgetOpts = append(s.widgetOpts, opts...) }
 }
 
@@ -515,7 +515,7 @@ func (s *SearchBar) createWidget() {
 	s.widgetOpts = nil
 
 	// The icon's and the clear button's images come as it is validated.
-	middle := WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})
+	middle := Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})
 	s.icon = NewGraphic(GraphicOpts.Images(&GraphicImage{}), GraphicOpts.WidgetOpts(middle))
 	none := image.NewNineSliceColor(color.Transparent)
 	s.input = NewTextInput(append([]TextInputOpt{
@@ -525,8 +525,8 @@ func (s *SearchBar) createWidget() {
 	s.clear = NewButton(
 		ButtonOpts.Graphic(&GraphicImage{}),
 		ButtonOpts.TextPadding(NewInsetsSimple(2)), // the theme's pads text: the cross in a square
-		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(20, 20), // a square, in the middle of the bar's height
-			WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
+		ButtonOpts.WidgetOpts(Opts.MinSize(20, 20), // a square, in the middle of the bar's height
+			Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) {
 			s.Clear()
 			s.input.Focus(true)
@@ -552,8 +552,8 @@ func (s *SearchBar) newToggle(tip string, set func(bool)) *Button {
 		ButtonOpts.Graphic(&GraphicImage{}),
 		ButtonOpts.ToggleMode(),
 		ButtonOpts.TextPadding(NewInsetsSimple(2)),
-		ButtonOpts.WidgetOpts(WidgetOpts.MinSize(22, 20), WidgetOpts.ToolTip(t),
-			WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
+		ButtonOpts.WidgetOpts(Opts.MinSize(22, 20), Opts.ToolTip(t),
+			Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter, MaxHeight: 20})),
 		ButtonOpts.StateChangedHandler(func(a *ButtonChangedEventArgs) {
 			if on := a.State == Checked; on != s.isOn(a.Button) {
 				set(on)

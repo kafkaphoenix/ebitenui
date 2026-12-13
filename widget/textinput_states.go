@@ -112,35 +112,35 @@ func (t *TextInput) tellHover(off img.Point) {
 
 // pointerOpts are the widget options that track the pointer and the left
 // button for the states and tell of them.
-func (t *TextInput) pointerOpts() []WidgetOpt {
-	return []WidgetOpt{
-		WidgetOpts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
+func (t *TextInput) pointerOpts() []Opt {
+	return []Opt{
+		Opts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
 			t.hover.on = true
 			t.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
-		WidgetOpts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
+		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if t.hover.told {
 				t.CursorMovedEvent.Fire(&TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
-		WidgetOpts.CursorExitHandler(func(args *CursorExitEventArgs) {
+		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
 			t.hover.on = false
 			t.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
-		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
+		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if args.Button != ebiten.MouseButtonLeft { // a disabled input gets no presses
 				return
 			}
 			t.pressing = true
 			t.PressedEvent.Fire(&TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 		}),
-		WidgetOpts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
+		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if t.pressing && !t.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				t.ReleasedEvent.Fire(&TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 			t.pressing = false
 		}),
-		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
+		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft {
 				t.ClickedEvent.Fire(&TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}

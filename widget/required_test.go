@@ -124,7 +124,7 @@ func TestWidgets_NameTheMissingPart(t *testing.T) {
 		{"text input", func() { widget.NewTextInput().Validate() }, "TextInput: Font Face is required."},
 		{"text input color", func() { widget.NewTextInput(widget.TextInputOpts.Face(face)).Validate() }, "TextInput: Color.Idle is required."},
 		{"tooltip", func() { widget.NewToolTip().Validate() }, "ToolTip: Contents is required."},
-		{"long press", func() { widget.NewWidget(widget.WidgetOpts.LongPressDuration(0)) }, "Widget: LongPressDuration must be positive."},
+		{"long press", func() { widget.NewWidget(widget.Opts.LongPressDuration(0)) }, "Widget: LongPressDuration must be positive."},
 		{"window", func() { widget.NewWindow().Validate() }, "Window: Contents is required."},
 	} {
 		if got := try(c.make); got != c.want {

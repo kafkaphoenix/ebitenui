@@ -19,7 +19,7 @@ func NewSelectTab() *widget.TabBookTab {
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			widget.RowLayoutOpts.Spacing(12),
 		)),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorStart,
 			Padding:            widget.NewInsetsSimple(20),

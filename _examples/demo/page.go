@@ -21,7 +21,7 @@ func scrollPage(res *uiResources) *page {
 	// construct a new container that serves as the page's content, as tall
 	// as the flip book, which fills the page container below the title
 	rootContainer := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true,
 			StretchVertical:   true,
 		})),
@@ -50,7 +50,7 @@ func scrollPage(res *uiResources) *page {
 			// set general widget options
 			widget.ButtonOpts.WidgetOpts(
 				// instruct the container's anchor layout to center the button both horizontally and vertically
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 				}),
 			),
@@ -156,7 +156,7 @@ func buttonPage(res *uiResources) *page {
 	bs := []*widget.Button{}
 	for i := range 3 {
 		b := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			})),
 			widget.ButtonOpts.Image(res.button.image),
@@ -176,7 +176,7 @@ func buttonPage(res *uiResources) *page {
 	toggles := []*widget.Button{}
 	for i := range 3 {
 		b := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			})),
 			widget.ButtonOpts.Image(res.button.image),
@@ -244,7 +244,7 @@ func listPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	listsContainer := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
@@ -254,7 +254,7 @@ func listPage(res *uiResources) *page {
 	c.AddChild(listsContainer)
 
 	entries1 := []any{"One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"}
-	list1 := newList(entries1, res, widget.WidgetOpts.LayoutData(widget.GridLayoutData{
+	list1 := newList(entries1, res, widget.Opts.LayoutData(widget.GridLayoutData{
 		MaxHeight: 220,
 	}))
 	listsContainer.AddChild(list1)
@@ -269,7 +269,7 @@ func listPage(res *uiResources) *page {
 	bs := []*widget.Button{}
 	for i := range 3 {
 		b := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			})),
 			widget.ButtonOpts.Image(res.button.image),
@@ -280,7 +280,7 @@ func listPage(res *uiResources) *page {
 	}
 
 	entries2 := []any{"Eleven", "Twelve", "Thirteen", "Fourteen", "Fifteen", "Sixteen", "Seventeen", "Eighteen", "Nineteen", "Twenty"}
-	list2 := newList(entries2, res, widget.WidgetOpts.LayoutData(widget.GridLayoutData{
+	list2 := newList(entries2, res, widget.Opts.LayoutData(widget.GridLayoutData{
 		MaxHeight: 220,
 	}))
 	listsContainer.AddChild(list2)
@@ -308,10 +308,10 @@ func textAreaPage(res *uiResources) *page {
 
 	textAreaContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			}),
-			widget.WidgetOpts.MinSize(0, 220),
+			widget.Opts.MinSize(0, 220),
 		),
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Columns(1),
@@ -321,7 +321,7 @@ func textAreaPage(res *uiResources) *page {
 	)
 	c.AddChild(textAreaContainer)
 
-	textArea := newTextArea("Hello [color=#FF0000] World! [/color]", res, widget.WidgetOpts.LayoutData(widget.GridLayoutData{
+	textArea := newTextArea("Hello [color=#FF0000] World! [/color]", res, widget.Opts.LayoutData(widget.GridLayoutData{
 		MaxHeight: 220,
 	}))
 	textAreaContainer.AddChild(textArea)
@@ -336,7 +336,7 @@ func textAreaPage(res *uiResources) *page {
 	)
 	c.AddChild(verticalRows)
 	tOpts := []widget.TextInputOpt{
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.TextInputOpts.Image(res.textInput.image),
@@ -553,7 +553,7 @@ func gridLayoutPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	bc := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
@@ -611,7 +611,7 @@ func rowLayoutPage(res *uiResources) *page {
 	labels := []string{"Tiny", "Medium", "Very Large"}
 	for _, l := range labels {
 		b := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Stretch: true,
 			})),
 			widget.ButtonOpts.Image(res.button.image),
@@ -643,9 +643,9 @@ func sliderPage(res *uiResources) *page {
 		var text *widget.Label
 
 		s := widget.NewSlider(
-			widget.SliderOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.SliderOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
-			}), widget.WidgetOpts.MinSize(200, 6)),
+			}), widget.Opts.MinSize(200, 6)),
 			widget.SliderOpts.MinMax(1, 10),
 			widget.SliderOpts.Images(res.slider.trackImage, res.slider.handle),
 			widget.SliderOpts.FixedHandleSize(*res.slider.handleSize),
@@ -661,7 +661,7 @@ func sliderPage(res *uiResources) *page {
 		sliders = append(sliders, s)
 
 		text = widget.NewLabel(
-			widget.LabelOpts.TextOpts(widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.LabelOpts.TextOpts(widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}))),
 			widget.LabelOpts.Text(fmt.Sprintf("%d", s.Current), res.label.face, res.label.text),
@@ -673,7 +673,7 @@ func sliderPage(res *uiResources) *page {
 	// to them: dragged, it takes the nearest; its keys, clicks and the
 	// wheel move it to the next.
 	marked := widget.NewSlider(
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(240, 6)),
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(240, 6)),
 		widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(50),
 		widget.SliderOpts.Images(res.slider.trackImage, res.slider.handle),
@@ -721,9 +721,9 @@ func progressBarPage(res *uiResources) *page {
 
 	progressBar := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter}),
-			widget.WidgetOpts.MinSize(200, 30),
+			widget.Opts.MinSize(200, 30),
 		),
 		widget.ProgressBarOpts.Values(0, 20, 20),
 		widget.ProgressBarOpts.TrackPadding(&widget.Insets{
@@ -752,7 +752,7 @@ func progressBarPage(res *uiResources) *page {
 	// it, marks at its milestones, the + and - buttons moving it 25. Its
 	// events tell of each mark passed and each level reached.
 	xp := widget.NewProgressBar(
-		widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(260, 30)),
+		widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(260, 30)),
 		widget.ProgressBarOpts.TrackPadding(&widget.Insets{Top: 3, Bottom: 3, Left: 2, Right: 2}),
 		widget.ProgressBarOpts.Images(res.progressBar.trackImage, res.progressBar.fillImage),
 		widget.ProgressBarOpts.Levels(0, 100, 250, 500),
@@ -848,7 +848,7 @@ func toolTipPage(res *uiResources) *page {
 		)
 		tt.AddChild(timeTxt)
 		b := widget.NewButton(
-			widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ToolTip(widget.NewToolTip(
+			widget.ButtonOpts.WidgetOpts(widget.Opts.ToolTip(widget.NewToolTip(
 				widget.ToolTipOpts.Content(tt),
 				widget.ToolTipOpts.ToolTipUpdater(func(c widget.Containerer) {
 					if showTimeCheckbox.State() == widget.Checked {
@@ -912,8 +912,8 @@ func dragAndDropPage(res *uiResources) *page {
 
 	sourcePanel := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(200, 200),
-			widget.WidgetOpts.EnableDragAndDrop(dnd),
+			widget.Opts.MinSize(200, 200),
+			widget.Opts.EnableDragAndDrop(dnd),
 		),
 		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(widget.AnchorLayoutOpts.Padding(res.panel.padding))),
@@ -921,7 +921,7 @@ func dragAndDropPage(res *uiResources) *page {
 	dndContainer.AddChild(sourcePanel)
 
 	sourcePanel.AddChild(widget.NewText(
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})),
@@ -930,7 +930,7 @@ func dragAndDropPage(res *uiResources) *page {
 	))
 
 	targetText := widget.NewText(
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})),
@@ -940,11 +940,11 @@ func dragAndDropPage(res *uiResources) *page {
 
 	targetPanel := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(200, 200),
-			widget.WidgetOpts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
+			widget.Opts.MinSize(200, 200),
+			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
 				return true
 			}),
-			widget.WidgetOpts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
 				targetText.Label = "Thanks!"
 				targetText.SetColor(res.text.idleColor)
 
@@ -971,7 +971,7 @@ func textInputPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	tOpts := []widget.TextInputOpt{
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.TextInputOpts.Image(res.textInput.image),
@@ -1127,7 +1127,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 	))
 
 	tOpts := []widget.TextInputOpt{
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.TextInputOpts.Image(res.textInput.image),
@@ -1144,7 +1144,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 
 	t := widget.NewTextInput(append(
 		tOpts,
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true,
 		})),
 		widget.TextInputOpts.Placeholder("Enter text here"))...,
@@ -1247,7 +1247,7 @@ func anchorLayoutPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	p := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 220)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 220)),
 		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(
 			widget.AnchorLayoutOpts.Padding(res.panel.padding),
@@ -1256,8 +1256,8 @@ func anchorLayoutPage(res *uiResources) *page {
 	c.AddChild(p)
 
 	sp := widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 50)),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{})),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{})),
 		widget.ContainerOpts.BackgroundImage(res.panel.image),
 	)
 	p.AddChild(sp)

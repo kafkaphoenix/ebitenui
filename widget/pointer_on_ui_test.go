@@ -35,11 +35,11 @@ func onUI(t *testing.T, ui *ebitenui.UI, drv *uitest.Driver, p img.Point, window
 // given lets it through over a background.
 func TestHover_BackgroundsTakeThePointer(t *testing.T) {
 	is := is.New(t)
-	sized := widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 40))
+	sized := widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(60, 40))
 	panel := widget.NewPanel(sized)
 	plain := widget.NewContainer(sized)
 	through := widget.NewContainer(sized, widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.TrackHover(false)))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)))
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("t"), widget.TabBookTabOpts.ContainerOpts(sized))
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tab))
 	ui, drv := column(t, panel, plain, through, book)
@@ -73,7 +73,7 @@ func TestHover_TextLinksTakeThePointer(t *testing.T) {
 	linked := func(opts ...widget.TextOpt) *widget.Text {
 		return widget.NewText(append(opts, widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel(label))...)
 	}
-	txt, off := linked(), linked(widget.TextOpts.WidgetOpts(widget.WidgetOpts.TrackHover(false)))
+	txt, off := linked(), linked(widget.TextOpts.WidgetOpts(widget.Opts.TrackHover(false)))
 	lbl := widget.NewLabel(widget.LabelOpts.LabelText(label), widget.LabelOpts.TextOpts(widget.TextOpts.ProcessBBCode(true)))
 	ui, drv := column(t, txt, off, lbl)
 	for _, w := range []widget.HasWidget{txt, lbl} {
@@ -88,7 +88,7 @@ func TestHover_TextLinksTakeThePointer(t *testing.T) {
 // Hidden, or in a hidden holder, a widget takes no pointer.
 func TestTakesPointerAt_Hidden(t *testing.T) {
 	is := is.New(t)
-	b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 40)))
+	b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 40)))
 	holder := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	holder.AddChild(b)
 	ui, drv := column(t, holder)
@@ -114,12 +114,12 @@ func TestHover_TabWithoutATabLook(t *testing.T) {
 // as on the UI, unless TrackHover(false) is given.
 func TestHover_DragSourcesTakeThePointer(t *testing.T) {
 	is := is.New(t)
-	source := func(opts ...widget.WidgetOpt) *widget.Container {
+	source := func(opts ...widget.Opt) *widget.Container {
 		d := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(widgetcatalog.Column(widgetcatalog.Line("d")))))
-		return widget.NewContainer(widget.ContainerOpts.WidgetOpts(append(opts, widget.WidgetOpts.MinSize(60, 40),
-			widget.WidgetOpts.EnableDragAndDrop(d))...))
+		return widget.NewContainer(widget.ContainerOpts.WidgetOpts(append(opts, widget.Opts.MinSize(60, 40),
+			widget.Opts.EnableDragAndDrop(d))...))
 	}
-	on, off := source(), source(widget.WidgetOpts.TrackHover(false))
+	on, off := source(), source(widget.Opts.TrackHover(false))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(on, off)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

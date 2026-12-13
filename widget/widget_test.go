@@ -41,7 +41,7 @@ var fontFace2 text.Face
 
 func newSimpleWidget(preferredWidth int, preferredHeight int, ld any) *simpleWidget {
 	return &simpleWidget{
-		widget:          widget.NewWidget(widget.WidgetOpts.LayoutData(ld)),
+		widget:          widget.NewWidget(widget.Opts.LayoutData(ld)),
 		preferredWidth:  preferredWidth,
 		preferredHeight: preferredHeight,
 	}
@@ -110,7 +110,7 @@ func emptyView(t *testing.T) *widget.ScrollContainerImage {
 
 // scrollView returns a scroll container of an empty content, its looks
 // empty.
-func scrollView(t *testing.T, opts ...widget.WidgetOpt) *widget.ScrollContainer {
+func scrollView(t *testing.T, opts ...widget.Opt) *widget.ScrollContainer {
 	t.Helper()
 	return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()),
 		widget.ScrollContainerOpts.Image(emptyView(t)), widget.ScrollContainerOpts.WidgetOpts(opts...))
@@ -282,7 +282,7 @@ func (in *testInput) point(d *uitest.Devices, x, y int, down bool) {
 func TestWidget_OnUpdate(t *testing.T) {
 	is := is.New(t)
 	var got []widget.HasWidget
-	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.OnUpdate(func(w widget.HasWidget) { got = append(got, w) })))
+	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.Opts.OnUpdate(func(w widget.HasWidget) { got = append(got, w) })))
 	_, drv := column(t, b)
 	b.GetWidget().Disabled = true
 	drv.Frames(1)
@@ -315,8 +315,8 @@ func TestWidget_ReleaseAndClickForAPressOnIt(t *testing.T) {
 				var released []bool
 				clicks := 0
 				c := widget.NewCanvas(widget.CanvasOpts.WidgetOpts(
-					widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
-					widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
+					widget.Opts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
+					widget.Opts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
 				c.Validate()
 				c.SetLocation(img.Rect(20, 30, 120, 90))
 				d := uitest.Use(t)
@@ -368,11 +368,11 @@ func TestWidget_APressEndsWithItsWidgetDisabledHiddenOrOutOfItsUI(t *testing.T) 
 				clicks, long := 0, 0
 				var c *widget.Canvas
 				c = widget.NewCanvas(widget.CanvasOpts.Size(100, 60), widget.CanvasOpts.WidgetOpts(
-					widget.WidgetOpts.LongPressDuration(time.Second/6),
-					widget.WidgetOpts.MouseButtonPressedHandler(func(*widget.MouseButtonPressedEventArgs) { tc.lose(root, c) }),
-					widget.WidgetOpts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
-					widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ }),
-					widget.WidgetOpts.MouseButtonLongPressedHandler(func(*widget.MouseButtonLongPressedEventArgs) { long++ })))
+					widget.Opts.LongPressDuration(time.Second/6),
+					widget.Opts.MouseButtonPressedHandler(func(*widget.MouseButtonPressedEventArgs) { tc.lose(root, c) }),
+					widget.Opts.MouseButtonReleasedHandler(func(a *widget.MouseButtonReleasedEventArgs) { released = append(released, a.Inside) }),
+					widget.Opts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ }),
+					widget.Opts.MouseButtonLongPressedHandler(func(*widget.MouseButtonLongPressedEventArgs) { long++ })))
 				ui, drv := column(t, c)
 				root = as[*widget.Container](t, ui.Container)
 				drv.Cursor, drv.Mouse[b] = center(c.GetWidget().Rect), true

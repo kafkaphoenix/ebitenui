@@ -719,7 +719,7 @@ func (w *Window) createWidget() {
 	if w.TitleBar != nil {
 		w.container = NewContainer(
 			ContainerOpts.Layout(w.layout(GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}))),
-			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
+			ContainerOpts.WidgetOpts(Opts.TrackHover(true)),
 		)
 		w.TitleBar.GetWidget().LayoutData = GridLayoutData{MaxHeight: w.titleBarHeight}
 		w.TitleBar.GetWidget().MinHeight = w.titleBarHeight
@@ -731,7 +731,7 @@ func (w *Window) createWidget() {
 	} else {
 		w.container = NewContainer(
 			ContainerOpts.Layout(w.layout(GridLayoutOpts.Stretch([]bool{true}, []bool{true}))),
-			ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)),
+			ContainerOpts.WidgetOpts(Opts.TrackHover(true)),
 		)
 
 		w.container.AddChild(w.Contents)

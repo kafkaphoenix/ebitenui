@@ -475,7 +475,7 @@ func (t *TabBook) makeTabButtons(layout RowLayoutData) []RadioGroupElement {
 		if tab.image != nil {
 			label = ButtonOpts.TextAndImage(tab.label, nil, tab.image, nil)
 		}
-		b := NewButton(label, ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(layout), WidgetOpts.CustomData(tab)))
+		b := NewButton(label, ButtonOpts.WidgetOpts(Opts.LayoutData(layout), Opts.CustomData(tab)))
 		elements = append(elements, b)
 		t.btnContainer.AddChild(b)
 		t.tabToButton[tab] = b

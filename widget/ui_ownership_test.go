@@ -169,8 +169,8 @@ func TestWidget_PressOfAClosedWindowClicksNothing(t *testing.T) {
 	clicks, releases := 0, 0
 	closer := &closing{simpleWidget: newSimpleWidget(10, 10, nil)}
 	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
-		widget.WidgetOpts.MouseButtonReleasedHandler(func(*widget.MouseButtonReleasedEventArgs) { releases++ }),
-		widget.WidgetOpts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
+		widget.Opts.MouseButtonReleasedHandler(func(*widget.MouseButtonReleasedEventArgs) { releases++ }),
+		widget.Opts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
 	contents.AddChild(closer, target)
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(img.Rect(-20, -20, 60, 60))) // over (-1, -1)

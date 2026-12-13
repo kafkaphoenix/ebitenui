@@ -18,7 +18,7 @@ func rankedTable(opts ...widget.TableOpt) *widget.Table {
 		widget.TableOpts.RankColumn("#"),
 		widget.TableOpts.Columns(bodyColumns...),
 		widget.TableOpts.Rows(bodies()),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
+		widget.TableOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 200})),
 	}, opts...)...)
 }
 

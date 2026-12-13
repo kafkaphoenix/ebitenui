@@ -76,7 +76,7 @@ func NewTabBookTab(opts ...TabBookTabOpt) *TabBookTab {
 	c.themedBackground = tabBackground // without its own
 
 	// The tab fills the book's page.
-	c.widgetOpts = append(c.widgetOpts, WidgetOpts.LayoutData(AnchorLayoutData{
+	c.widgetOpts = append(c.widgetOpts, Opts.LayoutData(AnchorLayoutData{
 		StretchHorizontal:  true,
 		StretchVertical:    true,
 		HorizontalPosition: AnchorCenter,

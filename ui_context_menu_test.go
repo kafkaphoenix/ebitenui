@@ -17,7 +17,7 @@ import (
 // first one and the count of its clicks.
 func newMenu() (menu *widget.Container, first *widget.Button, clicks *int) {
 	clicks = new(int)
-	size := widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 20))
+	size := widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 20))
 	first = focusButton(image.Rectangle{}, size, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }))
 	second := focusButton(image.Rectangle{}, size)
 	menu = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
@@ -34,7 +34,7 @@ func TestUI_TheContextMenuKeyOpensTheFocusedWidgetsMenu(t *testing.T) {
 	is := is.New(t)
 
 	menu, first, _ := newMenu()
-	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
+	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(menu)))
 	ui := focusUI(b)
 	backs := 0
 	ui.BackHandler = func() { backs++ }
@@ -87,7 +87,7 @@ func TestUI_TheContextMenuKeyOpensTheNearestParentsMenu(t *testing.T) {
 
 	menu, first, _ := newMenu()
 	b := focusButton(image.Rect(10, 10, 60, 30))
-	group := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
+	group := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.ContextMenu(menu)))
 	group.AddChild(b)
 	lone := focusButton(image.Rect(100, 10, 150, 30))
 	ui := focusUI(group, lone)
@@ -123,7 +123,7 @@ func TestUI_AMenuKeysOpenedClosesOnAChoice(t *testing.T) {
 
 			menu, _, clicks := newMenu()
 			b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(
-				widget.WidgetOpts.ContextMenu(menu), widget.WidgetOpts.ContextMenuCloseMode(tc.mode)))
+				widget.Opts.ContextMenu(menu), widget.Opts.ContextMenuCloseMode(tc.mode)))
 			ui := focusUI(b)
 			ui.GamepadFocus = true
 			_, press := useDevices(t, ui)
@@ -147,7 +147,7 @@ func TestUI_ContextMenuTakesTheUIsTheme(t *testing.T) {
 	theme := textTheme(t, color.White)
 	menu := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	menu.AddChild(widget.NewText(widget.TextOpts.TextLabel("Copy")))
-	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(menu)))
+	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(menu)))
 	ui := focusUI(b)
 	ui.PrimaryTheme = theme
 	_, press := useDevices(t, ui)
@@ -203,7 +203,7 @@ func TestUI_AWidgetShownAgainOpensOneContextMenu(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 			menu, _, _ := newMenu()
-			page := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 100), widget.WidgetOpts.ContextMenu(menu)))
+			page := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 100), widget.Opts.ContextMenu(menu)))
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 			d, _ := useDevices(t, ui)

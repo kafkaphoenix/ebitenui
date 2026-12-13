@@ -21,7 +21,7 @@ func paneRows(n int) (*widget.Container, []*widget.Button) {
 	column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	rows := make([]*widget.Button, n)
 	for i := range rows {
-		rows[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)))
+		rows[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20)))
 		column.AddChild(rows[i])
 	}
 	return column, rows
@@ -72,7 +72,7 @@ func TestScrollPane_StretchesTheContent(t *testing.T) {
 	is := is.New(t)
 	long, _ := paneRows(30)
 	pane, _ := showPane(t, long, widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-		widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true}),
+		widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true}),
 	)))
 	view := pane.View().ViewRect()
 	is.Equal(pane.GetWidget().Rect.Dx(), 640) // stretched
@@ -200,7 +200,7 @@ func TestScrollPane_ReflowTakesTheRoom(t *testing.T) {
 	pane, drv := showPane(t, column,
 		widget.ScrollPaneOpts.VerticalScrollbar(widget.ScrollbarAutoReflow),
 		widget.ScrollPaneOpts.HorizontalScrollbar(widget.ScrollbarAlways),
-		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true}))),
+		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true}))),
 	)
 	view, bar, under := pane.View().GetWidget(), pane.VerticalScrollbar().GetWidget(), pane.HorizontalScrollbar().GetWidget()
 	is.True(!bar.IsVisible())
@@ -208,7 +208,7 @@ func TestScrollPane_ReflowTakesTheRoom(t *testing.T) {
 	is.Equal([3]int{under.Rect.Min.X, under.Rect.Dx(), under.Rect.Min.Y}, [3]int{0, 640, view.Rect.Max.Y + 6})
 	more := make([]*widget.Button, 25)
 	for i := range more { // overflowing
-		more[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)))
+		more[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20)))
 		column.AddChild(more[i])
 	}
 	drv.Frames(2)

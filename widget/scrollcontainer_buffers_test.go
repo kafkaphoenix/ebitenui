@@ -15,14 +15,14 @@ import (
 
 // newMaskedScroll returns a scroll container over a tall content, 50 by 50.
 func newMaskedScroll() *widget.ScrollContainer {
-	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 200)))
+	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200)))
 	return widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(content),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
 			Idle: eimage.NewNineSliceColor(color.Transparent),
 			Mask: eimage.NewNineSliceColor(color.White),
 		}),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(50, 50)),
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)),
 	)
 }
 
@@ -68,11 +68,11 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	root.RemoveChild(pane)
 	is.True(!sc.RenderBuffer().Allocated())
 
-	input := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)))
+	input := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 30)))
 	outer := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(input),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
 			Idle: eimage.NewNineSliceColor(color.Transparent), Mask: eimage.NewNineSliceColor(color.White),
-		}), widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+		}), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 	root.AddChild(outer)
 	frame()
 	is.True(input.RenderBuffer().Allocated())
@@ -99,19 +99,19 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 
 	face := loadFont(t)
 	list := widget.NewList(widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label),
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60))))
-	area := widget.NewTextArea(widget.TextAreaOpts.Text("a log"), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60))))
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 60))))
+	area := widget.NewTextArea(widget.TextAreaOpts.Text("a log"), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 60))))
 	table := widget.NewTable(widget.TableOpts.Columns(widget.TableColumn{Header: "N", Text: label}),
-		widget.TableOpts.Rows([]any{"a", "b"}), widget.TableOpts.Face(face), widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
-	search := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 30)))
-	lines := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
+		widget.TableOpts.Rows([]any{"a", "b"}), widget.TableOpts.Face(face), widget.TableOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
+	search := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.Opts.MinSize(200, 30)))
+	lines := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
 	inTab, inPage, inSlide := newMaskedScroll(), newMaskedScroll(), newMaskedScroll()
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab"),
 		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewRowLayout())))
 	tab.AddChild(inTab)
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tab))
 	flip := widget.NewFlipBook()
-	carousel := widget.NewCarousel(widget.CarouselOpts.Pages(inSlide), widget.CarouselOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 80)))
+	carousel := widget.NewCarousel(widget.CarouselOpts.Pages(inSlide), widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(80, 80)))
 	_, _, frame := newBufferUI(t, list, area, table, search, lines, book, flip, carousel)
 	flip.SetPage(inPage)
 	frame()
@@ -158,7 +158,7 @@ func TestBuffers_HoldersOfOtherWidgetsPassItOn(t *testing.T) {
 		widget.SelectComboButtonOpts.EntryLabelFunc(label))
 	listCombo := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[4] }))
-	size := widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 60)))
+	size := widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
 	entries := widget.NewList(widget.ListOpts.Entries([]any{"a"}), size,
 		widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[5] }))
 	made := 0

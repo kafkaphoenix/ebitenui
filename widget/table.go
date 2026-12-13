@@ -98,7 +98,7 @@ type Table struct {
 	hasRank   bool
 
 	listOpts   []ListOpt
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	container  *Container
 	header     *tableHeader
 	list       *List
@@ -147,7 +147,7 @@ func NewTable(opts ...TableOpt) *Table {
 }
 
 // WidgetOpts sets the options of the table's widget.
-func (o TableOptions) WidgetOpts(opts ...WidgetOpt) TableOpt {
+func (o TableOptions) WidgetOpts(opts ...Opt) TableOpt {
 	return func(t *Table) { t.widgetOpts = append(t.widgetOpts, opts...) }
 }
 
@@ -654,7 +654,7 @@ func (t *Table) createWidget() {
 		)),
 	)
 	t.widgetOpts = nil
-	t.header = &tableHeader{table: t, widget: NewWidget(WidgetOpts.TrackHover(true)), pressed: -1, resizing: -1, hover: -1, chosen: -1}
+	t.header = &tableHeader{table: t, widget: NewWidget(Opts.TrackHover(true)), pressed: -1, resizing: -1, hover: -1, chosen: -1}
 	t.list = NewList(append([]ListOpt{
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {

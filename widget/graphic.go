@@ -28,7 +28,7 @@ type Graphic struct {
 	// the left button went down on it and is held, for images' states.
 	hovering, pressing bool
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 
 	init   *MultiOnce
 	widget *Widget
@@ -90,7 +90,7 @@ func (g *Graphic) validate() {
 }
 
 // WidgetOpts sets the options of the graphic's widget.
-func (o GraphicOptions) WidgetOpts(opts ...WidgetOpt) GraphicOpt {
+func (o GraphicOptions) WidgetOpts(opts ...Opt) GraphicOpt {
 	return func(g *Graphic) {
 		g.widgetOpts = append(g.widgetOpts, opts...)
 	}
@@ -265,15 +265,15 @@ func (g *Graphic) createWidget() {
 	opts := g.widgetOpts
 	if g.images != nil {
 		// What the images' states need, as a button's.
-		opts = append([]WidgetOpt{
-			WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { g.hovering = true }),
-			WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { g.hovering = false }),
-			WidgetOpts.MouseButtonPressedHandler(func(a *MouseButtonPressedEventArgs) {
+		opts = append([]Opt{
+			Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { g.hovering = true }),
+			Opts.CursorExitHandler(func(*CursorExitEventArgs) { g.hovering = false }),
+			Opts.MouseButtonPressedHandler(func(a *MouseButtonPressedEventArgs) {
 				if a.Button == ebiten.MouseButtonLeft {
 					g.pressing = true
 				}
 			}),
-			WidgetOpts.MouseButtonReleasedHandler(func(a *MouseButtonReleasedEventArgs) {
+			Opts.MouseButtonReleasedHandler(func(a *MouseButtonReleasedEventArgs) {
 				if a.Button == ebiten.MouseButtonLeft {
 					g.pressing = false
 				}

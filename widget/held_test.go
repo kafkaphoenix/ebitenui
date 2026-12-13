@@ -14,9 +14,9 @@ import (
 // context menu.
 func heldWidget() (*widget.Container, *widget.ToolTip) {
 	tip := textTip("tip")
-	menu := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(30, 20)))
-	return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
-		widget.WidgetOpts.ToolTip(tip), widget.WidgetOpts.ContextMenu(menu))), tip
+	menu := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(30, 20)))
+	return widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
+		widget.Opts.ToolTip(tip), widget.Opts.ContextMenu(menu))), tip
 }
 
 // rightClick rests the pointer on w, then clicks its right button there.

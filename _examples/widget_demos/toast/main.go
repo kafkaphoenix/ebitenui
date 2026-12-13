@@ -39,18 +39,18 @@ func main() {
 	box := widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceRounded(color.NRGBA{40, 50, 70, 240}, 8, color.NRGBA{110, 130, 170, 255}, 2))
 
 	toast := widget.NewToast(append(toastOpts(4*time.Second), widget.ToastOpts.ContainerOpts(box,
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorEnd,
 		}))))...)
 	notices := widget.NewNotifications(widget.NotificationsOpts.Limit(3), widget.NotificationsOpts.Spacing(8),
 		widget.NotificationsOpts.ToastOpts(append(toastOpts(6*time.Second), widget.ToastOpts.ContainerOpts(box))...),
-		widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorEnd, VerticalPosition: widget.AnchorStart,
 		}))))
 
 	unlocked := 0
 	button := func(label string, clicked func()) *widget.Button {
-		return widget.NewButton(widget.ButtonOpts.TextLabel(label), widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(140, 36)),
+		return widget.NewButton(widget.ButtonOpts.TextLabel(label), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(140, 36)),
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicked() }))
 	}
 	controls := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

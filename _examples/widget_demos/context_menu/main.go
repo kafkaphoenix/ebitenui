@@ -67,7 +67,7 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 
 		//Uncomment this line to set the contextMenu on the root container
-		//widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(contextMenu)),
+		//widget.ContainerOpts.WidgetOpts(widget.Opts.ContextMenu(contextMenu)),
 	)
 
 	// construct a button
@@ -75,16 +75,16 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
 			//Add the context menu to the button
-			widget.WidgetOpts.ContextMenu(contextMenu),
+			widget.Opts.ContextMenu(contextMenu),
 			// Set how the context menu should be closed
 			// This defaults to "CLICK" so that it will close the contextmenu
 			// whenever the user clicks their mouse next
-			//widget.WidgetOpts.ContextMenuCloseMode(widget.WindowCloseNone),
+			//widget.Opts.ContextMenuCloseMode(widget.WindowCloseNone),
 		),
 
 		// specify the images to use

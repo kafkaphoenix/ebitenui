@@ -17,13 +17,13 @@ import (
 // absent mouse points, counting its clicks and context menus opened, on a
 // touch screen or a desktop with one, and step, which runs an update with
 // the fingers given down.
-func touchButton(t *testing.T, touchscreen bool, opts ...widget.WidgetOpt) (b *widget.Button, clicks, menus *int, step func(fingers ...img.Point)) {
+func touchButton(t *testing.T, touchscreen bool, opts ...widget.Opt) (b *widget.Button, clicks, menus *int, step func(fingers ...img.Point)) {
 	t.Helper()
 	d := uitest.Use(t)
 	d.Touchscreen = touchscreen
 	clicks, menus = new(int), new(int)
 	b = newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
-		widget.ButtonOpts.WidgetOpts(append(opts, widget.WidgetOpts.ContextMenu(widget.NewContainer()))...))
+		widget.ButtonOpts.WidgetOpts(append(opts, widget.Opts.ContextMenu(widget.NewContainer()))...))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	inUI(b) // a long press takes the press over in its UI
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
@@ -67,7 +67,7 @@ func TestTouch_LongPress(t *testing.T) {
 	is := is.New(t)
 
 	var long []img.Point
-	b, clicks, menus, step := touchButton(t, true, widget.WidgetOpts.MouseButtonLongPressedHandler(func(a *widget.MouseButtonLongPressedEventArgs) {
+	b, clicks, menus, step := touchButton(t, true, widget.Opts.MouseButtonLongPressedHandler(func(a *widget.MouseButtonLongPressedEventArgs) {
 		long = append(long, img.Pt(a.OffsetX, a.OffsetY))
 	}))
 	at := img.Pt(70, 40)
@@ -93,7 +93,7 @@ func TestTouch_LongPress(t *testing.T) {
 func TestTouch_LongPressDuration(t *testing.T) {
 	is := is.New(t)
 
-	_, _, menus, step := touchButton(t, true, widget.WidgetOpts.LongPressDuration(time.Second))
+	_, _, menus, step := touchButton(t, true, widget.Opts.LongPressDuration(time.Second))
 	is.Equal(newButton(t).GetWidget().LongPressDuration(), 30)
 	at := img.Pt(70, 40)
 	for range 59 {
@@ -196,7 +196,7 @@ func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 	d := uitest.Use(t)
 	clicks, menus := 0, 0
 	b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ContextMenu(widget.NewContainer())))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(widget.NewContainer())))
 	b.SetLocation(img.Rect(0, 0, 100, 40))
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { menus++ })
 	for range b.GetWidget().LongPressDuration() + 2 {

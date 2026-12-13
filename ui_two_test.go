@@ -90,7 +90,7 @@ func inputUI(t *testing.T, text0 string) (*ebitenui.UI, *widget.TextInput) {
 	in := widget.NewTextInput(
 		widget.TextInputOpts.Face(goFace(t, 12)),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}),
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 20)),
+		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 20)),
 	)
 	in.SetText(text0)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

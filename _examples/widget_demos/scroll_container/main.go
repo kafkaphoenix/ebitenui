@@ -42,7 +42,7 @@ func main() {
 		// the scroll container and its slider at the left, the pane at the right
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(20))),
 	)
-	fill := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true})
+	fill := widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true})
 	rootContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(fill),
 		// the container will use an grid layout to layout its ScrollableContainer and Slider
@@ -68,7 +68,7 @@ func main() {
 			// set general widget options
 			widget.ButtonOpts.WidgetOpts(
 				// instruct the container's anchor layout to center the button both horizontally and vertically
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 				}),
 			),

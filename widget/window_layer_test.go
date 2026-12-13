@@ -13,9 +13,9 @@ import (
 
 // clickedWindow returns a window at r filled by a button that adds name to
 // clicks as it is clicked; its contents take what the options give them.
-func clickedWindow(clicks *[]string, name string, r img.Rectangle, contents []widget.WidgetOpt, opts ...widget.WindowOpt) *widget.Window {
+func clickedWindow(clicks *[]string, name string, r img.Rectangle, contents []widget.Opt, opts ...widget.WindowOpt) *widget.Window {
 	b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks = append(*clicks, name) }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true})))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true})))
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.WidgetOpts(contents...))
 	c.AddChild(b)
 	return widget.NewWindow(append(opts, widget.WindowOpts.Contents(c), widget.WindowOpts.Location(r))...)
@@ -59,10 +59,10 @@ func TestWindow_HiddenTakesNoInput(t *testing.T) {
 			is := is.New(t)
 			var clicks []string
 			b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks = append(clicks, "button") }),
-				widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+				widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 			entered := 0
 			txt := widget.NewText(widget.TextOpts.TextLabel("text"),
-				widget.TextOpts.WidgetOpts(widget.WidgetOpts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { entered++ })))
+				widget.TextOpts.WidgetOpts(widget.Opts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { entered++ })))
 			ui, drv := column(t, b, txt)
 			w := clickedWindow(&clicks, "window", img.Rect(0, 0, 300, 300), nil, opt)
 			ui.AddWindow(w)
@@ -87,15 +87,15 @@ func TestWindow_UnderTheContainer(t *testing.T) {
 	is := is.New(t)
 	var clicks, dropped []string
 	button := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks = append(clicks, "button") }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40)))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 	link := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("[link=a]go[/link] on and on"),
 		widget.TextOpts.LinkClickedHandler(func(*widget.LinkEventArgs) { clicks = append(clicks, "link") }))
 	box := widget.NewContainer(widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
-		widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "box"), widget.WidgetOpts.MinSize(100, 40))...))
+		widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "box"), widget.Opts.MinSize(100, 40))...))
 	ui, drv := column(t, button, link, box)
 	ui.AddWindow(clickedWindow(&clicks, "window", img.Rect(0, 0, 300, 300), takesDrops(&dropped, "window"), widget.WindowOpts.DrawLayer(-1)))
 	dnd := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))
-	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40), widget.WidgetOpts.EnableDragAndDrop(dnd)))
+	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40), widget.Opts.EnableDragAndDrop(dnd)))
 	ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(source), widget.WindowOpts.Location(img.Rect(400, 400, 500, 440))))
 	drv.Frames(1)
 
@@ -137,7 +137,7 @@ func TestWindow_UnderTheContainerWorkedOutOnce(t *testing.T) {
 	is := is.New(t)
 	root := &walkedRoot{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
 	for range 20 {
-		root.AddChild(widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 8))))
+		root.AddChild(widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(20, 8))))
 	}
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)

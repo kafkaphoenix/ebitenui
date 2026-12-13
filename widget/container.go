@@ -19,7 +19,7 @@ type Container struct {
 	definedParams  PanelParams
 	computedParams PanelParams
 
-	widgetOpts       []WidgetOpt
+	widgetOpts       []Opt
 	themedBackground func(*Theme) *image.NineSlice // the theme's background it takes without its own: a panel's, a tab's
 	layout           Layouter
 	layoutDirty      bool
@@ -86,7 +86,7 @@ func NewContainer(opts ...ContainerOpt) *Container {
 }
 
 // WidgetOpts sets the options of the container's widget.
-func (o ContainerOptions) WidgetOpts(opts ...WidgetOpt) ContainerOpt {
+func (o ContainerOptions) WidgetOpts(opts ...Opt) ContainerOpt {
 	return func(c *Container) {
 		c.widgetOpts = append(c.widgetOpts, opts...)
 	}
@@ -536,7 +536,7 @@ func appendDropTargets(to []HasWidget, w HasWidget) []HasWidget {
 	return appendDropTarget(to, w)
 }
 
-// appendDropTarget appends w to to if it takes drops (WidgetOpts.Dropped).
+// appendDropTarget appends w to to if it takes drops (Opts.Dropped).
 func appendDropTarget(to []HasWidget, w HasWidget) []HasWidget {
 	if w.GetWidget().drop != nil {
 		to = append(to, w)

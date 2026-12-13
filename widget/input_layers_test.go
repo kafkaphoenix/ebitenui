@@ -23,7 +23,7 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	is := is.New(t)
 	list := newList(t, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label))
 	raised := widget.NewContainer()
-	raised.AddChild(newButton(t, widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.ElevateLayer(true))))
+	raised.AddChild(newButton(t, widget.ButtonOpts.WidgetOpts(widget.Opts.ElevateLayer(true))))
 	window := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Resizeable())
 	window.SetLocation(img.Rect(0, 0, 100, 100))
 	combo := newComboButton(t)
@@ -65,11 +65,11 @@ func TestWindow_LayerFollowsTheWindow(t *testing.T) {
 func TestElevateLayer_BlocksWhatIsUnderWithinItsRect(t *testing.T) {
 	is := is.New(t)
 	var clicks []string
-	button := func(name string, opts ...widget.WidgetOpt) *widget.Button {
+	button := func(name string, opts ...widget.Opt) *widget.Button {
 		return widget.NewButton(widget.ButtonOpts.TextLabel(name), widget.ButtonOpts.WidgetOpts(opts...),
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks = append(clicks, name) }))
 	}
-	under, over := button("under"), button("over", widget.WidgetOpts.ElevateLayer(true))
+	under, over := button("under"), button("over", widget.Opts.ElevateLayer(true))
 	root := widget.NewContainer() // no layout: each where it is put
 	root.AddChild(under, over)
 	under.SetLocation(img.Rect(0, 0, 200, 60))
@@ -94,14 +94,14 @@ func TestElevateLayer_PointerStaysOnTheWidgetsHoldingIt(t *testing.T) {
 	is := is.New(t)
 	exits, entered := 0, 0
 	tip := textTip("Tip")
-	view := scrollView(t, widget.WidgetOpts.MinSize(100, 40))
+	view := scrollView(t, widget.Opts.MinSize(100, 40))
 	panel := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip), widget.WidgetOpts.CursorExitHandler(func(*widget.CursorExitEventArgs) { exits++ })))
+		widget.ContainerOpts.WidgetOpts(widget.Opts.ToolTip(tip), widget.Opts.CursorExitHandler(func(*widget.CursorExitEventArgs) { exits++ })))
 	panel.AddChild(view)
-	under := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 40),
-		widget.WidgetOpts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { entered++ })))
+	under := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
+		widget.Opts.CursorEnterHandler(func(*widget.CursorEnterEventArgs) { entered++ })))
 	stack := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
-	stack.AddChild(under, scrollView(t, widget.WidgetOpts.MinSize(100, 40)))
+	stack.AddChild(under, scrollView(t, widget.Opts.MinSize(100, 40)))
 	ui, drv := column(t, panel, stack)
 	drv.Cursor = panel.GetWidget().Rect.Min.Add(img.Pt(3, 3))
 	drv.Frames(2)
@@ -121,7 +121,7 @@ func TestInputLayers_KeepNothingDropped(t *testing.T) {
 	is := is.New(t)
 	ui, drv := column(t)
 	gone := func() weak.Pointer[widget.ScrollContainer] {
-		view := scrollView(t, widget.WidgetOpts.MinSize(100, 40))
+		view := scrollView(t, widget.Opts.MinSize(100, 40))
 		w := widget.NewWindow(filledBy(view), widget.WindowOpts.Location(img.Rect(0, 0, 100, 40)))
 		ui.AddWindow(w)
 		drv.Frames(2)
@@ -154,7 +154,7 @@ func TestInputLayers_WidgetOfAClosingWindowUnderAnother(t *testing.T) {
 	is := is.New(t)
 	tip := textTip("Tip")
 	closer := &closing{simpleWidget: newSimpleWidget(10, 10, nil)}
-	tipped := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.ToolTip(tip)))
+	tipped := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
 	contents.AddChild(closer, tipped)
 	corner := img.Rect(-20, -20, 60, 60) // over (-1, -1)

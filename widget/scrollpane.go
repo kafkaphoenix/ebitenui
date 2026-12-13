@@ -416,7 +416,7 @@ func (p *ScrollPane) createWidget() {
 	p.view = NewScrollContainer(append(p.viewOpts,
 		ScrollContainerOpts.Content(p.content),
 		ScrollContainerOpts.StretchContentWidth(),
-		ScrollContainerOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
+		ScrollContainerOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)
 	p.view.wheelStep = p.wheelStep
 	p.view.focusAt = p.focusAt // the focus moved by keys and pads goes there too
@@ -441,7 +441,7 @@ func (p *ScrollPane) createWidget() {
 		GridLayoutOpts.Spacing(p.spacing, p.spacing),
 		GridLayoutOpts.Stretch([]bool{true, false}, []bool{true, false}),
 	)
-	p.container = NewContainer(append(append([]ContainerOpt{ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true))}, p.containerOpts...),
+	p.container = NewContainer(append(append([]ContainerOpt{ContainerOpts.WidgetOpts(Opts.TrackHover(true))}, p.containerOpts...),
 		ContainerOpts.Layout(p.grid))...)
 	p.container.AddChild(p.view)
 	for _, bar := range p.bars {

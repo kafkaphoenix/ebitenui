@@ -60,7 +60,7 @@ type Loading struct {
 	place   image.DrawImageOptionsFunc
 	dotOpts ebiten.DrawImageOptions
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	init       *MultiOnce
 	widget     *Widget
 }
@@ -106,7 +106,7 @@ func NewLoading(opts ...LoadingOpt) *Loading {
 }
 
 // WidgetOpts sets the options of the loading indicator's widget.
-func (o LoadingOptions) WidgetOpts(opts ...WidgetOpt) LoadingOpt {
+func (o LoadingOptions) WidgetOpts(opts ...Opt) LoadingOpt {
 	return func(l *Loading) { l.widgetOpts = append(l.widgetOpts, opts...) }
 }
 

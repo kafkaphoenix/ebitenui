@@ -49,7 +49,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)),
 		)),
 	)
-	center := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
+	center := widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
 
 	rootContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text("C clicks the first, D disables it", &face, color.White),
@@ -78,7 +78,7 @@ func main() {
 
 	labeled := func(label string, labelFirst bool) *widget.Checkbox {
 		opts := []widget.CheckboxOpt{
-			widget.CheckboxOpts.WidgetOpts(center, widget.WidgetOpts.MinSize(30, 30)),
+			widget.CheckboxOpts.WidgetOpts(center, widget.Opts.MinSize(30, 30)),
 			// Set the images
 			widget.CheckboxOpts.Image(checkboxImage),
 			// Set the label

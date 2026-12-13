@@ -74,7 +74,7 @@ type Carousel struct {
 	dot        *ebiten.Image // a dot, drawn once
 	dotOpts    ebiten.DrawImageOptions
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	init       *MultiOnce
 	widget     *Widget
 	ownDot     *ebiten.Image       // the dot it drew, without a DotImage
@@ -128,7 +128,7 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 }
 
 // WidgetOpts sets the options of the carousel's widget.
-func (o CarouselOptions) WidgetOpts(opts ...WidgetOpt) CarouselOpt {
+func (o CarouselOptions) WidgetOpts(opts ...Opt) CarouselOpt {
 	return func(c *Carousel) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
 
@@ -876,11 +876,11 @@ func (c *Carousel) GetFocusers() []Focuser {
 }
 
 func (c *Carousel) createWidget() {
-	c.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }),
-		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { c.hovering = false }),
-		WidgetOpts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
+	c.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }),
+		Opts.CursorExitHandler(func(*CursorExitEventArgs) { c.hovering = false }),
+		Opts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
 			if a.Button != ebiten.MouseButtonLeft {
 				return
 			}

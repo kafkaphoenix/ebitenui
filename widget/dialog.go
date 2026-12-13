@@ -259,7 +259,7 @@ func (d *Dialog) text(label string, face *text.Face, c color.Color) *Text {
 
 func (d *Dialog) choiceButton(i int, label string) *Button {
 	opts := []ButtonOpt{
-		ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(RowLayoutData{Stretch: true})),
+		ButtonOpts.WidgetOpts(Opts.LayoutData(RowLayoutData{Stretch: true})),
 		ButtonOpts.TextLabel(label),
 		ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { d.choose(i) }),
 	}

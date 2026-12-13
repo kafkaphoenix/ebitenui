@@ -23,14 +23,14 @@ func NewTextAreaTab() *widget.TabBookTab {
 			widget.ContainerOpts.WidgetOpts(
 				// Set the layout data for the textarea
 				// including a max height to ensure the scroll bar is visible
-				widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position:  widget.RowLayoutPositionCenter,
 					MaxWidth:  400,
 					MaxHeight: 200,
 					Stretch:   true,
 				}),
 				// Set the minimum size for the widget
-				widget.WidgetOpts.MinSize(400, 200),
+				widget.Opts.MinSize(400, 200),
 			),
 		),
 		widget.TextAreaOpts.ProcessBBCode(true),

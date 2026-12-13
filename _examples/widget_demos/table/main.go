@@ -71,7 +71,7 @@ func main() {
 			status.Label = "Travelling to " + b(args.Row).name
 		}),
 		// No taller than 300 pixels, its rows scrolling, so the window shows it.
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 300), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
+		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(490, 300), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
 	)
 	// Its toggles, "Aa" and ".*", have the search match the case or read it
 	// as a regular expression, such as "^[A-M]" or "us$".
@@ -82,7 +82,7 @@ func main() {
 		widget.SearchBarOpts.ChangedHandler(func(a *widget.SearchBarChangedEventArgs) {
 			bodyTable.SetFilter(func(r any) bool { return a.Matches(b(r).name) })
 		}),
-		widget.SearchBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(490, 32)),
+		widget.SearchBarOpts.WidgetOpts(widget.Opts.MinSize(490, 32)),
 	)
 
 	type score struct {
@@ -101,7 +101,7 @@ func main() {
 		widget.TableOpts.Rows(scores),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 1, Descending: true}),
 		widget.TableOpts.Highlight(func(r any) bool { return s(r).name == "You" }),
-		widget.TableOpts.WidgetOpts(widget.WidgetOpts.MinSize(260, 300)),
+		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(260, 300)),
 	)
 
 	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

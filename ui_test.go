@@ -174,7 +174,7 @@ func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
 	clicks := 0
 	look := eimage.NewNineSliceColor(color.White)
 	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: look, Pressed: look}),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 50)),
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 50)),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(b)

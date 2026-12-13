@@ -184,7 +184,7 @@ func TestOptions_SetTheLook(t *testing.T) {
 // Each widget's WidgetOpts, ContainerOpts or TextOpts reach the widget it
 // shows as: given a min size there, the widget has it.
 func TestOptions_PassThroughReachTheWidget(t *testing.T) {
-	least := widget.WidgetOpts.MinSize(123, 45)
+	least := widget.Opts.MinSize(123, 45)
 	inContainer := widget.ContainerOpts.WidgetOpts(least)
 	img16 := ebiten.NewImage(16, 16)
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("t"), widget.TabBookTabOpts.ContainerOpts(inContainer))

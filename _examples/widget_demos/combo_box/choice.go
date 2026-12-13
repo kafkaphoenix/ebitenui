@@ -56,7 +56,7 @@ func choicePage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Contai
 				widget.ButtonOpts.Image(buttonImage),
 				widget.ButtonOpts.Text("Color: choose one", face, &widget.ButtonTextColor{Idle: color.White}),
 				widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(5)),
-				widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(260, 0)),
+				widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(260, 0)),
 			),
 			widget.ComboButtonOpts.Content(grid),
 		),

@@ -37,7 +37,7 @@ func TestBindings_ButtonPress(t *testing.T) {
 	is := is.New(t)
 	clicks := 0
 	b := widget.NewButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)))
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)))
 	ui, drv := column(t, b)
 	ui.Bindings = rebound()
 	ui.SetFocusedWidget(b)
@@ -213,14 +213,14 @@ func TestBindings_BackCancelsADrag(t *testing.T) {
 	is := is.New(t)
 	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
-		widget.WidgetOpts.MinSize(100, 40),
-		widget.WidgetOpts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))),
+		widget.Opts.MinSize(100, 40),
+		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))),
 	))
 	drops := 0
 	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
-		widget.WidgetOpts.MinSize(100, 40),
-		widget.WidgetOpts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
-		widget.WidgetOpts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { drops++ }),
+		widget.Opts.MinSize(100, 40),
+		widget.Opts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
+		widget.Opts.Dropped(func(*widget.DragAndDropDroppedEventArgs) { drops++ }),
 	))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(source, target)

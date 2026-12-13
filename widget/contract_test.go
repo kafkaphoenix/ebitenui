@@ -99,7 +99,7 @@ var holders = []holder{
 	}},
 	{"scroll view", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 		return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widgetcatalog.Column(w)),
-			widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(400, 300))), nil
+			widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(400, 300))), nil
 	}},
 	{"scroll pane", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 		return widget.NewScrollPane(widget.ScrollPaneOpts.Content(widgetcatalog.Column(w)), widget.ScrollPaneOpts.MaxHeight(300)), nil

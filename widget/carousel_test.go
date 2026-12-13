@@ -403,7 +403,7 @@ func TestCarousel_PageKeepsItsKeys(t *testing.T) {
 // clicked, has its UI follow it, as in a container.
 func TestCarousel_UIFollowsThePagesFocus(t *testing.T) {
 	is := is.New(t)
-	in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(150, 30)))
+	in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(150, 30)))
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(in, newSimpleWidget(200, 80, nil)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(c)

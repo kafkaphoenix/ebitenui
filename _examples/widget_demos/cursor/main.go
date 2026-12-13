@@ -69,7 +69,7 @@ func main() {
 		winContainer.AddChild(widget.NewText(
 			widget.TextOpts.Text(help, &face, color.White),
 			widget.TextOpts.Overflow(o),
-			widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true})),
+			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})),
 		))
 	}
 
@@ -80,12 +80,12 @@ func main() {
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
-			widget.WidgetOpts.CursorHovered("buttonHover"),
-			widget.WidgetOpts.CursorPressed("buttonPressed"),
+			widget.Opts.CursorHovered("buttonHover"),
+			widget.Opts.CursorPressed("buttonPressed"),
 		),
 
 		// specify the images to use
@@ -127,7 +127,7 @@ func main() {
 				ui.CursorUpdater = updater
 			}
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)

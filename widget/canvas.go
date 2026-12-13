@@ -37,7 +37,7 @@ type Canvas struct {
 	picture *ebiten.Image  // nil until it draws, and while hidden
 	op      ebiten.DrawImageOptions
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	init       *MultiOnce
 	widget     *Widget
 }
@@ -82,7 +82,7 @@ func NewCanvas(opts ...CanvasOpt) *Canvas {
 }
 
 // WidgetOpts sets the options of the canvas's widget.
-func (o CanvasOptions) WidgetOpts(opts ...WidgetOpt) CanvasOpt {
+func (o CanvasOptions) WidgetOpts(opts ...Opt) CanvasOpt {
 	return func(c *Canvas) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
 
@@ -238,7 +238,7 @@ func (c *Canvas) filtered() ebiten.Filter {
 }
 
 func (c *Canvas) createWidget() {
-	c.widget = NewWidget(append([]WidgetOpt{WidgetOpts.TrackHover(true)}, c.widgetOpts...)...)
+	c.widget = NewWidget(append([]Opt{Opts.TrackHover(true)}, c.widgetOpts...)...)
 	c.widget.self = c // hidden, it gives back its picture
 	c.widgetOpts = nil
 }

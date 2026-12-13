@@ -37,7 +37,7 @@ func main() {
 	centerContainer := widget.NewContainer(
 		// Configure the container to be centered in it's parent
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorCenter,
 			}),
@@ -93,7 +93,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+			widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}),
 		),
@@ -162,7 +162,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 		)),
 		// Stretched over the window's contents, its background follows the
 		// window as it is resized.
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true,
 			StretchVertical:   true,
 		})),
@@ -298,7 +298,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 	)
 	titleContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text(label+" Title", &titleFace, color.NRGBA{254, 255, 255, 255}),
-		widget.TextOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})),

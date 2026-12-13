@@ -53,7 +53,7 @@ type Button struct {
 	CursorExitedEvent  *event.Event
 	StateChangedEvent  *event.Event
 
-	widgetOpts   []WidgetOpt
+	widgetOpts   []Opt
 	graphicFirst bool // the graphic before the text, not after it
 	validated    bool
 
@@ -272,7 +272,7 @@ func (b *Button) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the button's widget.
-func (o ButtonOptions) WidgetOpts(opts ...WidgetOpt) ButtonOpt {
+func (o ButtonOptions) WidgetOpts(opts ...Opt) ButtonOpt {
 	return func(b *Button) {
 		b.widgetOpts = append(b.widgetOpts, opts...)
 	}
@@ -932,7 +932,7 @@ func (b *Button) initWidget() {
 			b.text.widget.LayoutData = textLayoutData
 		} else {
 			b.text = NewText(
-				TextOpts.WidgetOpts(WidgetOpts.LayoutData(textLayoutData)),
+				TextOpts.WidgetOpts(Opts.LayoutData(textLayoutData)),
 				TextOpts.Text(b.textLabel, b.computedParams.TextFace, b.computedParams.TextColor.Idle),
 				TextOpts.ProcessBBCode(b.textProcessBBCode),
 				TextOpts.Position(b.computedParams.TextPosition.HTextPosition, b.computedParams.TextPosition.VTextPosition),
@@ -943,7 +943,7 @@ func (b *Button) initWidget() {
 	b.graphic = nil
 	if b.computedParams.GraphicImage != nil {
 		c := NewContainer(
-			ContainerOpts.WidgetOpts(WidgetOpts.LayoutData(AnchorLayoutData{
+			ContainerOpts.WidgetOpts(Opts.LayoutData(AnchorLayoutData{
 				HorizontalPosition: AnchorCenter,
 				VerticalPosition:   AnchorCenter,
 			})),
@@ -955,7 +955,7 @@ func (b *Button) initWidget() {
 		)
 		b.container.AddChild(c)
 		b.graphic = NewGraphic(
-			GraphicOpts.WidgetOpts(WidgetOpts.LayoutData(RowLayoutData{
+			GraphicOpts.WidgetOpts(Opts.LayoutData(RowLayoutData{
 				Stretch:  false,
 				Position: RowLayoutPositionCenter,
 			})),
@@ -977,23 +977,23 @@ func (b *Button) initWidget() {
 }
 
 func (b *Button) createWidget() {
-	b.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
+	b.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(args *CursorEnterEventArgs) {
 			b.hover.on = true
 			b.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
-		WidgetOpts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
+		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if b.hover.told {
 				b.CursorMovedEvent.Fire(&ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
-		WidgetOpts.CursorExitHandler(func(args *CursorExitEventArgs) {
+		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
 			b.hover.on = false
 			b.tellHover(img.Pt(args.OffsetX, args.OffsetY))
 		}),
 
-		WidgetOpts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
+		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.pressing = true
 				b.PressedEvent.Fire(&ButtonPressedEventArgs{
@@ -1004,7 +1004,7 @@ func (b *Button) createWidget() {
 			}
 		}),
 
-		WidgetOpts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
+		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if b.pressing && !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.ReleasedEvent.Fire(&ButtonReleasedEventArgs{
 					Button:  b,
@@ -1017,7 +1017,7 @@ func (b *Button) createWidget() {
 			b.pressing = false
 		}),
 
-		WidgetOpts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
+		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.ClickedEvent.Fire(&ButtonClickedEventArgs{
 					Button:  b,

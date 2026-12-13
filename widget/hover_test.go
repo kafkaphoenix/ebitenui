@@ -32,7 +32,7 @@ func bare(t *testing.T, w widget.PreferredSizeLocateableWidget) *uitest.Driver {
 func TestWidgets_HoverLookOnlyWhileEnabled(t *testing.T) {
 	idle, hover := newNineSliceEmpty(t), newNineSliceEmpty(t)
 	idleFace, hoverFace := ebiten.NewImage(40, 40), ebiten.NewImage(40, 40)
-	size := widget.WidgetOpts.MinSize(60, 40)
+	size := widget.Opts.MinSize(60, 40)
 	for _, c := range []struct {
 		name        string
 		make        func() (w widget.PreferredSizeLocateableWidget, look func() any)
@@ -83,7 +83,7 @@ func TestWidgets_HoverLookOnlyWhileEnabled(t *testing.T) {
 func TestTextInput_DisabledColorUnderThePointer(t *testing.T) {
 	is := is.New(t)
 	ti := widget.NewTextInput(widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Hover: color.Black}),
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 30)))
+		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 30)))
 	ti.SetText("a")
 	drv := bare(t, ti)
 	drv.Cursor = center(ti.GetWidget().Rect)
@@ -109,7 +109,7 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 				return func(*widget.ButtonHoverEventArgs) { tell(what) }
 			}
 			return widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: n, Pressed: n}),
-				widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 40)),
+				widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(60, 40)),
 				widget.ButtonOpts.CursorEnteredHandler(on("entered")), widget.ButtonOpts.CursorMovedHandler(on("moved")),
 				widget.ButtonOpts.CursorExitedHandler(on("exited")))
 		}},
@@ -118,7 +118,7 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 				return func(*widget.TextInputHoverEventArgs) { tell(what) }
 			}
 			return widget.NewTextInput(widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White}),
-				widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(60, 40)),
+				widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(60, 40)),
 				widget.TextInputOpts.CursorEnteredHandler(on("entered")), widget.TextInputOpts.CursorMovedHandler(on("moved")),
 				widget.TextInputOpts.CursorExitedHandler(on("exited")))
 		}},
@@ -159,8 +159,8 @@ func TestWidget_HeldPointerIsNoHover(t *testing.T) {
 	is := is.New(t)
 	moves := 0
 	b := widget.NewButton(widget.ButtonOpts.TextLabel("Play"), widget.ButtonOpts.WidgetOpts(
-		widget.WidgetOpts.CursorHovered(input.CursorPointer), widget.WidgetOpts.CursorPressed(input.CursorMove),
-		widget.WidgetOpts.CursorMoveHandler(func(*widget.CursorMoveEventArgs) { moves++ })))
+		widget.Opts.CursorHovered(input.CursorPointer), widget.Opts.CursorPressed(input.CursorMove),
+		widget.Opts.CursorMoveHandler(func(*widget.CursorMoveEventArgs) { moves++ })))
 	ui, drv := column(t, b)
 	on := b.GetWidget().Rect.Min.Add(image.Pt(5, 5))
 	drv.Cursor = on

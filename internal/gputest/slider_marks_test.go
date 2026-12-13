@@ -22,7 +22,7 @@ func TestSlider_DrawsMarks(t *testing.T) {
 		widget.SliderOpts.Marks(widget.SliderMark{Value: 50, Label: "Mid"}),
 		widget.SliderOpts.TrackImage(&widget.SliderTrackImage{Idle: eimage.NewNineSliceColor(color.Black)}),
 		widget.SliderOpts.MarkImage(eimage.NewNineSliceColor(red)),
-		widget.SliderOpts.WidgetOpts(widget.WidgetOpts.MinSize(216, 20)))
+		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 	root := widget.NewContainer()
 	root.AddChild(s)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

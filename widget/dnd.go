@@ -11,9 +11,9 @@ import (
 )
 
 // DragAndDrop drags from the widget it is given to
-// (WidgetOpts.EnableDragAndDrop) contents its ContentsCreator makes, shown
-// at the pointer, onto a drop target (WidgetOpts.Dropped) that takes them
-// (WidgetOpts.CanDrop). Back cancels the drag.
+// (Opts.EnableDragAndDrop) contents its ContentsCreator makes, shown
+// at the pointer, onto a drop target (Opts.Dropped) that takes them
+// (Opts.CanDrop). Back cancels the drag.
 type DragAndDrop struct {
 	ContentsOriginVertical   Anchor
 	ContentsOriginHorizontal Anchor

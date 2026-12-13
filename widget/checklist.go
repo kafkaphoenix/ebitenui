@@ -128,7 +128,7 @@ type Checklist struct {
 	place    func(*ebiten.DrawImageOptions)
 	drawOpts ebiten.DrawImageOptions
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	init       *MultiOnce
 	widget     *Widget
 }
@@ -195,7 +195,7 @@ func NewChecklist(opts ...ChecklistOpt) *Checklist {
 }
 
 // WidgetOpts sets the options of the checklist's widget.
-func (o ChecklistOptions) WidgetOpts(opts ...WidgetOpt) ChecklistOpt {
+func (o ChecklistOptions) WidgetOpts(opts ...Opt) ChecklistOpt {
 	return func(c *Checklist) { c.widgetOpts = append(c.widgetOpts, opts...) }
 }
 
@@ -962,16 +962,16 @@ func (c *Checklist) AddFocus(direction FocusDirection, focus Focuser) {
 /** Focuser Interface - End **/
 
 func (c *Checklist) createWidget() {
-	c.widget = NewWidget(append([]WidgetOpt{
-		WidgetOpts.TrackHover(true),
-		WidgetOpts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }),
-		WidgetOpts.CursorExitHandler(func(*CursorExitEventArgs) { c.hovering = false }),
-		WidgetOpts.MouseButtonPressedHandler(func(a *MouseButtonPressedEventArgs) {
+	c.widget = NewWidget(append([]Opt{
+		Opts.TrackHover(true),
+		Opts.CursorEnterHandler(func(*CursorEnterEventArgs) { c.hovering = true }),
+		Opts.CursorExitHandler(func(*CursorExitEventArgs) { c.hovering = false }),
+		Opts.MouseButtonPressedHandler(func(a *MouseButtonPressedEventArgs) {
 			if a.Button == ebiten.MouseButtonLeft {
 				c.pressed = c.rowAt(a.OffsetY)
 			}
 		}),
-		WidgetOpts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
+		Opts.MouseButtonClickedHandler(func(a *MouseButtonClickedEventArgs) {
 			i := c.rowAt(a.OffsetY)
 			if a.Button == ebiten.MouseButtonLeft && !c.widget.IsDisabled() && i >= 0 && i == c.pressed && c.items[i].Tickable {
 				c.focused = i

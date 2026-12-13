@@ -133,7 +133,7 @@ func TestProgressBar_Fills(t *testing.T) {
 func TestProgressBar_DrawsWithoutAllocating(t *testing.T) {
 	for _, cached := range []bool{false, true} {
 		p := widget.NewProgressBar(barTrack, widget.ProgressBarOpts.Values(0, 100, 50), twoZones, markedLook, markedImage,
-			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(widget.WidgetOpts.MinSize(100, 10)))
+			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(100, 10)))
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 		root.AddChild(p)
 		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached}

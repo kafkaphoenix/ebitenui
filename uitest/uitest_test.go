@@ -147,13 +147,13 @@ func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *in
 	clicks := new(int)
 	look := eimage.NewNineSliceColor(color.White)
 	button := widget.NewButton(
-		widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: look, Pressed: look}),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
 	)
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	field := widget.NewTextInput(
-		widget.TextInputOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 		widget.TextInputOpts.Image(&widget.TextInputImage{Idle: look}),
 		widget.TextInputOpts.Face(&face),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.Black, Caret: color.Black}),
@@ -217,7 +217,7 @@ func TestDriverButton(t *testing.T) {
 
 	clicks := 0
 	look := eimage.NewNineSliceColor(color.White)
-	button := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.WidgetOpts.MinSize(80, 30)),
+	button := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: look, Pressed: look}),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

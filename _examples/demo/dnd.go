@@ -14,7 +14,7 @@ func (d *dragContents) Create(sourceWidget widget.HasWidget) (*widget.Container,
 
 	c := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(d.res.toolTip.background),
-		widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(

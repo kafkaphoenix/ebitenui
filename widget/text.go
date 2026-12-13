@@ -57,7 +57,7 @@ type Text struct {
 	ProcessBBCode  bool
 	StripBBCode    bool
 
-	widgetOpts []WidgetOpt
+	widgetOpts []Opt
 	noShadow   bool // SetShadow(nil): none, whatever its theme's
 
 	init         *MultiOnce
@@ -266,7 +266,7 @@ func (t *Text) populateComputedParams() {
 }
 
 // WidgetOpts sets the options of the text's widget.
-func (o TextOptions) WidgetOpts(opts ...WidgetOpt) TextOpt {
+func (o TextOptions) WidgetOpts(opts ...Opt) TextOpt {
 	return func(t *Text) {
 		t.widgetOpts = append(t.widgetOpts, opts...)
 	}

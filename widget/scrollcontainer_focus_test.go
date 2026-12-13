@@ -45,7 +45,7 @@ func around(t *testing.T, middle widget.PreferredSizeLocateableWidget, view *wid
 func newViewUI(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollContainerOpt) *viewUI {
 	t.Helper()
 	view := widget.NewScrollContainer(append([]widget.ScrollContainerOpt{widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100}))},
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100}))},
 		opts...)...)
 	return around(t, view, view, widget.DirectionVertical)
 }
@@ -204,7 +204,7 @@ func TestScrollContainer_GamepadMovesOnAtTheEnds(t *testing.T) {
 func TestScrollContainer_GamepadMovesOnAtTheSides(t *testing.T) {
 	is := is.New(t)
 	view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(newBlock(300, 50)), // 100 pixels to scroll across
-		widget.ScrollContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 200})))
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200})))
 	v := around(t, view, view, widget.DirectionHorizontal)
 	v.view.Focus(true)
 	v.drv.Frames(1)
@@ -276,8 +276,8 @@ func TestScrollPane_ViewTakesTheFocusForItsScrollbars(t *testing.T) {
 // with more options.
 func longTextArea(opts ...widget.TextAreaOpt) *widget.TextArea {
 	return widget.NewTextArea(append([]widget.TextAreaOpt{widget.TextAreaOpts.Text(strings.Repeat("line\n", 40)),
-		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(200, 100),
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))}, opts...)...)
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100),
+			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))}, opts...)...)
 }
 
 // A text area whose text overflows it takes the focus in its view, which
@@ -325,7 +325,7 @@ func TestTabBook_StripTakesNoFocus(t *testing.T) {
 		tabs[i] = keyTab(fmt.Sprintf("Tab %d", i), widget.NewText(widget.TextOpts.TextLabel("nothing to focus")))
 	}
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxWidth: 300}))))
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 300}))))
 	ui, drv := column(t, book)
 	is.True(len(as[*widget.Container](t, ui.Container).GetFocusers()) > 0) // its tab buttons
 	book.GetWidget().Disabled = true

@@ -31,8 +31,8 @@ func NewListTab() *widget.TabBookTab {
 	list := widget.NewList(
 		// Set how wide the list should be
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(150, 0),
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.MinSize(150, 0),
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorStart,
 				StretchVertical:    true,

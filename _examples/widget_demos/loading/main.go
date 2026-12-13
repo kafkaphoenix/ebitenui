@@ -21,7 +21,7 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)))))
 	at := func(h, v widget.Anchor, stretch bool) widget.LoadingOpt {
-		return widget.LoadingOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		return widget.LoadingOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: h, VerticalPosition: v, StretchHorizontal: stretch,
 		}))
 	}

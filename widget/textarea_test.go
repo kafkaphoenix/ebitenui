@@ -40,7 +40,7 @@ func TestTextAreaScrollsAsItsTextChanges(t *testing.T) {
 	}{
 		"to the end":         {widget.ScrollEnd, func(s *widget.Slider) int { return s.Max }},
 		"to the start":       {widget.ScrollBeginning, func(*widget.Slider) int { return 0 }},
-		"not at all":         {widget.None, func(*widget.Slider) int { return left }},
+		"not at all":         {widget.ScrollNone, func(*widget.Slider) int { return left }},
 		"only as it is made": {widget.PositionAtEnd, func(*widget.Slider) int { return left }},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -149,7 +149,7 @@ func TestTextArea_LinksAndTags(t *testing.T) {
 	tell := func(what string) widget.LinkHandlerFunc {
 		return func(a *widget.LinkEventArgs) { told = append(told, what+" "+a.ID) }
 	}
-	wide := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(300, 60)))
+	wide := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 60)))
 	a := widget.NewTextArea(wide, widget.TextAreaOpts.ProcessBBCode(true), widget.TextAreaOpts.Text("[link=go]here[/link] and on"),
 		widget.TextAreaOpts.LinkCursorEnteredEvent(tell("entered")), widget.TextAreaOpts.LinkClickedEvent(tell("clicked")),
 		widget.TextAreaOpts.LinkCursorExitedEvent(tell("exited")))
@@ -176,7 +176,7 @@ func TestTextArea_HorizontalScrollMode(t *testing.T) {
 	}{
 		"to the end":         {widget.ScrollEnd, 1, 1},
 		"only as it is made": {widget.PositionAtEnd, 1, 0.5},
-		"not at all":         {widget.None, 0, 0.5},
+		"not at all":         {widget.ScrollNone, 0, 0.5},
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
@@ -200,7 +200,7 @@ func TestTextArea_DragsAndPlacesItsParts(t *testing.T) {
 	is := is.New(t)
 	text := widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40))
 	size := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-		widget.WidgetOpts.MinSize(200, 0), widget.WidgetOpts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
+		widget.Opts.MinSize(200, 0), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
 	dragged := widget.NewTextArea(text, size, widget.TextAreaOpts.DragToScroll(),
 		widget.TextAreaOpts.ControlWidgetSpacing(9), widget.TextAreaOpts.ScrollContainerPadding(widget.NewInsetsSimple(7)))
 	still := widget.NewTextArea(text, size)

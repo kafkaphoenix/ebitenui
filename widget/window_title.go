@@ -111,13 +111,13 @@ func (t *windowTitle) build(withClose, withMinimize bool) {
 	}
 	t.layout = NewGridLayout(GridLayoutOpts.Columns(len(columns)), GridLayoutOpts.Spacing(4, 0),
 		GridLayoutOpts.Stretch(columns, []bool{true}))
-	t.Container = NewContainer(ContainerOpts.Layout(t.layout), ContainerOpts.WidgetOpts(WidgetOpts.TrackHover(true)))
+	t.Container = NewContainer(ContainerOpts.Layout(t.layout), ContainerOpts.WidgetOpts(Opts.TrackHover(true)))
 	t.text = NewText(TextOpts.TextLabel(t.label), TextOpts.Position(TextPositionStart, TextPositionCenter),
-		TextOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})))
+		TextOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})))
 	t.AddChild(t.text)
 	button := func(clicked func()) *Button {
 		b := NewButton(ButtonOpts.Graphic(&GraphicImage{}),
-			ButtonOpts.WidgetOpts(WidgetOpts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})),
+			ButtonOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})),
 			ButtonOpts.ClickedHandler(func(*ButtonClickedEventArgs) { clicked() }))
 		t.AddChild(b)
 		return b

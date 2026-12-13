@@ -44,7 +44,7 @@ func main() {
 			page("Long", longPage()),
 			page("Inventory", inventoryPage()),
 		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
 	)
@@ -96,7 +96,7 @@ func longPage() *widget.Container {
 	}
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
 		widget.ListOpts.Entries(entries),
 		// Each row a line of its entry's label, in the theme's list look. For
 		// rows of any widget, of one height and recycled as these are,
@@ -158,18 +158,18 @@ func inventoryPage() *widget.Container {
 		&item{"Medkit", 5, color.NRGBA{220, 70, 70, 255}},
 	}
 	it := func(e any) *item { return e.(*item) }
-	middle := widget.WidgetOpts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
+	middle := widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
 	list := widget.NewList(
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))),
 		widget.ListOpts.Entries(items),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 				widget.RowLayoutOpts.Spacing(10), widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(4)))))
 			row.AddChild(
 				widget.NewContainer(widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(it(e).color)),
-					widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.MinSize(20, 20), middle)),
-				widget.NewText(widget.TextOpts.TextLabel(it(e).name), widget.TextOpts.WidgetOpts(widget.WidgetOpts.MinSize(160, 0), middle)),
+					widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(20, 20), middle)),
+				widget.NewText(widget.TextOpts.TextLabel(it(e).name), widget.TextOpts.WidgetOpts(widget.Opts.MinSize(160, 0), middle)),
 				widget.NewText(widget.TextOpts.TextLabel(fmt.Sprintf("× %d", it(e).count)), widget.TextOpts.WidgetOpts(middle)),
 			)
 			return row
@@ -232,8 +232,8 @@ func editablePage(g *game) *widget.Container {
 	g.list = widget.NewList(
 		// Set how wide the list should be
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.MinSize(150, 0),
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.MinSize(150, 0),
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorEnd,
 				StretchVertical:    true,
@@ -307,7 +307,7 @@ func editablePage(g *game) *widget.Container {
 
 	buttonsContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
-			widget.WidgetOpts.LayoutData(widget.AnchorLayoutData{
+			widget.Opts.LayoutData(widget.AnchorLayoutData{
 				HorizontalPosition: widget.AnchorCenter,
 				VerticalPosition:   widget.AnchorStart,
 				Padding:            widget.NewInsetsSimple(5),
