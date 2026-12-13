@@ -24,7 +24,7 @@ type GridLayout struct {
 	// The column widths and row heights of the last measure, for the next
 	// to reuse; nil while a measure holds them.
 	spareWidths, spareHeights []int
-	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none
+	room                      []PreferredSizeLocateableWidget // the widgets with room, when some have none; nil while a measure holds them
 }
 
 // GridLayoutOpt is a function that configures g.
@@ -119,7 +119,9 @@ func (o GridLayoutOptions) Spacing(c int, r int) GridLayoutOpt {
 
 // Stretch configures a grid layout to stretch columns according to c and rows according to r.
 // The number of elements of c and r must correspond with the number of columns and rows in the
-// layout.
+// layout. Stretched columns and rows share the space the others leave, each getting no less
+// than its widgets' preferred size while the space holds every one's, and no more while it
+// doesn't.
 func (o GridLayoutOptions) Stretch(c []bool, r []bool) GridLayoutOpt {
 	return func(g *GridLayout) {
 		g.columnStretch = c
@@ -132,10 +134,13 @@ func (o GridLayoutOptions) Stretch(c []bool, r []bool) GridLayoutOpt {
 // deducted. For example, []float64{20, 50, 30} gives three columns 20%, 50%, and
 // 30% of that space. Weights need not sum to 100.
 //
-// A zero weight keeps the preferred size. Supplied weights override Stretch and
-// DefaultStretch for those indices. Unspecified columns and rows use their
-// stretch settings (stretched cells have weight 1). Pass nil to leave an axis
-// governed entirely by its stretch settings. PreferredSize is unaffected.
+// A weighted column or row gets no less than its widgets' preferred size while
+// that space holds every weighted one's, and no more while it doesn't, the
+// others sharing the rest by weight. A zero weight keeps the preferred size.
+// Supplied weights override Stretch and DefaultStretch for those indices.
+// Unspecified columns and rows use their stretch settings (stretched cells
+// have weight 1). Pass nil to leave an axis governed entirely by its stretch
+// settings. PreferredSize is unaffected.
 func (o GridLayoutOptions) Weights(c []float64, r []float64) GridLayoutOpt {
 	return func(g *GridLayout) {
 		g.columnWeights = append([]float64(nil), c...)
@@ -154,9 +159,9 @@ func (o GridLayoutOptions) DefaultStretch(c bool, r bool) GridLayoutOpt {
 
 // PreferredSize implements Layouter.
 func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int, int) {
-	widgets = withRoom(widgets, &g.room)
-	defer clear(g.room)
-	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
+	room := withRoom(widgets, &g.room)
+	defer keepRoom(&g.room, room, widgets)
+	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(room)
 	defer g.keep(colWidths, rowHeights)
 	return g.padding.Dx() + g.columnSpacing*(len(colWidths)-1) + sumInts(colWidths),
 		g.padding.Dy() + g.rowSpacing*(len(rowHeights)-1) + sumInts(rowHeights)
@@ -165,8 +170,9 @@ func (g *GridLayout) PreferredSize(widgets []PreferredSizeLocateableWidget) (int
 // Layout implements Layouter.
 func (g *GridLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.Rectangle) {
 	rect = g.padding.Apply(rect)
+	all := widgets
 	widgets = withRoom(widgets, &g.room) // with VisibilityNone, out of the grid: the next take its cell
-	defer clear(g.room)
+	defer keepRoom(&g.room, widgets, all)
 
 	colWidths, rowHeights := g.preferredColumnWidthsAndRowHeights(widgets)
 	defer g.keep(colWidths, rowHeights)
@@ -200,17 +206,21 @@ func (g *GridLayout) Layout(widgets []PreferredSizeLocateableWidget, rect image.
 	}
 }
 
-// stretch sets the weighted sizes to share what is left of space after the
-// sizes that are not, none below 0, in proportion to their weights, the
-// first weighted size taking what does not divide evenly.
+// stretch sets the weighted sizes, preferred sizes as it is called, to share
+// what is left of space after the sizes that are not, none below 0, in
+// proportion to their weights. While what is left holds every weighted
+// size's preferred size, none gets less than its own; while it doesn't,
+// none gets more. The first weighted size not kept at its preferred size
+// takes what does not divide evenly.
 func stretch(sizes []int, space int, weights []float64, stretched func(int) bool) {
-	first, top := -1, 0.0
+	first, top, need := -1, 0.0, 0
 	for i, size := range sizes {
 		if w := cellWeight(i, weights, stretched); w > 0 {
 			if first < 0 {
 				first = i
 			}
 			top = math.Max(top, w)
+			need += size
 		} else {
 			space -= size
 		}
@@ -219,25 +229,81 @@ func stretch(sizes []int, space int, weights []float64, stretched func(int) bool
 		return
 	}
 	space = max(space, 0)
+	w := weighing{sizes: sizes, weights: weights, stretched: stretched, top: top, grow: space >= need}
+	share := w.share(space)
 
-	// The weights over the largest, so that large finite weights don't sum
-	// to infinity.
-	total := 0.0
+	left, open := space, -1
 	for i := range sizes {
-		total += cellWeight(i, weights, stretched) / top
-	}
-	left := space
-	for i := range sizes {
-		w := cellWeight(i, weights, stretched)
-		switch {
-		case w/top > 0:
-			sizes[i] = int(math.Floor(float64(space) * (w / top / total)))
-			left -= sizes[i]
-		case w > 0: // so small beside the largest that it comes to nothing
-			sizes[i] = 0
+		if !w.weighted(i) {
+			continue
 		}
+		if !w.kept(i, share) {
+			sizes[i] = int(math.Floor(share * w.weight(i)))
+			if open < 0 {
+				open = i
+			}
+		}
+		left -= sizes[i]
 	}
-	sizes[first] += left
+	if open < 0 {
+		open = first
+	}
+	sizes[open] = max(sizes[open]+left, 0)
+}
+
+// weighing is how stretch reads the sizes it shares space among: whether
+// they grow to it or shrink to it, and their weights over the largest, top,
+// so that large finite weights don't sum to infinity, a weight so small
+// beside the largest that it comes to 0 sharing nothing.
+type weighing struct {
+	sizes     []int
+	weights   []float64
+	stretched func(int) bool
+	top       float64
+	grow      bool
+}
+
+func (w weighing) weighted(i int) bool { return cellWeight(i, w.weights, w.stretched) > 0 }
+
+func (w weighing) weight(i int) float64 { return cellWeight(i, w.weights, w.stretched) / w.top }
+
+// kept reports whether weighted size i keeps its preferred size when each
+// unit of weight gets share: it would grow less, or shrink more.
+func (w weighing) kept(i int, share float64) bool {
+	if w.grow {
+		return float64(w.sizes[i]) > share*w.weight(i)
+	}
+	return float64(w.sizes[i]) < share*w.weight(i)
+}
+
+// share returns what each unit of weight gets of space. Each size kept at
+// its preferred size leaves the others less to grow by, or more to shrink
+// to, keeping more: it shares what the sizes kept leave until no more are,
+// starting from a share that keeps none.
+func (w weighing) share(space int) float64 {
+	share := 0.0
+	if w.grow {
+		share = math.Inf(1)
+	}
+	held := -1
+	for range len(w.sizes) + 2 { // the sizes kept only add up, each pass one at least
+		left, total, n := float64(space), 0.0, 0
+		for i, size := range w.sizes {
+			switch {
+			case !w.weighted(i):
+			case w.kept(i, share):
+				left -= float64(size)
+				n++
+			default:
+				total += w.weight(i)
+			}
+		}
+		if n == held || total == 0 {
+			break
+		}
+		held, share = n, left/total
+	}
+	return share
 }
 
 // cellWeight returns column or row i's weight: the one given, or 1 when it
@@ -279,7 +345,7 @@ func (g *GridLayout) preferredColumnWidthsAndRowHeights(widgets []PreferredSizeL
 
 		ld := w.GetWidget().LayoutData
 		if gld, ok := ld.(GridLayoutData); ok {
-			ww, wh = g.applyMaxSize(gld, ww, wh)
+			ww, wh = capped(ww, wh, gld.MaxWidth, gld.MaxHeight)
 		}
 
 		if ww > colWidths[c] {
@@ -320,7 +386,7 @@ func (g *GridLayout) keep(colWidths, rowHeights []int) {
 }
 
 func (g *GridLayout) applyLayoutData(ld GridLayoutData, wx int, wy int, ww int, wh int, x int, y int, cw int, ch int) (int, int, int, int) {
-	ww, wh = g.applyMaxSize(ld, ww, wh)
+	ww, wh = capped(ww, wh, ld.MaxWidth, ld.MaxHeight)
 
 	switch ld.HorizontalPosition {
 	case GridLayoutPositionStart:
@@ -341,18 +407,6 @@ func (g *GridLayout) applyLayoutData(ld GridLayoutData, wx int, wy int, ww int, 
 	}
 
 	return wx, wy, ww, wh
-}
-
-func (g *GridLayout) applyMaxSize(ld GridLayoutData, ww int, wh int) (int, int) {
-	if ld.MaxWidth > 0 && ww > ld.MaxWidth {
-		ww = ld.MaxWidth
-	}
-
-	if ld.MaxHeight > 0 && wh > ld.MaxHeight {
-		wh = ld.MaxHeight
-	}
-
-	return ww, wh
 }
 
 func sumInts(ints []int) int {

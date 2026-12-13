@@ -46,6 +46,18 @@ func NewInsetsSimple(widthHeight int) *Insets {
 	}
 }
 
+// capped returns w and h no larger than maxW and maxH, a maximum of 0 or
+// less capping nothing: a layout data's maximum size.
+func capped(w, h, maxW, maxH int) (int, int) {
+	if maxW > 0 {
+		w = min(w, maxW)
+	}
+	if maxH > 0 {
+		h = min(h, maxH)
+	}
+	return w, h
+}
+
 func (i Insets) Apply(rect image.Rectangle) image.Rectangle {
 	rect.Min = rect.Min.Add(image.Point{i.Left, i.Top})
 	rect.Max = rect.Max.Sub(image.Point{i.Right, i.Bottom})

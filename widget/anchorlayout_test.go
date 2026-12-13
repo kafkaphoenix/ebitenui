@@ -113,6 +113,53 @@ func TestAnchorLayout_Layout(t *testing.T) {
 	}
 }
 
+// A widget's own padding is part of the layout's preferred size: laid out in
+// it, the widget gets its preferred size, within its padding.
+func TestAnchorLayout_PreferredSizeHoldsTheWidgetsPadding(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewAnchorLayout()
+	wi := newSimpleWidget(35, 45, widget.AnchorLayoutData{
+		HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
+		Padding: &widget.Insets{Left: 3, Top: 4, Right: 5, Bottom: 6},
+	})
+	widgets := []widget.PreferredSizeLocateableWidget{wi}
+
+	w, h := l.PreferredSize(widgets)
+	is.Equal([2]int{w, h}, [2]int{43, 55})
+	l.Layout(widgets, image.Rect(0, 0, w, h))
+	is.Equal(wi.GetWidget().Rect, image.Rect(3, 4, 38, 49))
+}
+
+// MaxWidth and MaxHeight cap a widget, stretched or at its preferred size,
+// in the layout's preferred size too, and a capped widget keeps its
+// position. For ebitenui/ebitenui#237.
+func TestAnchorLayout_MaxSizeCapsTheWidget(t *testing.T) {
+	for name, tc := range map[string]struct {
+		w, h         int
+		data         widget.AnchorLayoutData
+		want         image.Rectangle
+		wantW, wantH int
+	}{
+		"stretched, centered": {10, 10, widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true, MaxWidth: 100, MaxHeight: 50,
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter}, image.Rect(110, 95, 210, 145), 10, 10},
+		"preferred, at the end": {200, 80, widget.AnchorLayoutData{MaxWidth: 100, MaxHeight: 60,
+			HorizontalPosition: widget.AnchorEnd, VerticalPosition: widget.AnchorEnd}, image.Rect(210, 160, 310, 220), 100, 60},
+		"within its padding": {200, 80, widget.AnchorLayoutData{MaxWidth: 100, Padding: widget.NewInsetsSimple(5)},
+			image.Rect(15, 25, 115, 105), 110, 90},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			l := widget.NewAnchorLayout()
+			wi := newSimpleWidget(tc.w, tc.h, tc.data)
+			widgets := []widget.PreferredSizeLocateableWidget{wi}
+			l.Layout(widgets, image.Rect(10, 20, 310, 220))
+			is.Equal(wi.GetWidget().Rect, tc.want)
+			w, h := l.PreferredSize(widgets)
+			is.Equal([2]int{w, h}, [2]int{tc.wantW, tc.wantH})
+		})
+	}
+}
+
 func newAnchorLayout(t *testing.T, opts ...widget.AnchorLayoutOpt) widget.Layouter {
 	t.Helper()
 	l := widget.NewAnchorLayout(opts...)

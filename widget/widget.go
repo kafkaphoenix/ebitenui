@@ -235,7 +235,9 @@ const (
 func takesRoom(w HasWidget) bool { return w.GetWidget().GetVisibility() != VisibilityNone }
 
 // withRoom returns the widgets a layout gives room, those takesRoom keeps,
-// in order: widgets itself when all are, else in buf, reused.
+// in order: widgets itself when all are, else in *buf, reused. It empties
+// *buf until keepRoom gives it back, so that a layout shared by nested
+// containers measures each in its own.
 func withRoom(widgets []PreferredSizeLocateableWidget, buf *[]PreferredSizeLocateableWidget) []PreferredSizeLocateableWidget {
 	i := 0
 	for i < len(widgets) && takesRoom(widgets[i]) {
@@ -244,13 +246,24 @@ func withRoom(widgets []PreferredSizeLocateableWidget, buf *[]PreferredSizeLocat
 	if i == len(widgets) {
 		return widgets
 	}
-	*buf = append((*buf)[:0], widgets[:i]...)
+	room := (*buf)[:0]
+	*buf = nil
+	room = append(room, widgets[:i]...)
 	for _, w := range widgets[i+1:] {
 		if takesRoom(w) {
-			*buf = append(*buf, w)
+			room = append(room, w)
 		}
 	}
-	return *buf
+	return room
+}
+
+// keepRoom gives *buf back what withRoom returned for widgets, cleared to
+// keep none of them, when it was not widgets itself.
+func keepRoom(buf *[]PreferredSizeLocateableWidget, room, widgets []PreferredSizeLocateableWidget) {
+	if len(room) < len(widgets) {
+		clear(room)
+		*buf = room[:0]
+	}
 }
 
 type RenderFunc func(screen *ebiten.Image)

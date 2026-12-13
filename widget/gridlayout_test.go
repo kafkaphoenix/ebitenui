@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 	"runtime"
+	"slices"
 	"testing"
 	"weak"
 
@@ -93,6 +94,43 @@ func TestGridLayout_StretchedColumnsShareTheRest(t *testing.T) {
 	is.Equal(cells[2].GetWidget().Rect, image.Rect(66, 0, 101, 10))
 }
 
+// Stretched columns get no less than their widgets' widths while the room
+// holds them all, the narrow ones sharing all that is over, and no more
+// while it doesn't, the narrow ones keeping their own; a column kept at its
+// width leaving the others less, or more, keeps more, and the pixels the
+// shares leave going to the first column not kept. For
+// ebitenui/ebitenui#344.
+func TestGridLayout_StretchedColumnsKeepTheirWidgetsWidths(t *testing.T) {
+	for _, tc := range []struct {
+		widths []int
+		room   int
+		want   []int
+	}{
+		{[]int{70, 220}, 290, []int{70, 220}}, // no more room than they need
+		{[]int{70, 220}, 390, []int{170, 220}},
+		{[]int{70, 220}, 500, []int{250, 250}}, // shared evenly: both over their widths
+		{[]int{70, 220}, 200, []int{70, 130}},
+		{[]int{70, 220}, 100, []int{50, 50}}, // shared evenly: both under their widths
+		{[]int{10, 10, 60, 100}, 250, []int{45, 45, 60, 100}},
+		{[]int{100, 100, 40, 10}, 160, []int{55, 55, 40, 10}},
+		{[]int{100, 10, 10}, 151, []int{100, 26, 25}}, // a pixel over
+	} {
+		l := widget.NewGridLayout(widget.GridLayoutOpts.Columns(len(tc.widths)), widget.GridLayoutOpts.DefaultStretch(true, true))
+		cells := make([]widget.PreferredSizeLocateableWidget, len(tc.widths))
+		for i, w := range tc.widths {
+			cells[i] = newSimpleWidget(w, 20, nil)
+		}
+		l.Layout(cells, image.Rect(0, 0, tc.room, 50))
+		got := make([]int, len(cells))
+		for i, c := range cells {
+			got[i] = c.GetWidget().Rect.Dx()
+		}
+		if !slices.Equal(got, tc.want) {
+			t.Errorf("%v in %d: widths %v, want %v", tc.widths, tc.room, got, tc.want)
+		}
+	}
+}
+
 // A grid layout measures and lays out without allocating once it has
 // measured, and a layout shared by nested containers measures each right.
 func TestGridLayout_MeasuresWithoutAllocating(t *testing.T) {
@@ -117,6 +155,24 @@ func TestGridLayout_MeasuresWithoutAllocating(t *testing.T) {
 	w, h = outer.PreferredSize()
 	is.Equal(w, 60) // 40, and the inner container's 20 measured with the same layout
 	is.Equal(h, 10)
+}
+
+// A grid layout shared by nested containers that both have widgets out of
+// the grid measures and lays out each in its own: the inner container's
+// widgets don't take the outer's places.
+func TestGridLayout_SharedWithWidgetsOutOfTheGrid(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewGridLayout(widget.GridLayoutOpts.Columns(1))
+	inner := widget.NewContainer(widget.ContainerOpts.Layout(l))
+	inner.AddChild(gone(newSimpleWidget(500, 500, nil)), newSimpleWidget(10, 10, nil), newSimpleWidget(20, 10, nil))
+	outer := widget.NewContainer(widget.ContainerOpts.Layout(l))
+	last := newSimpleWidget(40, 10, nil)
+	outer.AddChild(gone(newSimpleWidget(500, 500, nil)), inner, last)
+
+	w, h := outer.PreferredSize()
+	is.Equal([2]int{w, h}, [2]int{40, 30})
+	l.Layout(outer.Children(), image.Rect(0, 0, 40, 30))
+	is.Equal(last.GetWidget().Rect, image.Rect(0, 20, 40, 30))
 }
 
 // Weighted columns and rows share the space left after padding and spacing
@@ -157,7 +213,8 @@ func TestGridLayout_WeightsResize(t *testing.T) {
 // How three columns of 10 pixels, 5 apart, share a width by their weights
 // and their stretch: rounding left to the first weighted one, a zero
 // weight keeping the preferred size, the stretch for columns without a
-// weight, and nothing below 0.
+// weight, nothing below 0, and a weight too small to count keeping its
+// preferred size.
 func TestGridLayout_WeightedCellSizes(t *testing.T) {
 	tests := []struct {
 		name           string
@@ -176,7 +233,7 @@ func TestGridLayout_WeightedCellSizes(t *testing.T) {
 		{"default stretch", nil, nil, true, 110, []int{34, 33, 33}},
 		{"undersized container", []float64{0, 1, 3}, nil, false, 15, []int{10, 0, 0}},
 		{"large weights", []float64{math.MaxFloat64, math.MaxFloat64, 0}, nil, false, 110, []int{45, 45, 10}},
-		{"a weight too small to count", []float64{math.SmallestNonzeroFloat64, math.MaxFloat64, 0}, nil, false, 110, []int{0, 90, 10}},
+		{"a weight too small to count", []float64{math.SmallestNonzeroFloat64, math.MaxFloat64, 0}, nil, false, 110, []int{10, 80, 10}},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {

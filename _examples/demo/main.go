@@ -174,6 +174,7 @@ func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSiz
 		tabBookPage(res),
 		gridLayoutPage(res),
 		rowLayoutPage(res),
+		scrollPage(res),
 		sliderPage(res),
 		toolTipPage(res),
 		dragAndDropPage(res),
@@ -247,6 +248,7 @@ func newPageContainer(res *uiResources) *pageContainer {
 	flipBook := widget.NewFlipBook(
 		widget.FlipBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.WidgetOpts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
+			Fill:    true,
 		}))),
 	)
 	c.AddChild(flipBook)
