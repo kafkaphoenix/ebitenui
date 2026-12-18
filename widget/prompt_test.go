@@ -331,6 +331,75 @@ func TestPrompt_WithoutATheme(t *testing.T) {
 	is.True(p.ActionText().GetWidget().Rect.Min.X > p.CapRect().Max.X)
 }
 
+// Bound anew, a prompt shows its new key or button in a cap drawn for the
+// name, the device it showed kept, its text after the cap; it takes the
+// new ones, not the old. A prompt made without either shows the one bound.
+func TestPrompt_BoundAnew(t *testing.T) {
+	is := is.New(t)
+	told := 0
+	p, _, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Button(xButton, "X"),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { told++ }))
+	press := func(set func(down bool)) {
+		set(true)
+		drv.Frames(2)
+		set(false)
+		drv.Frames(1)
+	}
+	key := func(k ebiten.Key) func(bool) { return func(down bool) { drv.Keys[k] = down } }
+	button := func(b ebiten.StandardGamepadButton) func(bool) {
+		return func(down bool) { drv.Pads[0].Buttons[b] = down }
+	}
+
+	narrow := p.CapRect()
+	p.SetKey(ebiten.KeySpace, "")
+	is.Equal(p.CapText().Label, "Space")
+	drv.Frames(1)
+	is.True(p.CapRect().Dx() > narrow.Dx()) // drawn for the longer name
+	is.True(p.ActionText().GetWidget().Rect.Min.X > p.CapRect().Max.X)
+	press(key(ebiten.KeyF))
+	is.Equal(told, 0)
+	press(key(ebiten.KeySpace))
+	is.Equal(told, 1)
+
+	const yButton = ebiten.StandardGamepadButtonRightTop
+	press(button(xButton)) // the gamepad used last
+	is.Equal(told, 2)
+	p.SetButton(yButton, "Y")
+	is.Equal(p.CapText().Label, "Y")
+	press(button(xButton))
+	is.Equal(told, 2)
+	press(button(yButton))
+	is.Equal(told, 3)
+	p.SetKey(ebiten.KeyG, "")
+	is.Equal(p.CapText().Label, "Y") // the gamepad's still
+
+	unbound, _, _ := promptUI(t)
+	unbound.SetButton(yButton, "Y")
+	is.Equal(unbound.CapText().Label, "Y") // at once, its one device
+	is.True(!unbound.CapRect().Empty())
+}
+
+// A prompt given a new text shows it after its cap, placed at its width;
+// given its key and text before its first frame, it shows them from it.
+func TestPrompt_SetText(t *testing.T) {
+	is := is.New(t)
+	p, _, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""))
+	p.SetText("Mourn")
+	drv.Frames(1)
+	is.Equal(p.ActionText().DrawnLines(), []string{"Mourn"})
+	w, _ := p.ActionText().PreferredSize()
+	is.Equal(p.ActionText().GetWidget().Rect.Dx(), w)
+
+	early := widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""))
+	early.SetKey(ebiten.KeySpace, "")
+	early.SetText("Mourn")
+	_, edrv := column(t, early)
+	edrv.Frames(1)
+	is.Equal(early.CapText().Label, "Space")
+	is.Equal(early.ActionText().DrawnLines(), []string{"Mourn"})
+	is.True(early.CapRect().Dx() > p.CapRect().Dx())
+}
+
 // A prompt draws its caps once, keeping them as it is validated again.
 func TestPrompt_CapsDrawnOnce(t *testing.T) {
 	is := is.New(t)
