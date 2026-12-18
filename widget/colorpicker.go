@@ -50,7 +50,7 @@ type ColorPicker struct {
 	wheel     *colorWheel
 	square    *colorSquare  // in the wheel's place, with Square
 	slider    *Slider       // of brightness, or of hue with Square
-	track     *ebiten.Image // the slider's track: black to the hue at full brightness, or every hue
+	track     *ebiten.Image // the slider's track, drawn once: black to white, tinted the color at full brightness, or every hue
 	ring      *ebiten.Image // the ring that marks the color, drawn once
 	ringOp    ebiten.DrawImageOptions
 
@@ -329,7 +329,7 @@ func (p *ColorPicker) createWidget() {
 		p.wheel = newColorWheel(p)
 		p.container.AddChild(p.wheel)
 		p.track = ebiten.NewImage(steps, 1)
-		p.updateTrack()
+		p.track.WritePixels(greyTrack())
 	}
 	track := eimage.NewNineSlice(p.track, [3]int{0, steps, 0}, [3]int{0, 1, 0})
 	sliderOpts := []SliderOpt{
@@ -346,6 +346,7 @@ func (p *ColorPicker) createWidget() {
 	}
 	p.slider = NewSlider(sliderOpts...)
 	p.container.AddChild(p.slider)
+	p.updateTrack()
 
 	if len(p.presets) > 0 {
 		if p.frames[0] != nil {
@@ -426,19 +427,17 @@ func (p *ColorPicker) fireChanged(dragging bool) {
 	event.FireNew(p.ChangedEvent, p.GetWidget().Queue(), ColorPickerChangedEventArgs{ColorPicker: p, Color: p.Color(), Dragging: dragging})
 }
 
-// updateTrack shades the brightness slider's track from black to the
-// color's hue and saturation at full brightness. The hue slider's track of
-// Square never changes.
+// updateTrack tints the brightness slider's track, black to white, the
+// color's hue and saturation at full brightness: each shade is then the
+// color at its brightness, as a color's brightness scales its red, green
+// and blue. The hue slider's track of Square never changes.
 func (p *ColorPicker) updateTrack() {
-	if p.track == nil || p.squared {
+	if p.squared {
 		return
 	}
-	pix := make([]byte, 4*trackSteps)
-	for x := range trackSteps {
-		c := hsvToRGB(p.h, p.s, float64(x)/(trackSteps-1))
-		pix[4*x], pix[4*x+1], pix[4*x+2], pix[4*x+3] = c.R, c.G, c.B, 0xff
-	}
-	p.track.WritePixels(pix)
+	c := hsvToRGB(p.h, p.s, 1) // by its channels: a color.Color would allocate
+	p.slider.trackTint.Reset()
+	p.slider.trackTint.Scale(float32(c.R)/0xff, float32(c.G)/0xff, float32(c.B)/0xff, 1)
 }
 
 // colorField is the part of a picker picked by pressing it or dragging
@@ -817,6 +816,17 @@ func (s *colorSquare) moveBy(dx, dy float64) (x, y float64) {
 }
 
 func (s *colorSquare) pick(sat, v float64) { s.picker.pickSV(sat, v) }
+
+// greyTrack returns the pixels of the brightness slider's track: black to
+// white in trackSteps shades.
+func greyTrack() []byte {
+	pix := make([]byte, 4*trackSteps)
+	for x := range trackSteps {
+		g := byte(math.Round(float64(x) * 255 / (trackSteps - 1)))
+		pix[4*x], pix[4*x+1], pix[4*x+2], pix[4*x+3] = g, g, g, 0xff
+	}
+	return pix
+}
 
 // hueTrack returns the pixels of the hue slider's track, hueSteps wide:
 // every hue, a degree a pixel, from red, the slider's 0.

@@ -52,9 +52,10 @@ type Slider struct {
 
 	ChangedEvent *event.Event
 
-	init   *MultiOnce
-	widget *Widget
-	handle *Button
+	init      *MultiOnce
+	widget    *Widget
+	handle    *Button
+	trackTint ebiten.ColorScale // the track drawn tinted, as a color picker's brightness track: the identity by default
 
 	lastCurrent                  int
 	hovering                     bool
@@ -518,6 +519,7 @@ func (s *Slider) drawTrack(screen *ebiten.Image) {
 	}
 	r := s.trackRect()
 	i.Draw(screen, r.Dx(), r.Dy(), func(opts *ebiten.DrawImageOptions) {
+		opts.ColorScale.ScaleWithColorScale(s.trackTint)
 		if *s.computedParams.Orientation == DirectionHorizontal {
 			opts.GeoM.Translate(float64(r.Min.X), float64(r.Min.Y+*s.computedParams.TrackOffset))
 		} else {
