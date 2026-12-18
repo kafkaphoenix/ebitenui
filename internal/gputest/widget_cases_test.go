@@ -535,7 +535,7 @@ var widgetCases = []widgetCase{
 		contents := widgetcatalog.Column(widgetcatalog.Line("Dragged"))
 		source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
 			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents))))))
-		source.GetWidget().DragAndDropEvent.AddHandler(func(a any) { e.window = a.(*widget.DragAndDropEventArgs).Window })
+		source.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { e.window = a.Window }))
 		e.add(source)
 		for range 2 { // drop targets below it
 			e.root.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 30),
