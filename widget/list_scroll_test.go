@@ -62,3 +62,38 @@ func TestList_ScrollToIndex(t *testing.T) {
 	draw()
 	is.Equal(l.ScrollContainer().ScrollTop, 0.0)
 }
+
+// A list scrolled to an entry right after its entries change, set anew
+// or filtered, shows it whole, laid out for them first.
+func TestList_ScrollToIndexAfterAChange(t *testing.T) {
+	entries := make([]any, 1000)
+	for i := range entries {
+		entries[i] = strconv.Itoa(i)
+	}
+	for name, c := range map[string]struct {
+		start  []any
+		change func(l *widget.List)
+	}{
+		"fewer": {entries, func(l *widget.List) { l.SetEntries(entries[:100]) }},
+		"filtered": {entries, func(l *widget.List) {
+			l.SetFilter(func(e any) bool { n, _ := strconv.Atoi(label(e)); return n < 100 })
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			l := newList(t, widget.ListOpts.Entries(c.start), widget.ListOpts.EntryLabelFunc(label))
+			screen := ebiten.NewImage(200, 300)
+			draw := func() {
+				for range 2 {
+					l.Render(screen)
+				}
+			}
+			draw()
+			c.change(l)
+			l.ScrollToIndex(99)
+			draw()
+			is.Equal(shownLabel(l, 99), "99")
+			is.Equal(l.Rows().RowRect(99).Max.Y, l.ScrollContainer().ViewRect().Max.Y) // at the bottom
+		})
+	}
+}

@@ -894,12 +894,16 @@ func (l *List) SelectedEntry() any {
 // ScrollToIndex scrolls the list at once, as little as shows the row of
 // the entry at index i whole: to the view's bottom from below, to its top
 // from above, or to its top for a row taller than the view; a row in view
-// stays, and an index out of range scrolls nothing.
+// stays, and an index out of range scrolls nothing. The list is laid out
+// for its entries as they are first, set or filtered just before too.
 func (l *List) ScrollToIndex(i int) {
 	l.init.Do()
 	l.scrollTo = 0
 	if i < 0 || i >= len(l.entries) {
 		return
+	}
+	if l.validated {
+		PlaceChildren(l.container) // laid out for its entries as they are, set or filtered since it was drawn
 	}
 	if !l.validated || l.view().ViewRect().Empty() { // not laid out yet: as it first draws
 		l.scrollTo = i + 1
@@ -918,12 +922,8 @@ func (l *List) ScrollToIndex(i int) {
 // scrollAsLaidOut scrolls to the entry ScrollToIndex was given before the
 // list was laid out, once it is, before it draws.
 func (l *List) scrollAsLaidOut() {
-	if l.scrollTo == 0 || !l.validated {
-		return
-	}
-	PlaceChildren(l.container)
-	if !l.view().ViewRect().Empty() {
-		l.ScrollToIndex(l.scrollTo - 1)
+	if l.scrollTo != 0 {
+		l.ScrollToIndex(l.scrollTo - 1) // which waits again while it isn't
 	}
 }
 
