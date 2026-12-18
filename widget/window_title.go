@@ -82,7 +82,7 @@ func (w *Window) SetMinimized(minimized bool) {
 	if w.title != nil {
 		w.title.showMinimized(minimized)
 	}
-	w.MinimizedEvent.Fire(w.container.GetWidget().Queue(), &WindowMinimizedEventArgs{Window: w, Minimized: minimized})
+	event.FireNew(w.MinimizedEvent, w.container.GetWidget().Queue(), WindowMinimizedEventArgs{Window: w, Minimized: minimized})
 }
 
 // windowTitle is a window's title bar as Title builds it: its title, then

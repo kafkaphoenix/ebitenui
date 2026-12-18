@@ -38,7 +38,8 @@ type widgetCase struct {
 // measures a widget doing nothing. A state in use changes something on
 // most frames. allocs and drawAllocs are how many allocations an update
 // and a draw make at most, the text cache on or off, none unless the case
-// says why (allowing). An event fired costs one: its args.
+// says why (allowing). An event fired with handlers costs one, its args;
+// one without, none.
 type caseState struct {
 	name               string
 	set                func(e *caseEnv)
@@ -176,8 +177,9 @@ var (
 	// wheeled turns the wheel over the widget a notch a frame, 40 pixels,
 	// down five times then up five. A notch fires the ScrolledEvent of
 	// each widget under the pointer, the view's ScrollMovedEvent and the
-	// slider's ChangedEvent.
-	wheeled = caseState{name: "wheeled", points: true, moves: true,
+	// slider's ChangedEvent: an allocation an update, the ScrolledEvent's,
+	// which the view's slider listens to.
+	wheeled = caseState{name: "wheeled", points: true, moves: true, allocs: 1,
 		set: func(e *caseEnv) { e.devices.Cursor = e.center() },
 		step: func(e *caseEnv, frame int) {
 			e.devices.WheelY, e.devices.ScrollY = -1, -40
@@ -297,10 +299,10 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "ColorPicker", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker())
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(6, 1), keyedMarker.allowing(6, 0)}}, // a pick: its event, and the brightness track shaded anew, which a draw uploads; keyed, the fewest a draw makes is between taps
+	}, states: []caseState{idle, hovered, focused, dragged, keyedMarker}},
 	{widget: "ColorPicker", name: "square", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Square()))
-	}, states: []caseState{idle, focused, dragged.allowing(1, 0), keyedMarker.allowing(1, 0)}}, // a pick: its event
+	}, states: []caseState{idle, focused, dragged, keyedMarker}},
 	{widget: "ColorPicker", name: "swatches", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewColorPicker(widget.ColorPickerOpts.Swatches(24, color.Black, color.White), widget.ColorPickerOpts.SwatchRadius(6)))
 	}, states: []caseState{idle, {name: "swatch focused", set: func(e *caseEnv) {
@@ -326,17 +328,17 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered}},
 	{widget: "Knob", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.InitialCurrent(50)))
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(1, 0)}}, // a turn: its event
+	}, states: []caseState{idle, hovered, focused, dragged}},
 	{widget: "Knob", name: "circular", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.Drag(widget.KnobDragCircular), widget.KnobOpts.InitialCurrent(50)))
-	}, states: []caseState{circled.allowing(1, 0)}}, // a turn: its event
+	}, states: []caseState{circled}},
 	{widget: "Label", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewLabel(widget.LabelOpts.LabelText("Volume")))
 	}, states: []caseState{idle}},
 	{widget: "List", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(5, 0)}}, // a notch: five events
+	}, states: []caseState{idle, hovered, focused, wheeled}},
 	{widget: "List", name: "entry widgets", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)),
 			widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
@@ -367,7 +369,7 @@ var widgetCases = []widgetCase{
 	{widget: "ProgressBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), widget.ProgressBarOpts.Marks(25, 50),
 			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(minSize(200, 20))))
-	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 29, step: func(e *caseEnv, frame int) { // its label rewritten and laid out again; 3 with the text cache
+	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 29, step: func(e *caseEnv, frame int) { // a new label each frame, which text/v2 shapes the first time it is shown, and the label's string
 		shownAs[*widget.ProgressBar](e).SetCurrent(frame % 100)
 	}}}},
 	{widget: "Prompt", make: func(e *caseEnv) widget.HasWidget {
@@ -383,14 +385,14 @@ var widgetCases = []widgetCase{
 		}
 		return e.addHigh(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(c), widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.WidgetOpts(minSize(200, 150))), 150)
-	}, states: []caseState{idle, hovered, dragged.allowing(1, 0), keyedScroll.allowing(1, 0)}}, // a drag or a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, dragged, keyedScroll}},
 	{widget: "ScrollPane", make: func(e *caseEnv) widget.HasWidget {
 		c := widgetcatalog.Column()
 		for i := range 30 {
 			c.AddChild(widgetcatalog.Line(fmt.Sprintf("Line %d", i)))
 		}
 		return e.add(widget.NewScrollPane(widget.ScrollPaneOpts.Content(c), widget.ScrollPaneOpts.MaxHeight(150)))
-	}, states: []caseState{idle, hovered, wheeled.allowing(6, 0), keyedScroll.allowing(1, 0)}}, // a notch: six events; a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, wheeled, keyedScroll}},
 	{widget: "SearchBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(minSize(200, 30))))
 	}, states: []caseState{idle, hovered, focused}},
@@ -403,7 +405,7 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Slider", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.WidgetOpts(minSize(200, 20))))
-	}, states: []caseState{idle, hovered, focused, dragged.allowing(1, 0)}}, // a move: its event
+	}, states: []caseState{idle, hovered, focused, dragged}},
 	{widget: "Slider", name: "marks", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.WidgetOpts(minSize(200, 20)),
 			widget.SliderOpts.Marks(widget.SliderMark{Value: 0, Label: "Off"}, widget.SliderMark{Value: 100, Label: "Max"})))
@@ -425,9 +427,9 @@ var widgetCases = []widgetCase{
 			return b.GetTabButton(b.Tab()).Text().Label != "One"
 		}}}},
 	{widget: "Table", make: func(e *caseEnv) widget.HasWidget {
-		rows := make([]any, 50)
+		rows, names := make([]any, 50), make([]string, 50) // named once: the case measures the table, not its columns
 		for i := range rows {
-			rows[i] = i
+			rows[i], names[i] = i, fmt.Sprintf("Body %d", i)
 		}
 		n := func(r any) int {
 			i, _ := r.(int)
@@ -438,9 +440,9 @@ var widgetCases = []widgetCase{
 				Compare: func(a, b any) int { return n(a) - n(b) }}
 		}
 		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
-			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
+			widget.TableOpts.Columns(col("Name", func(i int) string { return names[i] }),
 				col("Rank", strconv.Itoa))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(6, 5), headerKeys, headerResized}}, // a notch: six events; the rows coming into view lay out their texts
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(1, 4), headerKeys, headerResized}}, // the rows coming into view: text/v2 allocates twice for each line it lays out
 	{widget: "Text", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widgetcatalog.Line("Hello"))
 	}, states: []caseState{idle}},
@@ -462,7 +464,7 @@ var widgetCases = []widgetCase{
 			fmt.Fprintf(&s, "Line %d\n", i)
 		}
 		return e.addHigh(widget.NewTextArea(widget.TextAreaOpts.Text(s.String()), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 150)))), 150)
-	}, states: []caseState{idle, hovered, wheeled.allowing(5, 0), keyedScroll.allowing(1, 0)}}, // a notch: five events; a tap: ScrollMovedEvent
+	}, states: []caseState{idle, hovered, wheeled, keyedScroll}},
 	{widget: "TextInput", make: func(e *caseEnv) widget.HasWidget {
 		in := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(minSize(200, 30)))
 		in.SetText("Some text")
@@ -509,7 +511,7 @@ var widgetCases = []widgetCase{
 		return contents
 	}, states: []caseState{idle, hovered, {name: "minimizing", moves: true, step: func(e *caseEnv, frame int) { // minimized and shown again in turn
 		e.window.SetMinimized(frame%2 == 1)
-	}}, windowDragged.allowing(1, 0), windowKeyed.allowing(1, 0)}}, // a move: its DragEvent
+	}}, windowDragged, windowKeyed}},
 	{widget: "Dialog", make: func(e *caseEnv) widget.HasWidget {
 		d := widget.NewDialog(widget.DialogOpts.Title("Quit?"), widget.DialogOpts.Message("Unsaved progress is lost."),
 			widget.DialogOpts.Choices("Quit", "Stay"))

@@ -328,7 +328,7 @@ func (c *Carousel) move(to, dir int) {
 	}
 	c.widget.markChanged()
 	c.updateArrows()
-	c.PageChangedEvent.Fire(c.GetWidget().Queue(), &CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
+	event.FireNew(c.PageChangedEvent, c.GetWidget().Queue(), CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
 }
 
 // updateArrows disables an arrow that can't move the carousel. One that

@@ -4,6 +4,7 @@ import (
 	"image"
 	"math"
 
+	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -121,7 +122,7 @@ func resizeWindow(w *widget.Window, by image.Point) {
 
 // fireDragged tells w's DragEvent of a move by diff.
 func fireDragged(w *widget.Window, diff image.Point) {
-	w.DragEvent.Fire(w.GetContainer().GetWidget().Queue(), &widget.WindowDraggedEventArgs{Window: w, Diff: diff})
+	event.FireNew(w.DragEvent, w.GetContainer().GetWidget().Queue(), widget.WindowDraggedEventArgs{Window: w, Diff: diff})
 }
 
 // endKeyMove ends the keys' move of a window, if any: keep, it tells of the
@@ -143,10 +144,10 @@ func (u *UI) endKeyMove(keep bool) {
 	r := w.Location()
 	q := w.GetContainer().GetWidget().Queue()
 	if r.Min != m.from.Min {
-		w.MoveEvent.Fire(q, &widget.WindowChangedEventArgs{Window: w, Rect: w.GetContainer().GetWidget().Rect})
+		event.FireNew(w.MoveEvent, q, widget.WindowChangedEventArgs{Window: w, Rect: w.GetContainer().GetWidget().Rect})
 	}
 	if r.Size() != m.from.Size() {
-		w.ResizeEvent.Fire(q, &widget.WindowChangedEventArgs{Window: w, Rect: w.GetContainer().GetWidget().Rect})
+		event.FireNew(w.ResizeEvent, q, widget.WindowChangedEventArgs{Window: w, Rect: w.GetContainer().GetWidget().Rect})
 	}
 }
 

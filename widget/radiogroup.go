@@ -113,7 +113,7 @@ func (r *RadioGroup) SetActive(a RadioGroupElement) {
 	oldActive := r.active
 	r.check(a)
 	if a != oldActive {
-		r.ChangedEvent.Fire(a.GetWidget().Queue(), &RadioGroupChangedEventArgs{
+		event.FireNew(r.ChangedEvent, a.GetWidget().Queue(), RadioGroupChangedEventArgs{
 			Active: a,
 		})
 	}

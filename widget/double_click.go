@@ -102,7 +102,7 @@ func (w *Widget) clicked(button ebiten.MouseButton, p image.Point, touch bool) {
 	if w.pairs(button, p, touch) {
 		f.pending = false
 		off := p.Sub(w.Rect.Min)
-		w.MouseButtonDoubleClickedEvent.Fire(w.Queue(), &MouseButtonDoubleClickedEventArgs{
+		event.FireNew(w.MouseButtonDoubleClickedEvent, w.Queue(), MouseButtonDoubleClickedEventArgs{
 			Widget: w, Button: button, OffsetX: off.X, OffsetY: off.Y,
 		})
 		return

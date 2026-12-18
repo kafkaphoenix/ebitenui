@@ -68,6 +68,7 @@ func TestEvent_AHandlerIsCalledByTheFiringsAfterIt(t *testing.T) {
 	is := is.New(t)
 	var q event.Queue
 	e := &event.Event{}
+	e.AddHandler(func(any) {}) // listened: each firing is queued
 	early, late := 0, 0
 	e.Fire(&q, nil)
 	e.Fire(&q, nil)
@@ -99,6 +100,7 @@ func TestEvent_AHandlerCountsAcrossTheWrap(t *testing.T) {
 	var q event.Queue
 	e := &event.Event{}
 	event.SetFired(e, math.MaxUint32-1)
+	e.AddHandler(func(any) {}) // listened: each firing is queued
 	calls := 0
 	e.Fire(&q, nil) // the count's last value
 	e.AddHandler(func(any) { calls++ })
@@ -113,6 +115,7 @@ func TestEvent_AHandlerCountsTheFiringsOfEveryQueue(t *testing.T) {
 	is := is.New(t)
 	var before, after event.Queue
 	e := &event.Event{}
+	e.AddHandler(func(any) {}) // listened: each firing is queued
 	calls := 0
 	e.Fire(&before, nil)
 	e.AddHandler(func(any) { calls++ })
@@ -120,4 +123,25 @@ func TestEvent_AHandlerCountsTheFiringsOfEveryQueue(t *testing.T) {
 	after.Run()
 	before.Run()
 	is.Equal(calls, 1)
+}
+
+// An event without handlers queues nothing as it fires, and FireNew makes
+// nothing for it; listened, FireNew queues a firing whose handlers get a
+// pointer to its args.
+func TestEvent_AnEventWithoutHandlersQueuesNothing(t *testing.T) {
+	is := is.New(t)
+	var q event.Queue
+	e := &event.Event{}
+	type args struct{ N int }
+	e.Fire(&q, &args{N: 1})
+	is.Equal(q.Len(), 0)
+	is.Equal(testing.AllocsPerRun(10, func() { event.FireNew(e, &q, args{N: 1}) }), 0.0)
+	is.Equal(q.Len(), 0)
+
+	var got []int
+	e.AddHandler(event.WrapHandler(func(a *args) { got = append(got, a.N) }))
+	event.FireNew(e, &q, args{N: 2})
+	is.Equal(q.Len(), 1)
+	q.Run()
+	is.Equal(got, []int{2})
 }

@@ -355,7 +355,7 @@ func (c *Checklist) SetItem(i int, item ChecklistItem) {
 	c.items[i] = item
 	c.refresh()
 	if item.State != prev {
-		c.ItemChangedEvent.Fire(c.GetWidget().Queue(), &ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
+		event.FireNew(c.ItemChangedEvent, c.GetWidget().Queue(), ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
 	}
 	c.checkComplete()
 }
@@ -452,7 +452,7 @@ func (c *Checklist) checkComplete() {
 	was := c.complete
 	c.complete = c.findComplete()
 	if c.complete && !was {
-		c.CompletedEvent.Fire(c.GetWidget().Queue(), &ChecklistCompletedEventArgs{Checklist: c})
+		event.FireNew(c.CompletedEvent, c.GetWidget().Queue(), ChecklistCompletedEventArgs{Checklist: c})
 	}
 }
 

@@ -504,7 +504,7 @@ func (b *Button) SetState(state CheckState) {
 	if state != b.state {
 		b.state = state
 
-		b.StateChangedEvent.Fire(b.GetWidget().Queue(), &ButtonChangedEventArgs{
+		event.FireNew(b.StateChangedEvent, b.GetWidget().Queue(), ButtonChangedEventArgs{
 			Button:  b,
 			State:   b.state,
 			OffsetX: -1,
@@ -684,7 +684,7 @@ func (b *Button) draw(screen *ebiten.Image) {
 func (b *Button) Click() {
 	b.init.Do()
 
-	b.widget.MouseButtonClickedEvent.Fire(b.GetWidget().Queue(), &MouseButtonClickedEventArgs{
+	event.FireNew(b.widget.MouseButtonClickedEvent, b.GetWidget().Queue(), MouseButtonClickedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
 		OffsetX: -1,
@@ -726,7 +726,7 @@ func (b *Button) Press() {
 	b.init.Do()
 
 	b.pressing, b.codePress = true, true
-	b.widget.MouseButtonPressedEvent.Fire(b.GetWidget().Queue(), &MouseButtonPressedEventArgs{
+	event.FireNew(b.widget.MouseButtonPressedEvent, b.GetWidget().Queue(), MouseButtonPressedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
 		OffsetX: b.widget.Rect.Dx() / 2,
@@ -741,7 +741,7 @@ func (b *Button) Release() {
 
 	offx, offy := b.widget.Rect.Dx()/2, b.widget.Rect.Dy()/2
 	b.codePress = false
-	b.widget.MouseButtonReleasedEvent.Fire(b.GetWidget().Queue(), &MouseButtonReleasedEventArgs{
+	event.FireNew(b.widget.MouseButtonReleasedEvent, b.GetWidget().Queue(), MouseButtonReleasedEventArgs{
 		Widget:  b.widget,
 		Inside:  true,
 		Button:  ebiten.MouseButtonLeft,
@@ -749,7 +749,7 @@ func (b *Button) Release() {
 		OffsetY: offy,
 	})
 	if b.pressing {
-		b.widget.MouseButtonClickedEvent.Fire(b.GetWidget().Queue(), &MouseButtonClickedEventArgs{
+		event.FireNew(b.widget.MouseButtonClickedEvent, b.GetWidget().Queue(), MouseButtonClickedEventArgs{
 			Widget:  b.widget,
 			Button:  ebiten.MouseButtonLeft,
 			OffsetX: offx,
@@ -787,7 +787,7 @@ func (b *Button) tellHover(off img.Point) {
 	if entered {
 		e = b.CursorEnteredEvent
 	}
-	e.Fire(b.GetWidget().Queue(), &ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
+	event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // showState colors the text and picks the graphic of the button's state:
@@ -985,7 +985,7 @@ func (b *Button) createWidget() {
 		}),
 		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if b.hover.told {
-				b.CursorMovedEvent.Fire(b.GetWidget().Queue(), &ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+				event.FireNew(b.CursorMovedEvent, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
 		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
@@ -996,7 +996,7 @@ func (b *Button) createWidget() {
 		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.pressing = true
-				b.PressedEvent.Fire(b.GetWidget().Queue(), &ButtonPressedEventArgs{
+				event.FireNew(b.PressedEvent, b.GetWidget().Queue(), ButtonPressedEventArgs{
 					Button:  b,
 					OffsetX: args.OffsetX,
 					OffsetY: args.OffsetY,
@@ -1006,7 +1006,7 @@ func (b *Button) createWidget() {
 
 		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if b.pressing && !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				b.ReleasedEvent.Fire(b.GetWidget().Queue(), &ButtonReleasedEventArgs{
+				event.FireNew(b.ReleasedEvent, b.GetWidget().Queue(), ButtonReleasedEventArgs{
 					Button:  b,
 					Inside:  args.Inside,
 					OffsetX: args.OffsetX,
@@ -1019,7 +1019,7 @@ func (b *Button) createWidget() {
 
 		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				b.ClickedEvent.Fire(b.GetWidget().Queue(), &ButtonClickedEventArgs{
+				event.FireNew(b.ClickedEvent, b.GetWidget().Queue(), ButtonClickedEventArgs{
 					Button:  b,
 					OffsetX: args.OffsetX,
 					OffsetY: args.OffsetY,
@@ -1030,7 +1030,7 @@ func (b *Button) createWidget() {
 					} else {
 						b.state = Unchecked
 					}
-					b.StateChangedEvent.Fire(b.GetWidget().Queue(), &ButtonChangedEventArgs{
+					event.FireNew(b.StateChangedEvent, b.GetWidget().Queue(), ButtonChangedEventArgs{
 						Button:  b,
 						State:   b.state,
 						OffsetX: args.OffsetX,

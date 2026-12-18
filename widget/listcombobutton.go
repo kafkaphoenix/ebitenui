@@ -416,7 +416,7 @@ func (l *ListComboButton) createWidget() {
 	l.button.GetWidget().passEventsButFocusTo(l.widget)
 
 	l.button.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
-		l.EntrySelectedEvent.Fire(l.GetWidget().Queue(), &ListComboButtonEntrySelectedEventArgs{
+		event.FireNew(l.EntrySelectedEvent, l.GetWidget().Queue(), ListComboButtonEntrySelectedEventArgs{
 			Button:        l,
 			Entry:         a.Entry,
 			PreviousEntry: a.PreviousEntry,

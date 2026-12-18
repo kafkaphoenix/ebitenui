@@ -518,7 +518,7 @@ func (t *TabBook) SetTab(tab *TabBookTab) {
 	t.flipBook.SetPage(tab)
 	btn.SetState(Checked)
 	t.tabInView = false // the strip scrolls to it as it is laid out
-	t.TabSelectedEvent.Fire(t.GetWidget().Queue(), &TabBookTabSelectedEventArgs{
+	event.FireNew(t.TabSelectedEvent, t.GetWidget().Queue(), TabBookTabSelectedEventArgs{
 		TabBook:     t,
 		Tab:         tab,
 		PreviousTab: previousTab,
