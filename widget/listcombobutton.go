@@ -13,7 +13,9 @@ import (
 // ListComboButtonParams are a list combo button's look and behavior: its
 // open list's and its button's, its keys, and the open list's greatest
 // height and width. A field left nil takes its theme's
-// (Theme.ListComboButtonTheme), then the default.
+// (Theme.ListComboButtonTheme), then the default. The open list selects
+// only the entry chosen, never the one its focus moves to (its
+// SelectFocus is off).
 type ListComboButtonParams struct {
 	List               *ListParams
 	Button             *ButtonParams
@@ -104,6 +106,7 @@ func (l *ListComboButton) Validate() {
 	p := l.computedParams
 	l.list.definedParams = *p.List
 	l.list.definedParams.DisableDefaultKeys = p.DisableDefaultKeys
+	l.list.definedParams.SelectFocus = new(false) // the button shows the entry chosen (list.chosen)
 	combo := l.button.button
 	combo.maxContentHeight, combo.contentWidth = *p.MaxContentHeight, *p.ContentWidth
 	combo.button.definedParams = *p.Button // the whole look
@@ -307,13 +310,20 @@ func (l *ListComboButton) FocusPrevious() {
 	}
 }
 
-// SelectFocused opens the list and selects the entry focused in it; a
-// change of entry closes the list.
+// SelectFocused chooses the entry focused in the list, as Activate there
+// does: the list closes and the button shows it.
 func (l *ListComboButton) SelectFocused() {
-	if l.list != nil {
-		l.SetContentVisible(true)
-		l.list.SelectFocused()
+	l.init.Do()
+	if i := l.list.focusIndex; i >= 0 && i < len(l.list.entries) {
+		l.choose(l.list.entries[i])
 	}
+}
+
+// choose closes the list and shows e on the button, as the player chose
+// it there.
+func (l *ListComboButton) choose(e any) {
+	l.SetContentVisible(false)
+	l.SetSelectedEntry(e)
 }
 
 // GetWidget returns the combo button's widget.
@@ -426,10 +436,7 @@ func (l *ListComboButton) createWidget() {
 	// The player's choice in the list, the entry selected too, closes it
 	// and shows on the button; a selection made in code sets both itself
 	// (SetSelectedEntry).
-	l.list.chosen = func(e any) {
-		l.SetContentVisible(false)
-		l.SetSelectedEntry(e)
-	}
+	l.list.chosen = l.choose
 
 	if l.selectedEntry == nil && len(l.list.entries) > 0 {
 		l.selectedEntry = l.list.entries[0]

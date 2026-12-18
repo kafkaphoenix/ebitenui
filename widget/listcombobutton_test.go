@@ -170,6 +170,31 @@ func TestListComboButton_SetEntries(t *testing.T) {
 	is.Equal([]any{empty.SelectedEntry(), empty.Label(), told}, []any{"g", "g", []any{"g"}})
 }
 
+// A list combo button chooses the entry its list's focus is on as Activate
+// there does: told once, shown on the button, the list closed. Its list
+// never selects the entry its focus moves to, given SelectFocus or not.
+func TestListComboButton_SelectFocused(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	_, drv := column(t, combo)
+	combo.FocusNext()
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry()}, []any{"a", "a"}) // the focus moved, nothing chosen
+	combo.SelectFocused()
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), combo.Label(), combo.ContentVisible(), told}, []any{"b", "b", false, []any{"b"}})
+
+	focusing := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.ListParams(&widget.ListParams{SelectFocus: new(true)})) // in the theme's look
+	_, fdrv := column(t, focusing)
+	focusing.FocusNext()
+	fdrv.Frames(1)
+	is.Equal([]any{focusing.SelectedEntry(), focusing.List().SelectedEntry()}, []any{"a", "a"})
+}
+
 // The game, or a click on the button, opens a list combo button's list and
 // closes it again.
 func TestListComboButton_OpenAndClose(t *testing.T) {

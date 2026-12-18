@@ -116,7 +116,7 @@ func (g *game) Update() error {
 
 	if list, ok := g.ui.GetFocusedWidget().(*widget.ListComboButton); ok {
 		// W and S move the focus in the focused list combo button's list,
-		// and B selects the focused entry, as a game's own keys would.
+		// and B chooses the focused entry, as a game's own keys would.
 		if inpututil.IsKeyJustPressed(ebiten.KeyW) {
 			list.FocusPrevious()
 		} else if inpututil.IsKeyJustPressed(ebiten.KeyS) {
