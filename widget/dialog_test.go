@@ -36,33 +36,55 @@ func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widge
 }
 
 // The dialog holds its title, its message wrapped at MaxWidth, and a
-// button per choice under them, in order.
+// button per choice under them, in order, each its Choice; no Choice past
+// them.
 func TestDialog_Contents(t *testing.T) {
 	is := is.New(t)
 
 	d, _ := newDialog(t)
 	render(d.Contents(), t)
 
-	is.Equal(len(d.Contents().ChildrenForTest()), 4)
-	message, ok := d.Contents().ChildrenForTest()[1].(*widget.Text)
+	kids := d.Contents().ChildrenForTest()
+	is.Equal(len(kids), 4)
+	message, ok := kids[1].(*widget.Text)
 	is.True(ok)
 	is.True(len(message.Measurements().ProcessedLines()) > 1) // wrapped
-	_, ok = d.Contents().ChildrenForTest()[3].(*widget.Button)
-	is.True(ok)
+	is.True(d.Choice(0) == kids[2])
+	is.True(d.Choice(1) == kids[3])
+	is.True(d.Choice(-1) == nil)
+	is.True(d.Choice(2) == nil)
 }
 
-// A choice is reported with its index and label, and closes the dialog.
+// A choice is reported with its index and the label its button shows, and
+// closes the dialog; a choice disabled is not chosen.
 func TestDialog_Choice(t *testing.T) {
-	is := is.New(t)
+	for name, c := range map[string]struct {
+		change func(b *widget.Button)
+		label  string // "" for none chosen
+	}{
+		"as made":   {func(*widget.Button) {}, "Keep going"},
+		"relabeled": {func(b *widget.Button) { b.SetText("Press on") }, "Press on"},
+		"disabled":  {func(b *widget.Button) { b.GetWidget().Disabled = true }, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
 
-	d, choices := newDialog(t)
-	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[3]).GetWidget().Rect)
+			d, choices := newDialog(t)
+			c.change(d.Choice(1))
+			ui, drv := openWindow(t, d.Window())
+			drv.ClickIn(d.Choice(1).GetWidget().Rect)
 
-	is.Equal(len(*choices), 1)
-	is.Equal((*choices)[0].Choice, 1)
-	is.Equal((*choices)[0].Label, "Keep going")
-	is.True(!ui.IsWindowOpen(d.Window()))
+			if c.label == "" {
+				is.Equal(len(*choices), 0)
+				is.True(ui.IsWindowOpen(d.Window()))
+				return
+			}
+			is.Equal(len(*choices), 1)
+			is.Equal((*choices)[0].Choice, 1)
+			is.Equal((*choices)[0].Label, c.label)
+			is.True(!ui.IsWindowOpen(d.Window()))
+		})
+	}
 }
 
 // With KeepOpen, a choice leaves the dialog open.
@@ -71,7 +93,7 @@ func TestDialog_KeepOpen(t *testing.T) {
 
 	d, choices := newDialog(t, widget.DialogOpts.KeepOpen())
 	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[2]).GetWidget().Rect)
+	drv.ClickIn(d.Choice(0).GetWidget().Rect)
 
 	is.Equal(len(*choices), 1)
 	is.True(ui.IsWindowOpen(d.Window()))
@@ -86,7 +108,7 @@ func TestDialog_WindowOpts(t *testing.T) {
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, Out: widget.WindowMotion{Offset: img.Pt(0, 20)}}),
 	))
 	ui, drv := openWindow(t, d.Window())
-	drv.ClickIn(as[*widget.Button](t, d.Contents().ChildrenForTest()[2]).GetWidget().Rect)
+	drv.ClickIn(d.Choice(0).GetWidget().Rect)
 
 	is.True(d.Window().Closing())        // easing out
 	is.True(ui.IsWindowOpen(d.Window())) // not yet removed
@@ -152,18 +174,21 @@ func TestDialog_CenteredByDefault(t *testing.T) {
 }
 
 // With BackChoice, Back, from Escape or a gamepad, chooses that choice as
-// its button would, closing the dialog; without, Back is the UI's, and
-// the dialog stays.
+// its button would, closing the dialog; without, or with the choice
+// disabled, Back is the UI's, and the dialog stays.
 func TestDialog_BackChoice(t *testing.T) {
 	is := is.New(t)
 	for _, c := range []struct {
-		opts []widget.DialogOpt
-		want []int
+		opts     []widget.DialogOpt
+		disabled bool
+		want     []int
 	}{
-		{[]widget.DialogOpt{widget.DialogOpts.BackChoice(1)}, []int{1}},
-		{nil, nil},
+		{[]widget.DialogOpt{widget.DialogOpts.BackChoice(1)}, false, []int{1}},
+		{[]widget.DialogOpt{widget.DialogOpts.BackChoice(1)}, true, nil},
+		{nil, false, nil},
 	} {
 		d, choices := newDialog(t, c.opts...)
+		d.Choice(1).GetWidget().Disabled = c.disabled
 		backs := 0
 		ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true, BackHandler: func() { backs++ }}
 		ui.AddWindow(d.Window())
@@ -240,7 +265,7 @@ func TestDialog_PaddingSpacingAndButtonLook(t *testing.T) {
 
 	box := d.Contents().GetWidget().Rect
 	kids := d.Contents().ChildrenForTest()
-	title, message, button := kids[0].GetWidget().Rect, kids[1].GetWidget().Rect, kids[2].GetWidget().Rect
+	title, message, button := kids[0].GetWidget().Rect, kids[1].GetWidget().Rect, d.Choice(0).GetWidget().Rect
 	is.Equal(title.Min, box.Min.Add(img.Pt(30, 20)))
 	is.Equal(message.Min.Y-title.Max.Y, 25)
 	is.Equal(button.Min.Y-message.Max.Y, 25)
