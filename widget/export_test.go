@@ -269,9 +269,6 @@ func LinkOf(f Focuser) string {
 	return ""
 }
 
-// SetDragStartIndex starts a selection at rune i.
-func (x *TextInput) SetDragStartIndex(i int) { x.dragStartIndex = i }
-
 // SetLastInputText sets the text the input last reported as changed.
 func (x *TextInput) SetLastInputText(s string) { x.lastInputText = s }
 

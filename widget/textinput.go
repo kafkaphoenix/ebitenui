@@ -870,13 +870,31 @@ func (t *TextInput) CursorPosition() int {
 // it, as a click there does: the IME's composition committed first, and
 // the selection taken away.
 func (t *TextInput) SetCursorPosition(i int) {
+	t.Select(i, i)
+}
+
+// Select selects the characters of the text from start to end, counted
+// from 0 and kept within it, the caret at end, as a drag from start to end
+// does: the IME's composition committed first. With start equal to end it
+// selects nothing and puts the caret there.
+func (t *TextInput) Select(start, end int) {
 	t.init.Do()
 	t.endIME(true)
-	t.DeselectText()
-	t.cursorPosition = min(max(i, 0), utf8.RuneCountInString(t.inputText))
+	n := utf8.RuneCountInString(t.inputText)
+	t.selectRunes(min(max(start, 0), n), min(max(end, 0), n))
+}
+
+// selectRunes selects the characters from start to end, both within the
+// text, the caret at end.
+func (t *TextInput) selectRunes(start, end int) {
+	t.dragStartIndex = -1
+	if start != end {
+		t.dragStartIndex = start
+	}
+	t.cursorPosition = end
 	t.caret.ResetBlinking()
 	if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
-		jsUtil.SetCursorPosition(t.cursorPosition, t.cursorPosition)
+		jsUtil.SetCursorPosition(min(start, end), max(start, end))
 	}
 }
 
@@ -966,19 +984,12 @@ func (t *TextInput) DeselectText() {
 	t.dragStartIndex = -1
 }
 
-// SelectAll selects the whole text, the caret at its end.
+// SelectAll selects the whole text, the caret at its end, past every line,
+// as Select does: the IME's composition committed first.
 func (t *TextInput) SelectAll() {
 	t.init.Do()
-	if len(t.inputText) > 0 {
-		t.dragStartIndex = 0
-		t.cursorPosition = len([]rune(t.inputText)) // past every line
-		t.caret.ResetBlinking()
-		if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
-			dragStartDraw := min(t.cursorPosition, t.dragStartIndex)
-			dragEndDraw := max(t.cursorPosition, t.dragStartIndex)
-			jsUtil.SetCursorPosition(dragStartDraw, dragEndDraw)
-		}
-	}
+	t.endIME(true)
+	t.selectRunes(0, utf8.RuneCountInString(t.inputText))
 }
 
 // DeleteSelectedText deletes the selection, as the validation function

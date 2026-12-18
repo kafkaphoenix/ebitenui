@@ -179,6 +179,30 @@ func TestTextInput_IMESessionEnds(t *testing.T) {
 	is.Equal(ime.ends, []bool{true, true, false, true, false}) // replaced, so canceled
 }
 
+// Selecting from code commits the composition first, as placing the caret
+// does, so what Select and SelectAll select holds the text committed.
+func TestTextInput_IMESelectCommits(t *testing.T) {
+	is := is.New(t)
+
+	ti := placedInput(t)
+	ti.SetText("foo")
+	var ends []bool
+	t.Cleanup(widget.UseIME(
+		func(*textinput.Composer) (bool, error) { return false, nil },
+		func(_ *textinput.Composer, commit bool) {
+			ends = append(ends, commit)
+			if commit {
+				ti.Insert("d") // the composition, committed at the caret
+			}
+		},
+	))
+	ti.Select(0, 99)
+	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true}, "food"})
+	ti.SetText("foo") // canceled
+	ti.SelectAll()
+	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true, false, true}, "food"})
+}
+
 // Dismissing the virtual keyboard ends the input's focus.
 func TestTextInput_IMEEndByUser(t *testing.T) {
 	is := is.New(t)

@@ -444,6 +444,13 @@ func (g *game) Update() error {
 			fmt.Println("standardTextInput selected, its caret at", g.standardTextInput.CursorPosition())
 		}
 	}
+	// F2 selects the standard input's last word, the caret at its end, for
+	// the player to type over.
+	if inpututil.IsKeyJustPressed(ebiten.KeyF2) && g.ui.GetFocusedWidget() == g.standardTextInput {
+		text := g.standardTextInput.GetText()
+		end := utf8.RuneCountInString(text)
+		g.standardTextInput.Select(end-utf8.RuneCountInString(text[strings.LastIndex(text, " ")+1:]), end)
+	}
 	// The clipboard page's keys: Ctrl and A selects all, C, X and V copy,
 	// cut and paste.
 	if g.ui.Input().KeyPressed(ebiten.KeyControlLeft) && inpututil.IsKeyJustPressed(ebiten.KeyA) {
