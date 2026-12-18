@@ -50,6 +50,27 @@ func TestScrollContainer_ScrollVisible(t *testing.T) {
 	is.Equal(s.ScrollTop, 0.0)
 }
 
+// A row added to the content and scrolled to before the next draw shows
+// where it was asked to: the content laid out for it first.
+func TestScrollContainer_ScrollVisibleAfterAChange(t *testing.T) {
+	is := is.New(t)
+
+	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	for range 10 {
+		content.AddChild(newSimpleWidget(50, 20, nil))
+	}
+	ns := newNineSliceEmpty(t)
+	s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
+	s.SetLocation(img.Rect(0, 0, 50, 50))
+	render(s, t)
+
+	added := newSimpleWidget(50, 20, nil)
+	content.AddChild(added)
+	s.ScrollVisible(added, 1)
+	render(s, t)
+	is.Equal(added.GetWidget().Rect.Max.Y, 50) // at the view's bottom
+}
+
 // Without images of its own, a scroll container takes its theme's list
 // scroll images and follows the theme; given images, it keeps them (with
 // neither, see TestWidgets_NameTheMissingPart). Validated before anything
