@@ -104,7 +104,6 @@ func (l *ListComboButton) Validate() {
 	p := l.computedParams
 	l.list.definedParams = *p.List
 	l.list.definedParams.DisableDefaultKeys = p.DisableDefaultKeys
-	l.list.definedParams.AllowReselect = new(true)
 	combo := l.button.button
 	combo.maxContentHeight, combo.contentWidth = *p.MaxContentHeight, *p.ContentWidth
 	combo.button.definedParams = *p.Button // the whole look
@@ -423,10 +422,13 @@ func (l *ListComboButton) createWidget() {
 		})
 	}))
 
-	l.list.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *ListEntrySelectedEventArgs) {
+	// The player's choice in the list, the entry selected too, closes it
+	// and shows on the button; a selection made in code sets both itself
+	// (SetSelectedEntry).
+	l.list.chosen = func(e any) {
 		l.SetContentVisible(false)
-		l.SetSelectedEntry(a.Entry)
-	}))
+		l.SetSelectedEntry(e)
+	}
 
 	if l.selectedEntry == nil && len(l.list.entries) > 0 {
 		l.selectedEntry = l.list.entries[0]

@@ -86,6 +86,7 @@ type List struct {
 	keysAway       bool // the keys on another part of the widget holding the list, a table's header: the list takes none and shows no focused entry
 	prevFocusIndex int
 	rechosen       func(entry any) // told of the keys choosing the entry already selected: a table activates its row
+	chosen         func(entry any) // told of the player choosing an entry, the one selected too: a combo button closes its list and shows it
 
 	focusMap map[FocusDirection]Focuser
 }
@@ -949,6 +950,9 @@ func (l *List) setSelectedEntry(e any, user bool) {
 			Entry:         e,
 			PreviousEntry: prev,
 		})
+	}
+	if user && l.chosen != nil {
+		l.chosen(e)
 	}
 }
 

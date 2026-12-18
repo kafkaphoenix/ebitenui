@@ -70,6 +70,23 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
 }
 
+// A list combo button selected from code tells of each selection once and
+// ends on the last, its list kept open.
+func TestListComboButton_SelectedFromCode(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	combo.SetContentVisible(true)
+	combo.SetSelectedEntry("b")
+	combo.SetSelectedEntry("c")
+	combo.GetWidget().Queue().Run()
+	is.Equal(told, []any{"b", "c"})
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), combo.Label()}, []any{"c", "c", "c"})
+	is.True(combo.ContentVisible())
+}
+
 func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	is := is.New(t)
 
@@ -105,10 +122,12 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	is.Equal(eventArgs.Entry, entries[1])
 	is.Equal(eventArgs.PreviousEntry, entries[0])
 	is.Equal(l.Label(), "label second")
+	is.True(!l.ContentVisible())
 
 	choose(1)
 
-	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
+	is.Equal(numEvents, 1)       // the change only: the first entry, shown as it was made, and the same one again, untold
+	is.True(!l.ContentVisible()) // chosen again, its list closes
 }
 
 // The game, or a click on the button, opens a list combo button's list and
