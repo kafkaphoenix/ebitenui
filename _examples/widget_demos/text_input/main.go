@@ -377,8 +377,10 @@ func main() {
 			maxLenTextInput.SetText("This is a test")
 			// This will show as secured ***
 			secureTextInput.SetText("This is a test")
-			// This will show the text as is
+			// This will show the text as is, the caret put back before
+			// "test" for the player to go on from there
 			game.standardTextInput.SetText("This is a test")
+			game.standardTextInput.SetCursorPosition(utf8.RuneCountInString("This is a "))
 			// This will show multi line text
 			multilineTextInput.SetText("Line one\nLine two\nLine three")
 		}),
@@ -439,7 +441,7 @@ func (g *game) Update() error {
 
 	if inpututil.IsKeyJustPressed(ebiten.KeyEnd) {
 		if g.ui.GetFocusedWidget() == g.standardTextInput {
-			fmt.Println("standardTextInput selected")
+			fmt.Println("standardTextInput selected, its caret at", g.standardTextInput.CursorPosition())
 		}
 	}
 	// The clipboard page's keys: Ctrl and A selects all, C, X and V copy,

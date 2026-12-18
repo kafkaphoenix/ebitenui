@@ -171,7 +171,6 @@ func (x *TextInput) CommitIME(a0 string, a1 bool, a2 string, a3 string) { x.comm
 func (x *TextInput) Compose(a0 string, a1 int)                          { x.compose(a0, a1) }
 func (x *TextInput) Composer() *textinput.Composer                      { return &x.composer }
 func (x *TextInput) ComputedParams() *TextInputParams                   { return &x.computedParams }
-func (x *TextInput) CursorPosition() int                                { return x.cursorPosition }
 func (x *TextInput) ImeSession() *textinput.SessionOptions              { return x.imeSession() }
 func (x *TextInput) StateImage() *image.NineSlice                       { return x.stateImage() }
 func (x *TextInput) CaretColor() color.Color                            { return x.caret.Color }
@@ -269,9 +268,6 @@ func LinkOf(f Focuser) string {
 	}
 	return ""
 }
-
-// SetCursorPosition puts the caret before rune i.
-func (x *TextInput) SetCursorPosition(i int) { x.cursorPosition = i }
 
 // SetDragStartIndex starts a selection at rune i.
 func (x *TextInput) SetDragStartIndex(i int) { x.dragStartIndex = i }

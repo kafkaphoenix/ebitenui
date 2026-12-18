@@ -139,6 +139,24 @@ func TestTextInput_TypingWithControlHeld(t *testing.T) {
 	}
 }
 
+// A game reads where the caret is and puts it elsewhere, within the text,
+// the selection taken away; what goes in next goes in there.
+func TestTextInput_SetCursorPosition(t *testing.T) {
+	is := is.New(t)
+	ti := newTextInput(t)
+	ti.SetText("Gnymede")
+	is.Equal(ti.CursorPosition(), 7)
+	ti.SetCursorPosition(1)
+	ti.Insert("a")
+	is.Equal([]any{ti.GetText(), ti.CursorPosition()}, []any{"Ganymede", 2})
+
+	ti.SelectAll()
+	ti.SetCursorPosition(99)
+	is.Equal([]any{ti.CursorPosition(), ti.SelectedText()}, []any{8, ""})
+	ti.SetCursorPosition(-3)
+	is.Equal(ti.CursorPosition(), 0)
+}
+
 func newTextInput(t *testing.T, opts ...widget.TextInputOpt) *widget.TextInput {
 	ti := widget.NewTextInput(append(opts, []widget.TextInputOpt{
 		widget.TextInputOpts.Face(loadFont(t)),

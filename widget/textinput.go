@@ -859,6 +859,27 @@ func (t *TextInput) CursorMoveEnd() {
 	t.caret.ResetBlinking()
 }
 
+// CursorPosition returns where the caret is: before which character of the
+// text, counted from 0.
+func (t *TextInput) CursorPosition() int {
+	t.init.Do()
+	return t.cursorPosition
+}
+
+// SetCursorPosition puts the caret before character i of the text, within
+// it, as a click there does: the IME's composition committed first, and
+// the selection taken away.
+func (t *TextInput) SetCursorPosition(i int) {
+	t.init.Do()
+	t.endIME(true)
+	t.DeselectText()
+	t.cursorPosition = min(max(i, 0), utf8.RuneCountInString(t.inputText))
+	t.caret.ResetBlinking()
+	if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
+		jsUtil.SetCursorPosition(t.cursorPosition, t.cursorPosition)
+	}
+}
+
 // Backspace deletes the selection, or else the character before the caret;
 // a disabled input changes nothing.
 func (t *TextInput) Backspace() {
