@@ -49,6 +49,15 @@ func (o WindowOptions) MinimizedHandler(f WindowMinimizedHandlerFunc) WindowOpt 
 	}
 }
 
+// SetTitle shows title in the title bar Title gave the window, in place of
+// the one before; a window without that bar changes nothing.
+func (w *Window) SetTitle(title string) {
+	if w.title == nil {
+		return
+	}
+	w.title.text.Label = title
+}
+
 // Minimized reports whether the window is collapsed to its title bar.
 func (w *Window) Minimized() bool { return w.minimized }
 

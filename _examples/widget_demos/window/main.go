@@ -133,7 +133,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		// add a handler that reacts to clicking the button
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			if !ui.IsWindowOpen(win) {
-				btn.Text().Label = "Close " + label
+				btn.SetText("Close " + label)
 				// Get the preferred size of the content
 				x, y := win.Contents.PreferredSize()
 				// Create a rect with the preferred size of the content
@@ -147,12 +147,12 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 				ui.AddWindow(win)
 			} else {
 				win.Close()
-				btn.Text().Label = "Open " + label
+				btn.SetText("Open " + label)
 			}
 		}),
 	)
 	// The window's own close button closes it too.
-	win.ClosedEvent.AddHandler(func(any) { btn.Text().Label = "Open " + label })
+	win.ClosedEvent.AddHandler(func(any) { btn.SetText("Open " + label) })
 
 	return btn
 }
@@ -294,6 +294,14 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 			widget.WindowOpts.Resizeable(),
 			widget.WindowOpts.ResizeGrip(),
 			widget.WindowOpts.Params(titleLook(&titleFace)),
+			// Minimized, the title says so.
+			widget.WindowOpts.MinimizedHandler(func(args *widget.WindowMinimizedEventArgs) {
+				title := label + " Title"
+				if args.Minimized {
+					title += " (minimized)"
+				}
+				args.Window.SetTitle(title)
+			}),
 		)...)
 	}
 

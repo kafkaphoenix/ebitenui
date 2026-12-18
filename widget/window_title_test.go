@@ -145,6 +145,23 @@ func TestWindow_TitleInAPlainTheme(t *testing.T) {
 	is.True(iconOf(closeButton) != nil && iconOf(minimizeButton) != nil)
 }
 
+// SetTitle shows a title in place of Title's from the next frame; a
+// window without a Title bar keeps what its bar shows.
+func TestWindow_SetTitle(t *testing.T) {
+	is := is.New(t)
+	w, _, drv := titledWindow(t)
+	w.SetTitle("Rover")
+	drv.Frames(1)
+	is.Equal(w.TitleText().DrawnLines(), []string{"Rover"})
+
+	own := widget.NewText(widget.TextOpts.TextLabel("Mine"))
+	bar := widget.NewContainer()
+	bar.AddChild(own)
+	plain := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.TitleBar(bar, 20))
+	plain.SetTitle("Rover")
+	is.Equal(own.Label, "Mine")
+}
+
 // A window without a title bar isn't minimized.
 func TestWindow_MinimizeWithoutTitleBar(t *testing.T) {
 	is := is.New(t)
