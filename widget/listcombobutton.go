@@ -180,7 +180,8 @@ func (o ListComboButtonOptions) InitialEntry(e any) ListComboButtonOpt {
 }
 
 // EntryLabelFunc sets the functions giving an entry's label on the button
-// and in the open list.
+// and in the open list; the button's is given nil while no entry is
+// selected.
 func (o ListComboButtonOptions) EntryLabelFunc(button SelectComboButtonEntryLabelFunc, list ListEntryLabelFunc) ListComboButtonOpt {
 	return func(l *ListComboButton) {
 		l.buttonLabelFunc = button
@@ -450,6 +451,22 @@ func (l *ListComboButton) SetSelectedEntry(e any) {
 	l.selectedEntry = e
 	l.button.SetSelectedEntry(e)
 	l.list.setSelectedEntry(e, false)
+}
+
+// SetEntries sets the entries to choose from, each once, as Entries does;
+// the list keeps its own copy. The entry selected stays selected while
+// among them; else the first is, as when the combo button is made, or
+// none without entries, told as SetSelectedEntry tells.
+func (l *ListComboButton) SetEntries(e []any) {
+	l.init.Do()
+	l.list.SetEntries(e)
+	if s := l.SelectedEntry(); s == nil || !l.list.holds(s) {
+		var next any
+		if len(l.list.all) > 0 {
+			next = l.list.all[0]
+		}
+		l.SetSelectedEntry(next)
+	}
 }
 
 // SelectedEntry returns the entry selected.

@@ -130,6 +130,46 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	is.True(!l.ContentVisible()) // chosen again, its list closes
 }
 
+// A list combo button given new entries shows them, each once, its open
+// list sized to them. The entry selected stays while among them; else the
+// first is selected, or none without entries, told of; one made without
+// entries selects the first it is given.
+func TestListComboButton_SetEntries(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	tell := widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) {
+		told = append(told, a.Entry)
+	})
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	_, drv := column(t, combo)
+	combo.SetSelectedEntry("b")
+	combo.SetContentVisible(true)
+	drv.Frames(1)
+	list := combo.List()
+	tall := list.GetWidget().Rect.Dy()
+
+	combo.SetEntries([]any{"d", "b", "d"})
+	drv.Frames(1)
+	is.Equal(list.Entries(), []any{"d", "b"})
+	is.True(list.GetWidget().Rect.Dy() < tall) // the open list sized to its entries
+	is.Equal(combo.SelectedEntry(), "b")
+	combo.SetEntries([]any{"e", "f"})
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), list.SelectedEntry(), combo.Label()}, []any{"e", "e", "e"})
+	combo.SetEntries(nil)
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), list.SelectedEntry(), combo.Label()}, []any{nil, nil, ""})
+	is.Equal(told, []any{"b", "e", nil})
+
+	told = nil
+	empty := newListComboButton(t, widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	empty.SetEntries([]any{"g", "h"})
+	empty.GetWidget().Queue().Run()
+	is.Equal([]any{empty.SelectedEntry(), empty.Label(), told}, []any{"g", "g", []any{"g"}})
+}
+
 // The game, or a click on the button, opens a list combo button's list and
 // closes it again.
 func TestListComboButton_OpenAndClose(t *testing.T) {

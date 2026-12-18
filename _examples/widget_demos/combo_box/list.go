@@ -17,7 +17,9 @@ type ListEntry struct {
 }
 
 // listPage shows list combo buttons, one under the other, each under a
-// label telling how wide its list opens.
+// label telling how wide its list opens, and above them a check box giving
+// them only the even entries, or all again (SetEntries): the entry
+// selected stays while among them, else the first is selected.
 func listPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Container {
 	c := column()
 
@@ -26,6 +28,23 @@ func listPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Containe
 	for i := 1; i <= numEntries; i++ {
 		entries = append(entries, ListEntry{i, fmt.Sprintf("Entry %d", i)})
 	}
+	evens := make([]any, 0, numEntries/2)
+	for _, e := range entries {
+		if e.(ListEntry).id%2 == 0 {
+			evens = append(evens, e)
+		}
+	}
+	var combos []*widget.ListComboButton
+	c.AddChild(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Only the even entries"),
+		widget.CheckboxOpts.StateChangedHandler(func(a *widget.CheckboxChangedEventArgs) {
+			shown := entries
+			if a.State == widget.Checked {
+				shown = evens
+			}
+			for _, combo := range combos {
+				combo.SetEntries(shown)
+			}
+		})))
 	for _, w := range []struct {
 		label string
 		width widget.ComboWidth
@@ -38,6 +57,7 @@ func listPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Containe
 		comboBox := newComboBox(entries, buttonImage, face, w.width)
 		// Select the middle entry -- optional
 		comboBox.SetSelectedEntry(entries[numEntries/2-1])
+		combos = append(combos, comboBox)
 		c.AddChild(comboBox)
 	}
 	return c
