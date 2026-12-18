@@ -315,6 +315,16 @@ func (t *Table) SetSelectedRow(row any) {
 	t.list.SetSelectedEntry(row)
 }
 
+// ScrollToRow scrolls the rows at once, as little as shows row whole, by
+// its place among the rows shown (List.ScrollToIndex); a row filtered out,
+// or not the table's, scrolls nothing.
+func (t *Table) ScrollToRow(row any) {
+	t.init.Do()
+	if i := slices.Index(t.list.ShownEntries(), row); i >= 0 {
+		t.list.ScrollToIndex(i)
+	}
+}
+
 // ColumnWidth returns column i's width, in pixels: before the table is
 // first validated, 0 for a column fitted to its header then.
 func (t *Table) ColumnWidth(i int) int {

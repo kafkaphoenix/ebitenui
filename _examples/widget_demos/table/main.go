@@ -19,7 +19,8 @@ import (
 // sort, and dragging a header's edge resizes its column; the masses are in
 // scientific notation, as the game formats them. Under it, the body chosen,
 // and the one a double click travels to. At the right, a leaderboard: a
-// rank column, sorted by score, the player's row highlighted. With the keys
+// rank column, sorted by score, the player's row highlighted, which it
+// opens on and Find me scrolls back to (ScrollToRow). With the keys
 // or a gamepad, Tab or the D-pad reaches a table, Enter or A chooses the
 // row they are on and again travels to it, and Up from its first row
 // reaches its header: Left and Right choose a column, Enter or A sorts by
@@ -89,7 +90,11 @@ func main() {
 		name   string
 		points int
 	}
-	scores := []any{&score{"Ada", 9120}, &score{"You", 7450}, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}
+	you := &score{"You", 7450}
+	scores := []any{&score{"Ada", 9120}, you, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}
+	for i := 1; i <= 25; i++ {
+		scores = append(scores, &score{"Pilot " + strconv.Itoa(i), 9500 - 150*i})
+	}
 	s := func(r any) *score { return r.(*score) }
 	board := widget.NewTable(
 		widget.TableOpts.RankColumn("#"),
@@ -100,9 +105,15 @@ func main() {
 		),
 		widget.TableOpts.Rows(scores),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 1, Descending: true}),
-		widget.TableOpts.Highlight(func(r any) bool { return s(r).name == "You" }),
-		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(260, 300)),
+		widget.TableOpts.Highlight(func(r any) bool { return r == you }),
+		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(260, 300), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
 	)
+	board.ScrollToRow(you) // laid out, it opens on the player's row
+	findMe := widget.NewButton(widget.ButtonOpts.TextLabel("Find me"),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { board.ScrollToRow(you) }))
+	right := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(8))))
+	right.AddChild(board, findMe)
 
 	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(8))))
@@ -111,7 +122,7 @@ func main() {
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)), widget.RowLayoutOpts.Spacing(20))))
-	root.AddChild(left, board)
+	root.AddChild(left, right)
 
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(850, 430)
