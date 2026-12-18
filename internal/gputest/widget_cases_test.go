@@ -369,7 +369,7 @@ var widgetCases = []widgetCase{
 	{widget: "ProgressBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), widget.ProgressBarOpts.Marks(25, 50),
 			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(minSize(200, 20))))
-	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 29, step: func(e *caseEnv, frame int) { // its label rewritten and laid out again; 3 with the text cache
+	}, states: []caseState{idle, {name: "filling", moves: true, drawAllocs: 29, step: func(e *caseEnv, frame int) { // a new label each frame, which text/v2 shapes the first time it is shown, and the label's string
 		shownAs[*widget.ProgressBar](e).SetCurrent(frame % 100)
 	}}}},
 	{widget: "Prompt", make: func(e *caseEnv) widget.HasWidget {
@@ -427,9 +427,9 @@ var widgetCases = []widgetCase{
 			return b.GetTabButton(b.Tab()).Text().Label != "One"
 		}}}},
 	{widget: "Table", make: func(e *caseEnv) widget.HasWidget {
-		rows := make([]any, 50)
+		rows, names := make([]any, 50), make([]string, 50) // named once: the case measures the table, not its columns
 		for i := range rows {
-			rows[i] = i
+			rows[i], names[i] = i, fmt.Sprintf("Body %d", i)
 		}
 		n := func(r any) int {
 			i, _ := r.(int)
@@ -440,9 +440,9 @@ var widgetCases = []widgetCase{
 				Compare: func(a, b any) int { return n(a) - n(b) }}
 		}
 		return e.addHigh(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(minSize(300, 200)),
-			widget.TableOpts.Columns(col("Name", func(i int) string { return fmt.Sprintf("Body %d", i) }),
+			widget.TableOpts.Columns(col("Name", func(i int) string { return names[i] }),
 				col("Rank", strconv.Itoa))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled.allowing(1, 5), headerKeys, headerResized}}, // the rows coming into view lay out their texts
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(1, 4), headerKeys, headerResized}}, // the rows coming into view: text/v2 allocates twice for each line it lays out
 	{widget: "Text", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widgetcatalog.Line("Hello"))
 	}, states: []caseState{idle}},
