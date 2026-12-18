@@ -195,6 +195,18 @@ func TestListComboButton_SelectFocused(t *testing.T) {
 	is.Equal([]any{focusing.SelectedEntry(), focusing.List().SelectedEntry()}, []any{"a", "a"})
 }
 
+// A game reads the entry the open list's keys are on; a closed list has
+// none.
+func TestListComboButton_FocusedEntry(t *testing.T) {
+	is := is.New(t)
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	is.Equal(combo.FocusedEntry(), nil)
+	combo.FocusNext()
+	is.Equal(combo.FocusedEntry(), "b")
+	combo.SetContentVisible(false)
+	is.Equal(combo.FocusedEntry(), nil)
+}
+
 // The game, or a click on the button, opens a list combo button's list and
 // closes it again.
 func TestListComboButton_OpenAndClose(t *testing.T) {

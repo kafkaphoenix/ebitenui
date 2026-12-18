@@ -35,21 +35,22 @@ func TestTable_KeysReachTheHeader(t *testing.T) {
 	tb, v := keyTable(t)
 	l := tb.List()
 	v.drv.Key(ebiten.KeyArrowDown)
-	is.Equal(l.FocusIndex(), 1)
+	is.Equal(tb.FocusedRow(), l.ShownEntries()[1])
 	v.drv.Key(ebiten.KeyArrowUp)
-	is.Equal(l.FocusIndex(), 0)
+	is.Equal(tb.FocusedRow(), l.ShownEntries()[0])
 	is.Equal(tb.HeaderFocus(), -1)
 
 	v.drv.Key(ebiten.KeyArrowUp)
-	is.Equal(tb.HeaderFocus(), 1) // Name, past the rank
+	is.Equal(tb.HeaderFocus(), 1)  // Name, past the rank
+	is.Equal(tb.FocusedRow(), nil) // no row holding the keys
 	is.Equal(v.ui.GetFocusedWidget(), widget.Focuser(l))
 	v.drv.Key(ebiten.KeyEnter) // sorts, choosing no row
 	is.Equal(tb.SelectedRow(), nil)
 	v.drv.Key(ebiten.KeyArrowDown)
 	is.Equal(tb.HeaderFocus(), -1)
-	is.Equal(l.FocusIndex(), 0)
+	is.Equal(tb.FocusedRow(), l.ShownEntries()[0])
 	v.drv.Key(ebiten.KeyArrowDown)
-	is.Equal(l.FocusIndex(), 1)
+	is.Equal(tb.FocusedRow(), l.ShownEntries()[1])
 	v.drv.Key(ebiten.KeyArrowUp)
 	v.drv.Key(ebiten.KeyArrowUp)
 	v.drv.Key(ebiten.KeyArrowRight)
@@ -161,7 +162,7 @@ func TestTable_GamepadLeavesTheHeader(t *testing.T) {
 	is.Equal(v.ui.GetFocusedWidget(), widget.Focuser(tb.List()))
 	is.Equal(tb.HeaderFocus(), -1)
 	v.drv.Key(ebiten.KeyArrowDown)
-	is.Equal(tb.List().FocusIndex(), 1)
+	is.Equal(tb.FocusedRow(), tb.List().ShownEntries()[1])
 }
 
 // A finger's press 10 pixels from a column's edge drags its width, where
@@ -201,7 +202,7 @@ func TestTable_HiddenHeaderLetsGo(t *testing.T) {
 	v.drv.Frames(1)
 	is.Equal(tb.HeaderFocus(), -1)
 	v.drv.Key(ebiten.KeyArrowDown)
-	is.Equal(tb.List().FocusIndex(), 1)
+	is.Equal(tb.FocusedRow(), tb.List().ShownEntries()[1])
 }
 
 // Chosen by the keys, a column out of a narrow table's view scrolls the

@@ -418,7 +418,7 @@ func (r *listRows) background(i int) *image.NineSlice {
 		return set.Disabled
 	case i == r.pressed && set.Pressed != nil:
 		return set.Pressed
-	case (r.hovering && i == r.entryAt(r.hoverY) || l.focused && !l.keysAway && i == l.focusIndex) && set.Hover != nil:
+	case (r.hovering && i == r.entryAt(r.hoverY) || i == l.keysOn()) && set.Hover != nil:
 		return set.Hover
 	}
 	return set.Idle

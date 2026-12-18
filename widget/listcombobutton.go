@@ -319,6 +319,13 @@ func (l *ListComboButton) SelectFocused() {
 	}
 }
 
+// FocusedEntry returns the entry the open list's keys are on
+// (List.FocusedEntry), or nil while the list is closed.
+func (l *ListComboButton) FocusedEntry() any {
+	l.init.Do()
+	return l.list.FocusedEntry()
+}
+
 // choose closes the list and shows e on the button, as the player chose
 // it there.
 func (l *ListComboButton) choose(e any) {

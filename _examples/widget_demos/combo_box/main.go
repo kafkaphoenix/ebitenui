@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"fmt"
 	"image/color"
 	"log"
 
@@ -116,13 +117,16 @@ func (g *game) Update() error {
 
 	if list, ok := g.ui.GetFocusedWidget().(*widget.ListComboButton); ok {
 		// W and S move the focus in the focused list combo button's list,
-		// and B chooses the focused entry, as a game's own keys would.
+		// B chooses the focused entry and F prints it, as a game's own keys
+		// would.
 		if inpututil.IsKeyJustPressed(ebiten.KeyW) {
 			list.FocusPrevious()
 		} else if inpututil.IsKeyJustPressed(ebiten.KeyS) {
 			list.FocusNext()
 		} else if inpututil.IsKeyJustPressed(ebiten.KeyB) {
 			list.SelectFocused()
+		} else if inpututil.IsKeyJustPressed(ebiten.KeyF) {
+			fmt.Println("Keys on:", list.FocusedEntry())
 		}
 	}
 	return nil

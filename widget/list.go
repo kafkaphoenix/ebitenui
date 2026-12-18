@@ -683,6 +683,26 @@ func (l *List) moveFocus(by int) {
 	}
 }
 
+// FocusedEntry returns the entry the keys are on, drawn as hovered, which
+// Activate chooses: nil while the list hasn't the focus, the keys are on a
+// table's header, or the list has no entries.
+func (l *List) FocusedEntry() any {
+	l.init.Do()
+	if i := l.keysOn(); i >= 0 {
+		return l.entries[i]
+	}
+	return nil
+}
+
+// keysOn returns the index of the entry the keys are on, or -1 (see
+// FocusedEntry).
+func (l *List) keysOn() int {
+	if l.focused && !l.keysAway && l.focusIndex < len(l.entries) {
+		return l.focusIndex
+	}
+	return -1
+}
+
 // SelectFocused selects the focused entry. It scrolls nothing: the list
 // scrolls to an entry as the focus moves to it, so with SelectFocus, which
 // calls this as the list draws, the wheel and the sliders still scroll away

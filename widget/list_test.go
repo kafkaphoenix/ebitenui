@@ -587,6 +587,24 @@ func TestList_EnterAndSpaceChooseTheFocusedEntry(t *testing.T) {
 	}
 }
 
+// A game reads the entry the keys are on: none while the list hasn't the
+// focus, nor once it has no entries.
+func TestList_FocusedEntry(t *testing.T) {
+	is := is.New(t)
+	l := newList(t, widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label))
+	is.Equal(l.FocusedEntry(), nil)
+	l.Focus(true)
+	is.Equal(l.FocusedEntry(), "a")
+	l.FocusPrevious()
+	is.Equal(l.FocusedEntry(), "c")
+	l.Focus(false)
+	is.Equal(l.FocusedEntry(), nil)
+
+	l.Focus(true)
+	l.SetEntries(nil)
+	is.Equal(l.FocusedEntry(), nil)
+}
+
 // A press that moves off its entry before it lets go chooses nothing.
 func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 	var chosen []any

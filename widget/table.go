@@ -301,6 +301,13 @@ func (t *Table) HeaderFocus() int {
 	return t.header.keyed()
 }
 
+// FocusedRow returns the row the keys are on (List.FocusedEntry), or nil
+// while the header holds them or the table isn't the focus.
+func (t *Table) FocusedRow() any {
+	t.init.Do()
+	return t.list.FocusedEntry()
+}
+
 // SelectedRow returns the row chosen, or nil.
 func (t *Table) SelectedRow() any {
 	t.init.Do()

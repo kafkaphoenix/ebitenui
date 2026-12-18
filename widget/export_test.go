@@ -72,7 +72,6 @@ func (x *Graphic) ImageForTest() *ebiten.Image                        { return x
 func (x *Label) Text() *Text                                          { return x.text }
 func (x *List) ComputedParams() *ListParams                           { return &x.computedParams }
 func (x *List) DefinedParams() *ListParams                            { return &x.definedParams }
-func (x *List) FocusIndex() int                                       { return x.focusIndex }
 func (x *List) HSlider() *Slider                                      { return x.pane.bars[axisX] }
 func (x *List) Rows() *listRows                                       { return x.rows }
 func (x *List) ScrollContainer() *ScrollContainer                     { return x.pane.view }
