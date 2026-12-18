@@ -2,6 +2,7 @@ package widget_test
 
 import (
 	"image"
+	"strconv"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -30,6 +31,39 @@ func themedTable(t *testing.T, opts ...widget.TableOpt) (*widget.Table, *ebitenu
 	ui, drv := column(t, tb)
 	drv.Frames(1)
 	return tb, ui, drv
+}
+
+// A table scrolled to a row shows it whole at once, as little as that
+// takes, by its place in the table's order; a row filtered out, or not
+// the table's, scrolls nothing.
+func TestTable_ScrollToRow(t *testing.T) {
+	is := is.New(t)
+	many := make([]any, 30)
+	for i := range many {
+		many[i] = &body{name: "B" + strconv.Itoa(i), found: len(many) - i}
+	}
+	tb, _, drv := themedTable(t, widget.TableOpts.Rows(many))
+	l := tb.List()
+	view := func() image.Rectangle { return l.ScrollContainer().ViewRect() }
+
+	tb.ScrollToRow(many[20])
+	drv.Frames(1)
+	is.Equal(l.Rows().RowRect(20).Max.Y, view().Max.Y) // below the view: at its bottom
+	tb.SortBy(widget.TableSort{Column: 3})             // by Found: the last row first
+	tb.ScrollToRow(many[25])
+	drv.Frames(1)
+	is.Equal(l.Rows().RowRect(4).Min.Y, view().Min.Y) // shown fifth, above the view: at its top
+
+	tb.SetFilter(func(r any) bool { return entryOf[*body](r).found%2 == 0 })
+	tb.ScrollToRow(many[0]) // found 30: kept, shown last
+	drv.Frames(1)
+	last := len(tb.ShownRows()) - 1
+	is.Equal(l.Rows().RowRect(last).Max.Y, view().Max.Y)
+	at := l.ScrollContainer().ScrollTop
+	tb.ScrollToRow(many[1]) // found 29: filtered out
+	tb.ScrollToRow(&body{name: "Ceres"})
+	drv.Frames(1)
+	is.Equal(l.ScrollContainer().ScrollTop, at)
 }
 
 // edgeOf is where column i's right edge is in the header, at its middle.

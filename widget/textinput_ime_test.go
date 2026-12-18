@@ -149,9 +149,9 @@ func TestTextInput_IMEKeys(t *testing.T) {
 	is.Equal(ime.ends, []bool{true}) // committed first
 }
 
-// Pressing in the input commits the composition before the caret moves;
-// losing focus commits it; a disabled input cancels it and asks the IME
-// nothing; SetText cancels it.
+// Pressing in the input commits the composition before the caret moves,
+// as SetCursorPosition does; losing focus commits it; a disabled input
+// cancels it and asks the IME nothing; SetText cancels it.
 func TestTextInput_IMESessionEnds(t *testing.T) {
 	is := is.New(t)
 
@@ -164,17 +164,43 @@ func TestTextInput_IMESessionEnds(t *testing.T) {
 	pointAt(ti, d, img.Pt(r.Min.X+1, r.Min.Y+r.Dy()/2), true) // a press in the input
 	is.Equal(ime.ends, []bool{true})                          // before the caret moved
 	is.Equal(ti.CursorPosition(), 0)
+	ti.SetCursorPosition(2)
+	is.Equal(ime.ends, []bool{true, true})
 
 	ti.GetWidget().Disabled = true
 	pointAt(ti, d, img.Pt(0, 0), false)
-	is.Equal(ime.updates, 1)                // not asked while disabled
-	is.Equal(ime.ends, []bool{true, false}) // canceled
+	is.Equal(ime.updates, 1)                      // not asked while disabled
+	is.Equal(ime.ends, []bool{true, true, false}) // canceled
 
 	ti.Focus(false)
-	is.Equal(ime.ends, []bool{true, false, true}) // committed on losing focus
+	is.Equal(ime.ends, []bool{true, true, false, true}) // committed on losing focus
 
 	ti.SetText("bar")
-	is.Equal(ime.ends, []bool{true, false, true, false}) // replaced, so canceled
+	is.Equal(ime.ends, []bool{true, true, false, true, false}) // replaced, so canceled
+}
+
+// Selecting from code commits the composition first, as placing the caret
+// does, so what Select and SelectAll select holds the text committed.
+func TestTextInput_IMESelectCommits(t *testing.T) {
+	is := is.New(t)
+
+	ti := placedInput(t)
+	ti.SetText("foo")
+	var ends []bool
+	t.Cleanup(widget.UseIME(
+		func(*textinput.Composer) (bool, error) { return false, nil },
+		func(_ *textinput.Composer, commit bool) {
+			ends = append(ends, commit)
+			if commit {
+				ti.Insert("d") // the composition, committed at the caret
+			}
+		},
+	))
+	ti.Select(0, 99)
+	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true}, "food"})
+	ti.SetText("foo") // canceled
+	ti.SelectAll()
+	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true, false, true}, "food"})
 }
 
 // Dismissing the virtual keyboard ends the input's focus.

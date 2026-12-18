@@ -301,6 +301,13 @@ func (t *Table) HeaderFocus() int {
 	return t.header.keyed()
 }
 
+// FocusedRow returns the row the keys are on (List.FocusedEntry), or nil
+// while the header holds them or the table isn't the focus.
+func (t *Table) FocusedRow() any {
+	t.init.Do()
+	return t.list.FocusedEntry()
+}
+
 // SelectedRow returns the row chosen, or nil.
 func (t *Table) SelectedRow() any {
 	t.init.Do()
@@ -313,6 +320,16 @@ func (t *Table) SelectedRow() any {
 func (t *Table) SetSelectedRow(row any) {
 	t.init.Do()
 	t.list.SetSelectedEntry(row)
+}
+
+// ScrollToRow scrolls the rows at once, as little as shows row whole, by
+// its place among the rows shown (List.ScrollToIndex); a row filtered out,
+// or not the table's, scrolls nothing.
+func (t *Table) ScrollToRow(row any) {
+	t.init.Do()
+	if i := slices.Index(t.list.ShownEntries(), row); i >= 0 {
+		t.list.ScrollToIndex(i)
+	}
 }
 
 // ColumnWidth returns column i's width, in pixels: before the table is

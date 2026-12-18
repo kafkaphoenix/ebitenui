@@ -200,6 +200,13 @@ func (p *Prompt) Validate() {
 	p.text.SetFace(c.TextFace)
 	p.text.SetColor(c.TextColor)
 	p.text.Validate()
+	p.fit()
+}
+
+// fit draws the caps when what they show changed, and lays out the cap's
+// slot, with the ring's room, the cap and the text.
+func (p *Prompt) fit() {
+	c := &p.computedParams
 	p.drawCaps()
 	p.slot = p.capSlot
 	if p.hold > 0 || c.RingRoom != nil && *c.RingRoom { // the ring's room around
@@ -207,6 +214,40 @@ func (p *Prompt) Validate() {
 		p.slot = p.slot.Add(img.Pt(e, e))
 	}
 	p.place()
+}
+
+// SetText sets what the input does, shown after the cap, as Text does.
+func (p *Prompt) SetText(label string) {
+	p.init.Do()
+	p.text.Label = label
+	p.changed()
+}
+
+// SetKey sets the keyboard's key, as Key does: as a game's keys are bound
+// anew.
+func (p *Prompt) SetKey(k ebiten.Key, name string) {
+	p.init.Do()
+	PromptOpts.Key(k, name)(p)
+	p.changed()
+}
+
+// SetButton sets the gamepad's button, as Button does: as a game's buttons
+// are bound anew.
+func (p *Prompt) SetButton(b ebiten.StandardGamepadButton, name string) {
+	p.init.Do()
+	PromptOpts.Button(b, name)(p)
+	p.changed()
+}
+
+// changed shows what the prompt was set to: the cap of the device it
+// shows, the one it showed if it still has it, and once validated, its
+// caps drawn anew and laid out with its text.
+func (p *Prompt) changed() {
+	p.device = p.shows(p.device)
+	p.capText.Label = [2]string{p.keyName, p.buttonName}[p.device]
+	if p.computedParams.Spacing != nil {
+		p.fit()
+	}
 }
 
 // populateComputedParams takes the look from the options, then the theme,

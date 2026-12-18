@@ -30,8 +30,8 @@ type game struct {
 
 // Lists, a tab each. Editable: a list of entries with buttons that add an
 // entry, remove the one selected or clear them all; with the list focused,
-// W and S move through the entries and B selects one, as the game calling
-// the list's methods. Long: a list of a hundred thousand entries, the List
+// W and S move through the entries, B selects one and F prints the one the
+// keys are on, as the game calling the list's methods. Long: a list of a hundred thousand entries, the List
 // keeping widgets only for the rows in view and binding them to the
 // entries as it scrolls; dragging the rows scrolls them too, and buttons
 // above select an entry far off and scroll to it. Inventory: entries shown
@@ -425,6 +425,8 @@ func (g *game) Update() error {
 			list.FocusNext()
 		} else if inpututil.IsKeyJustPressed(ebiten.KeyB) {
 			list.SelectFocused()
+		} else if inpututil.IsKeyJustPressed(ebiten.KeyF) {
+			fmt.Println("Keys on:", list.FocusedEntry())
 		}
 	}
 

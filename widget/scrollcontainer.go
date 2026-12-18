@@ -423,13 +423,14 @@ func (s *ScrollContainer) ContentRect() img.Rectangle {
 // for 0.5, at its bottom for 1, and sideways as little as shows it, or to
 // its start if it is wider than the view. Content that fits the view one
 // way doesn't scroll that way, and near the content's ends the scroll
-// stops at them. It uses the content's layout from when it was last drawn;
+// stops at them. It lays the content out first, changed just before too;
 // a w outside the content changes nothing.
 func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
 	s.init.Do()
 	if !s.contains(w.GetWidget()) {
 		return
 	}
+	PlaceChildren(s)
 	s.ScrollLeft, s.ScrollTop = s.scrollFor(w.GetWidget().Rect, p)
 }
 

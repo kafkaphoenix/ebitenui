@@ -13,7 +13,9 @@ import (
 // ListComboButtonParams are a list combo button's look and behavior: its
 // open list's and its button's, its keys, and the open list's greatest
 // height and width. A field left nil takes its theme's
-// (Theme.ListComboButtonTheme), then the default.
+// (Theme.ListComboButtonTheme), then the default. The open list selects
+// only the entry chosen, never the one its focus moves to (its
+// SelectFocus is off).
 type ListComboButtonParams struct {
 	List               *ListParams
 	Button             *ButtonParams
@@ -104,7 +106,7 @@ func (l *ListComboButton) Validate() {
 	p := l.computedParams
 	l.list.definedParams = *p.List
 	l.list.definedParams.DisableDefaultKeys = p.DisableDefaultKeys
-	l.list.definedParams.AllowReselect = new(true)
+	l.list.definedParams.SelectFocus = new(false) // the button shows the entry chosen (list.chosen)
 	combo := l.button.button
 	combo.maxContentHeight, combo.contentWidth = *p.MaxContentHeight, *p.ContentWidth
 	combo.button.definedParams = *p.Button // the whole look
@@ -181,7 +183,8 @@ func (o ListComboButtonOptions) InitialEntry(e any) ListComboButtonOpt {
 }
 
 // EntryLabelFunc sets the functions giving an entry's label on the button
-// and in the open list.
+// and in the open list; the button's is given nil while no entry is
+// selected.
 func (o ListComboButtonOptions) EntryLabelFunc(button SelectComboButtonEntryLabelFunc, list ListEntryLabelFunc) ListComboButtonOpt {
 	return func(l *ListComboButton) {
 		l.buttonLabelFunc = button
@@ -307,13 +310,27 @@ func (l *ListComboButton) FocusPrevious() {
 	}
 }
 
-// SelectFocused opens the list and selects the entry focused in it; a
-// change of entry closes the list.
+// SelectFocused chooses the entry focused in the list, as Activate there
+// does: the list closes and the button shows it.
 func (l *ListComboButton) SelectFocused() {
-	if l.list != nil {
-		l.SetContentVisible(true)
-		l.list.SelectFocused()
+	l.init.Do()
+	if i := l.list.focusIndex; i >= 0 && i < len(l.list.entries) {
+		l.choose(l.list.entries[i])
 	}
+}
+
+// FocusedEntry returns the entry the open list's keys are on
+// (List.FocusedEntry), or nil while the list is closed.
+func (l *ListComboButton) FocusedEntry() any {
+	l.init.Do()
+	return l.list.FocusedEntry()
+}
+
+// choose closes the list and shows e on the button, as the player chose
+// it there.
+func (l *ListComboButton) choose(e any) {
+	l.SetContentVisible(false)
+	l.SetSelectedEntry(e)
 }
 
 // GetWidget returns the combo button's widget.
@@ -423,10 +440,10 @@ func (l *ListComboButton) createWidget() {
 		})
 	}))
 
-	l.list.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *ListEntrySelectedEventArgs) {
-		l.SetContentVisible(false)
-		l.SetSelectedEntry(a.Entry)
-	}))
+	// The player's choice in the list, the entry selected too, closes it
+	// and shows on the button; a selection made in code sets both itself
+	// (SetSelectedEntry).
+	l.list.chosen = l.choose
 
 	if l.selectedEntry == nil && len(l.list.entries) > 0 {
 		l.selectedEntry = l.list.entries[0]
@@ -448,6 +465,22 @@ func (l *ListComboButton) SetSelectedEntry(e any) {
 	l.selectedEntry = e
 	l.button.SetSelectedEntry(e)
 	l.list.setSelectedEntry(e, false)
+}
+
+// SetEntries sets the entries to choose from, each once, as Entries does;
+// the list keeps its own copy. The entry selected stays selected while
+// among them; else the first is, as when the combo button is made, or
+// none without entries, told as SetSelectedEntry tells.
+func (l *ListComboButton) SetEntries(e []any) {
+	l.init.Do()
+	l.list.SetEntries(e)
+	if s := l.SelectedEntry(); s == nil || !l.list.holds(s) {
+		var next any
+		if len(l.list.all) > 0 {
+			next = l.list.all[0]
+		}
+		l.SetSelectedEntry(next)
+	}
 }
 
 // SelectedEntry returns the entry selected.

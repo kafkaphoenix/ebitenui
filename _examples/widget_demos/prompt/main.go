@@ -16,15 +16,18 @@ import (
 // each shows its key while the player uses the keyboard and its gamepad
 // button once they use a gamepad. Hold F, or X on a gamepad, or the mouse
 // or a finger on it, to pay respects, the ring filling as it is held;
-// press E, or A, or click or tap it, to speak. Trade, T or Y, shows in
-// its disabled colors and takes nothing until spoken. The one at the top
-// shows on a background, as in a hint bar. The line in the middle follows
+// press E, or A, or click or tap it, to speak, after which it reads
+// Speak again. Trade, T or Y, shows in its disabled colors and takes
+// nothing until spoken. R, or LB, binds paying respects to G and B and
+// back, as a game's controls are bound anew. The one at the top shows on
+// a background, as in a hint bar. The line in the middle follows
 // the device in hand and the gamepads connected, told by the UI's
 // DeviceHandler and GamepadsHandler. At the left, two columns of prompts,
 // the first of each holding: without RingRoom the other's text starts
 // nearer its cap; with it, both line up.
 func main() {
 	theme := themes.GetBasicDarkTheme()
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 
 	said := widget.NewText(widget.TextOpts.TextLabel("Nothing yet"),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
@@ -49,28 +52,56 @@ func main() {
 			Padding: widget.NewInsetsSimple(30),
 		})),
 	)
+	pay := widget.NewPrompt(
+		widget.PromptOpts.Text("Pay respects"),
+		widget.PromptOpts.Key(ebiten.KeyF, ""),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"),
+		widget.PromptOpts.Hold(time.Second),
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+			respects++
+			said.Label = "Respects paid: " + strconv.Itoa(respects)
+		}),
+	)
 	prompts.AddChild(
-		widget.NewPrompt(
-			widget.PromptOpts.Text("Pay respects"),
-			widget.PromptOpts.Key(ebiten.KeyF, ""),
-			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"),
-			widget.PromptOpts.Hold(time.Second),
-			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
-				respects++
-				said.Label = "Respects paid: " + strconv.Itoa(respects)
-			}),
-		),
+		pay,
 		widget.NewPrompt(
 			widget.PromptOpts.Text("Speak"),
 			widget.PromptOpts.Key(ebiten.KeyE, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"),
-			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
+			widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) {
 				words++
 				said.Label = "Spoken: " + strconv.Itoa(words)
 				trade.GetWidget().Disabled = false
+				if words == 1 {
+					a.Prompt.SetText("Speak again")
+					root.RequestRelayout() // its row laid out for the longer text
+				}
 			}),
 		),
 		trade,
+	)
+
+	onG := false
+	rebind := widget.NewPrompt(
+		widget.PromptOpts.Text("Bind respects to G"),
+		widget.PromptOpts.Key(ebiten.KeyR, ""),
+		widget.PromptOpts.Button(ebiten.StandardGamepadButtonFrontTopLeft, "LB"),
+		widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) {
+			onG = !onG
+			if onG {
+				pay.SetKey(ebiten.KeyG, "")
+				pay.SetButton(ebiten.StandardGamepadButtonRightRight, "B")
+				a.Prompt.SetText("Bind respects to F")
+				return
+			}
+			pay.SetKey(ebiten.KeyF, "")
+			pay.SetButton(ebiten.StandardGamepadButtonRightLeft, "X")
+			a.Prompt.SetText("Bind respects to G")
+		}),
+		widget.PromptOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorEnd, VerticalPosition: widget.AnchorCenter,
+			Padding: &widget.Insets{Right: 20, Top: 120},
+		})),
 	)
 
 	hint := widget.NewPrompt(
@@ -93,7 +124,7 @@ func main() {
 	device := widget.NewText(widget.TextOpts.TextLabel("On the keyboard and mouse"),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorStart,
-			Padding: &widget.Insets{Top: 120},
+			Padding: &widget.Insets{Top: 155},
 		})))
 	pads := 0
 	onDevice := func(d input.Device) {
@@ -125,8 +156,7 @@ func main() {
 	)
 	aligned.AddChild(column("RingRoom off", false), column("RingRoom on", true))
 
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	root.AddChild(said, device, prompts, hint, aligned)
+	root.AddChild(said, device, prompts, hint, aligned, rebind)
 
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
 	ui.DeviceHandler = onDevice

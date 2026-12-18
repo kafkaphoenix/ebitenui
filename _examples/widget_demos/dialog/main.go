@@ -26,11 +26,13 @@ func main() {
 		log.Fatal(err)
 	}
 	buttonImage := &widget.ButtonImage{
-		Idle:    eimage.NewNineSliceColor(color.NRGBA{R: 40, G: 52, B: 80, A: 255}),
-		Hover:   eimage.NewNineSliceColor(color.NRGBA{R: 58, G: 76, B: 116, A: 255}),
-		Pressed: eimage.NewNineSliceColor(color.NRGBA{R: 30, G: 40, B: 62, A: 255}),
+		Idle:     eimage.NewNineSliceColor(color.NRGBA{R: 40, G: 52, B: 80, A: 255}),
+		Hover:    eimage.NewNineSliceColor(color.NRGBA{R: 58, G: 76, B: 116, A: 255}),
+		Pressed:  eimage.NewNineSliceColor(color.NRGBA{R: 30, G: 40, B: 62, A: 255}),
+		Disabled: eimage.NewNineSliceColor(color.NRGBA{R: 30, G: 34, B: 44, A: 255}),
 	}
-	buttonText := &widget.ButtonTextColor{Idle: color.White}
+	buttonText := &widget.ButtonTextColor{Idle: color.White, Disabled: color.NRGBA{R: 110, G: 118, B: 130, A: 255}}
+	recalls := 2 // the rover's power for recalls
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -81,9 +83,20 @@ func main() {
 				})),
 				// Set the callback to call when a choice is made; the dialog then closes
 				widget.DialogOpts.ChoiceHandler(func(args *widget.DialogChoiceEventArgs) {
+					if args.Choice == 0 {
+						recalls--
+					}
 					fmt.Println("chose", args.Choice, args.Label)
 				}),
 			)
+			// Without power left the rover can't be recalled: its choice says
+			// so and is disabled, neither chosen nor focused, and Back still
+			// keeps going
+			if recalls == 0 {
+				recall := dialog.Choice(0)
+				recall.SetText("Recall (no power)")
+				recall.GetWidget().Disabled = true
+			}
 			// Place the dialog in the middle of the screen and show it
 			dialog.CenterIn(image.Rect(0, 0, 640, 480))
 			ui.AddWindow(dialog.Window())

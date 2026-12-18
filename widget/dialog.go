@@ -37,6 +37,7 @@ type Dialog struct {
 
 	window   *Window
 	contents *themedPanel // the theme's panel background, without one of its own
+	buttons  []*Button    // the choices' buttons, in their order
 	back     int          // the choice Back chooses, -1 for none
 }
 
@@ -198,6 +199,16 @@ func (d *Dialog) Window() *Window {
 	return d.window
 }
 
+// Choice returns choice i's button, nil for no such choice: to disable a
+// choice the game doesn't allow now, which neither its button nor Back
+// chooses then, or to label it anew, the label its choice tells of.
+func (d *Dialog) Choice(i int) *Button {
+	if i < 0 || i >= len(d.buttons) {
+		return nil
+	}
+	return d.buttons[i]
+}
+
 // CenterIn places the dialog, at its preferred size, in the middle of an
 // area, where it stays: no longer kept in the middle of the screen. Its
 // size is measured as it is: a dialog taking its looks from the UI's theme
@@ -232,6 +243,7 @@ func (d *Dialog) build() {
 	windowOpts := []WindowOpt{WindowOpts.Contents(contents), WindowOpts.Modal(), WindowOpts.Centered()}
 	for i, label := range d.choices {
 		b := d.choiceButton(i, label)
+		d.buttons = append(d.buttons, b)
 		d.contents.AddChild(b)
 		if i == d.focus {
 			windowOpts = append(windowOpts, WindowOpts.FocusOnOpen(b))
@@ -250,14 +262,15 @@ type dialogPanel struct {
 func (p *dialogPanel) Update(updObj *UpdateObject) {
 	p.themedPanel.Update(updObj)
 	d := p.dialog
-	if d.back >= 0 && d.back < len(d.choices) && updObj.Actions.Take(ActionBack) {
+	if b := d.Choice(d.back); b != nil && !b.GetWidget().IsDisabled() && updObj.Actions.Take(ActionBack) {
 		d.choose(d.back)
 	}
 }
 
-// choose reports choice i and closes the dialog, unless KeepOpen.
+// choose reports choice i, by the label its button shows, and closes the
+// dialog, unless KeepOpen.
 func (d *Dialog) choose(i int) {
-	event.FireNew(d.ChoiceEvent, d.window.GetContainer().GetWidget().Queue(), DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.choices[i]})
+	event.FireNew(d.ChoiceEvent, d.window.GetContainer().GetWidget().Queue(), DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.buttons[i].textLabel})
 	if !d.keepOpen {
 		d.window.Close()
 	}

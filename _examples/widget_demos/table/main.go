@@ -17,14 +17,16 @@ import (
 // a search bar filters them by name, a click on a header sorts by its
 // column and again the other way, Shift and a click adds a column to the
 // sort, and dragging a header's edge resizes its column; the masses are in
-// scientific notation, as the game formats them. Under it, the body chosen,
-// and the one a double click travels to. At the right, a leaderboard: a
-// rank column, sorted by score, the player's row highlighted. With the keys
-// or a gamepad, Tab or the D-pad reaches a table, Enter or A chooses the
-// row they are on and again travels to it, and Up from its first row
-// reaches its header: Left and Right choose a column, Enter or A sorts by
-// it, Shift+Enter or X adds it to the sort, Ctrl+Left and Ctrl+Right or the
-// shoulders resize it, Down goes back to the rows.
+// scientific notation, as the game formats them. Under it, the body chosen
+// or the one a double click travels to, and the row the keys are on
+// (FocusedRow). At the right, a leaderboard: a rank column, sorted by
+// score, the player's row highlighted, which it opens on and Find me
+// scrolls back to (ScrollToRow). With the keys or a gamepad, Tab or the
+// D-pad reaches a table, Enter or A chooses the row they are on and again
+// travels to it, and Up from its first row reaches its header: Left and
+// Right choose a column, Enter or A sorts by it, Shift+Enter or X adds it
+// to the sort, Ctrl+Left and Ctrl+Right or the shoulders resize it, Down
+// goes back to the rows.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -89,7 +91,11 @@ func main() {
 		name   string
 		points int
 	}
-	scores := []any{&score{"Ada", 9120}, &score{"You", 7450}, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}
+	you := &score{"You", 7450}
+	scores := []any{&score{"Ada", 9120}, you, &score{"Grace", 8800}, &score{"Linus", 6100}, &score{"Hedy", 7990}}
+	for i := 1; i <= 25; i++ {
+		scores = append(scores, &score{"Pilot " + strconv.Itoa(i), 9500 - 150*i})
+	}
 	s := func(r any) *score { return r.(*score) }
 	board := widget.NewTable(
 		widget.TableOpts.RankColumn("#"),
@@ -100,31 +106,54 @@ func main() {
 		),
 		widget.TableOpts.Rows(scores),
 		widget.TableOpts.SortBy(widget.TableSort{Column: 1, Descending: true}),
-		widget.TableOpts.Highlight(func(r any) bool { return s(r).name == "You" }),
-		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(260, 300)),
+		widget.TableOpts.Highlight(func(r any) bool { return r == you }),
+		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(260, 300), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
 	)
+	board.ScrollToRow(you) // laid out, it opens on the player's row
+	findMe := widget.NewButton(widget.ButtonOpts.TextLabel("Find me"),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { board.ScrollToRow(you) }))
+	right := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(8))))
+	right.AddChild(board, findMe)
 
 	left := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(8))))
-	left.AddChild(search, bodyTable, status)
+	keysOn := widget.NewText(widget.TextOpts.TextLabel(""))
+	statusRow := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))))
+	statusRow.AddChild(status, keysOn)
+	left.AddChild(search, bodyTable, statusRow)
+	// The row the keys are on, its label set as it changes.
+	var on any
+	showKeys := func() {
+		if r := bodyTable.FocusedRow(); r != on {
+			on, keysOn.Label = r, ""
+			if r != nil {
+				keysOn.Label = "Keys on " + b(r).name
+			}
+		}
+	}
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)), widget.RowLayoutOpts.Spacing(20))))
-	root.AddChild(left, board)
+	root.AddChild(left, right)
 
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ebiten.SetWindowSize(850, 430)
 	ebiten.SetWindowTitle("Ebiten UI - Table")
-	if err := ebiten.RunGame(&game{ui: ui}); err != nil {
+	if err := ebiten.RunGame(&game{ui: ui, showKeys: showKeys}); err != nil {
 		log.Println(err)
 	}
 }
 
-type game struct{ ui *ebitenui.UI }
+type game struct {
+	ui       *ebitenui.UI
+	showKeys func() // shows the row the bodies' keys are on
+}
 
 func (g *game) Update() error {
 	g.ui.Update()
+	g.showKeys()
 	return nil
 }
 

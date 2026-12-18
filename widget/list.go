@@ -86,6 +86,7 @@ type List struct {
 	keysAway       bool // the keys on another part of the widget holding the list, a table's header: the list takes none and shows no focused entry
 	prevFocusIndex int
 	rechosen       func(entry any) // told of the keys choosing the entry already selected: a table activates its row
+	chosen         func(entry any) // told of the player choosing an entry, the one selected too: a combo button closes its list and shows it
 
 	focusMap map[FocusDirection]Focuser
 }
@@ -682,6 +683,26 @@ func (l *List) moveFocus(by int) {
 	}
 }
 
+// FocusedEntry returns the entry the keys are on, drawn as hovered, which
+// Activate chooses: nil while the list hasn't the focus, the keys are on a
+// table's header, or the list has no entries.
+func (l *List) FocusedEntry() any {
+	l.init.Do()
+	if i := l.keysOn(); i >= 0 {
+		return l.entries[i]
+	}
+	return nil
+}
+
+// keysOn returns the index of the entry the keys are on, or -1 (see
+// FocusedEntry).
+func (l *List) keysOn() int {
+	if l.focused && !l.keysAway && l.focusIndex < len(l.entries) {
+		return l.focusIndex
+	}
+	return -1
+}
+
 // SelectFocused selects the focused entry. It scrolls nothing: the list
 // scrolls to an entry as the focus moves to it, so with SelectFocus, which
 // calls this as the list draws, the wheel and the sliders still scroll away
@@ -893,12 +914,16 @@ func (l *List) SelectedEntry() any {
 // ScrollToIndex scrolls the list at once, as little as shows the row of
 // the entry at index i whole: to the view's bottom from below, to its top
 // from above, or to its top for a row taller than the view; a row in view
-// stays, and an index out of range scrolls nothing.
+// stays, and an index out of range scrolls nothing. The list is laid out
+// for its entries as they are first, set or filtered just before too.
 func (l *List) ScrollToIndex(i int) {
 	l.init.Do()
 	l.scrollTo = 0
 	if i < 0 || i >= len(l.entries) {
 		return
+	}
+	if l.validated {
+		PlaceChildren(l.container) // laid out for its entries as they are, set or filtered since it was drawn
 	}
 	if !l.validated || l.view().ViewRect().Empty() { // not laid out yet: as it first draws
 		l.scrollTo = i + 1
@@ -917,12 +942,8 @@ func (l *List) ScrollToIndex(i int) {
 // scrollAsLaidOut scrolls to the entry ScrollToIndex was given before the
 // list was laid out, once it is, before it draws.
 func (l *List) scrollAsLaidOut() {
-	if l.scrollTo == 0 || !l.validated {
-		return
-	}
-	PlaceChildren(l.container)
-	if !l.view().ViewRect().Empty() {
-		l.ScrollToIndex(l.scrollTo - 1)
+	if l.scrollTo != 0 {
+		l.ScrollToIndex(l.scrollTo - 1) // which waits again while it isn't
 	}
 }
 
@@ -949,6 +970,9 @@ func (l *List) setSelectedEntry(e any, user bool) {
 			Entry:         e,
 			PreviousEntry: prev,
 		})
+	}
+	if user && l.chosen != nil {
+		l.chosen(e)
 	}
 }
 

@@ -70,6 +70,23 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
 }
 
+// A list combo button selected from code tells of each selection once and
+// ends on the last, its list kept open.
+func TestListComboButton_SelectedFromCode(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	combo.SetContentVisible(true)
+	combo.SetSelectedEntry("b")
+	combo.SetSelectedEntry("c")
+	combo.GetWidget().Queue().Run()
+	is.Equal(told, []any{"b", "c"})
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), combo.Label()}, []any{"c", "c", "c"})
+	is.True(combo.ContentVisible())
+}
+
 func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	is := is.New(t)
 
@@ -105,10 +122,89 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	is.Equal(eventArgs.Entry, entries[1])
 	is.Equal(eventArgs.PreviousEntry, entries[0])
 	is.Equal(l.Label(), "label second")
+	is.True(!l.ContentVisible())
 
 	choose(1)
 
-	is.Equal(numEvents, 1) // the change only: the first entry, shown as it was made, and the same one again, untold
+	is.Equal(numEvents, 1)       // the change only: the first entry, shown as it was made, and the same one again, untold
+	is.True(!l.ContentVisible()) // chosen again, its list closes
+}
+
+// A list combo button given new entries shows them, each once, its open
+// list sized to them. The entry selected stays while among them; else the
+// first is selected, or none without entries, told of; one made without
+// entries selects the first it is given.
+func TestListComboButton_SetEntries(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	tell := widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) {
+		told = append(told, a.Entry)
+	})
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	_, drv := column(t, combo)
+	combo.SetSelectedEntry("b")
+	combo.SetContentVisible(true)
+	drv.Frames(1)
+	list := combo.List()
+	tall := list.GetWidget().Rect.Dy()
+
+	combo.SetEntries([]any{"d", "b", "d"})
+	drv.Frames(1)
+	is.Equal(list.Entries(), []any{"d", "b"})
+	is.True(list.GetWidget().Rect.Dy() < tall) // the open list sized to its entries
+	is.Equal(combo.SelectedEntry(), "b")
+	combo.SetEntries([]any{"e", "f"})
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), list.SelectedEntry(), combo.Label()}, []any{"e", "e", "e"})
+	combo.SetEntries(nil)
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), list.SelectedEntry(), combo.Label()}, []any{nil, nil, ""})
+	is.Equal(told, []any{"b", "e", nil})
+
+	told = nil
+	empty := newListComboButton(t, widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	empty.SetEntries([]any{"g", "h"})
+	empty.GetWidget().Queue().Run()
+	is.Equal([]any{empty.SelectedEntry(), empty.Label(), told}, []any{"g", "g", []any{"g"}})
+}
+
+// A list combo button chooses the entry its list's focus is on as Activate
+// there does: told once, shown on the button, the list closed. Its list
+// never selects the entry its focus moves to, given SelectFocus or not.
+func TestListComboButton_SelectFocused(t *testing.T) {
+	is := is.New(t)
+	var told []any
+	name := func(e any) string { s, _ := e.(string); return s }
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	_, drv := column(t, combo)
+	combo.FocusNext()
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry()}, []any{"a", "a"}) // the focus moved, nothing chosen
+	combo.SelectFocused()
+	drv.Frames(1)
+	is.Equal([]any{combo.SelectedEntry(), combo.Label(), combo.ContentVisible(), told}, []any{"b", "b", false, []any{"b"}})
+
+	focusing := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
+		widget.ListComboButtonOpts.ListParams(&widget.ListParams{SelectFocus: new(true)})) // in the theme's look
+	_, fdrv := column(t, focusing)
+	focusing.FocusNext()
+	fdrv.Frames(1)
+	is.Equal([]any{focusing.SelectedEntry(), focusing.List().SelectedEntry()}, []any{"a", "a"})
+}
+
+// A game reads the entry the open list's keys are on; a closed list has
+// none.
+func TestListComboButton_FocusedEntry(t *testing.T) {
+	is := is.New(t)
+	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	is.Equal(combo.FocusedEntry(), nil)
+	combo.FocusNext()
+	is.Equal(combo.FocusedEntry(), "b")
+	combo.SetContentVisible(false)
+	is.Equal(combo.FocusedEntry(), nil)
 }
 
 // The game, or a click on the button, opens a list combo button's list and

@@ -35,17 +35,17 @@ func TestList_TakesActions(t *testing.T) {
 	for i, s := range []struct {
 		act   widget.Action
 		taken bool
-		at    int
+		at    any
 	}{
-		{widget.ActionUp, false, 0}, // the first entry: left
-		{widget.ActionDown, true, 1},
-		{widget.ActionDown, true, 2},
-		{widget.ActionDown, false, 2}, // the last: left
-		{widget.ActionUp, true, 1},
+		{widget.ActionUp, false, "a"}, // the first entry: left
+		{widget.ActionDown, true, "b"},
+		{widget.ActionDown, true, "c"},
+		{widget.ActionDown, false, "c"}, // the last: left
+		{widget.ActionUp, true, "b"},
 	} {
 		step := given(s.act)
 		l.Update(&widget.UpdateObject{Actions: step})
-		is.Equal([]any{i, !step.Left(s.act), l.FocusIndex()}, []any{i, s.taken, s.at})
+		is.Equal([]any{i, !step.Left(s.act), l.FocusedEntry()}, []any{i, s.taken, s.at})
 	}
 
 	a = given(widget.ActionActivate)
