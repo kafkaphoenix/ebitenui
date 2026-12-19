@@ -176,3 +176,30 @@ func TestUI_DoubleClickSettings(t *testing.T) {
 	is.Equal(doubles(nil), 1)  // the defaults
 	is.Equal(doubles(&off), 0) // off for this UI
 }
+
+// Settings pair a click with another within their interval, counted in
+// updates at the TPS, and their distance along each axis, a tap's own for
+// taps; with an interval of 0, none.
+func TestDoubleClickSettings_Pairs(t *testing.T) {
+	is := is.New(t)
+	s := widget.DefaultDoubleClick() // 500 ms, 4 pixels, 24 for a tap
+	half := ebiten.TPS() / 2
+	for i, c := range []struct {
+		updates int
+		d       img.Point
+		touch   bool
+		pairs   bool
+	}{
+		{1, img.Pt(0, 0), false, true},
+		{half, img.Pt(4, -4), false, true},
+		{half + 1, img.Pt(0, 0), false, false}, // too late
+		{1, img.Pt(5, 0), false, false},        // too far across
+		{1, img.Pt(0, -5), false, false},       // too far up
+		{1, img.Pt(24, -24), true, true},       // a tap
+		{1, img.Pt(-25, 0), true, false},
+	} {
+		is.Equal([]any{i, s.Pairs(c.updates, c.d, c.touch)}, []any{i, c.pairs})
+	}
+	s.Interval = 0
+	is.True(!s.Pairs(1, img.Pt(0, 0), false)) // off
+}

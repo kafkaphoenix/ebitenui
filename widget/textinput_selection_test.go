@@ -261,3 +261,23 @@ func TestTextInput_DragOutside(t *testing.T) {
 		is.Equal([2]any{c.to, ti.SelectedText()}, [2]any{c.to, c.want})
 	}
 }
+
+// With double clicks off (an Interval of 0), the second press of two quick
+// clicks places the caret: no word is selected, however soon it comes.
+func TestTextInput_DoubleClickOff(t *testing.T) {
+	is := is.New(t)
+
+	d := uitest.Use(t)
+	ti := monoInput(t, "hello brave world")
+	off := widget.DefaultDoubleClick()
+	off.Interval = 0
+	at := func(down bool) {
+		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = image.Pt(57, 10), down
+		updateOnce(ti, &widget.UpdateObject{DoubleClick: &off})
+	}
+	at(true)
+	at(false)
+	at(true) // the update after the first let go
+	is.Equal(ti.SelectedText(), "")
+	is.Equal(ti.CursorPosition(), 8)
+}
