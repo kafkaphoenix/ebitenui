@@ -97,3 +97,26 @@ func TestList_ScrollToIndexAfterAChange(t *testing.T) {
 		})
 	}
 }
+
+// An entry added and selected comes into view as the focus moves to it,
+// each in turn from the list's top: once at its end too, where each new
+// row lands just below the view.
+func TestList_AddedAndSelectedComesIntoView(t *testing.T) {
+	entries := make([]any, 21)
+	for i := range entries {
+		entries[i] = strconv.Itoa(i)
+	}
+	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 300),
+			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300}))))
+	_, drv := column(t, l)
+	for i := 21; i < 27; i++ {
+		e := strconv.Itoa(i)
+		l.AddEntry(e)
+		l.SetSelectedEntry(e)
+		drv.Frames(15)
+		if r := l.Rows().RowRect(i); !r.In(l.ScrollContainer().ViewRect()) {
+			t.Fatalf("entry %d added and selected: its row %v out of the view %v", i, r, l.ScrollContainer().ViewRect())
+		}
+	}
+}
