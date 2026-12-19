@@ -239,11 +239,17 @@ func (o WindowOptions) FocusOnOpen(f Focuser) WindowOpt {
 }
 
 // Draggable lets the window be dragged by its title bar; a window with no
-// title bar can't be.
+// title bar, or kept at an Anchor, can't be.
 func (o WindowOptions) Draggable() WindowOpt {
 	return func(w *Window) {
 		w.Draggable = true
 	}
+}
+
+// Movable reports whether the player can move the window, by its title
+// bar or the keys: Draggable, and not kept at an Anchor.
+func (w *Window) Movable() bool {
+	return w.Draggable && w.Anchor == nil
 }
 
 // Resizeable lets the window be resized by dragging its right or bottom
@@ -284,9 +290,9 @@ func (o WindowOptions) MaxSize(width int, height int) WindowOpt {
 	}
 }
 
-// Dynamic will check to change the default size of the Window
-// if the content sizes goes over or below the current one
-// Will not work with Resizeable.
+// Dynamic sizes the window to its contents' preferred size, again as they
+// change; a Resizeable one keeps the size the player gives it, never
+// smaller than its contents.
 func (o WindowOptions) Dynamic() WindowOpt {
 	return func(w *Window) {
 		w.Dynamic = true
@@ -309,8 +315,8 @@ type WindowAnchor struct {
 // margin, the room kept from each of its edges; top right, for one, is
 // AnchorEnd and AnchorStart. The window is
 // placed at its size, or its contents' preferred size when it has none,
-// again whenever its size or the screen's changes, and is left in place
-// otherwise. Dragging it does not move it.
+// at most the screen less margin, again whenever its size or the screen's
+// changes, and is left in place otherwise. It can't be moved (Movable).
 func (o WindowOptions) Anchor(horizontal, vertical Anchor, margin Insets) WindowOpt {
 	return func(w *Window) {
 		w.Anchor = &WindowAnchor{Horizontal: horizontal, Vertical: vertical, Margin: margin}
@@ -686,7 +692,8 @@ func (w *Window) layout(stretch GridLayoutOpt) Layouter {
 }
 
 // anchor places an anchored window at its anchor on screen when it isn't
-// there: at its size, or its contents' preferred size when it has none.
+// there: at its size, or its contents' preferred size when it has none, at
+// most the area the margin leaves.
 func (w *Window) anchor(screen image.Rectangle) {
 	a := w.Anchor
 	if a == nil {
@@ -705,23 +712,26 @@ func (w *Window) anchor(screen image.Rectangle) {
 	if a.StretchVertical {
 		size.Y = area.Dy()
 	}
+	size.X, size.Y = min(size.X, area.Dx()), min(size.Y, area.Dy())
 	at := anchoredIn(area, size, a.Horizontal, a.Vertical)
 	if want := (image.Rectangle{Min: at, Max: at.Add(size)}); want != r {
 		w.SetLocation(want)
 	}
 }
 
-// fitContents sizes a dynamic window that can't be resized to its
-// contents' preferred size.
+// fitContents sizes a dynamic window to its contents' preferred size: one
+// that can be resized only up to it, when smaller.
 func (w *Window) fitContents() {
-	if w.Dynamic && !w.Resizeable {
-		x, y := w.container.PreferredSize()
-		rec := w.placeRect()
-		if rec.Dx() != x || rec.Dy() != y {
-			newRect := image.Rect(0, 0, x, y)
-			newRect = newRect.Add(rec.Min)
-			w.SetLocation(newRect)
-		}
+	if !w.Dynamic {
+		return
+	}
+	x, y := w.container.PreferredSize()
+	rec := w.placeRect()
+	if w.Resizeable {
+		x, y = max(x, rec.Dx()), max(y, rec.Dy())
+	}
+	if rec.Dx() != x || rec.Dy() != y {
+		w.SetLocation(image.Rect(0, 0, x, y).Add(rec.Min))
 	}
 }
 
@@ -786,7 +796,7 @@ func (w *Window) dragByTitleBar() {
 	bar.MouseButtonPressedEvent.AddHandler(func(a any) {
 		if args, ok := a.(*MouseButtonPressedEventArgs); ok {
 			x, y := w.container.GetWidget().Input().CursorPosition()
-			if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
+			if args.Button == ebiten.MouseButtonLeft && w.Movable() && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
 				w.startDrag(x, y)
 				w.dragging = true
 			}

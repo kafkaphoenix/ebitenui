@@ -149,3 +149,51 @@ func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
 	ui.AddWindow(w)
 	is.Equal(label.ComputedParams().Color, color.Black) // validated with the new theme as it comes back
 }
+
+// An anchored window isn't moved: its title bar dragged, it stays at its
+// anchor and tells of no move, the pointer still moving as it lets go.
+func TestWindow_AnchoredNotDragged(t *testing.T) {
+	is := is.New(t)
+	moves := 0
+	w, _, drv := titledWindow(t, widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{}),
+		widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
+	at := rectOf(w)
+	bar := w.TitleBar.GetWidget().Rect
+	drv.Press(image.Pt(bar.Min.X+10, bar.Min.Y+5))
+	drv.Cursor = image.Pt(bar.Min.X-100, bar.Min.Y+80)
+	drv.Frames(1)
+	drv.Cursor = image.Pt(bar.Min.X-120, bar.Min.Y+90)
+	drv.Release()
+	drv.Frames(1)
+	is.Equal(rectOf(w), at)
+	is.Equal(moves, 0)
+}
+
+// An anchored window larger than the screen less its margin is kept
+// within it.
+func TestWindow_AnchoredWithinItsArea(t *testing.T) {
+	is := is.New(t)
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.WindowOpts.Location(image.Rect(0, 0, 900, 700)),
+		widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10}))
+	openWindow(t, w)
+	is.Equal(rectOf(w), image.Rect(0, 10, 630, 480))
+}
+
+// A dynamic window the player can resize keeps a larger size given it,
+// is never smaller than its contents, and grows as they grow.
+func TestWindow_DynamicResizeableFitsItsContents(t *testing.T) {
+	is := is.New(t)
+	inner := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
+	inner.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80))))
+	w := widget.NewWindow(widget.WindowOpts.Contents(inner), widget.WindowOpts.Dynamic(), widget.WindowOpts.Resizeable(),
+		widget.WindowOpts.Location(image.Rect(10, 10, 310, 210)))
+	_, drv := openWindow(t, w)
+	is.Equal(rectOf(w), image.Rect(10, 10, 310, 210)) // the size given, larger than its contents
+	w.SetLocation(image.Rect(10, 10, 60, 40))
+	drv.Frames(1)
+	is.Equal(rectOf(w), image.Rect(10, 10, 160, 90)) // no smaller than its contents
+	inner.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 50))))
+	drv.Frames(1)
+	is.Equal(rectOf(w), image.Rect(10, 10, 210, 140)) // grown with them
+}

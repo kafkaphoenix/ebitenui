@@ -24,7 +24,7 @@ type keyMove struct {
 }
 
 // MoveWindowByKeys has the keys and the gamepads move and resize w, open
-// and Draggable or Resizeable, until the player is done: the directions
+// and Movable or Resizeable, until the player is done: the directions
 // and the left stick move it a step, or resize it while the Resize command
 // is held (input.CommandResize, Ctrl by default), as they do a window that
 // can't be dragged; the right stick resizes it as far as it is pushed.
@@ -36,7 +36,7 @@ type keyMove struct {
 // the focus inside a window, when no context menu opens, starts it. It
 // reports whether it started.
 func (u *UI) MoveWindowByKeys(w *widget.Window) bool {
-	if w == nil || !u.IsWindowOpen(w) || !w.Draggable && !w.Resizeable {
+	if w == nil || !u.IsWindowOpen(w) || !w.Movable() && !w.Resizeable {
 		return false
 	}
 	u.endKeyMove(true)
@@ -79,7 +79,7 @@ func (u *UI) moveByKeys(in *input.State) {
 	m := &u.keyMove
 	w := m.window
 	resizes := w.Resizeable && !w.Minimized()
-	resize := resizes && (!w.Draggable || in.CommandPressed(input.CommandResize))
+	resize := resizes && (!w.Movable() || in.CommandPressed(input.CommandResize))
 	var step image.Point
 	for _, d := range directions {
 		if u.navigation.actions.Left(d.action) {
@@ -90,7 +90,7 @@ func (u *UI) moveByKeys(in *input.State) {
 	case step == image.Point{}:
 	case resize:
 		resizeWindow(w, step.Mul(windowKeyStep))
-	case w.Draggable:
+	case w.Movable():
 		m.moved = m.moved.Add(step.Mul(windowKeyStep))
 		r := w.Location()
 		w.SetLocation(r.Add(m.from.Min.Add(m.moved).Sub(r.Min)))
