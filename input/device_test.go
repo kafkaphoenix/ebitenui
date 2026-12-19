@@ -57,6 +57,27 @@ func TestState_LastDevice(t *testing.T) {
 	is.Equal(none.LastDevice(), input.DeviceKeyboardMouse)
 }
 
+// A device set by the game stands until an update works the device out
+// again from its input: a key or the pointer, a button or a stick.
+func TestState_SetLastDevice(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	u := newUI()
+	d.Pads = make([]uitest.Pad, 1)
+	u.update()
+	u.SetLastDevice(input.DeviceGamepad)
+	is.Equal(u.LastDevice(), input.DeviceGamepad)
+	u.AfterUpdate()
+	u.update()
+	is.Equal(u.LastDevice(), input.DeviceGamepad) // nothing used: it stands
+	u.AfterUpdate()
+	d.Cursor = image.Pt(9, 9)
+	u.update()
+	is.Equal(u.LastDevice(), input.DeviceKeyboardMouse)
+	var none *input.State
+	none.SetLastDevice(input.DeviceGamepad) // no state, no panic
+}
+
 // The gamepads connected are those with the standard layout, others
 // counted out; one connecting or disconnecting is told for the update it
 // happens in. The last one gone, the device is the keyboard and mouse.

@@ -3,6 +3,8 @@ package widget_test
 import (
 	img "image"
 	"image/color"
+	"math"
+	"reflect"
 	"testing"
 	"time"
 
@@ -59,6 +61,102 @@ func TestPrompt_ShowsTheDeviceLastUsed(t *testing.T) {
 	is.Equal(digit.CapText().Label, "1")
 	named, _, _ := promptUI(t, widget.PromptOpts.Key(ebiten.KeyArrowUp, "↑"))
 	is.Equal(named.CapText().Label, "↑")
+}
+
+// gameDevice is a game's own device rule, as a game with bindings of its
+// own follows the device: the gamepad from its one bound button, X, or a
+// stick past its dead zone, 0.2; the keyboard and mouse from its one bound
+// key, F, or the pointer moving. Other keys and buttons switch nothing.
+type gameDevice struct {
+	drv    *uitest.Driver
+	device input.Device
+	cursor img.Point
+}
+
+func (g *gameDevice) follow() input.Device {
+	pad := g.drv.Pads[0]
+	switch {
+	case g.drv.Keys[ebiten.KeyF] || g.drv.Cursor != g.cursor:
+		g.device = input.DeviceKeyboardMouse
+	case pad.Buttons[xButton] || math.Abs(pad.Axes[ebiten.StandardGamepadAxisLeftStickHorizontal]) > 0.2:
+		g.device = input.DeviceGamepad
+	}
+	g.cursor = g.drv.Cursor
+	return g.device
+}
+
+// A UI's prompts and its DeviceHandler agree on the device at every step,
+// each update: with the game's device given (UI.Device), the game's, where
+// the UI's own rule says otherwise: a gamepad button or a key the game
+// doesn't bind, a stick past the game's dead zone but under the UI's Press,
+// a stick under the game's dead zone past a Press lowered under it; without
+// it, the UI's own.
+func TestPrompt_AndDeviceHandlerAgree(t *testing.T) {
+	k, g := input.DeviceKeyboardMouse, input.DeviceGamepad
+	low := input.DefaultStick()
+	low.Press, low.Release = 0.05, 0.04
+	stick := ebiten.StandardGamepadAxisLeftStickHorizontal
+	unbound := ebiten.StandardGamepadButtonLeftTop
+	steps := []struct {
+		name      string
+		do        func(ui *ebitenui.UI, drv *uitest.Driver)
+		game, own input.Device
+	}{
+		{"an unbound button", func(_ *ebitenui.UI, d *uitest.Driver) { d.Pads[0].Buttons[unbound] = true }, k, g},
+		{"the pointer", func(_ *ebitenui.UI, d *uitest.Driver) {
+			d.Pads[0].Buttons[unbound] = false
+			d.Cursor = d.Cursor.Add(img.Pt(5, 0))
+		}, k, k},
+		{"a stick past the game's dead zone, under the UI's Press", func(_ *ebitenui.UI, d *uitest.Driver) { d.Pads[0].Axes[stick] = 0.3 }, g, k},
+		{"the pointer again", func(_ *ebitenui.UI, d *uitest.Driver) {
+			d.Pads[0].Axes[stick] = 0
+			d.Cursor = d.Cursor.Add(img.Pt(5, 0))
+		}, k, k},
+		{"a stick under the game's dead zone, past the UI's Press", func(ui *ebitenui.UI, d *uitest.Driver) {
+			ui.Stick = &low
+			d.Pads[0].Axes[stick] = 0.1
+		}, k, g},
+		{"the bound button", func(_ *ebitenui.UI, d *uitest.Driver) {
+			d.Pads[0].Axes[stick] = 0
+			d.Pads[0].Buttons[xButton] = true
+		}, g, g},
+		{"an unbound key", func(_ *ebitenui.UI, d *uitest.Driver) {
+			d.Pads[0].Buttons[xButton] = false
+			d.Keys[ebiten.KeyA] = true
+		}, g, k},
+		{"the bound key", func(_ *ebitenui.UI, d *uitest.Driver) {
+			d.Keys[ebiten.KeyA] = false
+			d.Keys[ebiten.KeyF] = true
+		}, k, k},
+	}
+	for _, fromGame := range []bool{true, false} {
+		p, ui, drv := promptUI(t, widget.PromptOpts.Key(ebiten.KeyF, ""), widget.PromptOpts.Button(xButton, "X"))
+		told := input.DeviceKeyboardMouse
+		switches := 0
+		ui.DeviceHandler = func(d input.Device) { told, switches = d, switches+1 }
+		if fromGame {
+			game := &gameDevice{drv: drv, cursor: drv.Cursor}
+			ui.Device = game.follow
+		}
+		want, wantSwitches := k, 0
+		for _, step := range steps {
+			step.do(ui, drv)
+			drv.Frames(1)
+			next := step.own
+			if fromGame {
+				next = step.game
+			}
+			if next != want {
+				wantSwitches++
+			}
+			want = next
+			got := []any{ui.Input().LastDevice(), told, p.CapText().Label, switches}
+			if wantAll := []any{want, want, [2]string{"F", "X"}[want], wantSwitches}; !reflect.DeepEqual(got, wantAll) {
+				t.Errorf("from the game %v, %s: the device, told, the prompt's cap and the switches told are %v, want %v",
+					fromGame, step.name, got, wantAll)
+			}
+		}
+	}
 }
 
 // A hidden prompt does nothing as the device changes, telling nothing;

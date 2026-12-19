@@ -595,15 +595,24 @@ func (st *State) TouchCenter() (x, y float64, ok bool) {
 
 // LastDevice is the device the player last used: the gamepad from when
 // one of its buttons goes down or its stick is pushed past its Press
-// (StickSettings), the
-// keyboard and mouse from when a key or a mouse button goes down, the
-// wheel turns, the pointer moves or the last gamepad is disconnected, and
-// before either. Held, a key or a button changes nothing.
+// (StickSettings), the keyboard and mouse from when a key or a mouse
+// button goes down, the wheel turns, the pointer moves or the last gamepad
+// is disconnected, and before either. Held, a key or a button changes
+// nothing. A game that follows the device itself sets it (SetLastDevice).
 func (st *State) LastDevice() Device {
 	if st == nil {
 		return DeviceKeyboardMouse
 	}
 	return st.device
+}
+
+// SetLastDevice makes d the device the player last used, for a game that
+// follows the device itself, by rules of its own (ebitenui.UI.Device). It
+// stands until an update works the device out again from its input.
+func (st *State) SetLastDevice(d Device) {
+	if st != nil {
+		st.device = d
+	}
 }
 
 // Pads is how many gamepads with the standard layout are connected.

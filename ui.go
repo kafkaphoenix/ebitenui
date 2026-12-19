@@ -127,6 +127,13 @@ type UI struct {
 	DeviceHandler   func(device input.Device)
 	GamepadsHandler func(pads int, connected bool)
 
+	// Device, when set, gives the device the player last used, asked each
+	// update, for a game that follows the device itself, as by its own
+	// bindings: Input().LastDevice is it, and the UI's prompts and
+	// DeviceHandler follow it. Unset, the UI works the device out from its
+	// own input, which takes keys and gamepads only with KeyFocus.
+	Device func() input.Device
+
 	// BackHandler, when set, is called for a Back action no widget takes:
 	// by default Escape, or with GamepadFocus on a gamepad's right face
 	// button, B on an Xbox pad or circle on a PlayStation one. Closing a menu or a window is
@@ -255,6 +262,9 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	in.SetScreenTransform(u.ScreenTransform)
 	in.SetCursorUpdater(u.CursorUpdater)
 	in.Update(s)
+	if u.Device != nil {
+		in.SetLastDevice(u.Device())
+	}
 	defer in.AfterUpdate()
 	u.followColorMode()
 	u.tellDevices()
