@@ -88,6 +88,7 @@ drv.Frames(1)                        // laid out
 drv.ClickIn(button.GetWidget().Rect) // pressed and released over two frames
 drv.Type("hello")
 drv.Key(ebiten.KeyEnter)
+drv.Resize(320, 240)                 // a smaller window from the next frame
 ```
 
 Development

@@ -524,6 +524,30 @@ func TestText_SetLabelLaidOutInItsFrame(t *testing.T) {
 	}
 }
 
+// A text wrapping at its room, given another width, is laid out at its
+// height there in that frame, the widget under it moving with it, by a draw
+// or by the UI's Layout; without a face, it is placed measuring nothing.
+func TestText_WrapFollowsItsWidth(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("a line long enough to wrap on a narrow screen"),
+		widget.TextOpts.Overflow(widget.TextOverflowWrap),
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})))
+	under := widget.NewText(widget.TextOpts.TextLabel("under"))
+	ui, drv := column(t, txt, under)
+	below := func() bool { return under.GetWidget().Rect.Min.Y == txt.GetWidget().Rect.Max.Y+10 } // the column's spacing
+	one := txt.GetWidget().Rect.Dy()
+	drv.Resize(200, 480)
+	drv.Frames(1)
+	is.True(txt.GetWidget().Rect.Dy() > one)
+	is.True(below())
+	ui.Layout(640, 480)
+	is.Equal(txt.GetWidget().Rect.Dy(), one)
+	is.True(below())
+
+	bare := widget.NewText(widget.TextOpts.TextLabel("no face"), widget.TextOpts.Overflow(widget.TextOverflowWrap))
+	bare.SetLocation(image.Rect(0, 0, 50, 20))
+}
+
 // A text's color stack holds its own color alone between draws, however
 // often it is validated, as on each change of theme.
 func TestText_ColorStackAcrossValidations(t *testing.T) {

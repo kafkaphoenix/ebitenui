@@ -181,6 +181,72 @@ func TestUI_AWidgetAHandlerHidesGivesItsRoomAtOnce(t *testing.T) {
 }
 
 // windowOf returns a window of contents at 10, 10, 100 by 180 pixels.
+// walked counts the walks laying the interface out that reach it.
+type walked struct {
+	*widget.Container
+	walks int
+}
+
+func (w *walked) PlaceChildren() {
+	w.walks++
+	w.Container.PlaceChildren()
+}
+
+// Idle frames lay nothing out; a change, laid out as the frame draws, is
+// placed once when nothing placed asks for its parents again.
+func TestUI_PlacesOnlyWhatChanged(t *testing.T) {
+	is := is.New(t)
+	w := &walked{Container: column(box(40, 20))}
+	ui := &ebitenui.UI{Container: column(w), PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(2)
+	before := w.walks
+	drv.Frames(3)
+	is.Equal(w.walks, before)
+	w.AddChild(box(40, 30))
+	drv.Frames(3)
+	is.Equal(w.walks, before+1)
+}
+
+// fill places each widget over all its container, asking none its size.
+type fill struct{}
+
+func (fill) PreferredSize([]widget.PreferredSizeLocateableWidget) (int, int) { return 0, 0 }
+
+func (fill) Layout(widgets []widget.PreferredSizeLocateableWidget, rect image.Rectangle) {
+	for _, w := range widgets {
+		w.SetLocation(rect)
+	}
+}
+
+// A view's content grown lays the view's parents out once as they go by
+// its size, and once more by a layout that asks it none, as the view finds
+// its content grown, as with a text there; not on each frame after.
+func TestUI_AViewsContentGrown(t *testing.T) {
+	for _, c := range []struct {
+		name    string
+		layout  widget.Layouter
+		layouts int
+	}{{"sized", widget.NewRowLayout(), 1}, {"unsized", fill{}, 2}} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			layout := &countedLayout{Layouter: c.layout}
+			content := column(box(40, 20))
+			view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
+				widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Black), Mask: eimage.NewNineSliceColor(color.White)}))
+			root := widget.NewContainer(widget.ContainerOpts.Layout(layout))
+			root.AddChild(view, widget.NewText(widget.TextOpts.TextLabel("two\nlines")))
+			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+			drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+			drv.Frames(2)
+			before := layout.layouts
+			content.AddChild(box(40, 30))
+			drv.Frames(3)
+			is.Equal(layout.layouts, before+c.layouts)
+		})
+	}
+}
+
 func windowOf(contents *widget.Container) *widget.Window {
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents))
 	w.SetLocation(image.Rect(10, 10, 110, 190))

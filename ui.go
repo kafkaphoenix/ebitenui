@@ -341,8 +341,11 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
 	u.setupInputLayers()
-	u.relayout()
-	u.Container.SetLocation(rect)
+	if changed := len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
+		u.relayout()
+		u.Container.SetLocation(rect)
+		u.settle()
+	}
 	u.render(screen)
 	// Render elements that pop up (like combobox) on top of everything else
 	u.state.RenderDeferred(screen)
@@ -360,7 +363,19 @@ func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.relayout()
 	u.Container.SetLocation(image.Rect(0, 0, width, height))
+	u.settle()
+}
+
+// settle lays out what changed, and once more what asked, as it was
+// placed, for its parents to be laid out again: a text wrapping at another
+// width, taller or shorter there, as a window is resized. What asks again
+// is laid out as the next frame draws.
+func (u *UI) settle() {
 	u.placeChildren()
+	if len(u.state.Relayouts()) > 0 {
+		u.relayout()
+		u.placeChildren()
+	}
 }
 
 // relayout has the trees a widget asked of laid out again before they

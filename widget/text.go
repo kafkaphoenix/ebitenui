@@ -474,10 +474,19 @@ func (t *Text) GetWidget() *Widget {
 	return t.widget
 }
 
-// SetLocation places the text in rect.
+// SetLocation places the text in rect, asking its parents to lay out
+// again when it is taller or shorter there than it last told them, as a
+// text wrapping at another width.
 func (t *Text) SetLocation(rect image.Rectangle) {
 	t.init.Do()
 	t.widget.Rect = rect
+	if t.computedParams.Face == nil { // measured with a face
+		return
+	}
+	if t.measure(); t.measurements.boundingBoxHeight != t.told[1] {
+		t.told[1] = t.measurements.boundingBoxHeight
+		t.widget.relayoutTree()
+	}
 }
 
 // PreferredSize is the size of the text as measured, wrapped at MaxWidth,

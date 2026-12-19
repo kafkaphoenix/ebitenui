@@ -495,7 +495,7 @@ func (t *TextArea) AppendText(value string) {
 // the scroll modes say.
 func (t *TextArea) SetText(value string) {
 	t.init.Do()
-	t.text.Label = lastLines(value, t.maxLines)
+	t.text.SetLabel(lastLines(value, t.maxLines))
 	if t.pane != nil {
 		scrollTo(&t.pane.View().ScrollLeft, t.horizontalScrollMode)
 		scrollTo(&t.pane.View().ScrollTop, t.verticalScrollMode)
