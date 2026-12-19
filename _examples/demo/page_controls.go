@@ -51,11 +51,9 @@ func tablePage(res *uiResources) *page {
 			Pressed: image.NewNineSliceColor(hexToColor(listSelectedBackground)),
 		}),
 		widget.TableOpts.ListParams(&widget.ListParams{
-			// The lists' frame, its content cut square: its own mask cuts a
-			// corner off the first row, which a list's entry padding clears.
-			ScrollContainerImage: &widget.ScrollContainerImage{Idle: res.list.image.Idle, Disabled: res.list.image.Disabled,
-				Mask: image.NewNineSliceColor(color.White)},
-			ScrollContainerPadding: &widget.Insets{Left: 12, Top: 8, Bottom: 8},
+			// The lists' frame, its rows shown through its shape.
+			ScrollContainerImage:   res.list.tableImage,
+			ScrollContainerPadding: res.list.tablePadding,
 			Slider: &widget.SliderParams{TrackImage: res.list.track, HandleImage: res.list.handle,
 				MinHandleSize: res.list.handleSize, TrackPadding: res.list.trackPadding},
 			EntryColor: res.list.entry,
