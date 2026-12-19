@@ -214,6 +214,8 @@ func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSiz
 		widget.ListOpts.EntryColor(res.list.entry),
 		widget.ListOpts.EntryFontFace(res.list.face),
 		widget.ListOpts.EntryTextPadding(res.list.entryPadding),
+		// The frame's right edge is the scroll track: it always shows.
+		widget.ListOpts.VerticalScrollbar(widget.ScrollbarAlways),
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
@@ -325,6 +327,7 @@ func newList(entries []any, res *uiResources, widgetOpts ...widget.Opt) *widget.
 			MinHandleSize: res.list.handleSize,
 			TrackPadding:  res.list.trackPadding,
 		}),
+		widget.ListOpts.VerticalScrollbar(widget.ScrollbarAlways), // the frame's right edge
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.Entries(entries),
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
@@ -345,6 +348,7 @@ func newTextArea(text string, res *uiResources, widgetOpts ...widget.Opt) *widge
 			MinHandleSize: res.textArea.handleSize,
 			TrackPadding:  res.textArea.trackPadding,
 		}),
+		widget.TextAreaOpts.VerticalScrollbar(widget.ScrollbarAlways), // the frame's right edge
 		widget.TextAreaOpts.VerticalScrollMode(widget.PositionAtEnd),
 		widget.TextAreaOpts.ProcessBBCode(true),
 		widget.TextAreaOpts.FontFace(res.textArea.face),

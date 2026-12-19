@@ -422,7 +422,7 @@ func comboButtonPage(res *uiResources) *page {
 	// button telling how many are ticked.
 	var filters *widget.ComboButton
 	panel := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(res.list.image.Idle),
+		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(12)),
@@ -453,7 +453,7 @@ func comboButtonPage(res *uiResources) *page {
 	// chosen and shown on the button.
 	var size *widget.SelectComboButton
 	sizes := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(res.list.image.Idle),
+		widget.ContainerOpts.BackgroundImage(res.panel.image),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(8)),
 			widget.RowLayoutOpts.Spacing(6),
