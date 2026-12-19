@@ -116,7 +116,8 @@ func promptPage(res *uiResources) *page {
 		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Traded" }))
 	trade.GetWidget().Disabled = true // until spoken
 	bar := look()
-	bar.Background, bar.Padding = res.panel.titleBar, &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
+	bar.Background = image.NewBorderedNineSliceColor(hexToColor(backgroundColor), res.separatorColor, 2)
+	bar.Padding = &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
 	c.AddChild(
 		widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"), widget.PromptOpts.Hold(time.Second),
@@ -138,7 +139,8 @@ func promptPage(res *uiResources) *page {
 			})),
 		trade,
 		widget.NewPrompt(widget.PromptOpts.Text("Menu"), widget.PromptOpts.Key(ebiten.KeyM, ""),
-			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar)),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Menu opened" })),
 		said,
 	)
 	return &page{title: "Prompt", content: c}
