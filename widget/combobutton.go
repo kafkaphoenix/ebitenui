@@ -10,10 +10,9 @@ import (
 
 // ComboButton is a button that opens its content, any widget, under it and
 // over the UI's other widgets: a click opens and closes it, and so do the
-// Open command and Back while the focus is on it. ContentVisible is whether
-// it is open.
+// Open command and Back while the focus is on it, and SetContentVisible.
 type ComboButton struct {
-	ContentVisible bool
+	contentVisible bool
 
 	buttonOpts       []ButtonOpt
 	maxContentHeight int
@@ -68,6 +67,16 @@ func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
 	}
 
 	return c
+}
+
+// SetContentVisible opens or closes the content.
+func (c *ComboButton) SetContentVisible(v bool) {
+	c.contentVisible = v
+}
+
+// ContentVisible reports whether the content is open.
+func (c *ComboButton) ContentVisible() bool {
+	return c.contentVisible
 }
 
 // Validate validates the button and the content; it panics without content
@@ -155,7 +164,7 @@ func (c *ComboButton) SetupInputLayer(layers *input.Layers) {
 
 	c.button.SetupInputLayer(layers)
 
-	if c.content != nil && c.ContentVisible {
+	if c.content != nil && c.contentVisible {
 		if c.setupContentLayer == nil { // made once, kept from frame to frame
 			c.contentLayer = input.Layer{
 				DebugLabel: "combo button content visible",
@@ -188,7 +197,7 @@ func (c *ComboButton) Render(screen *ebiten.Image) {
 
 	c.button.Render(screen)
 
-	if c.content != nil && c.ContentVisible {
+	if c.content != nil && c.contentVisible {
 		c.relayoutContent()
 
 		r, ok := c.content.(Renderer)
@@ -209,7 +218,7 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 	c.button.Update(updObj)
 	c.handleClick()
 
-	if c.content != nil && c.ContentVisible {
+	if c.content != nil && c.contentVisible {
 		if cu, ok := c.content.(Updater); ok {
 			cu.Update(updObj)
 		}
@@ -222,7 +231,7 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 func (c *ComboButton) GetFocusers() []Focuser {
 	c.init.Do()
 	fs := []Focuser{c.button}
-	if c.content != nil && c.ContentVisible {
+	if c.content != nil && c.contentVisible {
 		fs = appendFocusers(fs, c.content)
 	}
 	return fs
@@ -239,7 +248,7 @@ func (c *ComboButton) GetDropTargets() []HasWidget {
 func (c *ComboButton) appendHeldDropTargets(to []HasWidget) []HasWidget {
 	c.init.Do()
 	to = c.button.appendContentDropTargets(to)
-	if c.content != nil && c.ContentVisible {
+	if c.content != nil && c.contentVisible {
 		to = appendDropTargets(to, c.content)
 	}
 	return to
@@ -256,13 +265,13 @@ func (c *ComboButton) handleKeys(actions *Actions) {
 	}
 	if !c.button.DisableDefaultKeys {
 		switch {
-		case !c.ContentVisible && c.button.focused && c.button.GetWidget().Input().CommandJustPressed(input.CommandOpen):
-			c.ContentVisible = true
-		case c.ContentVisible && actions.Take(ActionBack):
-			c.ContentVisible = false
+		case !c.contentVisible && c.button.focused && c.button.GetWidget().Input().CommandJustPressed(input.CommandOpen):
+			c.contentVisible = true
+		case c.contentVisible && actions.Take(ActionBack):
+			c.contentVisible = false
 		}
 	}
-	if !c.ContentVisible && c.content.GetWidget().holdsFocus() {
+	if !c.contentVisible && c.content.GetWidget().holdsFocus() {
 		c.button.Focus(true)
 	}
 }
@@ -271,7 +280,7 @@ func (c *ComboButton) handleClick() {
 	if c.button.GetWidget().Input().MouseButtonJustPressed(ebiten.MouseButtonLeft) {
 		x, y := c.button.GetWidget().Input().CursorPosition()
 		if !c.button.GetWidget().In(x, y) && !c.content.GetWidget().In(x, y) {
-			c.ContentVisible = false
+			c.contentVisible = false
 		}
 	}
 }
@@ -326,7 +335,7 @@ func (c *ComboButton) contentRect() image.Rectangle {
 
 func (c *ComboButton) createWidget() {
 	c.button = NewButton(append(c.buttonOpts, ButtonOpts.ClickedHandler(func(_ *ButtonClickedEventArgs) {
-		c.ContentVisible = !c.ContentVisible
+		c.contentVisible = !c.contentVisible
 	}))...)
 	// The content is in the button's UI, under it: it takes the UI's theme
 	// and input.

@@ -102,13 +102,13 @@ func TestComboButton_ClosesOffItsButtonsPixels(t *testing.T) {
 		})
 	}
 	frame() // drawn: the mask read
-	c.ContentVisible = true
+	c.SetContentVisible(true)
 	frame()
 	d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = image.Pt(5, 10), true // on the clear half
 	frame()
 	d.Mouse[ebiten.MouseButtonLeft] = false
 	frame()
-	if c.ContentVisible {
+	if c.ContentVisible() {
 		t.Error("open after a press off its button's pixels")
 	}
 }

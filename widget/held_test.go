@@ -68,7 +68,7 @@ func TestWidget_HeldByAnotherReachesItsUI(t *testing.T) {
 		},
 		"combo button's content": func(w widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
 			c := widget.NewComboButton(widget.ComboButtonOpts.Content(w), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Text("combo", nil, nil)))
-			c.ContentVisible = true
+			c.SetContentVisible(true)
 			return c
 		},
 	} {

@@ -30,7 +30,7 @@ func TestComboButton_ContentWidth(t *testing.T) {
 				widget.ComboButtonOpts.Content(content),
 			)...)
 			b.SetLocation(image.Rect(0, 0, 120, 30))
-			b.ContentVisible = true
+			b.SetContentVisible(true)
 			render(b, t)
 			is.Equal(content.widget.Rect.Dx(), c.want)
 			is.Equal(content.widget.Rect.Min, image.Pt(0, 32)) // under the button

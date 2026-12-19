@@ -27,7 +27,7 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	window := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Resizeable())
 	window.SetLocation(img.Rect(0, 0, 100, 100))
 	combo := newComboButton(t)
-	combo.ContentVisible = true
+	combo.SetContentVisible(true)
 	var state widget.UIState
 	layerers := []input.Layerer{list, newSlider(t), raised, window, combo}
 	for _, l := range []widget.HasWidget{list, as[widget.HasWidget](t, layerers[1]), raised, window.GetContainer(), combo} {

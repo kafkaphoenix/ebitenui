@@ -17,10 +17,10 @@ func TestComboButton_ContentVisible_Click(t *testing.T) {
 	_, drv := column(t, b)
 
 	drv.ClickIn(b.GetWidget().Rect)
-	is.True(b.ContentVisible)
+	is.True(b.ContentVisible())
 
 	drv.ClickIn(b.GetWidget().Rect)
-	is.True(!b.ContentVisible)
+	is.True(!b.ContentVisible())
 }
 
 func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboButton {
@@ -47,7 +47,7 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)})),
 		widget.ComboButtonOpts.Content(content),
 	)
-	b.ContentVisible = true
+	b.SetContentVisible(true)
 	content.drawnOn = nil
 	render(b, t)
 	is.True(content.drawnOn != nil) // in no UI: at once
@@ -87,12 +87,12 @@ func TestComboButton_ContentInItsUI(t *testing.T) {
 	_, drv := column(t, b)
 
 	drv.ClickIn(b.GetWidget().Rect)
-	is.True(b.ContentVisible)
+	is.True(b.ContentVisible())
 	drv.ClickIn(c.GetWidget().Rect)
 
 	is.Equal(c.State(), widget.Checked)
 	is.Equal(told, []widget.CheckState{widget.Checked})
-	is.True(b.ContentVisible) // a click in the content leaves it open
+	is.True(b.ContentVisible()) // a click in the content leaves it open
 }
 
 // A combo button's label set with SetLabel after the UI's update is laid
@@ -120,11 +120,11 @@ func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
 	is := is.New(t)
 	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 300)))
 	b := newComboButton(t, widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
-	b.ContentVisible = true
+	b.SetContentVisible(true)
 	render(b, t)
 	is.Equal(tall.GetWidget().Rect.Dy(), 90)
 
 	bare := newComboButton(t, widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
-	bare.ContentVisible = true
+	bare.SetContentVisible(true)
 	render(bare, t)
 }
