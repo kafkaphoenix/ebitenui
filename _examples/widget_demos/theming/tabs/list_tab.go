@@ -26,19 +26,32 @@ func NewListTab() *widget.TabBookTab {
 		entries = append(entries, ListEntry{id, fmt.Sprintf("Entry %d", id)})
 	}
 
-	// Construct a list. This is one of the more complicated widgets to use since
-	// it is composed of multiple widget types
-	list := widget.NewList(
+	// Two lists side by side, stretched down the tab: one with a scrollbar,
+	// one with arrows in its place, both in the theme's look.
+	lists := widget.NewContainer(
+		widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(2), widget.GridLayoutOpts.Spacing(30, 0),
+			widget.GridLayoutOpts.Stretch([]bool{false, false}, []bool{true}))),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorStart,
+			StretchVertical:    true,
+			Padding:            widget.NewInsetsSimple(50),
+		})),
+	)
+	lists.AddChild(newList(entries), newList(entries, widget.ListOpts.Arrows()))
+
+	// Add the lists to the root container
+	result.AddChild(lists)
+
+	return result
+}
+
+// newList returns a list of entries, with opts. This is one of the more
+// complicated widgets to use since it is composed of multiple widget types.
+func newList(entries []any, opts ...widget.ListOpt) *widget.List {
+	return widget.NewList(append([]widget.ListOpt{
 		// Set how wide the list should be
-		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
-			widget.Opts.MinSize(150, 0),
-			widget.Opts.LayoutData(widget.AnchorLayoutData{
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorStart,
-				StretchVertical:    true,
-				Padding:            widget.NewInsetsSimple(50),
-			}),
-		)),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 0))),
 		// Set the entries in the list
 		widget.ListOpts.Entries(entries),
 
@@ -58,10 +71,5 @@ func NewListTab() *widget.TabBookTab {
 			entry := args.Entry.(ListEntry)
 			fmt.Println("Entry Selected: ", entry)
 		}),
-	)
-
-	// Add list to the root container
-	result.AddChild(list)
-
-	return result
+	}, opts...)...)
 }

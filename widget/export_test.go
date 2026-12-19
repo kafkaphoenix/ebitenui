@@ -70,9 +70,11 @@ func (x *Dialog) Contents() *themedPanel                              { return x
 func (x *Graphic) GifCurrentImage() int                               { return x.gifCurrentImage }
 func (x *Graphic) ImageForTest() *ebiten.Image                        { return x.image() }
 func (x *Label) Text() *Text                                          { return x.text }
+func (x *List) ArrowButtons() [2]*Button                              { return x.arrowButtons }
 func (x *List) ComputedParams() *ListParams                           { return &x.computedParams }
 func (x *List) DefinedParams() *ListParams                            { return &x.definedParams }
 func (x *List) HSlider() *Slider                                      { return x.pane.bars[axisX] }
+func (x *List) Pane() *ScrollPane                                     { return x.pane }
 func (x *List) Rows() *listRows                                       { return x.rows }
 func (x *List) ScrollContainer() *ScrollContainer                     { return x.pane.view }
 func (x *List) SetScrollTop(a0 float64)                               { x.setScrollTop(a0) }
@@ -205,6 +207,7 @@ func (x *colorWheel) Widget() *Widget                                   { return
 func (x *listLabelRow) Entry() int                                      { return x.entry }
 func (x *listLabelRow) Text() *Text                                     { return x.text }
 func (x *listRows) Background(a0 int) *image.NineSlice                  { return x.background(a0) }
+func (x *listRows) EntryAt(a0 int) int                                  { return x.entryAt(a0) }
 func (x *listRows) Labels() []listLabelRow                              { return x.labels }
 func (x *listRows) RowRect(a0 int) image2.Rectangle                     { return x.rowRect(a0) }
 func (x *listRows) RowSpan(a0 int) (top int, bottom int)                { return x.rowSpan(a0) }

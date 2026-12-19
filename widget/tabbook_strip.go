@@ -5,8 +5,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
 // A tab book's buttons in a row scroll in a bar of their own: a view as
@@ -72,31 +70,12 @@ func (t *TabBook) lookArrows() {
 	p := t.computedParams.TabButton
 	for i, a := range t.arrows {
 		a.definedParams.Image = p.Image
-		a.definedParams.GraphicImage = tabArrowImage(i == 0, p.TextColor.Idle)
-	}
-}
-
-// tabArrowImage draws an arrow 8 by 12 pixels pointing left or right, in c,
-// and faded for an arrow at the tabs' end.
-func tabArrowImage(left bool, c color.Color) *GraphicImage {
-	arrow := func(alpha float32) *ebiten.Image {
-		i := ebiten.NewImage(8, 12)
-		var path vector.Path
-		x0, x1 := float32(0), float32(8)
-		if left {
-			x0, x1 = x1, x0
+		way := arrowRight
+		if i == 0 {
+			way = arrowLeft
 		}
-		path.MoveTo(x0, 0)
-		path.LineTo(x1, 6)
-		path.LineTo(x0, 12)
-		path.Close()
-		op := &vector.DrawPathOptions{AntiAlias: true}
-		op.ColorScale.ScaleWithColor(c)
-		op.ColorScale.ScaleAlpha(alpha)
-		vector.FillPath(i, &path, &vector.FillOptions{}, op)
-		return i
+		a.definedParams.GraphicImage = drawnArrow(way, 8, 12, p.TextColor.Idle)
 	}
-	return &GraphicImage{Idle: arrow(1), Disabled: arrow(0.35)}
 }
 
 // scrollTabs scrolls the tab buttons by pixels, right for more.

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"image/color"
 	"log"
+	"strings"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -35,7 +36,9 @@ type game struct {
 // keeping widgets only for the rows in view and binding them to the
 // entries as it scrolls; dragging the rows scrolls them too, and buttons
 // above select an entry far off and scroll to it. Inventory: entries shown
-// as widgets of their own, the items held or all of them.
+// as widgets of their own, the items held or all of them. Notices: a few
+// notices at a time, paged one by one by the arrows, a search keeping
+// those it finds.
 func main() {
 	game := game{}
 	tabs := widget.NewTabBook(
@@ -43,6 +46,7 @@ func main() {
 			page("Editable", editablePage(&game)),
 			page("Long", longPage()),
 			page("Inventory", inventoryPage()),
+			page("Notices", noticesPage()),
 		),
 		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
@@ -199,6 +203,61 @@ func inventoryPage() *widget.Container {
 	controls := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(20))))
 	controls.AddChild(use, hide)
 	root.AddChild(controls, list)
+	return root
+}
+
+// notice is a message for the player: a title and a line or more under it.
+type notice struct{ title, body string }
+
+// noticesPage is an inbox: notices of their own heights, a few in view,
+// the arrows over and under them bringing the next or the one before to
+// the top, faded at the ends (Arrows). The wheel, a drag and the keys
+// scroll them too; the search above keeps the notices whose words it finds
+// (SetFilter), the arrows going once they all fit.
+func noticesPage() *widget.Container {
+	root := column()
+	notices := []any{
+		&notice{"Game saved", "Your progress is saved."},
+		&notice{"A friend is online", "Mira joined the game. Send a message to invite them to your crew."},
+		&notice{"Achievement", "First steps: you finished the tutorial."},
+		&notice{"Update ready", "Restart the game to get the latest fixes."},
+		&notice{"Storage almost full", "The cargo hold has room for three more crates. Sell or drop some to make room for what you find next."},
+		&notice{"Daily reward", "A crate of supplies waits in your hangar."},
+		&notice{"Achievement", "Explorer: you visited ten places."},
+		&notice{"Event", "The race starts in an hour."},
+	}
+	n := func(e any) *notice { return e.(*notice) }
+	list := widget.NewList(
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 300}))),
+		widget.ListOpts.Entries(notices),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			card := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+				widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(4),
+				widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(8)))))
+			card.AddChild(
+				widget.NewText(widget.TextOpts.TextLabel(n(e).title)),
+				widget.NewText(widget.TextOpts.TextLabel(n(e).body), widget.TextOpts.MaxWidth(300)),
+			)
+			return card
+		}),
+		widget.ListOpts.Arrows(),
+		widget.ListOpts.DragToScroll(),
+	)
+	search := widget.NewTextInput(
+		widget.TextInputOpts.Placeholder("Search"),
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})),
+		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
+			words := strings.ToLower(args.InputText)
+			if words == "" {
+				list.SetFilter(nil)
+				return
+			}
+			list.SetFilter(func(e any) bool {
+				return strings.Contains(strings.ToLower(n(e).title+" "+n(e).body), words)
+			})
+		}))
+	root.AddChild(search, list)
 	return root
 }
 

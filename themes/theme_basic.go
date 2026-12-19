@@ -88,6 +88,10 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	scrollView := func() *widget.ScrollContainerImage {
 		return &widget.ScrollContainerImage{Idle: field, Disabled: fieldDisabled, Mask: field, Focused: fieldFocused}
 	}
+	arrow := func(c color.Color) *image.NineSlice { return small.box(c, c, 0) }
+	arrows := func() *widget.ButtonImage { // the carousel's and the lists' arrows'
+		return &widget.ButtonImage{Idle: arrow(p.arrows[0]), Hover: arrow(p.arrows[1]), Pressed: arrow(p.arrows[2]), Disabled: arrow(p.arrows[3])}
+	}
 	entryColor := p.entry
 	entryImage := s.entries(&entryColor)
 	list := func(minWidth int) *widget.ListParams {
@@ -102,6 +106,8 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			ScrollContainerPadding:      widget.NewInsetsSimple(4),
 			ScrollContainerImage:        scrollView(),
 			Slider:                      scrollbar(),
+			ArrowImage:                  arrows(),
+			ArrowColor:                  p.arrowColor,
 		}
 	}
 	button := func() *widget.ButtonParams {
@@ -118,7 +124,6 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	}
 	comboButton := button()
 	comboButton.MinSize = &img.Point{200, 0}
-	arrow := func(c color.Color) *image.NineSlice { return small.box(c, c, 0) }
 	link := func() *widget.TextLinkColor {
 		l := p.link
 		return &l
@@ -174,9 +179,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			Color:      p.text,
 		},
 		CarouselTheme: &widget.CarouselParams{
-			ArrowImage: &widget.ButtonImage{
-				Idle: arrow(p.arrows[0]), Hover: arrow(p.arrows[1]), Pressed: arrow(p.arrows[2]), Disabled: arrow(p.arrows[3]),
-			},
+			ArrowImage: arrows(),
 			ArrowColor: p.arrowColor,
 			DotColor:   p.dotColor,
 		},
