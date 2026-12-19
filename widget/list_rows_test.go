@@ -260,3 +260,46 @@ func TestList_EntryAddedValidated(t *testing.T) {
 	drv.Frames(1)
 	is.Equal(made["a"].n, 1)
 }
+
+// A list dragged to scroll shows no row pressed nor hovered: neither the
+// row pressed nor those the drag moves past where the press was. Let go,
+// the row under the pointer shows hovered again.
+func TestList_DragToScrollShowsNoPressNorHover(t *testing.T) {
+	is := is.New(t)
+	entries := make([]any, 50)
+	for i := range entries {
+		entries[i] = "Row " + strconv.Itoa(i+1)
+	}
+	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.DragToScroll(),
+		widget.ListOpts.EntryLabelFunc(label),
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 220}))))
+	_, drv := column(t, l)
+	rows := l.Rows()
+	idle := rows.Background(49)
+	at := rows.RowRect(3).Min.Add(image.Pt(20, 5))
+	drv.Cursor = at
+	drv.Frames(2)
+	hover := rows.Background(3)
+	is.True(hover != idle)
+	drv.Press(at)
+	is.True(rows.Background(3) != idle && rows.Background(3) != hover) // pressed
+	// Past the drag's threshold, it took the press.
+	for dy := 16; dy <= 64; dy += 8 {
+		drv.Cursor = at.Sub(image.Pt(0, dy))
+		drv.Frames(1)
+		for i := range entries {
+			is.Equal([3]any{dy, i, rows.Background(i)}, [3]any{dy, i, idle})
+		}
+	}
+	drv.Release()
+	drv.Frames(1)
+	under := -1
+	for i := range entries {
+		if drv.Cursor.In(rows.RowRect(i)) {
+			under = i
+		}
+	}
+	is.True(under >= 0)
+	is.Equal(rows.Background(under), hover)
+	is.Equal(l.SelectedEntry(), nil) // the drag chose nothing
+}

@@ -406,19 +406,22 @@ func (r *listRows) bind(lr *listLabelRow, i int) {
 }
 
 // background returns what entry i's row is drawn on: the selected or
-// unselected background in the row's state.
+// unselected background in the row's state. A row is pressed while the
+// press holds on it, not once a drag scrolling the rows took it, and
+// hovered while no press is down on the rows, or the keys are on it.
 func (r *listRows) background(i int) *image.NineSlice {
 	l := r.list
 	set := l.computedParams.entryUnselectedColor
 	if l.entries[i] == l.selectedEntry {
 		set = l.computedParams.entrySelectedColor
 	}
+	hovered := r.hovering && !r.widget.mouseLeftPressedInside && i == r.entryAt(r.hoverY)
 	switch {
 	case l.container.GetWidget().IsDisabled():
 		return set.Disabled
-	case i == r.pressed && set.Pressed != nil:
+	case i == r.pressed && r.widget.leftHeld() && set.Pressed != nil:
 		return set.Pressed
-	case (r.hovering && i == r.entryAt(r.hoverY) || i == l.keysOn()) && set.Hover != nil:
+	case (hovered || i == l.keysOn()) && set.Hover != nil:
 		return set.Hover
 	}
 	return set.Idle
