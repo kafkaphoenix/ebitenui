@@ -591,6 +591,7 @@ func (t *Table) showCutTip() {
 		return
 	}
 	t.hovered = at
+	t.cut.release() // a press keeps its cell's tooltip hidden, not another's
 	full, cut := t.cutText(at)
 	switch {
 	case !cut:

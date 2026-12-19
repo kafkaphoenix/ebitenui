@@ -162,6 +162,29 @@ func TestTable_CutTextTooltip(t *testing.T) {
 	is.True(!ui.IsWindowOpen(tip.Window()))
 }
 
+// A press on a cut cell, as it chooses its row, keeps that cell's tooltip
+// hidden while the pointer stays on it; another cell's shows.
+func TestTable_CutTextTooltipAfterAPress(t *testing.T) {
+	is := is.New(t)
+	tb, ui, drv := themedTable(t)
+	tb.SetColumnWidth(1, 40) // the names cut short
+	drv.Frames(1)
+	name := func(row int) image.Point {
+		return image.Pt(center(tb.Header().CellRect(1)).X, center(tb.List().Rows().RowRect(row)).Y)
+	}
+	shown := func() bool { return tb.CutTip() != nil && ui.IsWindowOpen(tb.CutTip().Window()) }
+	drv.Click(name(0))
+	drv.Frames(40)
+	is.True(!shown()) // the cell pressed
+	drv.Cursor = name(1)
+	drv.Frames(40)
+	is.True(shown())
+	is.Equal(tipLabel(tb.CutTip()), "Earth")
+	drv.Cursor = name(0) // back on the cell pressed
+	drv.Frames(40)
+	is.True(shown())
+}
+
 func tipLabel(tip *widget.ToolTip) string {
 	return entryOf[*widget.Text](tip.Content().Children()[0]).Label
 }

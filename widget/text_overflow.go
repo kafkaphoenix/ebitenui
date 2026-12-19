@@ -164,6 +164,15 @@ func (c *cutTip) show(w *Widget, label string, face *text.Face, ink color.Color)
 	w.ToolTips = append(w.ToolTips, c.tip)
 }
 
+// release ends the hold a press on the widget keeps on the tooltip until
+// the pointer leaves the widget: the pointer went on to another of its
+// texts, as a table's next cell, whose tooltip shows.
+func (c *cutTip) release() {
+	if c.tip != nil {
+		c.tip.waitOut = false
+	}
+}
+
 // hide takes the tooltip off its widget, hidden.
 func (c *cutTip) hide() {
 	w := c.on
