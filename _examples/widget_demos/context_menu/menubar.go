@@ -11,8 +11,12 @@ import (
 // a button of its own. The line under the bar tells what was chosen; Quit
 // calls quit. The bar and the menus take their looks from theme.
 func menuBarPage(ui *ebitenui.UI, theme *widget.Theme, quit func()) *widget.Container {
+	// The line under the bar, across the page, wrapped to it.
 	chosen := widget.NewText(widget.TextOpts.TextLabel("Choose from the menus"),
-		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
+		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionStart),
+		widget.TextOpts.Overflow(widget.TextOverflowWrap),
+		widget.TextOpts.Padding(&widget.Insets{Left: 20, Right: 20}),
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})))
 	tell := func(label string) { chosen.SetLabel(label) }
 
 	bar := widget.NewContainer(
