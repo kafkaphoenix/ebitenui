@@ -42,13 +42,19 @@ type UI struct {
 	// a list moves through its entries, a slider its handle. A gamepad's
 	// direction it leaves moves the focus (ChangeFocus), an Activate it
 	// leaves activates it (ActivateFocused), a Menu opens its context menu;
-	// a key's direction never moves the focus. A button pressed on two gamepads
-	// at once acts once.
+	// a key's direction moves the focus with DirectionKeysFocus on. A button
+	// pressed on two gamepads at once acts once.
 	//
 	// A context menu the keys or a gamepad open has the focus on its first
 	// widget, and gives it back as it closes. One that closes on a click
 	// (WindowCloseClick) closes too as a key or a gamepad chooses in it.
 	GamepadFocus bool
+
+	// DirectionKeysFocus, when true, has a direction from the keys, by
+	// default the arrow keys, that the focused widget leaves move the focus
+	// (ChangeFocus), as a gamepad's does; not while typing (Typing), the
+	// arrow keys moving the caret.
+	DirectionKeysFocus bool
 
 	// Repeat tells how a press held repeats (widget.RepeatSettings): a
 	// direction, from a key or a gamepad, moving the focus or a slider, and

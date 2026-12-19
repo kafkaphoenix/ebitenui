@@ -17,8 +17,9 @@ import (
 // list and the slider while they have the focus, and a gamepad moves the
 // focus on past them; A activates, B or Escape goes back. A direction held
 // repeats. On the name, A opens a keyboard to type with the gamepad. A
-// checkbox adds I, J, K and L to the directions, as a game's controls
-// menu would rebind them (UI.Bindings).
+// checkbox has the arrow keys move the focus as the D-pad does
+// (UI.DirectionKeysFocus), and one adds I, J, K and L to the directions, as
+// a game's controls menu would rebind them (UI.Bindings).
 // Manual links: buttons each told by hand where the focus goes from them,
 // W, A, S, D, Q, E, Z and C moving it.
 func main() {
@@ -81,9 +82,16 @@ func main() {
 			status.SetLabel(fmt.Sprintf("Subtitles %v", args.State == widget.Checked))
 		}),
 	)
+	var ui *ebitenui.UI
+	arrows := widget.NewCheckbox(
+		widget.CheckboxOpts.TextLabel("Arrow keys move the focus"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			ui.DirectionKeysFocus = args.State == widget.Checked
+			status.SetLabel(fmt.Sprintf("Arrow keys move the focus %v", ui.DirectionKeysFocus))
+		}),
+	)
 	// The directions on I, J, K and L too, by the UI's bindings; unticked,
 	// the defaults again.
-	var ui *ebitenui.UI
 	rebind := widget.NewCheckbox(
 		widget.CheckboxOpts.TextLabel("I, J, K and L as arrow keys"),
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
@@ -109,7 +117,7 @@ func main() {
 			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel(name) }),
 		))
 	}
-	root.AddChild(help, list, slider, combo, name, subtitles, rebind, buttons, status)
+	root.AddChild(help, list, slider, combo, name, subtitles, arrows, rebind, buttons, status)
 
 	backs := 0
 	ui = &ebitenui.UI{
@@ -127,7 +135,7 @@ func main() {
 	}
 	ui.SetFocusedWidget(list)
 
-	ebiten.SetWindowSize(500, 600)
+	ebiten.SetWindowSize(500, 640)
 	ebiten.SetWindowTitle("Ebiten UI - Focus")
 	g.ui = ui
 	if err := ebiten.RunGame(g); err != nil {

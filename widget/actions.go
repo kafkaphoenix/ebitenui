@@ -13,7 +13,8 @@ const (
 	// ActionUp to ActionRight are the directions (input.CommandUp...):
 	// arrow keys, and a gamepad's D-pad and left stick with
 	// ebitenui.UI.GamepadFocus on. Left by the focused widget, a gamepad's
-	// move the focus. A drag by the keys takes them to choose its drop
+	// move the focus, and the keys' with ebitenui.UI.DirectionKeysFocus on.
+	// A drag by the keys takes them to choose its drop
 	// target (DragAndDrop.StartDragByKeys).
 	ActionUp Action = iota
 	ActionDown

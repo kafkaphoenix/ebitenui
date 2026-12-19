@@ -64,7 +64,7 @@ func useDevices(t *testing.T, ui *ebitenui.UI) (d *uitest.Devices, press func(an
 // The focused widget takes the actions it acts on, and the UI acts on those
 // left: a gamepad's Right moves a focused slider, and its Down, which the
 // slider leaves, moves the focus. The arrow keys move the slider too, but
-// never the focus.
+// by default never the focus.
 func TestUI_FocusedWidgetTakesActions(t *testing.T) {
 	is := is.New(t)
 
@@ -85,6 +85,36 @@ func TestUI_FocusedWidgetTakesActions(t *testing.T) {
 
 	press(ebiten.StandardGamepadButtonLeftBottom)
 	is.True(ui.GetFocusedWidget() == below) // a gamepad's: the focus moves
+}
+
+// With DirectionKeysFocus on, an arrow key the focused widget leaves moves
+// the focus, as a gamepad's direction does; not while a text input has it,
+// the keys moving its caret.
+func TestUI_DirectionKeysFocus(t *testing.T) {
+	is := is.New(t)
+
+	s := focusSlider(image.Rect(0, 0, 100, 20))
+	below := focusButton(image.Rect(0, 40, 100, 60))
+	ti := widget.NewTextInput()
+	ti.GetWidget().Rect = image.Rect(0, 80, 100, 100)
+	ui := focusUI(s, below, ti)
+	ui.PrimaryTheme = themes.GetBasicDarkTheme() // the input's images and face
+	_, press := useDevices(t, ui)
+	ui.SetFocusedWidget(s)
+
+	press(ebiten.KeyArrowDown)
+	is.True(ui.GetFocusedWidget() == s) // off by default
+
+	ui.DirectionKeysFocus = true
+	press(ebiten.KeyArrowRight)
+	is.Equal(s.Current, 60)             // the slider took Right
+	is.True(ui.GetFocusedWidget() == s) // so the focus stays
+	press(ebiten.KeyArrowDown)
+	is.True(ui.GetFocusedWidget() == below) // Down left: the focus moves
+
+	ui.SetFocusedWidget(ti)
+	press(ebiten.KeyArrowUp)
+	is.True(ui.GetFocusedWidget() == ti) // typing: the focus stays
 }
 
 // A direction held repeats, from a key as from the D-pad: once as it goes

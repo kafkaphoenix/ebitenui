@@ -145,7 +145,7 @@ func stickDirection(pushed [len(directions)]float64, last int) int {
 }
 
 // actOnActionsLeft acts on the actions no widget took: a direction from a
-// gamepad moves the focus, Activate, or Press, on a window's own focus stop
+// gamepad, or from the keys with DirectionKeysFocus on, moves the focus, Activate, or Press, on a window's own focus stop
 // has the keys move the window, Activate opens the on-screen keyboard for a
 // text input or activates the focused widget, or picks up a drag source
 // (activate), Back closes the open keyboard or
@@ -155,8 +155,9 @@ func stickDirection(pushed [len(directions)]float64, last int) int {
 // holding the focus.
 func (u *UI) actOnActionsLeft() {
 	n := &u.navigation
+	keys := u.DirectionKeysFocus && !u.Typing()
 	for i, d := range directions {
-		if n.byPad[i] && n.actions.Left(d.action) {
+		if (n.byPad[i] || keys) && n.actions.Left(d.action) {
 			u.ChangeFocus(d.focus)
 		}
 	}
