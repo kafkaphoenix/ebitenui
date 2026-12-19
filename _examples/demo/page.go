@@ -1229,16 +1229,15 @@ func openWindow2(res *uiResources, ui func() *ebitenui.UI) {
 	)
 	c.AddChild(cb)
 
+	// Half the screen's size, kept in its middle.
+	screen := ui().Input().Size()
 	w := widget.NewWindow(
 		widget.WindowOpts.Modal(),
 		widget.WindowOpts.Contents(c),
 		widget.WindowOpts.CloseMode(widget.WindowCloseClickOut),
+		widget.WindowOpts.Size(screen.X/2, screen.Y/2),
+		widget.WindowOpts.Centered(),
 	)
-
-	windowSize := ui().Input().Size()
-	r := image.Rect(0, 0, windowSize.X/2, windowSize.Y/2)
-	r = r.Add(image.Point{windowSize.X * 4 / 10, windowSize.Y / 2 / 2})
-	w.SetLocation(r)
 
 	rw = ui().AddWindow(w)
 }

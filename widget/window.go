@@ -387,6 +387,18 @@ func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 	}
 }
 
+// Size sets the window's size at its place, kept within MinSize and
+// MaxSize: a window kept at a place on the screen (Anchor, Centered) needs
+// its size alone.
+func (o WindowOptions) Size(width, height int) WindowOpt {
+	return func(w *Window) {
+		w.init.Append(func() {
+			at := w.placeRect().Min
+			w.SetLocation(image.Rectangle{Min: at, Max: at.Add(image.Pt(width, height))})
+		})
+	}
+}
+
 // DrawLayer sets where the window draws among the UI's windows, in order of
 // their layers: those below 0 before the UI's container, those at 0 and
 // above (the default) after it.

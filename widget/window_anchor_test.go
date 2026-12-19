@@ -44,7 +44,7 @@ func TestWindow_Centered(t *testing.T) {
 	is := is.New(t)
 	w := widget.NewWindow(
 		widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Location(image.Rect(0, 0, 200, 100)),
+		widget.WindowOpts.Size(200, 100),
 		widget.WindowOpts.Centered(),
 	)
 	ui, drv := openWindow(t, w)
@@ -180,7 +180,8 @@ func TestWindow_AnchoredWithinItsArea(t *testing.T) {
 	is.Equal(rectOf(w), image.Rect(0, 10, 630, 480))
 }
 
-// A window placed by Location keeps within its MinSize and MaxSize.
+// A window placed by Location or sized by Size keeps within its MinSize
+// and MaxSize.
 func TestWindow_PlacedWithinItsMinAndMaxSize(t *testing.T) {
 	for _, tc := range []struct {
 		name string
@@ -189,6 +190,8 @@ func TestWindow_PlacedWithinItsMinAndMaxSize(t *testing.T) {
 	}{
 		{"located under its MinSize", widget.WindowOpts.Location(image.Rect(10, 10, 60, 60)), image.Rect(10, 10, 110, 110)},
 		{"located over its MaxSize", widget.WindowOpts.Location(image.Rect(10, 10, 510, 410)), image.Rect(10, 10, 310, 310)},
+		{"sized under its MinSize", widget.WindowOpts.Size(50, 60), image.Rect(0, 0, 100, 100)},
+		{"sized over its MaxSize", widget.WindowOpts.Size(500, 400), image.Rect(0, 0, 300, 300)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
@@ -197,6 +200,16 @@ func TestWindow_PlacedWithinItsMinAndMaxSize(t *testing.T) {
 			is.New(t).Equal(rectOf(w), tc.want)
 		})
 	}
+}
+
+// Size sets a window's size at its place: after Location, at the place
+// Location gave; its width and height each its own.
+func TestWindow_SizeKeepsItsPlace(t *testing.T) {
+	is := is.New(t)
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.WindowOpts.Location(image.Rect(10, 20, 30, 40)), widget.WindowOpts.Size(200, 100))
+	openWindow(t, w)
+	is.Equal(rectOf(w), image.Rect(10, 20, 210, 120))
 }
 
 // A dynamic window the player can resize keeps a larger size given it,
