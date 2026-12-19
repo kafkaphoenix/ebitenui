@@ -302,7 +302,7 @@ func (t *Toast) updateSwipe() {
 		if t.look() {
 			w.markChanged()
 		}
-		if !s.moving && abs(s.offset) > swipeStart {
+		if !s.moving && abs(s.offset) > w.dragSettings().Start {
 			s.moving = true
 			w.takePress()
 		}

@@ -31,7 +31,7 @@ func (t *TabBook) makeStrip() {
 		ScrollContainerOpts.TabOrder(-1), // the tab buttons take the focus, and scroll into view
 	)
 	t.tabView.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(func(a *ScrolledEventArgs) {
-		t.scrollTabs(-(a.X + a.Y) * tabWheelStep)
+		t.scrollTabs(-(a.X + a.Y) * tabWheelStep * t.tabView.GetWidget().wheelSettings().Speed)
 	}))
 	t.tabView.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *FocusEventArgs) {
 		if a.Focused && a.Widget != nil {

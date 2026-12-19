@@ -67,6 +67,17 @@ type UI struct {
 	// the player its own.
 	DoubleClick *widget.DoubleClickSettings
 
+	// Wheel tells how far the wheel and a touchpad scroll content
+	// (widget.WheelSettings): nil, unset, for widget.DefaultWheel. A game
+	// may offer the player a scroll speed.
+	Wheel *widget.WheelSettings
+
+	// Drag tells when a press becomes a drag, of a scroll view's content
+	// or a carousel's or toast's swipe, and how content flung by one slows
+	// (widget.DragSettings): nil, unset, for widget.DefaultDrag. A game may
+	// offer the player a larger start for touch screens.
+	Drag *widget.DragSettings
+
 	// Stick tells what a gamepad's sticks do by how far they are pushed
 	// (input.StickSettings): how far a direction or a command bound to a
 	// stick needs it pushed, and lets it go, and how fast it scrolls; nil,
@@ -247,6 +258,8 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 		u.Container.GetWidget().SetUIState(&u.state)
 	}
 	u.state.SetTextCache(u.TextCache)
+	u.state.SetWheel(u.Wheel)
+	u.state.SetDrag(u.Drag)
 	in := u.state.Input()
 	in.KeyFocus = u.KeyFocus
 	in.GamepadCommands = u.GamepadFocus

@@ -83,12 +83,8 @@ type Carousel struct {
 }
 
 // carouselArrowMargin is the space between an arrow and the page area's
-// side; swipeStart how far a press moves before it is a swipe, a
-// carousel's or a toast's.
-const (
-	carouselArrowMargin = 4
-	swipeStart          = 8
-)
+// side.
+const carouselArrowMargin = 4
 
 // CarouselPageChangedEventArgs tell which page a carousel moved to, and
 // from.
@@ -675,14 +671,15 @@ func (c *Carousel) updateSwipe() {
 }
 
 // followSwipe has the page follow the press off pixels across, the press
-// clicking nothing on the page once it is a swipe.
+// clicking nothing on the page once it is a swipe, past the UI's drag
+// Start (DragSettings).
 func (c *Carousel) followSwipe(off int) {
 	s := &c.swipe
 	if off != s.offset {
 		s.offset = off
 		c.widget.markChanged()
 	}
-	if !s.moving && abs(off) > swipeStart {
+	if !s.moving && abs(off) > c.widget.dragSettings().Start {
 		s.moving = true
 		c.widget.takePress()
 	}

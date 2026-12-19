@@ -393,7 +393,8 @@ func (p *ScrollPane) newBar(a int) *Slider {
 
 // wheel scrolls, for the view's ScrolledEvent, the pixels the platform's
 // settings give, or, from a device that gives only the wheel's units, a
-// notch's step. Less than a pixel waits for more.
+// notch's step, as far as the UI's wheel speed says (WheelSettings). Less
+// than a pixel waits for more.
 func (p *ScrollPane) wheel(a *ScrolledEventArgs) {
 	dy, dx := a.DY, a.DX
 	if dy == 0 {
@@ -402,8 +403,9 @@ func (p *ScrollPane) wheel(a *ScrolledEventArgs) {
 	if dx == 0 {
 		dx = a.X * p.view.notch(axisX)
 	}
-	p.scrollBy(axisY, -p.rest[axisY].take(dy))
-	p.scrollBy(axisX, -p.rest[axisX].take(dx))
+	speed := p.view.GetWidget().wheelSettings().Speed
+	p.scrollBy(axisY, -p.rest[axisY].take(dy*speed))
+	p.scrollBy(axisX, -p.rest[axisX].take(dx*speed))
 }
 
 func (p *ScrollPane) createWidget() {
