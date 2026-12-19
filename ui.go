@@ -67,6 +67,13 @@ type UI struct {
 	// the player its own.
 	DoubleClick *widget.DoubleClickSettings
 
+	// Stick tells what a gamepad's sticks do by how far they are pushed
+	// (input.StickSettings): how far a direction or a command bound to a
+	// stick needs it pushed, and lets it go, and how fast it scrolls; nil,
+	// unset, for input.DefaultStick. A game may offer the player its own,
+	// as a worn stick drifts off its middle.
+	Stick *input.StickSettings
+
 	// KeyFocus is whether the UI takes the keyboard, typed text and the
 	// gamepads' buttons and sticks, and navigates by them: off by default,
 	// the game gives it to the UI that should, one of several side by side.
@@ -244,6 +251,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	in.KeyFocus = u.KeyFocus
 	in.GamepadCommands = u.GamepadFocus
 	in.SetBindings(u.Bindings)
+	in.SetStick(u.Stick)
 	in.SetScreenTransform(u.ScreenTransform)
 	in.SetCursorUpdater(u.CursorUpdater)
 	in.Update(s)

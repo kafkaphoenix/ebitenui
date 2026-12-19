@@ -99,8 +99,9 @@ func (u *UI) moveByKeys(in *input.State) {
 	if !resizes {
 		return
 	}
-	m.grow[0] += stickSpeed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
-	m.grow[1] += stickSpeed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
+	stick := u.state.Input().Stick()
+	m.grow[0] += stick.Speed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
+	m.grow[1] += stick.Speed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
 	by := image.Pt(int(math.Round(m.grow[0])), int(math.Round(m.grow[1])))
 	m.grow[0] -= float64(by.X)
 	m.grow[1] -= float64(by.Y)

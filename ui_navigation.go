@@ -2,7 +2,6 @@ package ebitenui
 
 import (
 	"image"
-	"math"
 
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/widget"
@@ -44,17 +43,6 @@ var presses = [...]struct {
 	{widget.ActionNextTab, input.CommandNextTab},
 }
 
-// A stick bound to the directions points a way once pushed past stickPress
-// along it, and keeps pointing it until it falls under stickRelease. One
-// bound to scrolling scrolls past stickDeadZone, up to stickScroll pixels
-// an update.
-const (
-	stickPress    = 0.5
-	stickRelease  = 0.33
-	stickDeadZone = 0.2
-	stickScroll   = 12.0
-)
-
 // navigation turns the keys and the gamepads into each update's actions.
 type navigation struct {
 	actions widget.Actions
@@ -85,7 +73,7 @@ func (u *UI) giveActions() {
 	for i, d := range directions {
 		pushed[i] = in.CommandStick(d.command)
 	}
-	n.stick = stickDirection(pushed, n.stick)
+	n.stick = stickDirection(pushed, n.stick, in.Stick())
 	repeat := widget.DefaultRepeat()
 	if u.Repeat != nil {
 		repeat = *u.Repeat
@@ -127,17 +115,13 @@ func (u *UI) givePages(repeat widget.RepeatSettings) {
 }
 
 // stickDirection returns the direction the sticks pushed each direction's
-// way point, as an index into directions plus one, or 0 for none: the way
-// they are pushed furthest, past stickPress, or past stickRelease for the
-// way they pointed (last).
-func stickDirection(pushed [len(directions)]float64, last int) int {
+// way point, as an index into directions plus one, or 0 for none: of the
+// ways they point (input.StickSettings.Points, last the way they pointed),
+// the one they are pushed furthest.
+func stickDirection(pushed [len(directions)]float64, last int, stick input.StickSettings) int {
 	pointed, along := 0, 0.0
 	for i, v := range pushed {
-		threshold := stickPress
-		if i+1 == last {
-			threshold = stickRelease
-		}
-		if v >= threshold && v > along {
+		if stick.Points(v, i+1 == last) && v > along {
 			pointed, along = i+1, v
 		}
 	}
@@ -184,8 +168,9 @@ func (u *UI) actOnActionsLeft() {
 // scroll commands push it, a stick past its dead zone.
 func (u *UI) scrollFocusedPane() {
 	n := &u.navigation
-	dx := stickSpeed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
-	dy := stickSpeed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
+	stick := u.state.Input().Stick()
+	dx := stick.Speed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
+	dy := stick.Speed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
 	up, down := n.actions.Left(widget.ActionPageUp), n.actions.Left(widget.ActionPageDown)
 	if dx == 0 && dy == 0 && !up && !down {
 		return
@@ -212,16 +197,6 @@ func (u *UI) scrollPush(c input.Command) float64 {
 		return 1
 	}
 	return in.CommandStick(c)
-}
-
-// stickSpeed is the pixels a stick pushed v along an axis scrolls an
-// update: none within its dead zone, then up to stickScroll.
-func stickSpeed(v float64) float64 {
-	a := math.Abs(v)
-	if a <= stickDeadZone {
-		return 0
-	}
-	return math.Copysign(stickScroll*(a-stickDeadZone)/(1-stickDeadZone), v)
 }
 
 // openKeyboard opens the OnScreenKeyboard for the focused text input, in a

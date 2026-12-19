@@ -107,6 +107,7 @@ type State struct {
 	GamepadCommands bool
 
 	bindings, defaults                          *Bindings                  // set (SetBindings), and DefaultBindings made once
+	stickSettings                               *StickSettings             // set (SetStick)
 	commands                                    [commandCount]commandState // what the bindings hold this update
 	commandsSet                                 bool                       // whether any of commands is set
 	anyButton, anyAxis                          bool                       // a gamepad's button held, a stick off its middle
@@ -124,7 +125,7 @@ type State struct {
 	anyKey                                      bool
 	buttons, buttonJust                         [ebiten.StandardGamepadButtonMax + 1]bool
 	axes                                        [ebiten.StandardGamepadAxisMax + 1]float64
-	axesPushed                                  [ebiten.StandardGamepadAxisMax + 1]bool // past half
+	axesPushed                                  [ebiten.StandardGamepadAxisMax + 1]bool // past the stick's Press
 	device                                      Device                                  // the one last used
 	pads, padsBefore                            int                                     // gamepads connected, as of this update and the one before
 	unfocused                                   bool                                    // the zero value focused, as a new window's
@@ -200,7 +201,7 @@ func (st *State) Update(s *Snapshot) {
 
 // updateKeys takes the keys, the gamepads' buttons and sticks, with the
 // key focus, reporting whether a key went down, and whether a gamepad's
-// button did or a stick was pushed past half.
+// button did or a stick was pushed past its Press (Stick).
 func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 	// A key or button held as the key focus comes, after the UI's first
 	// update, reads as up until it is let go: it went down while another UI
@@ -235,16 +236,17 @@ func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 }
 
 // updateAxes takes the gamepads' sticks, with the key focus, reporting
-// whether one was pushed past half.
+// whether one was pushed past its Press (Stick).
 func (st *State) updateAxes(s *Snapshot) (pushedPast bool) {
 	st.anyAxis = false
+	stick := st.Stick()
 	for a, v := range s.Axes {
 		if !st.KeyFocus {
 			v = 0
 		}
 		st.axes[a] = v
 		st.anyAxis = st.anyAxis || v != 0
-		pushed := math.Abs(v) > 0.5
+		pushed := stick.Points(math.Abs(v), false)
 		pushedPast = pushedPast || pushed && !st.axesPushed[a]
 		st.axesPushed[a] = pushed
 	}
@@ -592,7 +594,8 @@ func (st *State) TouchCenter() (x, y float64, ok bool) {
 }
 
 // LastDevice is the device the player last used: the gamepad from when
-// one of its buttons goes down or its stick is pushed past half, the
+// one of its buttons goes down or its stick is pushed past its Press
+// (StickSettings), the
 // keyboard and mouse from when a key or a mouse button goes down, the
 // wheel turns, the pointer moves or the last gamepad is disconnected, and
 // before either. Held, a key or a button changes nothing.
