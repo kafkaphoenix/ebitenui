@@ -180,6 +180,25 @@ func TestWindow_AnchoredWithinItsArea(t *testing.T) {
 	is.Equal(rectOf(w), image.Rect(0, 10, 630, 480))
 }
 
+// A window placed by Location keeps within its MinSize and MaxSize.
+func TestWindow_PlacedWithinItsMinAndMaxSize(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		opt  widget.WindowOpt
+		want image.Rectangle
+	}{
+		{"located under its MinSize", widget.WindowOpts.Location(image.Rect(10, 10, 60, 60)), image.Rect(10, 10, 110, 110)},
+		{"located over its MaxSize", widget.WindowOpts.Location(image.Rect(10, 10, 510, 410)), image.Rect(10, 10, 310, 310)},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
+				widget.WindowOpts.MinSize(100, 100), widget.WindowOpts.MaxSize(300, 300), tc.opt)
+			openWindow(t, w)
+			is.New(t).Equal(rectOf(w), tc.want)
+		})
+	}
+}
+
 // A dynamic window the player can resize keeps a larger size given it,
 // is never smaller than its contents, and grows as they grow.
 func TestWindow_DynamicResizeableFitsItsContents(t *testing.T) {

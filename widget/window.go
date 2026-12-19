@@ -383,7 +383,7 @@ func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
 // MinSize and MaxSize.
 func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 	return func(w *Window) {
-		w.init.Append(func() { w.container.SetLocation(rect) })
+		w.init.Append(func() { w.SetLocation(rect) })
 	}
 }
 
