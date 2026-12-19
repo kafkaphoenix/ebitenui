@@ -346,6 +346,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	u.state.DropDeferred()
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
+	u.state.SetScreen(rect)
 	u.setupInputLayers()
 	if changed := len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
 		u.relayout()
@@ -368,7 +369,9 @@ func (u *UI) Draw(screen *ebiten.Image) {
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.relayout()
-	u.Container.SetLocation(image.Rect(0, 0, width, height))
+	rect := image.Rect(0, 0, width, height)
+	u.state.SetScreen(rect)
+	u.Container.SetLocation(rect)
 	u.settle()
 }
 

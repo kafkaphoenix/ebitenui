@@ -93,6 +93,29 @@ func TestUI_Layout(t *testing.T) {
 	}
 }
 
+// UI.Layout places an anchored window too, at its anchor on the screen
+// given, and its contents in it: a centered one, sized to them, in the
+// middle, and again on another screen.
+func TestUI_LayoutPlacesAnchoredWindows(t *testing.T) {
+	is := is.New(t)
+
+	inside := box(60, 40)
+	window := widget.NewWindow(widget.WindowOpts.Contents(column(inside)), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
+	ui := &ebitenui.UI{Container: widget.NewContainer()}
+	ui.AddWindow(window)
+
+	ui.Layout(400, 600)
+	is.Equal(window.GetContainer().GetWidget().Rect, image.Rect(170, 280, 230, 320)) // in the middle
+	is.Equal(inside.GetWidget().Rect, image.Rect(170, 280, 230, 320))
+	ui.Draw(ebiten.NewImage(400, 600))
+	is.Equal(inside.GetWidget().Rect, image.Rect(170, 280, 230, 320)) // where Draw puts it
+
+	ui.Layout(800, 600)
+	is.Equal(inside.GetWidget().Rect, image.Rect(370, 280, 430, 320)) // on another screen
+	ui.Draw(ebiten.NewImage(400, 600))
+	is.Equal(inside.GetWidget().Rect, image.Rect(170, 280, 230, 320)) // drawn on the first again
+}
+
 // UI.Layout keeps a hidden container's children where they are, as Draw
 // does.
 func TestUI_LayoutKeepsHiddenChildren(t *testing.T) {
