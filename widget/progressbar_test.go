@@ -222,3 +222,19 @@ func TestProgressBar_DisabledWithoutFill(t *testing.T) {
 	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
 	drv.Frames(1) // no panic
 }
+
+// A bar's LabelOpts reach its label's text: here at the bar's end, padded,
+// its face still the bar's.
+func TestProgressBar_LabelOpts(t *testing.T) {
+	is := is.New(t)
+	face := loadFont(t)
+	p := widget.NewProgressBar(widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.LabelFace(face),
+		widget.ProgressBarOpts.LabelOpts(widget.TextOpts.Position(widget.TextPositionEnd, widget.TextPositionCenter),
+			widget.TextOpts.Padding(&widget.Insets{Right: 6})),
+		widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(200, 20)))
+	column(t, p)
+	label := p.LabelText().ComputedParams()
+	is.Equal(label.Position.HTextPosition, widget.TextPositionEnd)
+	is.Equal(label.Padding.Right, 6)
+	is.Equal(label.Face, face)
+}

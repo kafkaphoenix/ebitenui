@@ -123,6 +123,7 @@ type ProgressBar struct {
 	level      int
 
 	labelFunc func(*ProgressBar) string
+	labelOpts []TextOpt
 	label     *Text
 	labeledAt [3]int // the value and range the label shows
 	labelSet  bool
@@ -290,6 +291,14 @@ func (o ProgressBarOptions) LabelFace(face *text.Face) ProgressBarOpt {
 // LabelColor sets the label's color over the theme's.
 func (o ProgressBarOptions) LabelColor(c color.Color) ProgressBarOpt {
 	return func(p *ProgressBar) { p.definedParams.LabelColor = c }
+}
+
+// LabelOpts sets the label's text options, after its own centering over
+// the bar: its position and padding, as at the bar's end, clear of a mark
+// low on it, or its shadow. Its face and color are LabelFace's and
+// LabelColor's.
+func (o ProgressBarOptions) LabelOpts(opts ...TextOpt) ProgressBarOpt {
+	return func(p *ProgressBar) { p.labelOpts = append(p.labelOpts, opts...) }
 }
 
 // Marks shows a mark at each of values along the bar, its milestones, in
@@ -651,7 +660,7 @@ func (p *ProgressBar) createWidget() {
 		Opts.CursorExitHandler(func(*CursorExitEventArgs) { p.hovering = false }),
 	}, p.widgetOpts...)...)
 	if p.labelFunc != nil {
-		p.label = NewText(TextOpts.Position(TextPositionCenter, TextPositionCenter))
+		p.label = NewText(append([]TextOpt{TextOpts.Position(TextPositionCenter, TextPositionCenter)}, p.labelOpts...)...)
 		p.label.GetWidget().setParent(p.widget)
 	}
 }

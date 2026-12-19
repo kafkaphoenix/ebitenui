@@ -154,10 +154,13 @@ func (g *Game) newHUD() *ebitenui.UI {
 	// Each bar's label is worked out only as its value changes.
 	bar := func(label func(*widget.ProgressBar) string, opts ...widget.ProgressBarOpt) *widget.ProgressBar {
 		return widget.NewProgressBar(append(opts, widget.ProgressBarOpts.Label(label),
-			widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(180, 22)))...)
+			widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(220, 22)))...)
 	}
 	g.health = bar(func(p *widget.ProgressBar) string { return fmt.Sprintf("Health %d/%d", p.GetCurrent(), p.Max) },
 		widget.ProgressBarOpts.Values(0, healthMax, healthMax),
+		// The label at the bar's end, clear of the mark
+		widget.ProgressBarOpts.LabelOpts(widget.TextOpts.Position(widget.TextPositionEnd, widget.TextPositionCenter),
+			widget.TextOpts.Padding(&widget.Insets{Right: 6})),
 		widget.ProgressBarOpts.FillImage(fill(60, 150, 70)),
 		// The whole bar red under the mark
 		widget.ProgressBarOpts.Zones(widget.ProgressBarZone{Until: healthLow - 1, Fill: fill(190, 50, 50)}),

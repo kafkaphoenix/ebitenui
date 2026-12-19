@@ -156,8 +156,11 @@ func main() {
 	)...)
 
 	// A health bar: all of it red at 25 or under, yellow at 50 or under,
-	// green above, telling as it empties and as it is full again.
+	// green above, telling as it empties and as it is full again; its label
+	// at its end.
 	health := widget.NewProgressBar(append(label(widget.ProgressBarPercent), size,
+		widget.ProgressBarOpts.LabelOpts(widget.TextOpts.Position(widget.TextPositionEnd, widget.TextPositionCenter),
+			widget.TextOpts.Padding(&widget.Insets{Right: 6})),
 		widget.ProgressBarOpts.EmptiedHandler(func(*widget.ProgressBarEmptiedEventArgs) { tell("Health: empty") }),
 		widget.ProgressBarOpts.FilledHandler(func(*widget.ProgressBarFilledEventArgs) { tell("Health: full again") }),
 		widget.ProgressBarOpts.Images(fill(color.NRGBA{60, 60, 60, 255}), fill(color.NRGBA{40, 180, 60, 255})),
