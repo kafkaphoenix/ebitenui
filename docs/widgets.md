@@ -88,7 +88,7 @@ Demo: `theming`.
 
 ## The interface
 
-**`ebitenui.UI`** is the root of an interface. Besides the root container, it holds the windows, the theme, and which widget has the focus. It also turns keys and gamepads into navigation (`GamepadFocus`, `DirectionKeysFocus`, `BackHandler`), by its `Bindings`; as they navigate, the pointer's hover goes until the mouse moves, so only the focus shows. It knows the device the player last used, the keyboard and mouse or a gamepad (`Input().LastDevice()`), and the gamepads connected (`Input().Pads()`): `DeviceHandler` and `GamepadsHandler` tell the game as they change, so its own hints and controls follow the device in hand, as the interface's prompts do by themselves.
+**`ebitenui.UI`** is the root of an interface. Besides the root container, it holds the windows, the theme, and which widget has the focus. It also turns keys and gamepads into navigation (`GamepadFocus`, `DirectionKeysFocus`, `BackHandler`), by its `Bindings`; as they navigate, the pointer's hover goes until the mouse moves, so only the focus shows. It knows the device the player last used, the keyboard and mouse or a gamepad (`Input().LastDevice()`), and the gamepads connected (`Input().Pads()`): `DeviceHandler` and `GamepadsHandler` tell the game as they change, so its own hints and controls follow the device in hand, as the interface's prompts do by themselves. A game that follows the device itself, by its own bindings, gives it to the interface instead (`Device`): the prompts and `DeviceHandler` follow the game's device, and the interface needs no key focus for it.
 
 A few of its methods help with special cases:
 - `Changed` tells a game that draws only frames showing something new when widgets changed the picture by themselves.
