@@ -37,10 +37,11 @@ const (
 // ToolTip shows its content over the interface for the widget it is given
 // to (Opts.ToolTip): while the pointer rests on the widget, after
 // Delay; on a finger's long press; or while keys or a gamepad have moved
-// the focus onto the widget or a widget inside it, after Delay too.
+// the focus onto the widget or a widget inside it, after Delay too. A
+// disabled widget shows it only with ShowOnDisabled.
 type ToolTip struct {
-	// Position, the origins, Delay, Offset and KeepOnHover are as the
-	// options of the same names set them (ToolTipOpts).
+	// Position, the origins, Delay, Offset, KeepOnHover and ShowOnDisabled
+	// are as the options of the same names set them (ToolTipOpts).
 	Position                ToolTipPosition
 	AnchorOriginVertical    Anchor
 	AnchorOriginHorizontal  Anchor
@@ -49,6 +50,7 @@ type ToolTip struct {
 	Delay                   time.Duration
 	Offset                  image.Point
 	KeepOnHover             bool
+	ShowOnDisabled          bool
 	content                 Containerer
 	window                  *Window
 	visible                 bool
@@ -238,6 +240,14 @@ func (o ToolTipOptions) KeepOnHover(b bool) ToolTipOpt {
 	}
 }
 
+// ShowOnDisabled shows the tooltip on its widget while it is disabled too,
+// as one telling why; by default a disabled widget shows none.
+func (o ToolTipOptions) ShowOnDisabled(b bool) ToolTipOpt {
+	return func(t *ToolTip) {
+		t.ShowOnDisabled = b
+	}
+}
+
 // Update shows or hides the tooltip of parent, its widget, as the pointer,
 // a touch and the focus go; a widget's Update calls it.
 func (t *ToolTip) Update(parent *Widget) {
@@ -289,7 +299,7 @@ func (t *ToolTip) idleState() toolTipState {
 		if !over {
 			t.waitOut = false
 		}
-		if press := pressed(parent.Input()); press || !parent.IsVisible() {
+		if press := pressed(parent.Input()); press || !parent.IsVisible() || t.offOn(parent) {
 			t.hidden(parent, press, over)
 			return nil
 		}
@@ -305,21 +315,30 @@ func (t *ToolTip) idleState() toolTipState {
 	}
 }
 
+// offOn reports whether the tooltip shows on parent no more: disabled,
+// without ShowOnDisabled.
+func (t *ToolTip) offOn(parent *Widget) bool {
+	return parent.IsDisabled() && !t.ShowOnDisabled
+}
+
 // gone reports whether what the tooltip shows for has gone, hiding it
-// then: for the focus, the focus leaving its widget or keys and gamepads
-// no longer navigating; for the pointer, a press or the pointer leaving
-// the widget, unless KeepOnHover keeps it while on the tooltip.
+// then: its widget disabled, without ShowOnDisabled; for the focus, the
+// focus leaving its widget or keys and gamepads no longer navigating; for
+// the pointer, a press or the pointer leaving the widget, unless
+// KeepOnHover keeps it while on the tooltip.
 func (t *ToolTip) gone(parent *Widget, focus bool, cp image.Point) bool {
 	press := pressed(parent.Input())
 	switch {
+	case t.offOn(parent):
 	case focus && forFocus(parent):
+		return false
 	case !focus && !press && pointerOn(parent, cp):
+		return false
 	case !focus && t.KeepOnHover && t.content.GetWidget().In(cp.X, cp.Y):
-	default:
-		t.hidden(parent, press, parent.In(cp.X, cp.Y))
-		return true
+		return false
 	}
-	return false
+	t.hidden(parent, press, parent.In(cp.X, cp.Y))
+	return true
 }
 
 // armedState waits for the delay, counted in updates, the pointer resting
