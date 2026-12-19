@@ -256,6 +256,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 			u.Container.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
 		}
 		u.previousContainer = u.Container
+		u.Container.RequestRelayout() // changed while out of the UI, maybe
 		// Close all Ephemeral Windows (tooltip/dnd/etc).
 		u.closeEphemeralWindows(0)
 	}
@@ -340,6 +341,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
 	u.setupInputLayers()
+	u.relayout()
 	u.Container.SetLocation(rect)
 	u.render(screen)
 	// Render elements that pop up (like combobox) on top of everything else
@@ -356,8 +358,22 @@ func (u *UI) Draw(screen *ebiten.Image) {
 // Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
+	u.relayout()
 	u.Container.SetLocation(image.Rect(0, 0, width, height))
 	u.placeChildren()
+}
+
+// relayout has the trees a widget asked of laid out again before they
+// draw (widget.UIState.Relayouts): the container's, or an open window's.
+func (u *UI) relayout() {
+	for _, top := range u.state.Relayouts() {
+		if top == u.Container.GetWidget() {
+			u.Container.RequestRelayout()
+		} else if w := u.windowHolding(top); w != nil {
+			w.RequestRelayout()
+		}
+	}
+	u.state.ForgetRelayouts()
 }
 
 // placeChildren lays out what changed since the UI last laid out: every
@@ -735,6 +751,7 @@ func (u *UI) addWindow(w *widget.Window) bool {
 	// when it changes. The UI hands its theme out here too, for windows
 	// added before its first update.
 	u.ThemeWindow(w)
+	w.RequestRelayout() // changed while closed, maybe
 
 	closeFunc := func() {
 		u.removeWindow(w)

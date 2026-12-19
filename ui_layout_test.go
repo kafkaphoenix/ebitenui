@@ -121,3 +121,124 @@ func TestUI_AReplacedChildLaysItsParentsOut(t *testing.T) {
 	drv.Frames(1)
 	is.Equal(after.GetWidget().Rect.Min.Y, 55)
 }
+
+// countedLayout is a layout counting the layouts it does.
+type countedLayout struct {
+	widget.Layouter
+	layouts int
+}
+
+func (c *countedLayout) Layout(widgets []widget.PreferredSizeLocateableWidget, rect image.Rectangle) {
+	c.layouts++
+	c.Layouter.Layout(widgets, rect)
+}
+
+// Layout right after a change lays the containers above it out too, as
+// the next draw would: the widget after the grown container moves.
+func TestUI_LayoutRightAfterAChange(t *testing.T) {
+	is := is.New(t)
+	inner := column(box(40, 20))
+	after := box(10, 10)
+	ui := &ebitenui.UI{Container: column(inner, after), PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	inner.AddChild(box(40, 30))
+	ui.Layout(200, 200)
+	is.Equal(after.GetWidget().Rect.Min.Y, 60) // 20, 30 and the spacings
+}
+
+// A change lays its tree out once: the frames after it lay out nothing.
+func TestUI_AChangeLaysOutOnce(t *testing.T) {
+	is := is.New(t)
+	layout := &countedLayout{Layouter: widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))}
+	inner := column(box(40, 20))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(layout))
+	root.AddChild(inner)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(2)
+	before := layout.layouts
+	inner.AddChild(box(40, 30))
+	drv.Frames(3)
+	is.Equal(layout.layouts, before+1)
+}
+
+// A widget a handler hides, as a click's, gives its room up in the frame it
+// goes: the widget after it moves up.
+func TestUI_AWidgetAHandlerHidesGivesItsRoomAtOnce(t *testing.T) {
+	is := is.New(t)
+	gone := box(40, 30)
+	hide := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) {
+			gone.GetWidget().SetVisibility(widget.VisibilityNone)
+		}))
+	after := box(10, 10)
+	ui := &ebitenui.UI{Container: column(hide, gone, after), PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.ClickIn(hide.GetWidget().Rect)
+	is.Equal(after.GetWidget().Rect.Min.Y, 25) // under the button, at once
+}
+
+// windowOf returns a window of contents at 10, 10, 100 by 180 pixels.
+func windowOf(contents *widget.Container) *widget.Window {
+	w := widget.NewWindow(widget.WindowOpts.Contents(contents))
+	w.SetLocation(image.Rect(10, 10, 110, 190))
+	return w
+}
+
+// A child a handler adds in a window, as a click's, lays the window's
+// containers out in the frame it comes: the widget after its container
+// moves.
+func TestUI_AWindowLaysOutAChildAHandlerAdds(t *testing.T) {
+	is := is.New(t)
+	var inner *widget.Container
+	add := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { inner.AddChild(box(40, 30)) }))
+	inner = column(add)
+	after := box(10, 10)
+	ui := &ebitenui.UI{Container: column(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(windowOf(column(inner, after)))
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	drv.ClickIn(add.GetWidget().Rect)
+	is.Equal(after.GetWidget().Rect.Min.Y, 70) // 10, 20, 30 and the spacings
+}
+
+// A window changed while closed is laid out anew as it opens again: the
+// widget after the container grown meanwhile moves.
+func TestUI_AWindowChangedWhileClosed(t *testing.T) {
+	is := is.New(t)
+	inner := column(box(40, 20))
+	after := box(10, 10)
+	win := windowOf(column(inner, after))
+	ui := &ebitenui.UI{Container: column(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(win)
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	win.Close()
+	drv.Frames(1)
+	inner.AddChild(box(40, 30))
+	ui.AddWindow(win)
+	drv.Frames(1)
+	is.Equal(after.GetWidget().Rect.Min.Y, 70) // 10, 20, 30 and the spacings
+}
+
+// A container changed while another was the UI's is laid out anew as it
+// comes back: the widget after the container grown meanwhile moves.
+func TestUI_AContainerChangedWhileAway(t *testing.T) {
+	is := is.New(t)
+	inner := column(box(40, 20))
+	after := box(10, 10)
+	first := column(inner, after)
+	ui := &ebitenui.UI{Container: first, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	ui.Container = column()
+	drv.Frames(1)
+	inner.AddChild(box(40, 30))
+	drv.Frames(1)
+	ui.Container = first
+	drv.Frames(1)
+	is.Equal(after.GetWidget().Rect.Min.Y, 60) // 20, 30 and the spacings
+}

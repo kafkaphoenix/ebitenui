@@ -186,6 +186,7 @@ func (p *ScrollPane) SetMaxHeight(h int) {
 	p.maxHeight = h
 	p.view.GetWidget().LayoutData = GridLayoutData{MaxHeight: h}
 	p.container.RequestRelayout()
+	p.container.GetWidget().relayoutTree() // its preferred height changed
 }
 
 // GetWidget implements HasWidget.
@@ -240,9 +241,7 @@ func (p *ScrollPane) Render(screen *ebiten.Image) {
 func (p *ScrollPane) Update(updObj *UpdateObject) {
 	p.init.Do()
 	p.container.Update(updObj)
-	if p.fit() {
-		updObj.RelayoutRequested = true // the pane's size changed: laid out again before it draws
-	}
+	p.fit()
 }
 
 // GetFocusers returns the widgets in the content that take the focus and
@@ -267,13 +266,12 @@ func (p *ScrollPane) GetDropTargets() []HasWidget {
 // fit fits each scrollbar to the content as last laid out, reporting
 // whether a ScrollbarAutoReflow one showed or hid; before the view is first
 // laid out it leaves the scroll as it is, as given before.
-func (p *ScrollPane) fit() bool {
+func (p *ScrollPane) fit() {
 	if p.view.GetWidget().Rect.Empty() {
-		return false
+		return
 	}
-	y := p.fitAxis(axisY, p.spanOf(axisY), &p.view.ScrollTop)
-	x := p.fitAxis(axisX, p.spanOf(axisX), &p.view.ScrollLeft)
-	return y || x
+	p.fitAxis(axisY, p.spanOf(axisY), &p.view.ScrollTop)
+	p.fitAxis(axisX, p.spanOf(axisX), &p.view.ScrollLeft)
 }
 
 // spanOf returns the pixels of content past the view along axis a, as
@@ -294,14 +292,12 @@ func (p *ScrollPane) spanOf(a int) int {
 // ScrollbarAutoReflow, while the content overflows, and keeps it and
 // scroll, the view's that way, together: a scrollbar moved since the last
 // fit, dragged or set by the game, scrolls the view; otherwise it follows
-// the view. Content that comes to fit is scrolled back to its start. It
-// reports whether a ScrollbarAutoReflow scrollbar showed or hid.
-func (p *ScrollPane) fitAxis(a, span int, scroll *float64) bool {
+// the view. Content that comes to fit is scrolled back to its start.
+func (p *ScrollPane) fitAxis(a, span int, scroll *float64) {
 	bar := p.bars[a]
 	if span == 0 {
 		*scroll = 0 // fitting, at its start
 	}
-	reflowed := false
 	if span != p.span[a] {
 		p.span[a] = span
 		if bar != nil {
@@ -310,33 +306,32 @@ func (p *ScrollPane) fitAxis(a, span int, scroll *float64) bool {
 			case ScrollbarAuto:
 				bar.GetWidget().SetVisibility(visibleIf(span > 0))
 			case ScrollbarAutoReflow:
-				reflowed = p.reflow(a, span > 0)
+				p.reflow(a, span > 0)
 			case ScrollbarAlways, ScrollbarNever: // shown always, or no scrollbar
 			}
 		}
 	}
 	if bar == nil {
-		return reflowed
+		return
 	}
 	if bar.Current != p.barAt[a] && span > 0 { // moved by hand or by the game
 		*scroll = min(1, max(0, float64(bar.Current)/float64(span)))
 	}
 	p.barAt[a] = int(math.Round(*scroll * float64(span)))
 	bar.Current = p.barAt[a]
-	return reflowed
 }
 
 // reflow shows or hides the ScrollbarAutoReflow scrollbar along axis a,
 // hidden with no room: the grid one column while the vertical one is, the
-// horizontal one under the view still. It reports whether it changed.
-func (p *ScrollPane) reflow(a int, shown bool) bool {
+// horizontal one under the view still.
+func (p *ScrollPane) reflow(a int, shown bool) {
 	v := VisibilityNone
 	if shown {
 		v = VisibilityShow
 	}
 	w := p.bars[a].GetWidget()
 	if w.GetVisibility() == v {
-		return false
+		return
 	}
 	w.SetVisibility(v)
 	if a == axisY {
@@ -346,7 +341,6 @@ func (p *ScrollPane) reflow(a int, shown bool) bool {
 		}
 	}
 	p.container.RequestRelayout()
-	return true
 }
 
 // scrollBy scrolls the view d pixels along axis a, toward the content's

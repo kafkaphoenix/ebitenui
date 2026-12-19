@@ -112,21 +112,19 @@ func (t *TabBook) scrollTabs(by float64) {
 
 // fitStrip shows the arrows while the tab buttons are wider than their
 // bar, the bar's grid three columns, and hides them, one column, while they
-// fit; it fades an arrow at the tabs' end. It reports whether the arrows
-// showed or hid.
-func (t *TabBook) fitStrip() bool {
+// fit; it fades an arrow at the tabs' end.
+func (t *TabBook) fitStrip() {
 	if t.tabView == nil {
-		return false
+		return
 	}
 	room := t.strip.GetWidget().Rect.Dx()
 	if room == 0 {
-		return false // not laid out yet
+		return // not laid out yet
 	}
 	t.scrollToTab()
 	w, _ := t.btnContainer.PreferredSize()
 	over := w > room
-	changed := over != t.overflows
-	if changed {
+	if over != t.overflows {
 		t.overflows = over
 		v, columns, stretch := VisibilityNone, 1, []bool{true}
 		if over {
@@ -140,5 +138,4 @@ func (t *TabBook) fitStrip() bool {
 	}
 	t.arrows[0].GetWidget().Disabled = t.tabView.ScrollLeft <= 0
 	t.arrows[1].GetWidget().Disabled = t.tabView.ScrollLeft >= 1
-	return changed
 }

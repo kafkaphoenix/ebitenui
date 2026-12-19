@@ -6,6 +6,9 @@ import (
 	"testing"
 	"weak"
 
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/ebitenui/ebitenui/input"
@@ -107,4 +110,40 @@ func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
 	runtime.GC()
 	is.True(gone.Value() == nil)
 	runtime.KeepAlive(child)
+}
+
+// A child a handler adds, as a click's, is laid out with its parents in
+// the frame it comes: the column centered on the screen grows around it,
+// both where they will stay.
+func TestContainer_ChildAddedByAHandlerLaidOutAtOnce(t *testing.T) {
+	is := is.New(t)
+	box := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter})))
+	added := newSimpleWidget(100, 40, nil)
+	add := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 40)),
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { box.AddChild(added) }))
+	box.AddChild(add)
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	root.AddChild(box)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv.Frames(1)
+
+	drv.ClickIn(add.GetWidget().Rect)
+	is.Equal(box.GetWidget().Rect, image.Rect(270, 200, 370, 280))   // grown, centered
+	is.Equal(added.GetWidget().Rect, image.Rect(270, 240, 370, 280)) // under the button
+}
+
+// Widgets of one tree each asking for its layout again name its top once:
+// the UI lays it out once, not once for each.
+func TestContainer_ATreeAskedTwiceNamedOnce(t *testing.T) {
+	is := is.New(t)
+	a, b := newSimpleWidget(10, 10, nil), newSimpleWidget(10, 10, nil)
+	tree := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	tree.AddChild(a, b)
+	s := stateOf(tree)
+	a.GetWidget().SetVisibility(widget.VisibilityNone)
+	b.GetWidget().SetVisibility(widget.VisibilityNone)
+	is.Equal(s.Relayouts(), []*widget.Widget{tree.GetWidget()})
 }

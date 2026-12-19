@@ -375,9 +375,7 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 			t.turn(1)
 		}
 	}
-	if t.fitStrip() {
-		updObj.RelayoutRequested = true // the arrows showed or hid: laid out again before it draws
-	}
+	t.fitStrip()
 }
 
 // turn shows the tab dir from the one shown, round, past disabled ones,

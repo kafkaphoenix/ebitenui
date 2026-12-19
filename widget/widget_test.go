@@ -186,6 +186,19 @@ func changesSince(count func() uint64, before uint64) int {
 // share, as a press one of them takes over.
 func inUI(w any) { stateOf(w) }
 
+// relayoutAsked returns a reader of whether an update of w, or anything
+// since the last read, asked w's UI to lay a tree out again, giving w a UI
+// of its own when it is in none.
+func relayoutAsked(w widget.Updater) func() bool {
+	s := stateOf(w)
+	return func() bool {
+		w.Update(&widget.UpdateObject{})
+		asked := len(s.Relayouts()) > 0
+		s.ForgetRelayouts()
+		return asked
+	}
+}
+
 // testInput is the input of a widget's UI in a test, with the key focus,
 // read from the stand-in devices a frame at a time.
 type testInput struct {

@@ -80,6 +80,24 @@ func TestNotifications_Stacked(t *testing.T) {
 	is.Equal(shown(n), []string{"Second", "Third"}) // the first gone, the third below
 }
 
+// A notice gone, those left take their places in the frame it goes: in
+// notifications centered on the screen, the one left at its middle.
+func TestNotifications_ThoseLeftPlacedAsOneGoes(t *testing.T) {
+	is := is.New(t)
+	n, _, drv := showNotifications(t, widget.NotificationsOpts.Limit(2),
+		widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter}))))
+	n.PushText("First")
+	drv.Frames(2)
+	n.PushText("Second")
+	for len(shown(n)) == 2 {
+		drv.Frames(1)
+	}
+	is.Equal(shown(n), []string{"Second"})
+	r := n.Container().Children()[0].GetWidget().Rect
+	is.Equal((r.Min.Y+r.Max.Y)/2, 240) // at the middle at once
+}
+
 // A notice can be any widget, as an icon beside a title.
 func TestNotifications_Content(t *testing.T) {
 	is := is.New(t)

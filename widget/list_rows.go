@@ -142,7 +142,7 @@ func (r *listRows) changed() {
 
 // relayout has the list lay its rows out again, as their size changed.
 func (r *listRows) relayout() {
-	r.widget.relayoutParent = true
+	r.widget.relayoutTree()
 	if r.list.container != nil {
 		r.list.container.RequestRelayout()
 	}
@@ -401,7 +401,7 @@ func (r *listRows) bind(lr *listLabelRow, i int) {
 	}
 	if w > r.widest {
 		r.widest = w
-		r.widget.relayoutParent = true // the content grew wider
+		r.widget.relayoutTree() // the content grew wider
 	}
 }
 

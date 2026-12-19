@@ -484,8 +484,8 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 	}
 }
 
-// A text whose label changes its size asks for the layout to be done
-// again, through its parent's update; one whose size stays does not.
+// A text whose label changes its size asks its UI to lay its tree out
+// again; one whose size stays does not.
 func TestText_RelayoutWhenResized(t *testing.T) {
 	is := is.New(t)
 
@@ -493,11 +493,7 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	parent := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	parent.AddChild(tw)
 	parent.Validate()
-	relayout := func() bool {
-		u := &widget.UpdateObject{}
-		parent.Update(u)
-		return u.RelayoutRequested
-	}
+	relayout := relayoutAsked(parent)
 	relayout() // added: lays out anyway
 
 	tw.Label = "a much longer label"

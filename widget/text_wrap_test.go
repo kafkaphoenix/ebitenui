@@ -70,7 +70,7 @@ func TestText_WrapTallensItsPlace(t *testing.T) {
 	is.Equal(txt.GetWidget().Rect.Dy(), one)
 }
 
-// A text laid out asks for the layout to be done again once as its size
+// A text laid out asks its UI to lay its tree out again once as its size
 // changes, though its draw measured it first, and not again until laid
 // out.
 func TestText_RelayoutOnceLaidOut(t *testing.T) {
@@ -82,11 +82,7 @@ func TestText_RelayoutOnceLaidOut(t *testing.T) {
 	parent.SetLocation(image.Rect(0, 0, 300, 100))
 	screen := ebiten.NewImage(300, 100)
 	parent.Render(screen) // laid out
-	relayout := func() bool {
-		u := &widget.UpdateObject{}
-		parent.Update(u)
-		return u.RelayoutRequested
-	}
+	relayout := relayoutAsked(parent)
 	relayout()
 	tw.Label = "a much longer label"
 	parent.Render(screen) // drawn, its new size measured

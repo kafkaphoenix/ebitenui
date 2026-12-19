@@ -732,7 +732,9 @@ func (c *Checklist) layout() {
 	h := y + pad.Bottom
 	if w != c.prefW || h != c.prefH {
 		c.prefW, c.prefH = w, h
-		c.widget.relayoutParent = c.laidOut
+		if c.laidOut {
+			c.widget.relayoutTree()
+		}
 	}
 	c.laidOut = true
 }

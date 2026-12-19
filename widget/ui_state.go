@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"slices"
+
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -36,6 +38,33 @@ type UIState struct {
 	// widget takes dismisses.
 	toast    *Toast
 	toastAge int
+	// relayouts are the tops of its trees to lay out again (relayoutTree).
+	relayouts []*Widget
+}
+
+// relayoutTree has the widget's tree laid out again before it next draws,
+// as the widget changed what its parents lay it out by: its children, its
+// size, whether it shows. Its UI lays the tree out as its draw begins
+// (UIState.Relayouts), however the change came: in an update, a handler,
+// or the game's code between frames. A tree in no UI is laid out as it
+// joins one.
+func (w *Widget) relayoutTree() {
+	r := w.root()
+	if s := r.uiState; s != nil && !slices.Contains(s.relayouts, r) {
+		s.relayouts = append(s.relayouts, r)
+	}
+}
+
+// Relayouts returns the tops of the UI's trees, its container's or a
+// window's, a widget changed what its parents lay it out by in since
+// ForgetRelayouts; the slice is the state's own. The UI lays them out
+// again as its draw begins; applications don't need to.
+func (s *UIState) Relayouts() []*Widget { return s.relayouts }
+
+// ForgetRelayouts forgets the tops Relayouts returns, laid out again.
+func (s *UIState) ForgetRelayouts() {
+	clear(s.relayouts)
+	s.relayouts = s.relayouts[:0]
 }
 
 // offerToast offers t, showing and dismissible, shown age updates ago, to

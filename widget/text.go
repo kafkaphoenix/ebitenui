@@ -528,9 +528,9 @@ func (t *Text) relayoutIfResized() {
 	switch {
 	case t.toldOnce && size != t.told:
 		t.told = size
-		t.widget.relayoutParent = true
+		t.widget.relayoutTree()
 	case !t.toldOnce && size != before:
-		t.widget.relayoutParent = true
+		t.widget.relayoutTree()
 	}
 }
 
