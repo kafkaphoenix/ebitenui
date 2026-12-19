@@ -124,7 +124,7 @@ func textPage() (*widget.Container, *widget.Button) {
 	// Buttons calling the player's eye, one in each attention style: a
 	// pulsing border, the text's color turning gold and back, a band of
 	// light sweeping across. A click on one gives it up, as a reward
-	// claimed would.
+	// claimed would, saying so; another click calls again.
 	calling := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(12))),
@@ -148,7 +148,13 @@ func textPage() (*widget.Container, *widget.Button) {
 			widget.ButtonOpts.Attention(a.style),
 			widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(160, 0)),
 			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+				if args.Button.Attention() == widget.ButtonAttentionNone {
+					args.Button.SetAttention(a.style)
+					args.Button.SetText(a.label)
+					return
+				}
 				args.Button.SetAttention(widget.ButtonAttentionNone)
+				args.Button.SetText(a.label + ": claimed")
 			}),
 		))
 	}
