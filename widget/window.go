@@ -409,26 +409,34 @@ func (w *Window) Close() {
 // by the transition's offset.
 func (w *Window) SetLocation(rect image.Rectangle) {
 	if rect != w.placeRect() {
-		if w.MinSize != nil {
-			if rect.Dx() < w.MinSize.X {
-				rect.Max.X = rect.Min.X + w.MinSize.X
-			}
-			if rect.Dy() < w.MinSize.Y && !w.minimized { // collapsed to its title: no height kept
-				rect.Max.Y = rect.Min.Y + w.MinSize.Y
-			}
-		}
-
-		if w.MaxSize != nil {
-			if rect.Dx() > w.MaxSize.X {
-				rect.Max.X = rect.Min.X + w.MaxSize.X
-			}
-			if rect.Dy() > w.MaxSize.Y {
-				rect.Max.Y = rect.Min.Y + w.MaxSize.Y
-			}
-		}
-
+		rect.Max = rect.Min.Add(w.bounded(rect.Size()))
 		w.container.SetLocation(rect.Add(w.shownAt))
 	}
+}
+
+// PreferredSize returns the size the window prefers: its title bar's and
+// its contents' together, within MinSize and MaxSize. Measured in its
+// theme, in a UI or after UI.ThemeWindow, the window placed at that size
+// shows its contents whole.
+func (w *Window) PreferredSize() (int, int) {
+	w.init.Do()
+	s := w.bounded(image.Pt(w.container.PreferredSize()))
+	return s.X, s.Y
+}
+
+// bounded is size within MinSize and MaxSize; minimized, collapsed to its
+// title, the window keeps no height.
+func (w *Window) bounded(size image.Point) image.Point {
+	if w.MinSize != nil {
+		size.X = max(size.X, w.MinSize.X)
+		if !w.minimized {
+			size.Y = max(size.Y, w.MinSize.Y)
+		}
+	}
+	if w.MaxSize != nil {
+		size = image.Pt(min(size.X, w.MaxSize.X), min(size.Y, w.MaxSize.Y))
+	}
+	return size
 }
 
 // Location returns the window's size and place on the screen, as

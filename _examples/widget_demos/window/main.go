@@ -134,9 +134,10 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			if !ui.IsWindowOpen(win) {
 				btn.SetText("Close " + label)
-				// Get the preferred size of the content
-				x, y := win.Contents.PreferredSize()
-				// Create a rect with the preferred size of the content
+				// The window's preferred size, its title bar's and its contents'
+				// together, measured in the UI's theme before it opens.
+				ui.ThemeWindow(win)
+				x, y := win.PreferredSize()
 				r := image.Rect(0, 0, x, y)
 				// Use the Add method to move the window to the specified point
 				r = r.Add(winPos)

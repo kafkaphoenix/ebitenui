@@ -13,9 +13,10 @@ type WindowMinimizedEventArgs struct {
 type WindowMinimizedHandlerFunc func(args *WindowMinimizedEventArgs)
 
 // Title gives the window a title bar showing title at its start, in the
-// theme's window look (WindowParams): drag it with Draggable, and give it
-// buttons with CloseButton and MinimizeButton. It takes the place of a
-// TitleBar given.
+// theme's window look (WindowParams), cut with "…" before the bar's
+// buttons when the bar is narrower (TextOverflowEllipsis): drag it with
+// Draggable, and give it buttons with CloseButton and MinimizeButton. It
+// takes the place of a TitleBar given.
 func (o WindowOptions) Title(title string) WindowOpt {
 	return func(w *Window) {
 		if w.title == nil {
@@ -122,7 +123,7 @@ func (t *windowTitle) build(withClose, withMinimize bool) {
 		GridLayoutOpts.Stretch(columns, []bool{true}))
 	t.Container = NewContainer(ContainerOpts.Layout(t.layout), ContainerOpts.WidgetOpts(Opts.TrackHover(true)))
 	t.text = NewText(TextOpts.TextLabel(t.label), TextOpts.Position(TextPositionStart, TextPositionCenter),
-		TextOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})))
+		TextOpts.Overflow(TextOverflowEllipsis), TextOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{VerticalPosition: GridLayoutPositionCenter})))
 	t.AddChild(t.text)
 	button := func(clicked func()) *Button {
 		b := NewButton(ButtonOpts.Graphic(&GraphicImage{}),
