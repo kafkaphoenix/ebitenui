@@ -484,7 +484,11 @@ func (c *Carousel) drawnArrow(left bool) *GraphicImage {
 		i = 1
 	}
 	if c.ownArrows[i] == nil || c.arrowsFor[i] != k {
-		c.ownArrows[i], c.arrowsFor[i] = c.arrow(left), k
+		way, s := arrowRight, *c.computedParams.ArrowSize
+		if left {
+			way = arrowLeft
+		}
+		c.ownArrows[i], c.arrowsFor[i] = drawnArrow(way, s.X/2, s.Y/2, c.computedParams.ArrowColor), k
 	}
 	return c.ownArrows[i]
 }
@@ -494,31 +498,6 @@ type carouselArrowKey struct {
 	color [4]uint32
 	size  img.Point
 	left  bool
-}
-
-// arrow draws an arrow pointing left or right, in ArrowColor, and faded
-// for an arrow that can't move the carousel.
-func (c *Carousel) arrow(left bool) *GraphicImage {
-	s := *c.computedParams.ArrowSize
-	w, h := s.X/2, s.Y/2
-	arrow := func(alpha float32) *ebiten.Image {
-		i := ebiten.NewImage(w, h)
-		var path vector.Path
-		x0, x1 := float32(0), float32(w)
-		if left {
-			x0, x1 = x1, x0
-		}
-		path.MoveTo(x0, 0)
-		path.LineTo(x1, float32(h)/2)
-		path.LineTo(x0, float32(h))
-		path.Close()
-		op := &vector.DrawPathOptions{AntiAlias: true}
-		op.ColorScale.ScaleWithColor(c.computedParams.ArrowColor)
-		op.ColorScale.ScaleAlpha(alpha)
-		vector.FillPath(i, &path, &vector.FillOptions{}, op)
-		return i
-	}
-	return &GraphicImage{Idle: arrow(1), Disabled: arrow(0.35)}
 }
 
 // dotRow returns the height of the dots' row, 0 without dots.
