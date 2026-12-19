@@ -26,7 +26,7 @@ func main() {
 	face := theme.DefaultFace
 	status := widget.NewText(widget.TextOpts.Text("Swipe a toast or press Escape.", face, color.White))
 	dismissed := func(a *widget.ToastDismissedEventArgs) {
-		status.Label = fmt.Sprintf("Dismissed: %s", a.Message)
+		status.SetLabel(fmt.Sprintf("Dismissed: %s", a.Message))
 	}
 	toastOpts := func(d time.Duration) []widget.ToastOpt {
 		return []widget.ToastOpt{
@@ -74,7 +74,7 @@ func main() {
 	}
 
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme,
-		BackHandler: func() { status.Label = "Back: no toast to dismiss" }}
+		BackHandler: func() { status.SetLabel("Back: no toast to dismiss") }}
 	ebiten.SetWindowSize(720, 420)
 	ebiten.SetWindowTitle("Ebiten UI - Toast")
 	if err := ebiten.RunGame(&game{ui: ui}); err != nil {

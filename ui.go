@@ -42,13 +42,19 @@ type UI struct {
 	// a list moves through its entries, a slider its handle. A gamepad's
 	// direction it leaves moves the focus (ChangeFocus), an Activate it
 	// leaves activates it (ActivateFocused), a Menu opens its context menu;
-	// a key's direction never moves the focus. A button pressed on two gamepads
-	// at once acts once.
+	// a key's direction moves the focus with DirectionKeysFocus on. A button
+	// pressed on two gamepads at once acts once.
 	//
 	// A context menu the keys or a gamepad open has the focus on its first
 	// widget, and gives it back as it closes. One that closes on a click
 	// (WindowCloseClick) closes too as a key or a gamepad chooses in it.
 	GamepadFocus bool
+
+	// DirectionKeysFocus, when true, has a direction from the keys, by
+	// default the arrow keys, that the focused widget leaves move the focus
+	// (ChangeFocus), as a gamepad's does; not while typing (Typing), the
+	// arrow keys moving the caret.
+	DirectionKeysFocus bool
 
 	// Repeat tells how a press held repeats (widget.RepeatSettings): a
 	// direction, from a key or a gamepad, moving the focus or a slider, and
@@ -256,6 +262,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 			u.Container.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
 		}
 		u.previousContainer = u.Container
+		u.Container.RequestRelayout() // changed while out of the UI, maybe
 		// Close all Ephemeral Windows (tooltip/dnd/etc).
 		u.closeEphemeralWindows(0)
 	}
@@ -339,8 +346,13 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	u.state.DropDeferred()
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
+	u.state.SetScreen(rect)
 	u.setupInputLayers()
-	u.Container.SetLocation(rect)
+	if changed := len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
+		u.relayout()
+		u.Container.SetLocation(rect)
+		u.settle()
+	}
 	u.render(screen)
 	// Render elements that pop up (like combobox) on top of everything else
 	u.state.RenderDeferred(screen)
@@ -356,8 +368,36 @@ func (u *UI) Draw(screen *ebiten.Image) {
 // Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
-	u.Container.SetLocation(image.Rect(0, 0, width, height))
+	u.relayout()
+	rect := image.Rect(0, 0, width, height)
+	u.state.SetScreen(rect)
+	u.Container.SetLocation(rect)
+	u.settle()
+}
+
+// settle lays out what changed, and once more what asked, as it was
+// placed, for its parents to be laid out again: a text wrapping at another
+// width, taller or shorter there, as a window is resized. What asks again
+// is laid out as the next frame draws.
+func (u *UI) settle() {
 	u.placeChildren()
+	if len(u.state.Relayouts()) > 0 {
+		u.relayout()
+		u.placeChildren()
+	}
+}
+
+// relayout has the trees a widget asked of laid out again before they
+// draw (widget.UIState.Relayouts): the container's, or an open window's.
+func (u *UI) relayout() {
+	for _, top := range u.state.Relayouts() {
+		if top == u.Container.GetWidget() {
+			u.Container.RequestRelayout()
+		} else if w := u.windowHolding(top); w != nil {
+			w.RequestRelayout()
+		}
+	}
+	u.state.ForgetRelayouts()
 }
 
 // placeChildren lays out what changed since the UI last laid out: every
@@ -735,6 +775,7 @@ func (u *UI) addWindow(w *widget.Window) bool {
 	// when it changes. The UI hands its theme out here too, for windows
 	// added before its first update.
 	u.ThemeWindow(w)
+	w.RequestRelayout() // changed while closed, maybe
 
 	closeFunc := func() {
 		u.removeWindow(w)

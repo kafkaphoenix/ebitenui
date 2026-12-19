@@ -216,3 +216,42 @@ func TestTextArea_DragsAndPlacesItsParts(t *testing.T) {
 	is.Equal(dragged.VSlider().GetWidget().Rect.Min.X-view.Max.X, 9)
 	is.Equal(dragged.ScrollContainer().ViewRect().Min.Sub(view.Min), image.Pt(7, 7))
 }
+
+// A log the game adds to after the UI's update grows its area in that
+// frame, the scrollbar never showing while the area grows to fit.
+func TestTextArea_GrowsWithItsLog(t *testing.T) {
+	is := is.New(t)
+	log := widget.NewTextArea(widget.TextAreaOpts.FontFace(loadFont(t)), widget.TextAreaOpts.MaxLines(5),
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 40))))
+	ui, _ := column(t, log)
+	drv, change := changer(t, ui)
+	for i := range 7 {
+		change(func() { log.AppendText("Event " + strings.Repeat("I", i+1) + "\n") })
+		_, h := log.PreferredSize()
+		is.Equal(log.GetWidget().Rect.Dy(), h)
+		drv.Frames(1)
+		is.True(!log.VSlider().GetWidget().IsVisible())
+	}
+}
+
+// A text area as tall as its text follows the width it is given: narrower,
+// its text wraps onto more lines and it grows in that frame, its scrollbar
+// never showing; wider again, it shrinks back.
+func TestTextArea_FollowsItsWidth(t *testing.T) {
+	is := is.New(t)
+	area := widget.NewTextArea(widget.TextAreaOpts.FontFace(loadFont(t)),
+		widget.TextAreaOpts.Text("a line long enough to wrap on a narrow screen\nand another as long as the first one"),
+		widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true}))))
+	_, drv := column(t, area)
+	tall := area.GetWidget().Rect.Dy()
+	drv.Resize(200, 480)
+	drv.Frames(1)
+	_, h := area.PreferredSize()
+	is.Equal(area.GetWidget().Rect.Dy(), h)
+	is.True(h > tall)
+	drv.Frames(1)
+	is.True(!area.VSlider().GetWidget().IsVisible())
+	drv.Resize(640, 480)
+	drv.Frames(1)
+	is.Equal(area.GetWidget().Rect.Dy(), tall)
+}

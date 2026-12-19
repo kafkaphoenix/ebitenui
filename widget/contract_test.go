@@ -107,7 +107,7 @@ var holders = []holder{
 	{"combo button's content", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 		c := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open")),
 			widget.ComboButtonOpts.Content(widgetcatalog.Column(w)))
-		return c, func() { c.ContentVisible = true }
+		return c, func() { c.SetContentVisible(true) }
 	}},
 	{"carousel's page", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 		return widget.NewCarousel(widget.CarouselOpts.Pages(widgetcatalog.Column(w))), nil

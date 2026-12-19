@@ -186,6 +186,41 @@ func changesSince(count func() uint64, before uint64) int {
 // share, as a press one of them takes over.
 func inUI(w any) { stateOf(w) }
 
+// changer returns a driver of ui on a 640 by 480 screen and a runner of
+// one frame in which change runs after the UI's update, before its draw, as
+// a handler or a game's update after the UI's does.
+func changer(t *testing.T, ui interface {
+	Update()
+	Draw(*ebiten.Image)
+}) (*uitest.Driver, func(change func())) {
+	t.Helper()
+	var next func()
+	drv := uitest.New(t, 640, 480, func() {
+		ui.Update()
+		if next != nil {
+			next()
+			next = nil
+		}
+	}, ui.Draw)
+	return drv, func(change func()) {
+		next = change
+		drv.Frames(1)
+	}
+}
+
+// relayoutAsked returns a reader of whether an update of w, or anything
+// since the last read, asked w's UI to lay a tree out again, giving w a UI
+// of its own when it is in none.
+func relayoutAsked(w widget.Updater) func() bool {
+	s := stateOf(w)
+	return func() bool {
+		w.Update(&widget.UpdateObject{})
+		asked := len(s.Relayouts()) > 0
+		s.ForgetRelayouts()
+		return asked
+	}
+}
+
 // testInput is the input of a widget's UI in a test, with the key focus,
 // read from the stand-in devices a frame at a time.
 type testInput struct {

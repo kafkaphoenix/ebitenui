@@ -10,10 +10,10 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Knobs in the theme's look, each with its value under it: drag one up to
-// turn it up and down to turn it down, turn the wheel over it, or Tab to
-// one and use Left and Right. The Dial instead points where the pointer is
-// as it is dragged around it.
+// Knobs in the theme's look, each with its value under it: drag one up or
+// right to turn it up, down or left to turn it down, turn the wheel over
+// it, or Tab to one and use Left and Right. The Dial instead points where
+// the pointer is as it is dragged around it.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -28,9 +28,9 @@ func main() {
 		low, high, at, step int
 		drag                widget.KnobDrag
 	}{
-		{"Volume", 0, 100, 70, 5, widget.KnobDragVertical},
-		{"Balance", -50, 50, 0, 5, widget.KnobDragVertical},
-		{"Speed", 1, 10, 3, 1, widget.KnobDragVertical},
+		{"Volume", 0, 100, 70, 5, widget.KnobDragLinear},
+		{"Balance", -50, 50, 0, 5, widget.KnobDragLinear},
+		{"Speed", 1, 10, 3, 1, widget.KnobDragLinear},
 		{"Dial", 0, 100, 50, 5, widget.KnobDragCircular}, // follows the pointer around it
 	} {
 		value := widget.NewText(widget.TextOpts.TextLabel(k.name+" "+strconv.Itoa(k.at)),
@@ -43,7 +43,7 @@ func main() {
 			widget.KnobOpts.Drag(k.drag),
 			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
-				value.Label = name + " " + strconv.Itoa(args.Current)
+				value.SetLabel(name + " " + strconv.Itoa(args.Current))
 			}),
 		)
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

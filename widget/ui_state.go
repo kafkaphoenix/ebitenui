@@ -1,6 +1,9 @@
 package widget
 
 import (
+	"image"
+	"slices"
+
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -10,12 +13,12 @@ import (
 // fire (Queue), the changes they make to its picture by themselves
 // (UI.Changed), the presses they take over, as a scroll container
 // dragging its content, the widget holding the focus, the toast a Back no
-// widget takes dismisses, and whether its texts draw from images of
-// themselves, on the pages they share. A UI holds one and hands it to the
-// top of its trees, its container and each window, with SetUIState, as it
-// hands them its theme; a widget finds it through its parents. A widget in
-// no UI shares none: what it marks goes nowhere, and its events go to a UI
-// (Widget.Queue).
+// widget takes dismisses, whether its texts draw from images of
+// themselves, on the pages they share, and the screen it lays out on. A UI
+// holds one and hands it to the top of its trees, its container and each
+// window, with SetUIState, as it hands them its theme; a widget finds it
+// through its parents. A widget in no UI shares none: what it marks goes
+// nowhere, and its events go to a UI (Widget.Queue).
 type UIState struct {
 	queue        event.Queue
 	changes      uint64
@@ -36,6 +39,34 @@ type UIState struct {
 	// widget takes dismisses.
 	toast    *Toast
 	toastAge int
+	// relayouts are the tops of its trees to lay out again (relayoutTree).
+	relayouts []*Widget
+	screen    image.Rectangle // the screen the UI last laid out on (SetScreen)
+}
+
+// relayoutTree has the widget's tree laid out again before it next draws,
+// as the widget changed what its parents lay it out by: its children, its
+// size, whether it shows. Its UI lays the tree out as its draw begins
+// (UIState.Relayouts), however the change came: in an update, a handler,
+// or the game's code between frames. A tree in no UI is laid out as it
+// joins one.
+func (w *Widget) relayoutTree() {
+	r := w.root()
+	if s := r.uiState; s != nil && !slices.Contains(s.relayouts, r) {
+		s.relayouts = append(s.relayouts, r)
+	}
+}
+
+// Relayouts returns the tops of the UI's trees, its container's or a
+// window's, a widget changed what its parents lay it out by in since
+// ForgetRelayouts; the slice is the state's own. The UI lays them out
+// again as its draw begins; applications don't need to.
+func (s *UIState) Relayouts() []*Widget { return s.relayouts }
+
+// ForgetRelayouts forgets the tops Relayouts returns, laid out again.
+func (s *UIState) ForgetRelayouts() {
+	clear(s.relayouts)
+	s.relayouts = s.relayouts[:0]
 }
 
 // offerToast offers t, showing and dismissible, shown age updates ago, to
@@ -135,6 +166,11 @@ func (s *UIState) Changes() uint64 { return s.changes }
 // SetTextCache sets whether the UI's texts draw from images of themselves
 // (see ebitenui.UI.TextCache). The UI calls it; applications don't need to.
 func (s *UIState) SetTextCache(on bool) { s.textCache = on }
+
+// SetScreen sets the screen the UI lays out on, where its anchored windows
+// are placed as it lays them out. The UI calls it; applications don't need
+// to.
+func (s *UIState) SetScreen(screen image.Rectangle) { s.screen = screen }
 
 // BeginUpdate begins an update of the UI's widgets: focused holds the
 // focus as it begins, and no toast has offered itself to a Back yet. The

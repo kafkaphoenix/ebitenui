@@ -518,3 +518,47 @@ func TestToolTip_ClosesWithAWidgetTakenOutAndAnotherAdded(t *testing.T) {
 	drv.Frames(2)
 	is.True(!ui.IsWindowOpen(tip.Window()))
 }
+
+// A disabled widget shows no tooltip: one showing as its widget is
+// disabled hides, and the pointer coming back shows none.
+func TestToolTip_NoneOnADisabledWidget(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("Tip")
+	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window())) // shown while enabled
+	ui.Container.Children()[0].GetWidget().Disabled = true
+	drv.Frames(1)
+	is.True(!ui.IsWindowOpen(tip.Window())) // hidden as disabled
+	drv.Cursor = img.Pt(300, 220)
+	drv.Frames(1)
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(!ui.IsWindowOpen(tip.Window())) // none on the disabled widget
+}
+
+// With ShowOnDisabled a tooltip shows on its disabled widget, as one
+// telling why it is disabled.
+func TestToolTip_ShowOnDisabled(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("Unlocked at level 5", widget.ToolTipOpts.ShowOnDisabled(true))
+	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
+	ui.Container.Children()[0].GetWidget().Disabled = true
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.True(ui.IsWindowOpen(tip.Window()))
+}
+
+// A disabled widget under the pointer costs its tooltip nothing a frame:
+// it stays idle, making no state to show it.
+func TestToolTip_IdleOnADisabledWidget(t *testing.T) {
+	is := is.New(t)
+	tip := textTip("Tip")
+	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
+	area := ui.Container.Children()[0].GetWidget()
+	area.Disabled = true
+	drv.Cursor = img.Pt(60, 40)
+	drv.Frames(2)
+	is.Equal(testing.AllocsPerRun(10, func() { tip.Update(area) }), 0.0)
+}

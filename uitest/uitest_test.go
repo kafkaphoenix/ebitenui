@@ -304,6 +304,17 @@ func TestDriverFrames(t *testing.T) {
 	is.Equal([]int{updates, draws}, []int{3, 3})
 }
 
+// Resize draws the frames after it on a screen of the new size.
+func TestDriverResize(t *testing.T) {
+	is := is.New(t)
+	var sizes []image.Point
+	drv := uitest.New(t, 10, 10, func() {}, func(screen *ebiten.Image) { sizes = append(sizes, screen.Bounds().Size()) })
+	drv.Frames(1)
+	drv.Resize(30, 20)
+	drv.Frames(1)
+	is.Equal(sizes, []image.Point{image.Pt(10, 10), image.Pt(30, 20)})
+}
+
 // Two fingers' pan is in the interface's pixels too: half the screen's
 // on an interface drawn twice its size.
 func TestScreenTransformScalesThePan(t *testing.T) {

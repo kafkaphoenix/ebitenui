@@ -20,8 +20,10 @@ import (
 // Each notice shows in a Toast of the notifications' ToastOpts: its
 // duration, fade, padding and looks, and whether the player may dismiss it
 // (ToastOpts.Dismissible), Back taking the newest notice. A notice taking
-// the place of one gone shows at the bottom. The game places the notifications, as at a corner
-// of the screen with an AnchorLayoutData among its ContainerOpts.
+// the place of one gone shows at the bottom. The game places the
+// notifications, as at a corner of the screen with an AnchorLayoutData
+// among its ContainerOpts; the notices line up on the side it anchors
+// them to, so one wider than the rest moves none of them.
 type Notifications struct {
 	limit         int
 	spacing       int
@@ -204,8 +206,24 @@ func (n *Notifications) fill() {
 		} else {
 			t.Show(next.message)
 		}
+		t.GetWidget().LayoutData = RowLayoutData{Position: n.lineUp()}
 		n.container.AddChild(t)
 	}
+}
+
+// lineUp returns where a notice lines up in the column: on the side the
+// notifications are anchored to (AnchorLayoutData), at the start in any
+// other layout.
+func (n *Notifications) lineUp() RowLayoutPosition {
+	ld, _ := n.container.GetWidget().LayoutData.(AnchorLayoutData)
+	switch ld.HorizontalPosition {
+	case AnchorCenter:
+		return RowLayoutPositionCenter
+	case AnchorEnd:
+		return RowLayoutPositionEnd
+	case AnchorStart:
+	}
+	return RowLayoutPositionStart
 }
 
 // freeToast returns a toast showing nothing, made if none is free.

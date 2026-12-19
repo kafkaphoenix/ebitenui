@@ -350,22 +350,18 @@ func (t *TabBook) GetFocusers() []Focuser {
 	return t.container.GetFocusers()
 }
 
-// Render draws the tab book's buttons and the page shown.
+// Render draws the tab book's buttons, enabled as their tabs are, and the
+// page shown.
 func (t *TabBook) Render(screen *ebiten.Image) {
 	t.init.Do()
-
+	t.enableButtons()
 	t.container.Render(screen)
 }
 
-// Update updates the tab book's buttons, enabled as their tabs are, and the
-// page shown, and turns the tabs by the PreviousTab and NextTab actions
-// while it holds the focus.
+// Update updates the tab book's buttons and the page shown, and turns the
+// tabs by the PreviousTab and NextTab actions while it holds the focus.
 func (t *TabBook) Update(updObj *UpdateObject) {
 	t.init.Do()
-
-	for tab, b := range t.tabToButton {
-		b.GetWidget().Disabled = tab.Disabled
-	}
 	t.container.Update(updObj)
 	if t.GetWidget().holdsFocus() { // after what it holds, so a tab book inside it turns first
 		if updObj.Actions.Take(ActionPreviousTab) {
@@ -375,8 +371,16 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 			t.turn(1)
 		}
 	}
-	if t.fitStrip() {
-		updObj.RelayoutRequested = true // the arrows showed or hid: laid out again before it draws
+	t.fitStrip()
+}
+
+// enableButtons enables each tab's button as its tab is, as the tab book
+// draws: a tab disabled after the update, or a tab book drawn before its
+// first, shows so; a click or the keys pass a disabled tab by its own
+// Disabled.
+func (t *TabBook) enableButtons() {
+	for tab, b := range t.tabToButton {
+		b.GetWidget().Disabled = tab.Disabled
 	}
 }
 

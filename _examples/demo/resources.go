@@ -1,11 +1,13 @@
 package main
 
 import (
+	stdimage "image"
 	"image/color"
 	"strconv"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
@@ -96,6 +98,8 @@ type comboButtonResources struct {
 
 type listResources struct {
 	image        *widget.ScrollContainerImage
+	tableImage   *widget.ScrollContainerImage // the frame, its mask the table's view's
+	tablePadding *widget.Insets
 	track        *widget.SliderTrackImage
 	trackPadding *widget.Insets
 	handle       *widget.ButtonImage
@@ -485,12 +489,26 @@ func newListResources(fonts *fonts) (*listResources, error) {
 		return nil, err
 	}
 
+	frame := image.NewNineSlice(idle, [3]int{25, 12, 22}, [3]int{25, 12, 25})
+	frameDisabled := image.NewNineSlice(disabled, [3]int{25, 12, 22}, [3]int{25, 12, 25})
+	// A mask is drawn over the view, the frame less its padding: the
+	// table's, in by its padding, is the frame's mask cut by that padding,
+	// so its rows show through the frame's shape, clear of its corners.
+	pad := &widget.Insets{Left: 14, Top: 12, Bottom: 8}
+	b := mask.Bounds()
+	viewMask, _ := mask.SubImage(stdimage.Rect(b.Min.X+pad.Left, b.Min.Y+pad.Top, b.Max.X-pad.Right, b.Max.Y-pad.Bottom)).(*ebiten.Image)
 	return &listResources{
 		image: &widget.ScrollContainerImage{
-			Idle:     image.NewNineSlice(idle, [3]int{25, 12, 22}, [3]int{25, 12, 25}),
-			Disabled: image.NewNineSlice(disabled, [3]int{25, 12, 22}, [3]int{25, 12, 25}),
+			Idle:     frame,
+			Disabled: frameDisabled,
 			Mask:     image.NewNineSlice(mask, [3]int{26, 10, 23}, [3]int{26, 10, 26}),
 		},
+		tableImage: &widget.ScrollContainerImage{
+			Idle:     frame,
+			Disabled: frameDisabled,
+			Mask:     image.NewNineSlice(viewMask, [3]int{26 - pad.Left, 10, 23 - pad.Right}, [3]int{26 - pad.Top, 10, 26 - pad.Bottom}),
+		},
+		tablePadding: pad,
 
 		track: &widget.SliderTrackImage{
 			Idle:     image.NewNineSlice(trackIdle, [3]int{5, 0, 0}, [3]int{25, 12, 25}),

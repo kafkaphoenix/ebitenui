@@ -30,8 +30,8 @@ func (d *dragContents) Create(sourceWidget widget.HasWidget) (*widget.Container,
 
 func (d *dragContents) Update(isDroppable bool, _ widget.HasWidget, _ any) {
 	if isDroppable {
-		d.text.Label = "* DROP ME! *"
+		d.text.SetLabel("* DROP ME! *")
 	} else {
-		d.text.Label = "Drag Me!"
+		d.text.SetLabel("Drag Me!")
 	}
 }

@@ -475,3 +475,22 @@ func TestChecklist_StrikeWithoutAnXHeight(t *testing.T) {
 	baseline := c.Label(0).GetWidget().Rect.Min.Y + int(face.Metrics().HAscent)
 	is.True(s[0].Max.Y < baseline)
 }
+
+// A checklist grown by an item added has its parents lay it out again,
+// the widget after it moving down; measured the first time, as it is
+// first laid out, it asks nothing more.
+func TestChecklist_GrowsItsPlace(t *testing.T) {
+	is := is.New(t)
+	c := widget.NewChecklist(widget.ChecklistOpts.Face(loadFont(t)), widget.ChecklistOpts.Items(objectives()...))
+	relayout := relayoutAsked(c)
+	c.Validate()
+	c.PreferredSize()
+	is.True(!relayout()) // measured the first time
+
+	after := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(10, 10)))
+	_, drv := column(t, c, after)
+	y := after.GetWidget().Rect.Min.Y
+	c.AddItem(widget.ChecklistItem{Label: "One more"})
+	drv.Frames(2)
+	is.True(after.GetWidget().Rect.Min.Y > y)
+}

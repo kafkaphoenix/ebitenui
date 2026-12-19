@@ -572,6 +572,7 @@ func (l *List) Render(screen *ebiten.Image) {
 	l.scrollAsLaidOut()
 
 	if l.focusIndex != l.prevFocusIndex && l.focusIndex >= 0 && l.focusIndex < len(l.entries) {
+		PlaceChildren(l.container) // laid out for its entries as they are, as ScrollToIndex is
 		l.scrollVisible(l.rows.rowRect(l.focusIndex))
 	}
 
@@ -929,6 +930,7 @@ func (l *List) ScrollToIndex(i int) {
 		l.scrollTo = i + 1
 		return
 	}
+	l.prevFocusIndex = l.focusIndex // this scroll wins over a focus move not yet scrolled to
 	vrect, crect := l.view().ViewRect(), l.view().ContentRect()
 	row := l.rows.rowRect(i)
 	top := l.view().ScrollTop

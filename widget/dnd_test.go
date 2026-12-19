@@ -613,7 +613,7 @@ func TestDragAndDrop_DropsOnWhatAWidgetHolds(t *testing.T) {
 		},
 		"combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			c := widget.NewComboButton(comboButton(t), widget.ComboButtonOpts.Content(withSource(s, target)))
-			return c, func() { c.ContentVisible = true }
+			return c, func() { c.SetContentVisible(true) }
 		},
 		"combo button's button": func(t *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			return newComboButton(t, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size))), nil
@@ -758,8 +758,8 @@ func TestDragAndDrop_WhatAWidgetHoldsOutOfViewTakesNoDrop(t *testing.T) {
 	for name, hold := range map[string]func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (holder widget.PreferredSizeLocateableWidget, hide func()){
 		"combo button": func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			c := newComboButton(t, widget.ComboButtonOpts.Content(gone))
-			c.ContentVisible = true
-			return c, func() { c.ContentVisible = false }
+			c.SetContentVisible(true)
+			return c, func() { c.SetContentVisible(false) }
 		},
 		"carousel": func(_ *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			c := widget.NewCarousel(widget.CarouselOpts.Pages(newSimpleWidget(80, 30, nil), gone), widget.CarouselOpts.NoArrows(),

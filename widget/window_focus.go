@@ -38,7 +38,7 @@ func (f *windowFocus) TabOrder() int { return 0 }
 // (Closable). It is nil for any other window.
 func (w *Window) FocusStop() Focuser {
 	c := w.container.GetWidget()
-	if !w.Draggable && !w.Resizeable && !w.Closable() || !c.IsVisible() || c.IsDisabled() ||
+	if !w.Movable() && !w.Resizeable && !w.Closable() || !c.IsVisible() || c.IsDisabled() ||
 		len(w.container.GetFocusers()) > 0 {
 		return nil
 	}

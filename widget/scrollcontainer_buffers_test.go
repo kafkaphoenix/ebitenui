@@ -172,7 +172,7 @@ func TestBuffers_HoldersOfOtherWidgetsPassItOn(t *testing.T) {
 	toast := widget.NewToast()
 	notices := widget.NewNotifications()
 	_, _, frame := newBufferUI(t, button, combo, comboButton, selectCombo, listCombo, entries, rows, toast, notices)
-	combo.ContentVisible = true
+	combo.SetContentVisible(true)
 	selectCombo.SetContentVisible(true)
 	listCombo.SetContentVisible(true)
 	toast.ShowContent(in[7])

@@ -55,7 +55,7 @@ func NewKnobTab() *widget.TabBookTab {
 			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 		column.AddChild(widget.NewKnob(widget.KnobOpts.InitialCurrent(at), widget.KnobOpts.Step(5),
 			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
-			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) { value.Label = strconv.Itoa(args.Current) })),
+			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) { value.SetLabel(strconv.Itoa(args.Current)) })),
 			value)
 		result.AddChild(column)
 	}

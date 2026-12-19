@@ -75,6 +75,7 @@ type Button struct {
 	tabOrder      int
 	focused       bool
 	justSubmitted bool
+	keysAway      bool // the keys on what the button opened, a list combo's open list: Press presses nothing
 	codePress     bool // pressed by Press, not the pointer: shown pressed wherever the pointer is
 
 	maskOf   *image.NineSlice // the image the widget's mask was read from
@@ -766,7 +767,7 @@ func (b *Button) Release() {
 func (b *Button) handleSubmit() {
 	in := b.widget.Input()
 	switch {
-	case !b.justSubmitted && !b.DisableDefaultKeys && b.focused && in.CommandJustPressed(input.CommandPress):
+	case !b.justSubmitted && !b.DisableDefaultKeys && !b.keysAway && b.focused && in.CommandJustPressed(input.CommandPress):
 		b.justSubmitted = true
 		b.Press()
 	case b.justSubmitted && !in.CommandPressed(input.CommandPress):
@@ -836,12 +837,13 @@ func (b *Button) Text() *Text {
 	return b.text
 }
 
-// SetText sets the button's text.
+// SetText sets the button's text, laid out as Text.SetLabel lays out its
+// label.
 func (b *Button) SetText(text string) {
 	b.init.Do()
 	b.textLabel = text
 	if b.text != nil {
-		b.text.Label = text
+		b.text.SetLabel(text)
 	}
 }
 

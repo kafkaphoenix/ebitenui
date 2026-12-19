@@ -37,6 +37,7 @@ type ScrollContainer struct {
 	dragToScroll        bool
 	drag                scrollDrag
 	placed              placedScroll // the scroll and the spans as the content was last placed
+	told                img.Point    // the content's size PreferredSize last told, as its parents laid it out
 	tabOrder            int
 	focus               scrollFocus // the view as a focus stop, while nothing in its content takes the focus
 	wheelStep           func() int  // the pixels a notch of the wheel scrolls; nil for a third of the view
@@ -250,6 +251,7 @@ func (s *ScrollContainer) SetLocation(rect img.Rectangle) {
 func (s *ScrollContainer) PreferredSize() (int, int) {
 	s.init.Do()
 	w, h := s.content.PreferredSize()
+	s.told = img.Pt(w, h)
 	return s.widget.atLeastMin(w+s.padding.Dx(), h+s.padding.Dy())
 }
 
@@ -377,10 +379,16 @@ func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
 
 // placeContent places the content where it is scrolled to, as big as it
 // prefers, or as wide as the view with StretchContentWidth, asking it to
-// lay out again when that moves it. A content resized since it was last
+// lay out again when that moves it, and the container's parents when it
+// prefers another size than PreferredSize last told them, as a text
+// wrapping at the view's new width. A content resized since it was last
 // placed keeps the pixels scrolled (keepPixels).
 func (s *ScrollContainer) placeContent() {
 	cw, ch := s.content.PreferredSize()
+	if s.told != img.Pt(cw, ch) {
+		s.told = img.Pt(cw, ch)
+		s.widget.relayoutTree()
+	}
 
 	vrect := s.ViewRect()
 	if s.stretchContentWidth && cw < vrect.Dx() {

@@ -330,3 +330,28 @@ func TestUI_AWindowsOwnFocusStop(t *testing.T) {
 	is.True(!k.ui.IsWindowOpen(k.w))
 	is.Equal(k.backs, 0)
 }
+
+// The keys don't move an anchored window either: one only Draggable
+// starts no move and has no focus stop of its own; one Resizeable too is
+// resized by the directions, as one that can't be dragged.
+func TestUI_AnchoredWindowNotMovedByKeys(t *testing.T) {
+	is := is.New(t)
+	anchored := widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{})
+	k := newStopWindow(t, widget.WindowOpts.Draggable(), anchored)
+	is.True(!k.ui.MoveWindowByKeys(k.w))
+	is.True(k.w.FocusStop() == nil)
+
+	k = newKeyWindow(t, widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(), anchored)
+	before := k.w.Location()
+	is.True(k.ui.MoveWindowByKeys(k.w))
+	k.drv.Key(ebiten.KeyArrowRight)
+	is.True(k.w.Location().Dx() > before.Dx()) // resized
+	is.Equal(len(k.diffs), 0)                  // not dragged
+
+	k = newStopWindow(t, widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(), anchored)
+	k.w.SetMinimized(true)
+	k.drv.Frames(1)
+	is.True(k.ui.MoveWindowByKeys(k.w))
+	k.drv.Key(ebiten.KeyArrowRight)
+	is.Equal(len(k.diffs), 0) // minimized, not resized, nor dragged
+}

@@ -17,8 +17,9 @@ import (
 // list and the slider while they have the focus, and a gamepad moves the
 // focus on past them; A activates, B or Escape goes back. A direction held
 // repeats. On the name, A opens a keyboard to type with the gamepad. A
-// checkbox adds I, J, K and L to the directions, as a game's controls
-// menu would rebind them (UI.Bindings).
+// checkbox has the arrow keys move the focus as the D-pad does
+// (UI.DirectionKeysFocus), and one adds I, J, K and L to the directions, as
+// a game's controls menu would rebind them (UI.Bindings).
 // Manual links: buttons each told by hand where the focus goes from them,
 // W, A, S, D, Q, E, Z and C moving it.
 func main() {
@@ -32,7 +33,7 @@ func main() {
 			widget.RowLayoutOpts.Spacing(12))))
 
 	help := widget.NewText(widget.TextOpts.WidgetOpts(stretch), widget.TextOpts.MaxWidth(460))
-	help.Label = "Arrow keys, or a gamepad's D-pad or left stick. A activates, B or Escape goes back."
+	help.SetLabel("Arrow keys, or a gamepad's D-pad or left stick. A activates, B or Escape goes back.")
 	status := widget.NewText(widget.TextOpts.WidgetOpts(stretch))
 	label := func(e any) string { return e.(string) } // the entries are strings
 
@@ -47,7 +48,7 @@ func main() {
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			status.Label = "Loaded " + label(args.Entry)
+			status.SetLabel("Loaded " + label(args.Entry))
 		}),
 	)
 	slider := widget.NewSlider(
@@ -56,7 +57,7 @@ func main() {
 		widget.SliderOpts.InitialCurrent(50),
 		widget.SliderOpts.PageSizeFunc(func() int { return 5 }),
 		widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
-			status.Label = fmt.Sprintf("Volume %d", args.Current)
+			status.SetLabel(fmt.Sprintf("Volume %d", args.Current))
 		}),
 	)
 	combo := widget.NewListComboButton(
@@ -64,7 +65,7 @@ func main() {
 		widget.ListComboButtonOpts.Entries([]any{"Easy", "Normal", "Hard"}),
 		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
-			status.Label = "Difficulty " + label(args.Entry)
+			status.SetLabel("Difficulty " + label(args.Entry))
 		}),
 	)
 	// A gamepad's A on the name opens the on-screen keyboard.
@@ -72,24 +73,31 @@ func main() {
 		widget.TextInputOpts.WidgetOpts(stretch),
 		widget.TextInputOpts.Placeholder("Name"),
 		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
-			status.Label = "Hello, " + args.InputText
+			status.SetLabel("Hello, " + args.InputText)
 		}),
 	)
 	subtitles := widget.NewCheckbox(
 		widget.CheckboxOpts.TextLabel("Subtitles"),
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			status.Label = fmt.Sprintf("Subtitles %v", args.State == widget.Checked)
+			status.SetLabel(fmt.Sprintf("Subtitles %v", args.State == widget.Checked))
+		}),
+	)
+	var ui *ebitenui.UI
+	arrows := widget.NewCheckbox(
+		widget.CheckboxOpts.TextLabel("Arrow keys move the focus"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			ui.DirectionKeysFocus = args.State == widget.Checked
+			status.SetLabel(fmt.Sprintf("Arrow keys move the focus %v", ui.DirectionKeysFocus))
 		}),
 	)
 	// The directions on I, J, K and L too, by the UI's bindings; unticked,
 	// the defaults again.
-	var ui *ebitenui.UI
 	rebind := widget.NewCheckbox(
 		widget.CheckboxOpts.TextLabel("I, J, K and L as arrow keys"),
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
 			if args.State != widget.Checked {
 				ui.Bindings = nil
-				status.Label = "The arrow keys only"
+				status.SetLabel("The arrow keys only")
 				return
 			}
 			b := input.DefaultBindings()
@@ -99,17 +107,17 @@ func main() {
 				b[c] = append(b[c], input.Key(k))
 			}
 			ui.Bindings = &b
-			status.Label = "I, J, K and L as arrow keys too"
+			status.SetLabel("I, J, K and L as arrow keys too")
 		}),
 	)
 	buttons := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(12))))
 	for _, name := range []string{"Play", "Quit"} {
 		buttons.AddChild(widget.NewButton(
 			widget.ButtonOpts.TextLabel(name),
-			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = name }),
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel(name) }),
 		))
 	}
-	root.AddChild(help, list, slider, combo, name, subtitles, rebind, buttons, status)
+	root.AddChild(help, list, slider, combo, name, subtitles, arrows, rebind, buttons, status)
 
 	backs := 0
 	ui = &ebitenui.UI{
@@ -122,12 +130,12 @@ func main() {
 		// Back no widget takes: a game closes its menu here.
 		BackHandler: func() {
 			backs++
-			status.Label = fmt.Sprintf("Back pressed: %d", backs)
+			status.SetLabel(fmt.Sprintf("Back pressed: %d", backs))
 		},
 	}
 	ui.SetFocusedWidget(list)
 
-	ebiten.SetWindowSize(500, 600)
+	ebiten.SetWindowSize(500, 640)
 	ebiten.SetWindowTitle("Ebiten UI - Focus")
 	g.ui = ui
 	if err := ebiten.RunGame(g); err != nil {

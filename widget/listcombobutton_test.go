@@ -8,6 +8,7 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -227,6 +228,25 @@ func TestListComboButton_OpenAndClose(t *testing.T) {
 			is.True(!l.ContentVisible())
 		})
 	}
+}
+
+// Enter in the open list chooses the entry the keys are on and closes the
+// list: the combo's button, holding the focus, takes it as no click.
+func TestListComboButton_EnterChoosesAndCloses(t *testing.T) {
+	is := is.New(t)
+	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	ui, drv := column(t, l)
+	ui.SetFocusedWidget(l)
+	drv.Key(ebiten.KeyArrowDown)
+	is.True(l.ContentVisible())
+	drv.Key(ebiten.KeyArrowDown)
+	drv.Key(ebiten.KeyEnter)
+	is.Equal(l.SelectedEntry(), "second")
+	drv.Frames(1)
+	is.True(!l.ContentVisible())
+	drv.Key(ebiten.KeyEnter)
+	is.True(l.ContentVisible()) // closed, Enter opens it
 }
 
 func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget.ListComboButton {

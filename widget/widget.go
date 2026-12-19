@@ -144,7 +144,6 @@ type Widget struct {
 	CursorPressed string
 
 	// Flags together, as each bool between wider fields pads the struct.
-	relayoutParent          bool
 	debugMode               bool
 	hoverSaid               bool // TrackHover given as an option: the caller's or its kind's say
 	drawsBox                bool // draws a background, as a container: the pointer on it counts as on the UI
@@ -787,11 +786,6 @@ func (w *Widget) Update(updObj *UpdateObject) {
 	if w.OnUpdate != nil {
 		w.OnUpdate(w.self)
 	}
-	if w.relayoutParent {
-		updObj.RelayoutRequested = true
-		w.relayoutParent = false
-	}
-
 	w.debugMode = updObj.DebugMode
 }
 
@@ -822,7 +816,7 @@ func (w *Widget) endPresses(all bool) {
 func (w *Widget) SetVisibility(v Visibility) {
 	if w.visibility != v {
 		w.visibility = v
-		w.relayoutParent = true
+		w.relayoutTree()
 		releaseBuffers(w.self) // hidden, it isn't drawn; shown, it was hidden and holds none
 	}
 }

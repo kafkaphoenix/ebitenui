@@ -10,17 +10,23 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// knobDrag is how far, in pixels, a drag up or down turns a knob across
-// its range.
-const knobDrag = 200
+// knobDrag is how far, in pixels, a drag turns a knob across its range;
+// knobSlop how far a press moves before it turns it, so a click turns
+// nothing.
+const (
+	knobDrag = 200
+	knobSlop = 4
+)
 
 // KnobDrag is how a drag turns a knob.
 type KnobDrag int
 
 const (
-	// KnobDragVertical turns it up as dragged up and down as dragged down,
-	// its whole range in 200 pixels; across, nothing.
-	KnobDragVertical KnobDrag = iota
+	// KnobDragLinear turns it up as dragged up or right and down as
+	// dragged down or left, the two adding, its whole range in 200 pixels,
+	// once the press has moved a few pixels, so a click turns nothing; back
+	// where pressed, it is back at the value it had.
+	KnobDragLinear KnobDrag = iota
 	// KnobDragCircular has it point where the pointer is around its middle,
 	// from its press on, as a dial turned by hand. Near its middle the
 	// pointer turns it nothing; in the gap at its bottom it holds the end
@@ -28,7 +34,8 @@ const (
 	KnobDragCircular
 )
 
-// Drag sets how a drag turns the knob: up and down by default.
+// Drag sets how a drag turns the knob: up or right, down or left, by
+// default (KnobDragLinear).
 func (o KnobOptions) Drag(d KnobDrag) KnobOpt {
 	return func(k *Knob) { k.drag = d }
 }
@@ -126,6 +133,7 @@ type Knob struct {
 	dragging    bool
 	pressAt     img.Point // where the drag began
 	pressedAt   float64   // the value then, 0 to 1 across the range
+	turning     bool      // the drag moved past knobSlop: it turns the knob
 	wheel       scrollRest
 	hovering    bool
 	focused     bool
@@ -324,7 +332,11 @@ func (k *Knob) Update(updObj *UpdateObject) {
 		if k.drag == KnobDragCircular {
 			k.pointAt(img.Pt(x, y))
 		} else {
-			k.Current = k.valueAt(k.pressedAt + float64(k.pressAt.Y-y)/knobDrag)
+			d := img.Pt(x, y).Sub(k.pressAt)
+			k.turning = k.turning || abs(d.X)+abs(d.Y) > knobSlop
+			if k.turning {
+				k.Current = k.valueAt(k.pressedAt + float64(d.X-d.Y)/knobDrag)
+			}
 		}
 	}
 	if k.focused && !k.widget.IsDisabled() {
@@ -433,7 +445,7 @@ func (k *Knob) createWidget() {
 		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft { // disabled, the update ends it
 				x, y := k.widget.Input().CursorPosition()
-				k.dragging, k.pressAt, k.pressedAt, k.pressed = true, img.Pt(x, y), k.across(), true
+				k.dragging, k.pressAt, k.pressedAt, k.pressed, k.turning = true, img.Pt(x, y), k.across(), true, false
 			}
 		}),
 		Opts.ScrolledHandler(func(args *ScrolledEventArgs) {

@@ -317,10 +317,38 @@ func main() {
 		}),
 	)
 
+	// A disabled button shows no tooltip; this one's, with ShowOnDisabled,
+	// tells why it is disabled.
+	lockedToolTip := widget.NewTextToolTip("Unlocked at level 5",
+		&face, color.White,
+		image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 230, A: 255}))
+	lockedToolTip.ShowOnDisabled = true
+	locked := widget.NewButton(
+		widget.ButtonOpts.WidgetOpts(
+			widget.Opts.LayoutData(widget.RowLayoutData{
+				Position: widget.RowLayoutPositionCenter,
+			}),
+			widget.Opts.ToolTip(lockedToolTip),
+		),
+		widget.ButtonOpts.Image(buttonImage),
+		widget.ButtonOpts.Text("Locked: hover for why", &face, &widget.ButtonTextColor{
+			Idle:     color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Disabled: color.NRGBA{0x8a, 0x93, 0x9b, 0xff},
+		}),
+		widget.ButtonOpts.TextPadding(&widget.Insets{
+			Left:   30,
+			Right:  30,
+			Top:    5,
+			Bottom: 5,
+		}),
+	)
+	locked.GetWidget().Disabled = true
+
 	// add the button2 as a child of the container
 	rootContainer.AddChild(
 		button4,
 		button5,
+		locked,
 	)
 
 	// construct the UI
@@ -332,7 +360,7 @@ func main() {
 	}
 
 	// Ebiten setup
-	ebiten.SetWindowSize(400, 520)
+	ebiten.SetWindowSize(400, 590)
 	ebiten.SetWindowTitle("Ebiten UI - Tooltips")
 
 	game := game{
@@ -371,10 +399,13 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 
 	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
 
+	disabled := image.NewNineSliceColor(color.NRGBA{R: 80, G: 80, B: 90, A: 255})
+
 	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
+		Idle:     idle,
+		Hover:    hover,
+		Pressed:  pressed,
+		Disabled: disabled,
 	}, nil
 }
 

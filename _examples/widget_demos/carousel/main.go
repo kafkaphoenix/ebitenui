@@ -74,9 +74,9 @@ func main() {
 		widget.CarouselOpts.ArrowSize(28, 36),
 		widget.CarouselOpts.PageChangedHandler(func(args *widget.CarouselPageChangedEventArgs) {
 			if args.Page < len(steps) {
-				progress.Label = fmt.Sprintf("Step %d of %d", args.Page+1, len(steps))
+				progress.SetLabel(fmt.Sprintf("Step %d of %d", args.Page+1, len(steps)))
 			} else {
-				progress.Label = "Tutorial done"
+				progress.SetLabel("Tutorial done")
 			}
 		}),
 		widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(320, 240)))

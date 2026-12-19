@@ -199,13 +199,13 @@ func (s *SelectComboButton) SelectedEntry() any {
 // SetContentVisible opens or closes the content.
 func (s *SelectComboButton) SetContentVisible(v bool) {
 	s.init.Do()
-	s.button.ContentVisible = v
+	s.button.SetContentVisible(v)
 }
 
 // ContentVisible reports whether the content is open.
 func (s *SelectComboButton) ContentVisible() bool {
 	s.init.Do()
-	return s.button.ContentVisible
+	return s.button.ContentVisible()
 }
 
 // Label returns the label the button shows.

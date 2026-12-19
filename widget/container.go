@@ -25,7 +25,6 @@ type Container struct {
 	layoutDirty      bool
 	validated        bool
 
-	relayoutParent        bool
 	closeEphemeralWindows bool
 
 	init     *MultiOnce
@@ -253,7 +252,7 @@ func (c *Container) RemoveChildren() {
 // windows open, a tooltip or a drag that may be the child's.
 func (c *Container) childrenChanged(takenOut bool) {
 	c.RequestRelayout()
-	c.relayoutParent = true
+	c.widget.relayoutTree()
 	if takenOut {
 		c.closeEphemeralWindows = true
 	}
@@ -413,7 +412,7 @@ func (c *Container) renderContent(screen *ebiten.Image) {
 }
 
 // Update updates the container's widget and its children, and passes on to
-// the UI what they ask of it (a relayout, ephemeral windows closed).
+// the UI the ephemeral windows to close as a child is taken out.
 func (c *Container) Update(updObj *UpdateObject) {
 	c.init.Do()
 
@@ -425,10 +424,6 @@ func (c *Container) Update(updObj *UpdateObject) {
 		}
 	}
 
-	if c.relayoutParent {
-		updObj.RelayoutRequested = true
-		c.relayoutParent = false
-	}
 	if c.closeEphemeralWindows {
 		updObj.CloseEphemeralWindows = true
 		c.closeEphemeralWindows = false

@@ -276,3 +276,21 @@ func TestTabBook_StripShowsTheFirstTab(t *testing.T) {
 	drv.Frames(2)
 	is.True(tb.GetTabButton(tabs[7]).GetWidget().Rect.In(tb.TabView().ViewRect())) // scrolled into view
 }
+
+// A tab's button shows its tab disabled as the tab book draws: the tab book
+// joining the interface after the update, or a handler disabling the tab.
+func TestTabBook_DisabledTabDrawnSo(t *testing.T) {
+	is := is.New(t)
+	tabs := make([]*widget.TabBookTab, 3)
+	for i := range tabs {
+		tabs[i] = widget.NewTabBookTab(widget.TabBookTabOpts.Label(strconv.Itoa(i)), widget.TabBookTabOpts.ContainerOpts(newTabContainerOpts()...))
+	}
+	tabs[2].Disabled = true
+	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...))
+	ui, _ := column(t)
+	_, change := changer(t, ui)
+	change(func() { ui.Container.AddChild(tb) })
+	is.True(tb.TabToButton()[tabs[2]].GetWidget().Disabled)
+	change(func() { tabs[1].Disabled = true })
+	is.True(tb.TabToButton()[tabs[1]].GetWidget().Disabled)
+}

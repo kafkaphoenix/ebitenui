@@ -188,10 +188,20 @@ func (l *Label) Render(screen *ebiten.Image) {
 	l.text.Render(screen)
 }
 
-// Update updates the label's text.
+// Update updates the label's text, a Label set in place laid out from
+// this update.
 func (l *Label) Update(updObj *UpdateObject) {
 	l.init.Do()
+	l.text.Label = l.Label
 	l.text.Update(updObj)
+}
+
+// SetLabel sets the label's text, laid out as Text.SetLabel lays out its
+// label.
+func (l *Label) SetLabel(label string) {
+	l.init.Do()
+	l.Label = label
+	l.text.SetLabel(label)
 }
 
 func (l *Label) createWidget() {

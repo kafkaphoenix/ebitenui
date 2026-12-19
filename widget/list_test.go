@@ -528,8 +528,8 @@ func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 }
 
 // The rows show what the entries are: duplicates are dropped, entries set
-// anew show at once and grow the content, asking the window to lay out
-// again, and a scroll binds the rows
+// anew show at once and grow the content, asking the UI to lay the
+// window out again, and a scroll binds the rows
 // coming into view to their entries.
 func TestList_RowsFollowTheEntries(t *testing.T) {
 	is := is.New(t)
@@ -548,17 +548,14 @@ func TestList_RowsFollowTheEntries(t *testing.T) {
 		entries[i] = "entry " + strconv.Itoa(i)
 	}
 	h := l.ScrollContainer().ContentRect().Dy()
+	relayout := relayoutAsked(l)
 	for range 3 { // the first frames bind rows, and the rows grew wider: done
-		l.Update(&widget.UpdateObject{})
+		relayout()
 		frames()
 	}
-	still := &widget.UpdateObject{}
-	l.Update(still)
-	is.True(!still.RelayoutRequested) // nothing changed
+	is.True(!relayout()) // nothing changed
 	l.SetEntries(entries)
-	upd := &widget.UpdateObject{}
-	l.Update(upd)
-	is.True(upd.RelayoutRequested) // so a window sized by the list follows
+	is.True(relayout()) // so a window sized by the list follows
 	frames()
 	is.Equal(shownLabel(l, 0), "entry 0")
 	is.True(l.ScrollContainer().ContentRect().Dy() > h) // grown

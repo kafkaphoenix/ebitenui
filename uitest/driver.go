@@ -28,6 +28,13 @@ func New(t testing.TB, width, height int, update func(), draw func(screen *ebite
 	return &Driver{Devices: Use(t), update: update, draw: draw, screen: ebiten.NewImage(width, height)}
 }
 
+// Resize gives the interface a screen width by height from the next
+// frame, as a player resizing the game's window does.
+func (d *Driver) Resize(width, height int) {
+	d.screen.Deallocate()
+	d.screen = ebiten.NewImage(width, height)
+}
+
 // Frames runs n frames.
 func (d *Driver) Frames(n int) {
 	for range n {

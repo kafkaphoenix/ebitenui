@@ -382,8 +382,9 @@ func (l *ListComboButton) Render(screen *ebiten.Image) {
 func (l *ListComboButton) Update(updObj *UpdateObject) {
 	l.init.Do()
 
-	l.widget.Update(updObj) // its own widget: tooltips, hover and the events set on it
-	l.button.Update(updObj) // the open list takes its actions here
+	l.widget.Update(updObj)                              // its own widget: tooltips, hover and the events set on it
+	l.button.button.button.keysAway = l.ContentVisible() // the open list takes Press, choosing
+	l.button.Update(updObj)                              // the open list takes its actions here
 	l.handleActions(updObj.Actions)
 }
 

@@ -79,9 +79,14 @@ func (r *listRows) PlaceChildren() {
 	}
 }
 
-// PlaceChildren sizes a dynamic window to its contents and places them.
+// PlaceChildren sizes a dynamic window to its contents, places an anchored
+// one at its anchor on the screen its UI lays out on, and places its
+// contents.
 func (w *Window) PlaceChildren() {
 	w.init.Do()
 	w.fitContents()
+	if s := w.container.GetWidget().uiStateOf(); s != nil {
+		w.anchor(s.screen)
+	}
 	PlaceChildren(w.container)
 }

@@ -51,11 +51,9 @@ func tablePage(res *uiResources) *page {
 			Pressed: image.NewNineSliceColor(hexToColor(listSelectedBackground)),
 		}),
 		widget.TableOpts.ListParams(&widget.ListParams{
-			// The lists' frame, its content cut square: its own mask cuts a
-			// corner off the first row, which a list's entry padding clears.
-			ScrollContainerImage: &widget.ScrollContainerImage{Idle: res.list.image.Idle, Disabled: res.list.image.Disabled,
-				Mask: image.NewNineSliceColor(color.White)},
-			ScrollContainerPadding: &widget.Insets{Left: 12, Top: 8, Bottom: 8},
+			// The lists' frame, its rows shown through its shape.
+			ScrollContainerImage:   res.list.tableImage,
+			ScrollContainerPadding: res.list.tablePadding,
 			Slider: &widget.SliderParams{TrackImage: res.list.track, HandleImage: res.list.handle,
 				MinHandleSize: res.list.handleSize, TrackPadding: res.list.trackPadding},
 			EntryColor: res.list.entry,
@@ -65,9 +63,9 @@ func tablePage(res *uiResources) *page {
 	return &page{title: "Table", content: c}
 }
 
-// knobPage shows knobs turned by dragging up and down, the wheel, or Left
-// and Right once focused, each value under its knob; the Dial points where
-// the pointer is, dragged around it.
+// knobPage shows knobs turned by dragging up or right and down or left,
+// the wheel, or Left and Right once focused, each value under its knob;
+// the Dial points where the pointer is, dragged around it.
 func knobPage(res *uiResources) *page {
 	c := newPageContentContainer()
 	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))))
@@ -77,8 +75,8 @@ func knobPage(res *uiResources) *page {
 		low, high, at, step int
 		drag                widget.KnobDrag
 	}{
-		{"Volume", 0, 100, 70, 5, widget.KnobDragVertical}, {"Balance", -50, 50, 0, 5, widget.KnobDragVertical},
-		{"Speed", 1, 10, 3, 1, widget.KnobDragVertical}, {"Dial", 0, 100, 50, 5, widget.KnobDragCircular},
+		{"Volume", 0, 100, 70, 5, widget.KnobDragLinear}, {"Balance", -50, 50, 0, 5, widget.KnobDragLinear},
+		{"Speed", 1, 10, 3, 1, widget.KnobDragLinear}, {"Dial", 0, 100, 50, 5, widget.KnobDragCircular},
 	} {
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
@@ -91,7 +89,7 @@ func knobPage(res *uiResources) *page {
 			widget.KnobOpts.Params(&widget.KnobParams{FillColor: res.text.idleColor, IndicatorColor: res.text.idleColor}),
 			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
-				value.Label = fmt.Sprintf("%s %d", name, args.Current)
+				value.SetLabel(fmt.Sprintf("%s %d", name, args.Current))
 			}),
 		), value)
 		row.AddChild(column)
@@ -113,17 +111,18 @@ func promptPage(res *uiResources) *page {
 	respects, words := 0, 0
 	trade := widget.NewPrompt(widget.PromptOpts.Text("Trade"), widget.PromptOpts.Key(ebiten.KeyT, ""),
 		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"), widget.PromptOpts.Params(look()),
-		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Traded" }))
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.SetLabel("Traded") }))
 	trade.GetWidget().Disabled = true // until spoken
 	bar := look()
-	bar.Background, bar.Padding = res.panel.titleBar, &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
+	bar.Background = image.NewBorderedNineSliceColor(hexToColor(backgroundColor), res.separatorColor, 2)
+	bar.Padding = &widget.Insets{Left: 12, Right: 12, Top: 6, Bottom: 6}
 	c.AddChild(
 		widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightLeft, "X"), widget.PromptOpts.Hold(time.Second),
 			widget.PromptOpts.Params(look()),
 			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
 				respects++
-				said.Label = fmt.Sprintf("Respects paid: %d", respects)
+				said.SetLabel(fmt.Sprintf("Respects paid: %d", respects))
 			})),
 		widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"), widget.PromptOpts.Params(look()),
@@ -133,12 +132,13 @@ func promptPage(res *uiResources) *page {
 				if a.Device == input.DeviceGamepad {
 					on = "a gamepad"
 				}
-				said.Label = fmt.Sprintf("Spoken %d times, last on %s", words, on)
+				said.SetLabel(fmt.Sprintf("Spoken %d times, last on %s", words, on))
 				trade.GetWidget().Disabled = false
 			})),
 		trade,
 		widget.NewPrompt(widget.PromptOpts.Text("Menu"), widget.PromptOpts.Key(ebiten.KeyM, ""),
-			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar)),
+			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.SetLabel("Menu opened") })),
 		said,
 	)
 	return &page{title: "Prompt", content: c}

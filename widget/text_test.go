@@ -125,13 +125,7 @@ func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(txt)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	label := "" // set after the UI updates, when not ""
-	drv := uitest.New(t, 640, 480, func() {
-		ui.Update()
-		if label != "" {
-			txt.Label = label
-		}
-	}, ui.Draw)
+	drv, change := changer(t, ui)
 	drv.Frames(1)
 	r := txt.GetWidget().Rect
 	drv.Cursor = r.Min.Add(image.Pt(5, r.Dy()/2))
@@ -141,14 +135,13 @@ func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
 	for i := range 3 {
 		txt.Label = fmt.Sprintf("[link=a]go[/link] %d", i+1) // before the update
 		drv.Frames(1)
-		label = fmt.Sprintf("[link=a]go[/link] %d", i+10) // after it
-		drv.Frames(1)
-		is.True(txt.ShownHovered(txt.Measurements().ProcessedLines()[0][0])) // drawn hovered
+		change(func() { txt.Label = fmt.Sprintf("[link=a]go[/link] %d", i+10) }) // after it
+		is.True(txt.ShownHovered(txt.Measurements().ProcessedLines()[0][0]))     // drawn hovered
 	}
 	is.Equal(told, []string{"entered a"}) // told once
 
-	label = "[link=b]go[/link] 0"
-	drv.Frames(2)
+	change(func() { txt.Label = "[link=b]go[/link] 0" })
+	drv.Frames(1)
 	is.Equal(told, []string{"entered a", "left a", "entered b"})
 }
 
@@ -484,8 +477,8 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 	}
 }
 
-// A text whose label changes its size asks for the layout to be done
-// again, through its parent's update; one whose size stays does not.
+// A text whose label changes its size asks its UI to lay its tree out
+// again; one whose size stays does not.
 func TestText_RelayoutWhenResized(t *testing.T) {
 	is := is.New(t)
 
@@ -493,11 +486,7 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	parent := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	parent.AddChild(tw)
 	parent.Validate()
-	relayout := func() bool {
-		u := &widget.UpdateObject{}
-		parent.Update(u)
-		return u.RelayoutRequested
-	}
+	relayout := relayoutAsked(parent)
 	relayout() // added: lays out anyway
 
 	tw.Label = "a much longer label"
@@ -507,6 +496,56 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	is.True(!relayout()) // set to what it was
 	tw.MaxWidth = 60
 	is.True(relayout()) // wrapped onto more lines
+}
+
+// A label a handler or the game sets with SetLabel after the UI's update
+// is laid out for its size as that frame draws, as one set with
+// SetLabelBytes; set before the text joins a UI, given a face or not, it
+// shows once it does.
+func TestText_SetLabelLaidOutInItsFrame(t *testing.T) {
+	is := is.New(t)
+	early := widget.NewText(widget.TextOpts.TextLabel("before"))
+	early.SetLabel("set before")
+	faced := widget.NewText()
+	faced.SetFace(loadFont(t))
+	faced.SetLabel("given a face first")
+	is.Equal(faced.Measurements().ProcessedLineTexts(), []string{"given a face first"})
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+	ui, _ := column(t, early, txt)
+	is.Equal(early.DrawnLines(), []string{"set before"})
+	_, change := changer(t, ui)
+	for _, set := range []func(){
+		func() { txt.SetLabel("a label far longer than it was") },
+		func() { txt.SetLabelBytes([]byte("short again")) },
+	} {
+		change(set)
+		w, _ := txt.PreferredSize()
+		is.Equal(txt.GetWidget().Rect.Dx(), w)
+	}
+}
+
+// A text wrapping at its room, given another width, is laid out at its
+// height there in that frame, the widget under it moving with it, by a draw
+// or by the UI's Layout; without a face, it is placed measuring nothing.
+func TestText_WrapFollowsItsWidth(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("a line long enough to wrap on a narrow screen"),
+		widget.TextOpts.Overflow(widget.TextOverflowWrap),
+		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})))
+	under := widget.NewText(widget.TextOpts.TextLabel("under"))
+	ui, drv := column(t, txt, under)
+	below := func() bool { return under.GetWidget().Rect.Min.Y == txt.GetWidget().Rect.Max.Y+10 } // the column's spacing
+	one := txt.GetWidget().Rect.Dy()
+	drv.Resize(200, 480)
+	drv.Frames(1)
+	is.True(txt.GetWidget().Rect.Dy() > one)
+	is.True(below())
+	ui.Layout(640, 480)
+	is.Equal(txt.GetWidget().Rect.Dy(), one)
+	is.True(below())
+
+	bare := widget.NewText(widget.TextOpts.TextLabel("no face"), widget.TextOpts.Overflow(widget.TextOverflowWrap))
+	bare.SetLocation(image.Rect(0, 0, 50, 20))
 }
 
 // A text's color stack holds its own color alone between draws, however

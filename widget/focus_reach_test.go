@@ -39,14 +39,14 @@ func TestComboButton_TakesTheFocus(t *testing.T) {
 	drv.Key(ebiten.KeyTab)
 	is.True(focusedOn(ui.GetFocusedWidget(), b))
 	drv.Key(ebiten.KeyEnter)
-	is.True(b.ContentVisible)
+	is.True(b.ContentVisible())
 	drv.Key(ebiten.KeyTab)
 	is.True(ui.GetFocusedWidget() == inside) // the content, after the button
 	drv.Key(ebiten.KeyEscape)
-	is.True(!b.ContentVisible)
+	is.True(!b.ContentVisible())
 	is.True(focusedOn(ui.GetFocusedWidget(), b)) // back on the button
 	drv.Key(ebiten.KeyArrowDown)
-	is.True(b.ContentVisible) // the Open command
+	is.True(b.ContentVisible()) // the Open command
 	drv.Key(ebiten.KeyEscape)
 	drv.Key(ebiten.KeyTab)
 	is.True(focusedOn(ui.GetFocusedWidget(), s)) // closed, the content is out of the order
@@ -68,18 +68,18 @@ func TestComboButton_KeysOnlyWithTheFocus(t *testing.T) {
 		ui, drv := column(t, other, b)
 		ui.SetFocusedWidget(other)
 		drv.Key(ebiten.KeyArrowDown)
-		is.True(!b.ContentVisible) // the focus elsewhere: not opened
-		b.ContentVisible = true
+		is.True(!b.ContentVisible()) // the focus elsewhere: not opened
+		b.SetContentVisible(true)
 		drv.Key(ebiten.KeyEscape)
-		is.True(b.ContentVisible) // nor closed
+		is.True(b.ContentVisible()) // nor closed
 
-		b.ContentVisible = false
+		b.SetContentVisible(false)
 		ui.SetFocusedWidget(b.GetFocusers()[0])
 		drv.Key(ebiten.KeyArrowDown)
-		is.Equal(b.ContentVisible, keys)
-		b.ContentVisible = true
+		is.Equal(b.ContentVisible(), keys)
+		b.SetContentVisible(true)
 		drv.Key(ebiten.KeyEscape)
-		is.Equal(b.ContentVisible, !keys)
+		is.Equal(b.ContentVisible(), !keys)
 	}
 }
 
@@ -92,13 +92,13 @@ func TestComboButton_ClosingTakesTheFocusOutOfTheContent(t *testing.T) {
 	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
 		widget.ComboButtonOpts.Content(inside))
 	ui, drv := column(t, b)
-	b.ContentVisible = true
+	b.SetContentVisible(true)
 	drv.Frames(1)
 	ui.SetFocusedWidget(inside)
 	drv.Frames(1)
-	b.ContentVisible = false
+	b.SetContentVisible(false)
 	drv.Key(ebiten.KeyArrowDown)
-	is.True(!b.ContentVisible)
+	is.True(!b.ContentVisible())
 	is.True(focusedOn(ui.GetFocusedWidget(), b))
 	is.True(!inside.IsFocused())
 }

@@ -3,6 +3,8 @@ package widget_test
 import (
 	"image"
 	"image/color"
+	"math"
+	"strings"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -11,6 +13,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
 
@@ -160,6 +163,46 @@ func TestWindow_SetTitle(t *testing.T) {
 	plain := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.TitleBar(bar, 20))
 	plain.SetTitle("Rover")
 	is.Equal(own.Label, "Mine")
+}
+
+// A title longer than its bar's room shows as much of it as fits, ending
+// with "…" before the bar's buttons.
+func TestWindow_TitleCutBeforeItsButtons(t *testing.T) {
+	is := is.New(t)
+	title := longTitle + ", and longer still"
+	w, _, _ := titledWindow(t, widget.WindowOpts.Title(title))
+	measure := func(s string) float64 {
+		v, _ := text.Measure(s, *w.TitleText().ComputedParams().Face, 0)
+		return v
+	}
+	is.True(measure(title) > 240) // wider than the window
+	line := w.TitleText().DrawnLines()[0]
+	is.True(strings.HasSuffix(line, "…"))
+	is.True(strings.HasPrefix(title, strings.TrimSuffix(line, "…")))
+	_, minimize := w.TitleButtons()
+	ends := w.TitleText().GetWidget().Rect.Min.X + int(math.Ceil(measure(line)))
+	is.True(ends <= minimize.GetWidget().Rect.Min.X) // before the buttons
+}
+
+// A window prefers its title bar's and its contents' size together, within
+// MinSize and MaxSize: placed at it, it shows its contents whole.
+func TestWindow_PreferredSize(t *testing.T) {
+	is := is.New(t)
+	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))
+	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Settings"))
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.ThemeWindow(w)
+	pw, ph := w.PreferredSize()
+	is.True(ph > 50) // the bar's height in it
+	w.SetLocation(image.Rect(10, 10, 10+pw, 10+ph))
+	ui.AddWindow(w)
+	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	is.Equal(contents.GetWidget().Rect.Size(), image.Pt(pw, 50))
+
+	bounded := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))),
+		widget.WindowOpts.MinSize(300, 20), widget.WindowOpts.MaxSize(400, 30))
+	bw, bh := bounded.PreferredSize()
+	is.Equal(image.Pt(bw, bh), image.Pt(300, 30))
 }
 
 // A window without a title bar isn't minimized.

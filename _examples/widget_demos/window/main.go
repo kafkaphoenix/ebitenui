@@ -64,7 +64,7 @@ func main() {
 
 	// A window kept at the screen's top right, 10 pixels off its edges, as
 	// a game's panel of the map or the party: placed again as the screen
-	// is resized, and not dragged.
+	// is resized, never wider than it, and not moved (Window.Movable).
 	window3 := createWindow(&ui, "Window 3", true,
 		widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10}))
 	centerContainer.AddChild(createButton(&ui, window3, "Window 3", image.Point{}))
@@ -134,9 +134,10 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			if !ui.IsWindowOpen(win) {
 				btn.SetText("Close " + label)
-				// Get the preferred size of the content
-				x, y := win.Contents.PreferredSize()
-				// Create a rect with the preferred size of the content
+				// The window's preferred size, its title bar's and its contents'
+				// together, measured in the UI's theme before it opens.
+				ui.ThemeWindow(win)
+				x, y := win.PreferredSize()
 				r := image.Rect(0, 0, x, y)
 				// Use the Add method to move the window to the specified point
 				r = r.Add(winPos)
@@ -311,7 +312,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 	titleContainer.AddChild(widget.NewText(
-		widget.TextOpts.Text(label+" Title", &titleFace, color.NRGBA{254, 255, 255, 255}),
+		widget.TextOpts.Text(label+": keeps to a grid", &titleFace, color.NRGBA{254, 255, 255, 255}),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
@@ -353,7 +354,7 @@ func createNote() *widget.Window {
 		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
 	)
-	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.", &face, color.White)))
+	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.\nA click outside closes it.", &face, color.White)))
 	return widget.NewWindow(
 		widget.WindowOpts.Contents(contents),
 		widget.WindowOpts.Title("Window 4 Title"),
@@ -375,7 +376,7 @@ func (g *game) Update() error {
 	// The hint follows as the keys start or stop moving a window.
 	if moving := g.ui.MovingWindow() != nil; moving != g.moving {
 		g.moving = moving
-		g.hint.Label = keysHint(moving)
+		g.hint.SetLabel(keysHint(moving))
 	}
 	return nil
 }

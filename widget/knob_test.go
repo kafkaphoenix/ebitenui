@@ -23,9 +23,10 @@ func knobUI(t *testing.T, told *[]int, opts ...widget.KnobOpt) (*widget.Knob, *e
 	return k, ui, drv
 }
 
-// A knob turns as dragged up or down, its whole range in 200 pixels,
-// within its Min and Max, a drag across turning it nothing, a diagonal one
-// as far as it goes up or down, telling of each value it reaches.
+// A knob turns up as dragged up or right and down as dragged down or left,
+// the two adding, its whole range in 200 pixels, within its Min and Max,
+// back where pressed at the value it had, telling of each value it
+// reaches.
 func TestKnob_Drag(t *testing.T) {
 	is := is.New(t)
 	var told []int
@@ -42,10 +43,11 @@ func TestKnob_Drag(t *testing.T) {
 		{image.Pt(0, -40), 70},
 		{image.Pt(0, -400), 100}, // its Max
 		{image.Pt(0, 0), 50},     // back where pressed
-		{image.Pt(20, 0), 50},    // across: nothing
-		{image.Pt(20, 40), 30},   // down and right: down
-		{image.Pt(21, 41), 30},   // a pixel each way: no fight
-		{image.Pt(22, 42), 29},
+		{image.Pt(20, 0), 60},    // right: up
+		{image.Pt(-40, 0), 30},   // left: down
+		{image.Pt(20, -20), 70},  // up and right: both
+		{image.Pt(20, 20), 50},   // down and right: neither
+		{image.Pt(20, 62), 29},
 	} {
 		drv.Cursor = at.Add(step.by)
 		drv.Frames(1)
@@ -59,6 +61,46 @@ func TestKnob_Drag(t *testing.T) {
 	k.GetWidget().Queue().Run()
 	is.Equal(told[len(told)-1], 29)
 	is.Equal(told[0], 70)
+}
+
+// A click turns a knob nothing, though the pointer moves a pixel or two
+// as it presses, nor one after a drag: a drag turns it once it has moved a
+// few pixels, either way.
+func TestKnob_ClickTurnsNothing(t *testing.T) {
+	is := is.New(t)
+	var told []int
+	k, _, drv := knobUI(t, &told)
+	at := center(k.GetWidget().Rect)
+	drv.Cursor = at
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	drv.Cursor = at.Add(image.Pt(1, -2))
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(1)
+	is.Equal(k.Current, 50)
+	is.Equal(len(told), 0)
+
+	drv.Cursor = at
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	drv.Cursor = at.Add(image.Pt(6, 0)) // past the slop, sideways: turned as far
+	drv.Frames(1)
+	is.Equal(k.Current, 53)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(1)
+
+	drv.Cursor = at // a click after a drag turns nothing either
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = true
+	drv.Frames(1)
+	drv.Cursor = at.Add(image.Pt(1, -2))
+	drv.Frames(1)
+	drv.Mouse[ebiten.MouseButtonLeft] = false
+	drv.Frames(1)
+	is.Equal(k.Current, 53)
 }
 
 // A knob turns a step a notch of the wheel, and with Left and Right while

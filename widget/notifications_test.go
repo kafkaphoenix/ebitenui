@@ -80,6 +80,52 @@ func TestNotifications_Stacked(t *testing.T) {
 	is.Equal(shown(n), []string{"Second", "Third"}) // the first gone, the third below
 }
 
+// A notice gone, those left take their places in the frame it goes: in
+// notifications centered on the screen, the one left at its middle.
+func TestNotifications_ThoseLeftPlacedAsOneGoes(t *testing.T) {
+	is := is.New(t)
+	n, _, drv := showNotifications(t, widget.NotificationsOpts.Limit(2),
+		widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter}))))
+	n.PushText("First")
+	drv.Frames(2)
+	n.PushText("Second")
+	for len(shown(n)) == 2 {
+		drv.Frames(1)
+	}
+	is.Equal(shown(n), []string{"Second"})
+	r := n.Container().Children()[0].GetWidget().Rect
+	is.Equal((r.Min.Y+r.Max.Y)/2, 240) // at the middle at once
+}
+
+// The notices line up on the side the notifications are anchored to: at
+// the screen's right, a wider notice coming moves none of the others, each
+// ending at the right edge.
+func TestNotifications_LineUpOnTheirSide(t *testing.T) {
+	for _, side := range []widget.Anchor{widget.AnchorStart, widget.AnchorCenter, widget.AnchorEnd} {
+		is := is.New(t)
+		n, _, drv := showNotifications(t, widget.NotificationsOpts.Limit(2),
+			widget.NotificationsOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+				HorizontalPosition: side}))))
+		n.PushText("Short")
+		drv.Frames(1)
+		first := n.Container().Children()[0].GetWidget()
+		before := first.Rect
+		n.PushText("A much longer notice than the first")
+		drv.Frames(1)
+		is.Equal(first.Rect, before) // unmoved
+		second := n.Container().Children()[1].GetWidget().Rect
+		switch side {
+		case widget.AnchorStart:
+			is.Equal(second.Min.X, 0)
+		case widget.AnchorCenter:
+			is.Equal((second.Min.X+second.Max.X)/2, 320)
+		case widget.AnchorEnd:
+			is.Equal(second.Max.X, 640)
+		}
+	}
+}
+
 // A notice can be any widget, as an icon beside a title.
 func TestNotifications_Content(t *testing.T) {
 	is := is.New(t)

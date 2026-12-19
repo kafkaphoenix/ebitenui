@@ -239,11 +239,17 @@ func (o WindowOptions) FocusOnOpen(f Focuser) WindowOpt {
 }
 
 // Draggable lets the window be dragged by its title bar; a window with no
-// title bar can't be.
+// title bar, or kept at an Anchor, can't be.
 func (o WindowOptions) Draggable() WindowOpt {
 	return func(w *Window) {
 		w.Draggable = true
 	}
+}
+
+// Movable reports whether the player can move the window, by its title
+// bar or the keys: Draggable, and not kept at an Anchor.
+func (w *Window) Movable() bool {
+	return w.Draggable && w.Anchor == nil
 }
 
 // Resizeable lets the window be resized by dragging its right or bottom
@@ -284,9 +290,9 @@ func (o WindowOptions) MaxSize(width int, height int) WindowOpt {
 	}
 }
 
-// Dynamic will check to change the default size of the Window
-// if the content sizes goes over or below the current one
-// Will not work with Resizeable.
+// Dynamic sizes the window to its contents' preferred size, again as they
+// change; a Resizeable one keeps the size the player gives it, never
+// smaller than its contents.
 func (o WindowOptions) Dynamic() WindowOpt {
 	return func(w *Window) {
 		w.Dynamic = true
@@ -309,8 +315,8 @@ type WindowAnchor struct {
 // margin, the room kept from each of its edges; top right, for one, is
 // AnchorEnd and AnchorStart. The window is
 // placed at its size, or its contents' preferred size when it has none,
-// again whenever its size or the screen's changes, and is left in place
-// otherwise. Dragging it does not move it.
+// at most the screen less margin, again whenever its size or the screen's
+// changes, and is left in place otherwise. It can't be moved (Movable).
 func (o WindowOptions) Anchor(horizontal, vertical Anchor, margin Insets) WindowOpt {
 	return func(w *Window) {
 		w.Anchor = &WindowAnchor{Horizontal: horizontal, Vertical: vertical, Margin: margin}
@@ -377,7 +383,19 @@ func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
 // MinSize and MaxSize.
 func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 	return func(w *Window) {
-		w.init.Append(func() { w.container.SetLocation(rect) })
+		w.init.Append(func() { w.SetLocation(rect) })
+	}
+}
+
+// Size sets the window's size at its place, kept within MinSize and
+// MaxSize: a window kept at a place on the screen (Anchor, Centered) needs
+// its size alone.
+func (o WindowOptions) Size(width, height int) WindowOpt {
+	return func(w *Window) {
+		w.init.Append(func() {
+			at := w.placeRect().Min
+			w.SetLocation(image.Rectangle{Min: at, Max: at.Add(image.Pt(width, height))})
+		})
 	}
 }
 
@@ -403,26 +421,34 @@ func (w *Window) Close() {
 // by the transition's offset.
 func (w *Window) SetLocation(rect image.Rectangle) {
 	if rect != w.placeRect() {
-		if w.MinSize != nil {
-			if rect.Dx() < w.MinSize.X {
-				rect.Max.X = rect.Min.X + w.MinSize.X
-			}
-			if rect.Dy() < w.MinSize.Y && !w.minimized { // collapsed to its title: no height kept
-				rect.Max.Y = rect.Min.Y + w.MinSize.Y
-			}
-		}
-
-		if w.MaxSize != nil {
-			if rect.Dx() > w.MaxSize.X {
-				rect.Max.X = rect.Min.X + w.MaxSize.X
-			}
-			if rect.Dy() > w.MaxSize.Y {
-				rect.Max.Y = rect.Min.Y + w.MaxSize.Y
-			}
-		}
-
+		rect.Max = rect.Min.Add(w.bounded(rect.Size()))
 		w.container.SetLocation(rect.Add(w.shownAt))
 	}
+}
+
+// PreferredSize returns the size the window prefers: its title bar's and
+// its contents' together, within MinSize and MaxSize. Measured in its
+// theme, in a UI or after UI.ThemeWindow, the window placed at that size
+// shows its contents whole.
+func (w *Window) PreferredSize() (int, int) {
+	w.init.Do()
+	s := w.bounded(image.Pt(w.container.PreferredSize()))
+	return s.X, s.Y
+}
+
+// bounded is size within MinSize and MaxSize; minimized, collapsed to its
+// title, the window keeps no height.
+func (w *Window) bounded(size image.Point) image.Point {
+	if w.MinSize != nil {
+		size.X = max(size.X, w.MinSize.X)
+		if !w.minimized {
+			size.Y = max(size.Y, w.MinSize.Y)
+		}
+	}
+	if w.MaxSize != nil {
+		size = image.Pt(min(size.X, w.MaxSize.X), min(size.Y, w.MaxSize.Y))
+	}
+	return size
 }
 
 // Location returns the window's size and place on the screen, as
@@ -686,7 +712,8 @@ func (w *Window) layout(stretch GridLayoutOpt) Layouter {
 }
 
 // anchor places an anchored window at its anchor on screen when it isn't
-// there: at its size, or its contents' preferred size when it has none.
+// there: at its size, or its contents' preferred size when it has none, at
+// most the area the margin leaves.
 func (w *Window) anchor(screen image.Rectangle) {
 	a := w.Anchor
 	if a == nil {
@@ -705,23 +732,26 @@ func (w *Window) anchor(screen image.Rectangle) {
 	if a.StretchVertical {
 		size.Y = area.Dy()
 	}
+	size.X, size.Y = min(size.X, area.Dx()), min(size.Y, area.Dy())
 	at := anchoredIn(area, size, a.Horizontal, a.Vertical)
 	if want := (image.Rectangle{Min: at, Max: at.Add(size)}); want != r {
 		w.SetLocation(want)
 	}
 }
 
-// fitContents sizes a dynamic window that can't be resized to its
-// contents' preferred size.
+// fitContents sizes a dynamic window to its contents' preferred size: one
+// that can be resized only up to it, when smaller.
 func (w *Window) fitContents() {
-	if w.Dynamic && !w.Resizeable {
-		x, y := w.container.PreferredSize()
-		rec := w.placeRect()
-		if rec.Dx() != x || rec.Dy() != y {
-			newRect := image.Rect(0, 0, x, y)
-			newRect = newRect.Add(rec.Min)
-			w.SetLocation(newRect)
-		}
+	if !w.Dynamic {
+		return
+	}
+	x, y := w.container.PreferredSize()
+	rec := w.placeRect()
+	if w.Resizeable {
+		x, y = max(x, rec.Dx()), max(y, rec.Dy())
+	}
+	if rec.Dx() != x || rec.Dy() != y {
+		w.SetLocation(image.Rect(0, 0, x, y).Add(rec.Min))
 	}
 }
 
@@ -786,7 +816,7 @@ func (w *Window) dragByTitleBar() {
 	bar.MouseButtonPressedEvent.AddHandler(func(a any) {
 		if args, ok := a.(*MouseButtonPressedEventArgs); ok {
 			x, y := w.container.GetWidget().Input().CursorPosition()
-			if args.Button == ebiten.MouseButtonLeft && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
+			if args.Button == ebiten.MouseButtonLeft && w.Movable() && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
 				w.startDrag(x, y)
 				w.dragging = true
 			}

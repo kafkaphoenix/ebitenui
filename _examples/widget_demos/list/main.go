@@ -254,7 +254,12 @@ func editablePage(g *game) *widget.Container {
 				Idle:  image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 				Hover: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 			},
-			HandleImage:   buttonImage,
+			// The handle shows pressed while dragged, in a darker gray.
+			HandleImage: &widget.ButtonImage{
+				Idle:    image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255}),
+				Hover:   image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255}),
+				Pressed: image.NewNineSliceColor(color.NRGBA{R: 110, G: 110, B: 130, A: 255}),
+			},
 			MinHandleSize: new(5),
 			// Set how wide the track should be
 			TrackPadding: widget.NewInsetsSimple(2),
@@ -287,9 +292,14 @@ func editablePage(g *game) *widget.Container {
 		// Text position for each entry
 		widget.ListOpts.EntryTextPosition(widget.TextPositionStart, widget.TextPositionCenter),
 		// This handler defines what function to run when a list item is selected.
+		// Entry is nil when the selection clears, as when the entry selected
+		// is removed.
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			entry := args.Entry.(ListEntry)
-			fmt.Println("Entry Selected: ", entry)
+			if entry, ok := args.Entry.(ListEntry); ok {
+				fmt.Println("Entry Selected: ", entry)
+			} else {
+				fmt.Println("Selection cleared")
+			}
 		}),
 		// This option will select the entry as it is focused
 		// widget.ListOpts.SelectFocus(),

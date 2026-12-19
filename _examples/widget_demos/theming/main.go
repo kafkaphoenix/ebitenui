@@ -8,24 +8,42 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
 // Game object used by ebiten.
-// Game object used by ebiten.
 type game struct {
-	ui         *ebitenui.UI
-	btn        *widget.Button
-	lightTheme *widget.Theme
-	darkTheme  *widget.Theme
+	ui *ebitenui.UI
 }
 
+// The widgets in the basic themes, a tab each: dark, or light with the
+// switch above the tabs.
 func main() {
-	// construct a new container that serves as the root of the UI hierarchy
+	lightTheme := themes.GetBasicLightTheme()
+	darkTheme := themes.GetBasicDarkTheme()
+	var ui *ebitenui.UI
+
+	// construct a new container that serves as the root of the UI hierarchy:
+	// the switch, then the tabs filling the rest
 	rootContainer := widget.NewPanel(
-		// the container will use an anchor layout to layout its single child widget
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
+		widget.ContainerOpts.Layout(widget.NewGridLayout(
+			widget.GridLayoutOpts.Columns(1),
+			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}),
+			widget.GridLayoutOpts.Padding(&widget.Insets{Top: 8}),
+			widget.GridLayoutOpts.Spacing(0, 8),
+		)),
 	)
+	top := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
+	top.AddChild(widget.NewCheckbox(
+		widget.CheckboxOpts.TextLabel("Light theme"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			ui.PrimaryTheme = darkTheme
+			if args.State == widget.Checked {
+				ui.PrimaryTheme = lightTheme
+			}
+		}),
+		widget.CheckboxOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{HorizontalPosition: widget.AnchorCenter})),
+	))
+	rootContainer.AddChild(top)
 
 	tabList := []*widget.TabBookTab{
 		tabs.NewButtonTab(),
@@ -43,25 +61,13 @@ func main() {
 	}
 
 	tabBook := widget.NewTabBook(
-		widget.TabBookOpts.ContainerOpts(
-			widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-				StretchHorizontal:  true,
-				StretchVertical:    true,
-				HorizontalPosition: widget.AnchorCenter,
-				VerticalPosition:   widget.AnchorCenter,
-			}),
-			),
-		),
-
 		// Set the current Tabs.
 		widget.TabBookOpts.Tabs(tabList...),
 	)
 
 	rootContainer.AddChild(tabBook)
-	lightTheme := themes.GetBasicLightTheme()
-	darkTheme := themes.GetBasicDarkTheme()
 	// construct the UI
-	ui := ebitenui.UI{
+	ui = &ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
 		Container:    rootContainer,
@@ -72,11 +78,7 @@ func main() {
 	ebiten.SetWindowSize(950, 400) // its tabs scroll in their bar
 	ebiten.SetWindowTitle("Ebiten UI - Theming")
 
-	game := game{
-		ui:         &ui,
-		lightTheme: lightTheme,
-		darkTheme:  darkTheme,
-	}
+	game := game{ui: ui}
 
 	// run Ebiten main loop
 	err := ebiten.RunGame(&game)
@@ -94,14 +96,6 @@ func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
 func (g *game) Update() error {
 	// update the UI
 	g.ui.Update()
-	if inpututil.IsKeyJustPressed(ebiten.KeySpace) {
-		if g.ui.PrimaryTheme == g.lightTheme {
-			g.ui.PrimaryTheme = g.darkTheme
-		} else {
-			g.ui.PrimaryTheme = g.lightTheme
-		}
-	}
-
 	return nil
 }
 
