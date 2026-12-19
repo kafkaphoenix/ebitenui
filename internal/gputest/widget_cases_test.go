@@ -92,6 +92,16 @@ func (e *caseEnv) addHigh(w widget.PreferredSizeLocateableWidget, h int) widget.
 	return e.add(w)
 }
 
+// listArrow is the middle of the list's up or down arrow, the default 20
+// pixels tall.
+func listArrow(e *caseEnv, up bool) image.Point {
+	r := e.shown.GetWidget().Rect
+	if up {
+		return image.Pt((r.Min.X+r.Max.X)/2, r.Min.Y+10)
+	}
+	return image.Pt((r.Min.X+r.Max.X)/2, r.Max.Y-10)
+}
+
 // offset is a frame's distance from where a drag starts: 4 pixels a frame
 // to 20, back to -20 and to 0 again.
 func offset(frame int) int {
@@ -186,6 +196,15 @@ var (
 			if frame%10 >= 5 {
 				e.devices.WheelY, e.devices.ScrollY = 1, 40
 			}
+		}}
+	// arrowStepped clicks a list's down arrow, along its bottom, every
+	// other frame, five times, then its up arrow, along its top, five:
+	// each click brings an entry to the view's top.
+	arrowStepped = caseState{name: "stepped", points: true, moves: true,
+		set: func(e *caseEnv) { e.devices.Cursor = listArrow(e, false) },
+		step: func(e *caseEnv, frame int) {
+			e.devices.Cursor = listArrow(e, frame%20 >= 10)
+			e.devices.Mouse[ebiten.MouseButtonLeft] = frame%2 == 0
 		}}
 	// keyedScroll gives the focus to the first widget keys reach, a view
 	// with nothing inside that takes it taking it itself, and taps Down
@@ -354,6 +373,10 @@ var widgetCases = []widgetCase{
 			}),
 			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
 	}, states: []caseState{idle, hovered, focused}},
+	{widget: "List", name: "arrows", make: func(e *caseEnv) widget.HasWidget {
+		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
+			widget.ListOpts.Arrows(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
+	}, states: []caseState{idle, hovered, focused, wheeled, arrowStepped.allowing(10, 0)}}, // a press fires a focus event from each widget under it, passed up as new ones: ten, an arrow five deep
 	{widget: "ListComboButton", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(widgetcatalog.Strings("Entry", 20)),
 			widget.ListComboButtonOpts.EntryLabelFunc(widgetcatalog.Label, widgetcatalog.Label)))

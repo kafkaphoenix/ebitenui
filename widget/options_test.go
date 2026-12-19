@@ -86,6 +86,12 @@ func TestOptions_SetTheLook(t *testing.T) {
 		p := i4.VSlider().ComputedParams()
 		return []any{*p.FixedHandleSize, p.TrackPadding}
 	}, []any{12, pad})
+	i5 := list(widget.ListOpts.ArrowColor(red))
+	add("list arrow color", i5, func() any { return i5.ComputedParams().ArrowColor }, color.Color(red))
+	i6 := list(widget.ListOpts.ArrowHeight(26))
+	add("list arrow height", i6, func() any { return *i6.ComputedParams().ArrowHeight }, 26)
+	i7 := list(widget.ListOpts.ArrowImage(&widget.ButtonImage{Idle: ns}))
+	add("list arrow image", i7, func() any { return i7.ComputedParams().ArrowImage.Idle }, ns)
 
 	combo := func(o widget.ListComboButtonOpt) *widget.ListComboButton {
 		return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),

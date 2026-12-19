@@ -183,5 +183,8 @@ func (p *ListParams) over(base *ListParams) *ListParams {
 		m.SelectPressed, m.DisableDefaultKeys = first(p.SelectPressed, m.SelectPressed), first(p.DisableDefaultKeys, m.DisableDefaultKeys)
 		m.Slider, m.ScrollContainerImage = p.Slider.over(m.Slider), p.ScrollContainerImage.over(m.ScrollContainerImage)
 		m.ScrollContainerPadding = first(p.ScrollContainerPadding, m.ScrollContainerPadding)
+		m.ArrowImage, m.ArrowColor = p.ArrowImage.over(m.ArrowImage), first(p.ArrowColor, m.ArrowColor)
+		m.ArrowHeight = first(p.ArrowHeight, m.ArrowHeight)
+		m.UpGraphic, m.DownGraphic = p.UpGraphic.over(m.UpGraphic), p.DownGraphic.over(m.DownGraphic)
 	})
 }

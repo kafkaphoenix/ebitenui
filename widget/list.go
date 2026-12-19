@@ -42,6 +42,14 @@ type ListParams struct {
 	ScrollContainerImage   *ScrollContainerImage
 	ScrollContainerPadding *Insets
 
+	// The arrows' look (ListOpts.Arrows): their buttons' images, the
+	// arrows drawn on them and their height, or icons of the game's in
+	// their place.
+	ArrowImage             *ButtonImage
+	ArrowColor             color.Color
+	ArrowHeight            *int
+	UpGraphic, DownGraphic *GraphicImage
+
 	entryUnselectedColor     *ButtonImage
 	entrySelectedColor       *ButtonImage
 	entryUnselectedTextColor *ButtonTextColor
@@ -59,6 +67,12 @@ type List struct {
 
 	containerOpts []ContainerOpt
 	scrollbars    [2]ScrollbarPolicy // vertical, horizontal
+	grid          *GridLayout        // its container's layout: the view, or an arrow, the view and an arrow
+	arrows        bool               // arrows in place of the vertical scrollbar (ListOpts.Arrows)
+	arrowButtons  [2]*Button         // up and down
+	arrowsShown   bool               // the entries overflowing, as of the last fitArrows
+	ownArrows     [2]*GraphicImage   // the arrows it drew, up and down
+	arrowsFor     listArrowKey       // what they were drawn for
 	dragToScroll  bool
 	measureLabels bool
 
@@ -231,6 +245,9 @@ func (l *List) populateComputedParams() {
 		themed = theme.ListTheme
 	}
 	params := *l.definedParams.over(themed.over(defaults))
+	if l.arrows {
+		params.arrowLook()
+	}
 	params.entryUnselectedColor, params.entrySelectedColor = entryBackgrounds(params.EntryColor, params.EntryImage)
 	if c := params.EntryColor; c != nil {
 		params.entryUnselectedTextColor = &ButtonTextColor{Idle: c.Unselected, Disabled: c.DisabledUnselected}
@@ -595,6 +612,7 @@ func (l *List) Update(updObj *UpdateObject) {
 	if f := l.computedParams.SelectFocus; f != nil && *f {
 		l.SelectFocused()
 	}
+	l.fitArrows()
 	l.container.Update(updObj)
 }
 
@@ -730,10 +748,11 @@ func (l *List) resetFocusIndex() {
 }
 
 func (l *List) createWidget() {
+	l.grid = NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))
 	l.container = NewContainer(
 		append([]ContainerOpt{
 			ContainerOpts.WidgetOpts(Opts.TrackHover(true)),
-			ContainerOpts.Layout(NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true})))},
+			ContainerOpts.Layout(l.grid)},
 			l.containerOpts...)...,
 	)
 	l.containerOpts = nil
@@ -765,19 +784,29 @@ func (l *List) initWidget() {
 	if l.computedParams.DisableDefaultKeys != nil {
 		sliderOpts = append(sliderOpts, SliderOpts.DisableDefaultKeys(*l.computedParams.DisableDefaultKeys))
 	}
+	vertical := l.scrollbars[axisY]
+	if l.arrows {
+		vertical = ScrollbarNever
+	}
 	old := l.pane
 	l.pane = NewScrollPane(
 		ScrollPaneOpts.Content(l.rows),
 		ScrollPaneOpts.ScrollContainerOpts(viewOpts...),
 		ScrollPaneOpts.SliderOpts(sliderOpts...),
 		ScrollPaneOpts.Spacing(*l.computedParams.ControlWidgetSpacing),
-		ScrollPaneOpts.VerticalScrollbar(l.scrollbars[axisY]),
+		ScrollPaneOpts.VerticalScrollbar(vertical),
 		ScrollPaneOpts.HorizontalScrollbar(l.scrollbars[axisX]),
 		// The wheel, from a device that gives only its units, scrolls three
 		// rows a notch.
 		ScrollPaneOpts.WheelStep(func() int { return 3 * l.rows.rowStep() }),
 	)
-	l.container.AddChild(l.pane)
+	if l.arrows {
+		l.makeArrows()
+		l.container.AddChild(l.arrowButtons[0], l.pane, l.arrowButtons[1])
+		l.lookArrows()
+	} else {
+		l.container.AddChild(l.pane)
+	}
 	l.pane.keepScroll(old) // validated again, as on a change of theme
 	l.container.Validate()
 }
