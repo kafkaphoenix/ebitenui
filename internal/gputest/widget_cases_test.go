@@ -243,6 +243,14 @@ var (
 			a := float64(offset(frame)) / 20 * math.Pi / 2
 			e.devices.Cursor = e.center().Add(image.Pt(int(15*math.Sin(a)), -int(15*math.Cos(a))))
 		}}
+	// turned holds the button down on the widget's middle and moves the
+	// pointer back and forth from there, up and to the right, as a knob is
+	// turned: down and to the right would turn it nothing.
+	turned = caseState{name: "dragged", points: true, moves: true,
+		set: dragged.set,
+		step: func(e *caseEnv, frame int) {
+			e.devices.Cursor = e.center().Add(image.Pt(offset(frame), -offset(frame)))
+		}}
 )
 
 func minSize(w, h int) widget.Opt { return widget.Opts.MinSize(w, h) }
@@ -328,7 +336,7 @@ var widgetCases = []widgetCase{
 	}, states: []caseState{idle, hovered}},
 	{widget: "Knob", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.InitialCurrent(50)))
-	}, states: []caseState{idle, hovered, focused, dragged}},
+	}, states: []caseState{idle, hovered, focused, turned}},
 	{widget: "Knob", name: "circular", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewKnob(widget.KnobOpts.Drag(widget.KnobDragCircular), widget.KnobOpts.InitialCurrent(50)))
 	}, states: []caseState{circled}},

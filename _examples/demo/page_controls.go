@@ -65,9 +65,9 @@ func tablePage(res *uiResources) *page {
 	return &page{title: "Table", content: c}
 }
 
-// knobPage shows knobs turned by dragging up and down, the wheel, or Left
-// and Right once focused, each value under its knob; the Dial points where
-// the pointer is, dragged around it.
+// knobPage shows knobs turned by dragging up or right and down or left,
+// the wheel, or Left and Right once focused, each value under its knob;
+// the Dial points where the pointer is, dragged around it.
 func knobPage(res *uiResources) *page {
 	c := newPageContentContainer()
 	row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(30))))
@@ -77,8 +77,8 @@ func knobPage(res *uiResources) *page {
 		low, high, at, step int
 		drag                widget.KnobDrag
 	}{
-		{"Volume", 0, 100, 70, 5, widget.KnobDragVertical}, {"Balance", -50, 50, 0, 5, widget.KnobDragVertical},
-		{"Speed", 1, 10, 3, 1, widget.KnobDragVertical}, {"Dial", 0, 100, 50, 5, widget.KnobDragCircular},
+		{"Volume", 0, 100, 70, 5, widget.KnobDragLinear}, {"Balance", -50, 50, 0, 5, widget.KnobDragLinear},
+		{"Speed", 1, 10, 3, 1, widget.KnobDragLinear}, {"Dial", 0, 100, 50, 5, widget.KnobDragCircular},
 	} {
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(6))))
