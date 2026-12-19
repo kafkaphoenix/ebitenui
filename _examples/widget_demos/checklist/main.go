@@ -34,7 +34,7 @@ func main() {
 		widget.ChecklistOpts.MaxWidth(300),
 	)
 	missionState := label(theme, "")
-	mission.CompletedEvent.AddHandler(func(any) { missionState.Label = "Mission complete" })
+	mission.CompletedEvent.AddHandler(func(any) { missionState.SetLabel("Mission complete") })
 	survey := button("Survey a moon", func() {
 		if moons < 4 {
 			moons++

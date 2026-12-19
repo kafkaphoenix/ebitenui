@@ -654,7 +654,7 @@ func sliderPage(res *uiResources) *page {
 				return ps
 			}),
 			widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
-				text.Label = fmt.Sprintf("%d", args.Current)
+				text.SetLabel(fmt.Sprintf("%d", args.Current))
 			}),
 		)
 		sc.AddChild(s)
@@ -717,7 +717,7 @@ func progressBarPage(res *uiResources) *page {
 
 	// told shows the last thing the bars' events told.
 	told := widget.NewLabel(widget.LabelOpts.Text("Press + or - to move the bars", res.label.face, res.label.text))
-	tell := func(s string) { told.Label = s }
+	tell := func(s string) { told.SetLabel(s) }
 
 	progressBar := widget.NewProgressBar(
 		widget.ProgressBarOpts.WidgetOpts(
@@ -794,7 +794,7 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			xp.SetCurrent(xp.GetCurrent() + 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() + 1)
-			text.Label = fmt.Sprintf("%d", progressBar.GetCurrent())
+			text.SetLabel(fmt.Sprintf("%d", progressBar.GetCurrent()))
 		}),
 	)
 	sc.AddChild(b)
@@ -805,7 +805,7 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
 			xp.SetCurrent(xp.GetCurrent() - 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() - 1)
-			text.Label = fmt.Sprintf("%d", progressBar.GetCurrent())
+			text.SetLabel(fmt.Sprintf("%d", progressBar.GetCurrent()))
 		}),
 	)
 	sc.AddChild(b)
@@ -852,9 +852,9 @@ func toolTipPage(res *uiResources) *page {
 				widget.ToolTipOpts.Content(tt),
 				widget.ToolTipOpts.ToolTipUpdater(func(c widget.Containerer) {
 					if showTimeCheckbox.State() == widget.Checked {
-						c.Children()[1].(*widget.Text).Label = time.Now().Local().Format("2006-01-02 15:04:05")
+						c.Children()[1].(*widget.Text).SetLabel(time.Now().Local().Format("2006-01-02 15:04:05"))
 					} else {
-						c.Children()[1].(*widget.Text).Label = ""
+						c.Children()[1].(*widget.Text).SetLabel("")
 					}
 				}),
 			))),
@@ -945,11 +945,11 @@ func dragAndDropPage(res *uiResources) *page {
 				return true
 			}),
 			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
-				targetText.Label = "Thanks!"
+				targetText.SetLabel("Thanks!")
 				targetText.SetColor(res.text.idleColor)
 
 				time.AfterFunc(2500*time.Millisecond, func() {
-					targetText.Label = "Drop\nHere"
+					targetText.SetLabel("Drop\nHere")
 					targetText.SetColor(res.text.disabledColor)
 				})
 			}),
@@ -992,7 +992,7 @@ func textInputPage(res *uiResources) *page {
 		widget.TextInputOpts.Placeholder("Enter text here"),
 		widget.TextInputOpts.AllowDuplicateSubmit(true),
 		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
-			label.Label = fmt.Sprint("Unsecured Text Box Submitted: ", args.InputText)
+			label.SetLabel(fmt.Sprint("Unsecured Text Box Submitted: ", args.InputText))
 			fmt.Println(label.Label)
 		}))...,
 	)
@@ -1005,7 +1005,7 @@ func textInputPage(res *uiResources) *page {
 		widget.TextInputOpts.ClearOnSubmit(true),
 		widget.TextInputOpts.IgnoreEmptySubmit(true),
 		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
-			label.Label = fmt.Sprint("Secured Text Box Submitted: ", args.InputText)
+			label.SetLabel(fmt.Sprint("Secured Text Box Submitted: ", args.InputText))
 			fmt.Println(label.Label)
 		}))...,
 	)

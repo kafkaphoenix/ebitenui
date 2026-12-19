@@ -261,7 +261,7 @@ func newPageContainer(res *uiResources) *pageContainer {
 }
 
 func (p *pageContainer) setPage(page *page) {
-	p.titleText.Label = page.title
+	p.titleText.SetLabel(page.title)
 	p.flipBook.SetPage(page.content)
 	p.flipBook.RequestRelayout()
 }

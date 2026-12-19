@@ -125,13 +125,7 @@ func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(txt)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	label := "" // set after the UI updates, when not ""
-	drv := uitest.New(t, 640, 480, func() {
-		ui.Update()
-		if label != "" {
-			txt.Label = label
-		}
-	}, ui.Draw)
+	drv, change := changer(t, ui)
 	drv.Frames(1)
 	r := txt.GetWidget().Rect
 	drv.Cursor = r.Min.Add(image.Pt(5, r.Dy()/2))
@@ -141,14 +135,13 @@ func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
 	for i := range 3 {
 		txt.Label = fmt.Sprintf("[link=a]go[/link] %d", i+1) // before the update
 		drv.Frames(1)
-		label = fmt.Sprintf("[link=a]go[/link] %d", i+10) // after it
-		drv.Frames(1)
-		is.True(txt.ShownHovered(txt.Measurements().ProcessedLines()[0][0])) // drawn hovered
+		change(func() { txt.Label = fmt.Sprintf("[link=a]go[/link] %d", i+10) }) // after it
+		is.True(txt.ShownHovered(txt.Measurements().ProcessedLines()[0][0]))     // drawn hovered
 	}
 	is.Equal(told, []string{"entered a"}) // told once
 
-	label = "[link=b]go[/link] 0"
-	drv.Frames(2)
+	change(func() { txt.Label = "[link=b]go[/link] 0" })
+	drv.Frames(1)
 	is.Equal(told, []string{"entered a", "left a", "entered b"})
 }
 
@@ -503,6 +496,32 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	is.True(!relayout()) // set to what it was
 	tw.MaxWidth = 60
 	is.True(relayout()) // wrapped onto more lines
+}
+
+// A label a handler or the game sets with SetLabel after the UI's update
+// is laid out for its size as that frame draws, as one set with
+// SetLabelBytes; set before the text joins a UI, given a face or not, it
+// shows once it does.
+func TestText_SetLabelLaidOutInItsFrame(t *testing.T) {
+	is := is.New(t)
+	early := widget.NewText(widget.TextOpts.TextLabel("before"))
+	early.SetLabel("set before")
+	faced := widget.NewText()
+	faced.SetFace(loadFont(t))
+	faced.SetLabel("given a face first")
+	is.Equal(faced.Measurements().ProcessedLineTexts(), []string{"given a face first"})
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+	ui, _ := column(t, early, txt)
+	is.Equal(early.DrawnLines(), []string{"set before"})
+	_, change := changer(t, ui)
+	for _, set := range []func(){
+		func() { txt.SetLabel("a label far longer than it was") },
+		func() { txt.SetLabelBytes([]byte("short again")) },
+	} {
+		change(set)
+		w, _ := txt.PreferredSize()
+		is.Equal(txt.GetWidget().Rect.Dx(), w)
+	}
 }
 
 // A text's color stack holds its own color alone between draws, however

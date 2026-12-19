@@ -95,6 +95,19 @@ func TestComboButton_ContentInItsUI(t *testing.T) {
 	is.True(b.ContentVisible) // a click in the content leaves it open
 }
 
+// A combo button's label set with SetLabel after the UI's update is laid
+// out for its size as that frame draws.
+func TestComboButton_SetLabelLaidOutInItsFrame(t *testing.T) {
+	is := is.New(t)
+	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
+		widget.ComboButtonOpts.Content(widget.NewContainer()))
+	ui, _ := column(t, b)
+	_, change := changer(t, ui)
+	change(func() { b.SetLabel("Filters for the bodies shown") })
+	w, _ := b.PreferredSize()
+	is.Equal(b.GetWidget().Rect.Dx(), w)
+}
+
 // bareContent is a combo button's content that is only a widget: nothing
 // to place or draw.
 type bareContent struct{ w *widget.Widget }

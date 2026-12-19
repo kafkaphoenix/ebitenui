@@ -35,7 +35,7 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(16)),
 			widget.RowLayoutOpts.Spacing(12))))
 	status := widget.NewText(widget.TextOpts.WidgetOpts(stretch))
-	status.Label = "Tap, long-press, drag, pinch."
+	status.SetLabel("Tap, long-press, drag, pinch.")
 	gesture := widget.NewText(widget.TextOpts.WidgetOpts(stretch))
 
 	// A long press opens the menu, as a right click does.
@@ -45,18 +45,18 @@ func main() {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(6)), widget.RowLayoutOpts.Spacing(4))))
 	for _, name := range []string{"Copy", "Delete"} {
 		menu.AddChild(widget.NewButton(widget.ButtonOpts.TextLabel(name),
-			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = name + " from the menu" })))
+			widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel(name + " from the menu") })))
 	}
 	withMenu := widget.NewButton(widget.ButtonOpts.WidgetOpts(stretch, widget.Opts.ContextMenu(menu)),
 		widget.ButtonOpts.TextLabel("Long-press me for a menu"),
-		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = "Tapped the menu button" }))
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel("Tapped the menu button") }))
 
 	// A long press shows the tooltip, after its delay, until the next touch.
 	tip := widget.NewTextToolTip("From a long press", &face, color.White,
 		image.NewNineSliceColor(color.NRGBA{0x30, 0x3a, 0x46, 0xff}))
 	withTip := widget.NewButton(widget.ButtonOpts.TextLabel("Long-press me for a tooltip"),
 		widget.ButtonOpts.WidgetOpts(stretch, widget.Opts.ToolTip(tip)),
-		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.Label = "Tapped the tooltip button" }))
+		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel("Tapped the tooltip button") }))
 
 	entries := make([]any, 50)
 	for i := range entries {
@@ -70,7 +70,7 @@ func main() {
 		widget.ListOpts.EntryLabelFunc(func(e any) string { return e.(string) }),
 		widget.ListOpts.DragToScroll(),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			status.Label = fmt.Sprint("Chose ", args.Entry)
+			status.SetLabel(fmt.Sprint("Chose ", args.Entry))
 		}),
 	)
 	name := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(stretch), widget.TextInputOpts.IME(),
@@ -98,7 +98,7 @@ func (g *game) Update() error {
 	g.zoom *= g.ui.Input().TouchPinch()
 	x, y := g.ui.Input().TouchPan()
 	g.panX, g.panY = g.panX+x, g.panY+y
-	g.gesture.Label = fmt.Sprintf("Fingers %d. Zoom ×%.2f, pan %.0f, %.0f", g.ui.Input().TouchCount(), g.zoom, g.panX, g.panY)
+	g.gesture.SetLabel(fmt.Sprintf("Fingers %d. Zoom ×%.2f, pan %.0f, %.0f", g.ui.Input().TouchCount(), g.zoom, g.panX, g.panY))
 	return nil
 }
 

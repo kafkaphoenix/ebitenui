@@ -404,13 +404,24 @@ func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
 	}
 }
 
-// SetLabelBytes sets the label to the text in b, making a new string only
-// when it differs from the label: a label built in a buffer the game keeps
-// and rebuilds each frame, as a readout, allocates only when what it shows
-// changes. b is not kept.
+// SetLabel sets the label, its parents laid out for its new size in the
+// frame it comes, even from a handler or after the interface's update; a
+// Label set in place is laid out from the text's next update.
+func (t *Text) SetLabel(label string) {
+	t.init.Do()
+	t.Label = label
+	if t.computedParams.Face != nil { // measured once it has a face
+		t.relayoutIfResized()
+	}
+}
+
+// SetLabelBytes sets the label to the text in b, as SetLabel, making a new
+// string only when it differs from the label: a label built in a buffer
+// the game keeps and rebuilds each frame, as a readout, allocates only when
+// what it shows changes. b is not kept.
 func (t *Text) SetLabelBytes(b []byte) {
 	if string(b) != t.Label { // compared without a copy
-		t.Label = string(b)
+		t.SetLabel(string(b))
 	}
 }
 

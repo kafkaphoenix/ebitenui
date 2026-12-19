@@ -67,7 +67,7 @@ func choicePage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Contai
 			if p, ok := args.PreviousEntry.(swatch); ok {
 				was = p.name
 			}
-			told.Label = fmt.Sprintf("Chosen: %s, was %s", args.Entry.(swatch).name, was)
+			told.SetLabel(fmt.Sprintf("Chosen: %s, was %s", args.Entry.(swatch).name, was))
 		}),
 	)
 	c.AddChild(sel, told)

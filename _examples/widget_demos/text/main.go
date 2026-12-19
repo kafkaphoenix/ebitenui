@@ -147,7 +147,7 @@ func labelsPage(face *text.Face) *widget.Container {
 		widget.TextOpts.Text("Ask about the [color=#ffcc44]relic[/color] or read the [link=codex]codex[/link].", face, color.White),
 		widget.TextOpts.ProcessBBCode(true),
 		widget.TextOpts.LinkClickedHandler(func(args *widget.LinkEventArgs) {
-			opened.Label = "The " + args.ID + " opens."
+			opened.SetLabel("The " + args.ID + " opens.")
 		}),
 		center,
 	), opened)
@@ -238,7 +238,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 	g.spent += time.Since(start)
 	if g.frames++; g.frames == 60 {
-		g.timing.Label = fmt.Sprintf("The interface takes %.0f µs to draw", float64(g.spent.Microseconds())/60)
+		g.timing.SetLabel(fmt.Sprintf("The interface takes %.0f µs to draw", float64(g.spent.Microseconds())/60))
 		g.spent, g.frames = 0, 0
 	}
 }

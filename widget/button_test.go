@@ -162,6 +162,18 @@ func TestButton_GraphicBeforeText(t *testing.T) {
 	}
 }
 
+// A button's text set with SetText after the UI's update is laid out for
+// its size as that frame draws.
+func TestButton_SetTextLaidOutInItsFrame(t *testing.T) {
+	is := is.New(t)
+	b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"))
+	ui, _ := column(t, b)
+	_, change := changer(t, ui)
+	change(func() { b.SetText("Go much further than before") })
+	w, _ := b.PreferredSize()
+	is.Equal(b.GetWidget().Rect.Dx(), w)
+}
+
 // A button's text takes BBCode with TextProcessBBCode, its tags then
 // not shown, and sits where TextPosition places it.
 func TestButton_TextOptions(t *testing.T) {

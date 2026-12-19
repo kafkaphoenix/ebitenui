@@ -400,6 +400,23 @@ func TestPrompt_SetText(t *testing.T) {
 	is.True(early.CapRect().Dx() > p.CapRect().Dx())
 }
 
+// A prompt's text set with SetText, or its key bound anew to a wider cap,
+// after the UI's update is laid out for its size as that frame draws.
+func TestPrompt_LaidOutInItsFrame(t *testing.T) {
+	is := is.New(t)
+	p := widget.NewPrompt(widget.PromptOpts.Text("Go"), widget.PromptOpts.Key(ebiten.KeyF, ""))
+	ui, _ := column(t, p)
+	_, change := changer(t, ui)
+	for _, set := range []func(){
+		func() { p.SetText("Pay respects to the fallen") },
+		func() { p.SetKey(ebiten.KeySpace, "") },
+	} {
+		change(set)
+		w, _ := p.PreferredSize()
+		is.Equal(p.GetWidget().Rect.Dx(), w)
+	}
+}
+
 // A prompt draws its caps once, keeping them as it is validated again.
 func TestPrompt_CapsDrawnOnce(t *testing.T) {
 	is := is.New(t)

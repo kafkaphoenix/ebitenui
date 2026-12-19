@@ -140,7 +140,6 @@ func (c *ComboButton) PreferredSize() (int, int) {
 func (c *ComboButton) SetLabel(l string) {
 	c.init.Do()
 	c.button.SetText(l)
-	c.button.RequestRelayout()
 }
 
 // Label returns the button's label.

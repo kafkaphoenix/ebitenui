@@ -13,7 +13,7 @@ import (
 func menuBarPage(ui *ebitenui.UI, theme *widget.Theme, quit func()) *widget.Container {
 	chosen := widget.NewText(widget.TextOpts.TextLabel("Choose from the menus"),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
-	tell := func(label string) { chosen.Label = label }
+	tell := func(label string) { chosen.SetLabel(label) }
 
 	bar := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(theme.PanelTheme.BackgroundImage),

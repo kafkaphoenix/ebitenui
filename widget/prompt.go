@@ -204,22 +204,28 @@ func (p *Prompt) Validate() {
 }
 
 // fit draws the caps when what they show changed, and lays out the cap's
-// slot, with the ring's room, the cap and the text.
+// slot, with the ring's room, the cap and the text, its parents too when
+// the slot's size changed.
 func (p *Prompt) fit() {
 	c := &p.computedParams
 	p.drawCaps()
+	was := p.slot
 	p.slot = p.capSlot
 	if p.hold > 0 || c.RingRoom != nil && *c.RingRoom { // the ring's room around
 		e := 2 * (*c.RingWidth + 2)
 		p.slot = p.slot.Add(img.Pt(e, e))
 	}
+	if p.slot != was {
+		p.widget.relayoutTree()
+	}
 	p.place()
 }
 
-// SetText sets what the input does, shown after the cap, as Text does.
+// SetText sets what the input does, shown after the cap, laid out as
+// Text.SetLabel lays out its label.
 func (p *Prompt) SetText(label string) {
 	p.init.Do()
-	p.text.Label = label
+	p.text.SetLabel(label)
 	p.changed()
 }
 

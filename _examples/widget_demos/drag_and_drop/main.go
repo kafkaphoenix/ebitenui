@@ -62,13 +62,13 @@ func (dnd *dndWidget) Create(parent widget.HasWidget) (*widget.Container, any) {
 //   - dragData - The drag data provided by the Create method above.
 func (dnd *dndWidget) Update(canDrop bool, targetWidget widget.HasWidget, dragData any) {
 	if canDrop {
-		dnd.text.Label = "* Can Drop *"
+		dnd.text.SetLabel("* Can Drop *")
 		if targetWidget != nil {
 			targetWidget.(*widget.Container).SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 255, 255}))
 			dnd.targetedWidget = targetWidget
 		}
 	} else {
-		dnd.text.Label = "Cannot Drop"
+		dnd.text.SetLabel("Cannot Drop")
 		if dnd.targetedWidget != nil {
 			dnd.targetedWidget.(*widget.Container).SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}))
 			dnd.targetedWidget = nil
@@ -168,7 +168,7 @@ func main() {
 			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
 				rightTop.SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}))
 				count = count + 1
-				rightTopText.Label = fmt.Sprintf("Drag to here\n(allowed)\n%d", count)
+				rightTopText.SetLabel(fmt.Sprintf("Drag to here\n(allowed)\n%d", count))
 			}),
 		),
 	)

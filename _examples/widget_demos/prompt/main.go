@@ -45,7 +45,7 @@ func main() {
 		widget.PromptOpts.Key(ebiten.KeyT, ""),
 		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"),
 		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
-			said.Label = "Traded"
+			said.SetLabel("Traded")
 		}),
 	)
 	trade.GetWidget().Disabled = true // until spoken: in its theme's disabled colors
@@ -64,7 +64,7 @@ func main() {
 		widget.PromptOpts.Hold(time.Second),
 		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
 			respects++
-			said.Label = "Respects paid: " + strconv.Itoa(respects)
+			said.SetLabel("Respects paid: " + strconv.Itoa(respects))
 		}),
 	)
 	prompts.AddChild(
@@ -75,11 +75,10 @@ func main() {
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"),
 			widget.PromptOpts.ActivatedHandler(func(a *widget.PromptActivatedEventArgs) {
 				words++
-				said.Label = "Spoken: " + strconv.Itoa(words)
+				said.SetLabel("Spoken: " + strconv.Itoa(words))
 				trade.GetWidget().Disabled = false
 				if words == 1 {
 					a.Prompt.SetText("Speak again")
-					root.RequestRelayout() // its row laid out for the longer text
 				}
 			}),
 		),
@@ -114,7 +113,7 @@ func main() {
 		widget.PromptOpts.Key(ebiten.KeyEscape, "Esc"),
 		widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"),
 		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
-			said.Label = "Menu opened"
+			said.SetLabel("Menu opened")
 		}),
 		widget.PromptOpts.Params(&widget.PromptParams{
 			Background: theme.PanelTheme.BackgroundImage,
@@ -134,7 +133,7 @@ func main() {
 		if d == input.DeviceGamepad {
 			on = "On a gamepad"
 		}
-		device.Label = on + ", " + strconv.Itoa(pads) + " gamepads connected"
+		device.SetLabel(on + ", " + strconv.Itoa(pads) + " gamepads connected")
 	}
 
 	column := func(title string, room bool) *widget.Container {

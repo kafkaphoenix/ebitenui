@@ -91,7 +91,7 @@ func knobPage(res *uiResources) *page {
 			widget.KnobOpts.Params(&widget.KnobParams{FillColor: res.text.idleColor, IndicatorColor: res.text.idleColor}),
 			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
-				value.Label = fmt.Sprintf("%s %d", name, args.Current)
+				value.SetLabel(fmt.Sprintf("%s %d", name, args.Current))
 			}),
 		), value)
 		row.AddChild(column)
@@ -113,7 +113,7 @@ func promptPage(res *uiResources) *page {
 	respects, words := 0, 0
 	trade := widget.NewPrompt(widget.PromptOpts.Text("Trade"), widget.PromptOpts.Key(ebiten.KeyT, ""),
 		widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightTop, "Y"), widget.PromptOpts.Params(look()),
-		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Traded" }))
+		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.SetLabel("Traded") }))
 	trade.GetWidget().Disabled = true // until spoken
 	bar := look()
 	bar.Background = image.NewBorderedNineSliceColor(hexToColor(backgroundColor), res.separatorColor, 2)
@@ -124,7 +124,7 @@ func promptPage(res *uiResources) *page {
 			widget.PromptOpts.Params(look()),
 			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) {
 				respects++
-				said.Label = fmt.Sprintf("Respects paid: %d", respects)
+				said.SetLabel(fmt.Sprintf("Respects paid: %d", respects))
 			})),
 		widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonRightBottom, "A"), widget.PromptOpts.Params(look()),
@@ -134,13 +134,13 @@ func promptPage(res *uiResources) *page {
 				if a.Device == input.DeviceGamepad {
 					on = "a gamepad"
 				}
-				said.Label = fmt.Sprintf("Spoken %d times, last on %s", words, on)
+				said.SetLabel(fmt.Sprintf("Spoken %d times, last on %s", words, on))
 				trade.GetWidget().Disabled = false
 			})),
 		trade,
 		widget.NewPrompt(widget.PromptOpts.Text("Menu"), widget.PromptOpts.Key(ebiten.KeyM, ""),
 			widget.PromptOpts.Button(ebiten.StandardGamepadButtonCenterRight, "Start"), widget.PromptOpts.Params(bar),
-			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.Label = "Menu opened" })),
+			widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { said.SetLabel("Menu opened") })),
 		said,
 	)
 	return &page{title: "Prompt", content: c}

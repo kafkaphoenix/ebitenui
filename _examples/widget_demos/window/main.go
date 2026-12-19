@@ -375,7 +375,7 @@ func (g *game) Update() error {
 	// The hint follows as the keys start or stop moving a window.
 	if moving := g.ui.MovingWindow() != nil; moving != g.moving {
 		g.moving = moving
-		g.hint.Label = keysHint(moving)
+		g.hint.SetLabel(keysHint(moving))
 	}
 	return nil
 }

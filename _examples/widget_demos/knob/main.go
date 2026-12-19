@@ -43,7 +43,7 @@ func main() {
 			widget.KnobOpts.Drag(k.drag),
 			widget.KnobOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})),
 			widget.KnobOpts.ChangedHandler(func(args *widget.KnobChangedEventArgs) {
-				value.Label = name + " " + strconv.Itoa(args.Current)
+				value.SetLabel(name + " " + strconv.Itoa(args.Current))
 			}),
 		)
 		column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(

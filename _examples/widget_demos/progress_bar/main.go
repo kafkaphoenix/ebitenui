@@ -141,7 +141,7 @@ func main() {
 	var events []string
 	tell := func(s string) {
 		events = append([]string{s}, events[:min(len(events), 2)]...)
-		told.Label = strings.Join(events, "\n")
+		told.SetLabel(strings.Join(events, "\n"))
 	}
 
 	// An XP bar: its levels start at these values, and it shows the progress

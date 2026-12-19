@@ -64,13 +64,13 @@ func main() {
 		widget.TableOpts.SortBy(widget.TableSort{Column: 2, Descending: true}),
 		widget.TableOpts.RowSelectedHandler(func(args *widget.TableRowEventArgs) {
 			if args.Row == nil {
-				status.Label = "No body chosen"
+				status.SetLabel("No body chosen")
 				return
 			}
-			status.Label = b(args.Row).name + " chosen"
+			status.SetLabel(b(args.Row).name + " chosen")
 		}),
 		widget.TableOpts.RowActivatedHandler(func(args *widget.TableRowEventArgs) {
-			status.Label = "Travelling to " + b(args.Row).name
+			status.SetLabel("Travelling to " + b(args.Row).name)
 		}),
 		// No taller than 300 pixels, its rows scrolling, so the window shows it.
 		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(490, 300), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),
@@ -126,9 +126,10 @@ func main() {
 	var on any
 	showKeys := func() {
 		if r := bodyTable.FocusedRow(); r != on {
-			on, keysOn.Label = r, ""
+			on = r
+			keysOn.SetLabel("")
 			if r != nil {
-				keysOn.Label = "Keys on " + b(r).name
+				keysOn.SetLabel("Keys on " + b(r).name)
 			}
 		}
 	}
