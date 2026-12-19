@@ -222,13 +222,6 @@ func DefaultBindings() Bindings {
 	}
 }
 
-// A stick's binding is held once pushed past stickPress its way, until it
-// falls under stickRelease.
-const (
-	stickPress   = 0.5
-	stickRelease = 0.33
-)
-
 // commandState is what a command's bindings give in an update.
 type commandState struct {
 	held, before bool    // this update and the one before
@@ -293,7 +286,7 @@ func (st *State) commandOf(b *Bindings, c Command, mods Mod) commandState {
 			}
 		}
 	}
-	s.stickHeld = s.stick >= stickPress || st.commands[c].stickHeld && s.stick >= stickRelease
+	s.stickHeld = st.Stick().Points(s.stick, st.commands[c].stickHeld)
 	s.held = s.key || s.pad || s.stickHeld
 	return s
 }
