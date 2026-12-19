@@ -14,8 +14,8 @@ import (
 // (UI.Changed), the presses they take over, as a scroll container
 // dragging its content, the widget holding the focus, the toast a Back no
 // widget takes dismisses, whether its texts draw from images of
-// themselves, on the pages they share, how far the wheel scrolls, and the
-// screen it lays out on. A UI
+// themselves, on the pages they share, how far the wheel scrolls, when a
+// press drags, and the screen it lays out on. A UI
 // holds one and hands it to the top of its trees, its container and each
 // window, with SetUIState, as it hands them its theme; a widget finds it
 // through its parents. A widget in no UI shares none: what it marks goes
@@ -28,6 +28,7 @@ type UIState struct {
 	updates      uint64 // updates begun: a widget that missed one holding a press lost it
 	textCache    bool
 	wheel        *WheelSettings // set (SetWheel); nil for the defaults
+	drag         *DragSettings  // set (SetDrag); nil for the defaults
 	textPages    textPagePool
 	// deferredRenders draw after the rest of the UI, on top (DeferRender).
 	deferredRenders []RenderFunc

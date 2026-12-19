@@ -78,12 +78,6 @@ func keepPixels(scroll, placed float64, before, now int) float64 {
 	return min(1, scroll*float64(before)/float64(now))
 }
 
-const (
-	dragThreshold = 8    // pixels a press moves before it drags the content
-	dragFriction  = 0.95 // the share of its speed the content keeps each update after a drag
-	dragStop      = 0.5  // pixels an update below which the content stops
-)
-
 // scrollDrag is a drag of the content in progress, or the motion left
 // after one.
 type scrollDrag struct {
@@ -541,12 +535,14 @@ func (s *ScrollContainer) updateDrag() {
 }
 
 // followDrag scrolls the content with the pointer, held at x, y since the
-// press: once it has gone dragThreshold along a way the content scrolls,
-// the drag takes the press over, so it clicks nothing.
+// press: once it has gone past the UI's drag Start along a way
+// (DragSettings) the content scrolls, the drag takes the press over, so it
+// clicks nothing.
 func (s *ScrollContainer) followDrag(x, y, spanX, spanY int) {
 	d := &s.drag
 	dx, dy := x-d.startX, y-d.startY
-	if !d.dragging && (spanX > 0 && abs(dx) > dragThreshold || spanY > 0 && abs(dy) > dragThreshold) {
+	start := s.widget.dragSettings().Start
+	if !d.dragging && (spanX > 0 && abs(dx) > start || spanY > 0 && abs(dy) > start) {
 		d.dragging = true
 		s.widget.takePress()
 	}
@@ -558,8 +554,8 @@ func (s *ScrollContainer) followDrag(x, y, spanX, spanY int) {
 }
 
 // fling moves the content on after a drag lets go, at the speed it was
-// dragged, slowing by dragFriction each update until it stops or reaches
-// an end.
+// dragged, slowing as the UI's drag Fling says each update until it is
+// under its Stop (DragSettings) or reaches an end.
 func (s *ScrollContainer) fling(spanX, spanY int) {
 	d := &s.drag
 	if d.vx == 0 && d.vy == 0 {
@@ -572,13 +568,8 @@ func (s *ScrollContainer) fling(spanX, spanY int) {
 		return
 	}
 	s.widget.markChanged()
-	d.vx, d.vy = d.vx*dragFriction, d.vy*dragFriction
-	if math.Abs(d.vx) < dragStop {
-		d.vx = 0
-	}
-	if math.Abs(d.vy) < dragStop {
-		d.vy = 0
-	}
+	settings := s.widget.dragSettings()
+	d.vx, d.vy = settings.slowed(d.vx), settings.slowed(d.vy)
 }
 
 // ScrollBy scrolls the view dx pixels right and dy down, within the
