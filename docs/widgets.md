@@ -52,7 +52,7 @@ The three merge field by field, every widget the same way: a widget given one of
 
 ### Images
 
-Backgrounds, borders and button faces are nine-slices: images that stretch to any size while keeping their corners and edges as they are.
+Backgrounds, borders and button faces are nine-slices: images that stretch to any size while keeping their corners and edges as they are. A nine-slice placed at whole pixels, as widgets place them, draws its nine parts in one call; scaled, turned or at a fraction of a pixel, part by part, each part's edge pixels kept to it.
 
 - `image.NewNineSliceColor(c)` is a plain color.
 - `image.NewBorderedNineSliceColor(fill, border, width)` adds a border.
