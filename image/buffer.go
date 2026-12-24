@@ -137,6 +137,31 @@ func (m *MaskedRenderBuffer) DrawIn(screen *ebiten.Image, rect img.Rectangle, d 
 	screen.DrawImage(maskedBuf, &m.op)
 }
 
+// DrawClipped calls d to draw onto screen itself, clipped to rect, with no
+// buffer: what DrawIn draws through a mask that covers all of rect
+// opaquely (NineSlice.Covers), without its two images, their clearing and
+// the passes through the mask. It gives back the images an earlier DrawIn
+// made, as the mask is no longer one that needs them.
+func (m *MaskedRenderBuffer) DrawClipped(screen *ebiten.Image, rect img.Rectangle, d DrawFunc) {
+	m.Release()
+	if part, ok := Clip(screen, rect); ok {
+		d(part)
+	}
+}
+
+// Clip returns the part of screen within rect, drawn on in screen's own
+// coordinates, what lies outside rect left alone; false when none of rect
+// is on screen. Ebitengine keeps one such part an area, so the same rect
+// frame after frame allocates nothing.
+func Clip(screen *ebiten.Image, rect img.Rectangle) (*ebiten.Image, bool) {
+	rect = rect.Intersect(screen.Bounds())
+	if rect.Empty() {
+		return nil, false
+	}
+	part, _ := screen.SubImage(rect).(*ebiten.Image) // always one
+	return part, true
+}
+
 // imageCovering returns a cleared image whose bounds are rect: the part of
 // *i covering rect while rect lies inside it (Ebitengine keeps one sub-image
 // per area, so an area that stays gets the same one), else part of a new

@@ -359,6 +359,12 @@ func (s *ScrollContainer) renderContent(screen *ebiten.Image) {
 		return
 	}
 
+	if s.image.Mask.Covers() { // a mask letting all through: clipping is enough
+		s.renderBuf.DrawClipped(screen, s.ViewRect(), func(buf *ebiten.Image) {
+			r.Render(buf)
+		})
+		return
+	}
 	s.renderBuf.DrawIn(screen, s.ViewRect(),
 		func(buf *ebiten.Image) {
 			r.Render(buf)
