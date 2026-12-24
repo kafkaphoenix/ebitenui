@@ -138,7 +138,7 @@ func (l *List) fitPages() {
 		heights[i] = l.rows.entryHeight(e)
 		total += heights[i]
 	}
-	bar := *l.computedParams.ArrowHeight // the bar's room before it shows, its page's number maybe taller
+	_, bar := p.bar.PreferredSize() // the room it takes as it shows, its page's number maybe taller than its buttons
 	if p.shown {
 		bar = p.bar.GetWidget().Rect.Dy()
 	}
