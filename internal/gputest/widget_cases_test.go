@@ -377,6 +377,10 @@ var widgetCases = []widgetCase{
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.Arrows(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
 	}, states: []caseState{idle, hovered, focused, wheeled, arrowStepped.allowing(10, 0)}}, // a press fires a focus event from each widget under it, passed up as new ones: ten, an arrow five deep
+	{widget: "List", name: "pages", make: func(e *caseEnv) widget.HasWidget {
+		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
+			widget.ListOpts.Pages(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
+	}, states: []caseState{idle, hovered, focused, wheeled.allowing(2, 10)}}, // each notch turns a page: its number written anew, its rows' labels laid out anew (text/v2 allocates for each line it lays out)
 	{widget: "ListComboButton", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(widgetcatalog.Strings("Entry", 20)),
 			widget.ListComboButtonOpts.EntryLabelFunc(widgetcatalog.Label, widgetcatalog.Label)))
