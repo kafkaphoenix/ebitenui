@@ -76,8 +76,6 @@ type TextInput struct {
 	widget         *Widget
 	caret          *Caret
 	text           *Text
-	renderBuf      *image.MaskedRenderBuffer
-	mask           *image.NineSlice
 	cursorPosition int
 	// The editing command held, what it runs, and the updates since it last
 	// ran; repeating once the repeat delay is over.
@@ -222,7 +220,6 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 
 		init:          &MultiOnce{},
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
-		renderBuf:     image.NewMaskedRenderBuffer(),
 
 		mobileInputMode: mobile.TEXT,
 		focusMap:        make(map[FocusDirection]Focuser),
@@ -1030,19 +1027,12 @@ func (t *TextInput) renderImage(screen *ebiten.Image) {
 	}
 }
 
+// renderTextAndCaret draws a single-line input's text and caret clipped to
+// within its padding, straight onto screen.
 func (t *TextInput) renderTextAndCaret(screen *ebiten.Image) {
-	t.renderBuf.DrawIn(screen, t.computedParams.Padding.Apply(t.widget.Rect),
-		func(buf *ebiten.Image) {
-			t.drawTextAndCaret(buf)
-		},
-		func(buf *ebiten.Image) {
-			rect := t.widget.Rect
-			t.mask.Draw(buf, rect.Dx()-t.computedParams.Padding.Left-t.computedParams.Padding.Right, rect.Dy()-t.computedParams.Padding.Top-t.computedParams.Padding.Bottom,
-				func(opts *ebiten.DrawImageOptions) {
-					opts.GeoM.Translate(float64(rect.Min.X+t.computedParams.Padding.Left), float64(rect.Min.Y+t.computedParams.Padding.Top))
-					opts.Blend = ebiten.BlendCopy
-				})
-		})
+	if part, ok := image.Clip(screen, t.computedParams.Padding.Apply(t.widget.Rect)); ok {
+		t.drawTextAndCaret(part)
+	}
 }
 
 // drawTextAndCaret draws a single-line input's text and caret; a multiline
@@ -1228,7 +1218,6 @@ func (t *TextInput) createWidget() {
 	t.widget.focusable = t
 	t.caret = NewCaret()
 	t.caret.GetWidget().setParent(t.widget) // it marks its blinks in the input's UI
-	t.mask = image.NewNineSliceColor(color.NRGBA{255, 0, 255, 255})
 }
 
 func (t *TextInput) initWidget() {

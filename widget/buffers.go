@@ -32,8 +32,9 @@ func (s *ScrollContainer) releaseBuffers() {
 	releaseBuffers(s.content)
 }
 
+// releaseBuffers gives back what a multiline input's pane draws through; a
+// single-line input draws its text clipped, with no images of its own.
 func (t *TextInput) releaseBuffers() {
-	t.renderBuf.Release()
 	if t.pane != nil {
 		releaseBuffers(t.pane)
 	}

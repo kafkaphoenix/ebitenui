@@ -15,12 +15,17 @@ import (
 
 // newMaskedScroll returns a scroll container over a tall content, 50 by 50.
 func newMaskedScroll() *widget.ScrollContainer {
-	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200)))
+	return newScrollIn(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200))))
+}
+
+// newScrollIn returns a scroll container over content whose mask, half
+// see-through, it draws through its images (an opaque color's needs none).
+func newScrollIn(content widget.PreferredSizeLocateableWidget) *widget.ScrollContainer {
 	return widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(content),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
 			Idle: eimage.NewNineSliceColor(color.Transparent),
-			Mask: eimage.NewNineSliceColor(color.White),
+			Mask: eimage.NewNineSliceColor(color.NRGBA{255, 255, 255, 128}),
 		}),
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)),
 	)
@@ -68,16 +73,13 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	root.RemoveChild(pane)
 	is.True(!sc.RenderBuffer().Allocated())
 
-	input := widget.NewTextInput(widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 30)))
-	outer := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(input),
-		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
-			Idle: eimage.NewNineSliceColor(color.Transparent), Mask: eimage.NewNineSliceColor(color.White),
-		}), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
+	inner := newMaskedScroll()
+	outer := newScrollIn(inner)
 	root.AddChild(outer)
 	frame()
-	is.True(input.RenderBuffer().Allocated())
+	is.True(inner.RenderBuffer().Allocated())
 	outer.GetWidget().SetVisibility(widget.VisibilityNone) // what it scrolls too
-	is.True(!input.RenderBuffer().Allocated())
+	is.True(!outer.RenderBuffer().Allocated() && !inner.RenderBuffer().Allocated())
 
 	inWindow := newMaskedScroll()
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
@@ -91,9 +93,30 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	is.True(!inWindow.RenderBuffer().Allocated())
 }
 
-// The widgets holding scroll containers or text inputs pass it on: a list,
-// a text area, a table, a search bar, a tab book's tab, a flip book's page
-// and a carousel's page, each hidden.
+// A scroll container whose theme's mask turns to an opaque color gives
+// back the images it drew through: it clips from then on.
+func TestBuffers_GivenBackForAnOpaqueMask(t *testing.T) {
+	is := is.New(t)
+	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200)))),
+		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50))) // its theme's lists' look
+	themed := func(mask color.Color) *widget.Theme {
+		th := themes.GetBasicDarkTheme()
+		th.ListTheme.ScrollContainerImage = &widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Transparent), Mask: eimage.NewNineSliceColor(mask)}
+		return th
+	}
+	ui, _, frame := newBufferUI(t, sc)
+	ui.PrimaryTheme = themed(color.NRGBA{255, 255, 255, 128})
+	frame()
+	is.True(sc.RenderBuffer().Allocated())
+	ui.PrimaryTheme = themed(color.White)
+	frame()
+	is.True(!sc.RenderBuffer().Allocated())
+}
+
+// The widgets holding scroll containers pass it on: a list, a text area, a
+// table, a tab book's tab, a flip book's page and a carousel's page, each
+// hidden. A text input holds no images: a single-line one draws its text
+// clipped, a multiline one's pane clips through its opaque mask.
 func TestBuffers_HoldersPassItOn(t *testing.T) {
 	is := is.New(t)
 
@@ -103,7 +126,6 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 	area := widget.NewTextArea(widget.TextAreaOpts.Text("a log"), widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 60))))
 	table := widget.NewTable(widget.TableOpts.Columns(widget.TableColumn{Header: "N", Text: label}),
 		widget.TableOpts.Rows([]any{"a", "b"}), widget.TableOpts.Face(face), widget.TableOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
-	search := widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(widget.Opts.MinSize(200, 30)))
 	lines := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
 	inTab, inPage, inSlide := newMaskedScroll(), newMaskedScroll(), newMaskedScroll()
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab"),
@@ -112,7 +134,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tab))
 	flip := widget.NewFlipBook()
 	carousel := widget.NewCarousel(widget.CarouselOpts.Pages(inSlide), widget.CarouselOpts.WidgetOpts(widget.Opts.MinSize(80, 80)))
-	_, _, frame := newBufferUI(t, list, area, table, search, lines, book, flip, carousel)
+	_, _, frame := newBufferUI(t, list, area, table, lines, book, flip, carousel)
 	flip.SetPage(inPage)
 	frame()
 	frame()
@@ -125,8 +147,6 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 		{"list", list, list.ScrollContainer().RenderBuffer()},
 		{"text area", area, area.ScrollContainer().RenderBuffer()},
 		{"table", table, table.List().ScrollContainer().RenderBuffer()},
-		{"search bar", search, search.TextInput().RenderBuffer()},
-		{"multiline input", lines, lines.Pane().View().RenderBuffer()},
 		{"tab book", book, inTab.RenderBuffer()},
 		{"flip book", flip, inPage.RenderBuffer()},
 		{"carousel", carousel, inSlide.RenderBuffer()},
@@ -137,6 +157,7 @@ func TestBuffers_HoldersPassItOn(t *testing.T) {
 		h.holder.GetWidget().SetVisibility(widget.VisibilityNone)
 		is.Equal([]any{h.name, h.buffer.Allocated()}, []any{h.name, false})
 	}
+	is.True(!lines.Pane().View().RenderBuffer().Allocated()) // drawn, clipped
 }
 
 // The widgets holding the game's widgets pass it on: a button's content, a

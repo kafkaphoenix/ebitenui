@@ -167,7 +167,6 @@ func (x *TextArea) ScrollContainer() *ScrollContainer                   { return
 func (x *TextArea) VSlider() *Slider                                    { return x.pane.bars[axisY] }
 func (x *TextArea) Text() *Text                                         { return x.text }
 func (x *TextInput) CaretRect() image2.Rectangle                        { return x.caretRect }
-func (x *TextInput) RenderBuffer() *image.MaskedRenderBuffer            { return x.renderBuf }
 func (x *TextInput) CommitIME(a0 string, a1 bool, a2 string, a3 string) { x.commitIME(a0, a1, a2, a3) }
 func (x *TextInput) Compose(a0 string, a1 int)                          { x.compose(a0, a1) }
 func (x *TextInput) Composer() *textinput.Composer                      { return &x.composer }

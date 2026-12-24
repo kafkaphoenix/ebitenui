@@ -100,6 +100,17 @@ func NewNineSliceColor(c color.Color) *NineSlice {
 // with, or nil for any other nine-slice.
 func (n *NineSlice) FillColor() color.Color { return n.fill }
 
+// Covers reports whether the nine-slice covers all it is drawn on,
+// opaquely, at any size: one from NewNineSliceColor in an opaque color. A
+// mask that does lets everything under it through, as clipping does.
+func (n *NineSlice) Covers() bool {
+	if n == nil || n.fill == nil {
+		return false
+	}
+	_, _, _, a := n.fill.RGBA()
+	return a == 0xffff
+}
+
 // NewBorderedNineSliceColor constructs a new NineSlice that when drawn fills with color c and has a border with
 // the specified color and width.
 func NewBorderedNineSliceColor(bodyColor color.Color, borderColor color.Color, borderWidth int) *NineSlice {
