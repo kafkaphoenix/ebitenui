@@ -38,7 +38,7 @@ type game struct {
 // above select an entry far off and scroll to it. Inventory: entries shown
 // as widgets of their own, the items held or all of them. Notices: a few
 // notices at a time, paged one by one by the arrows, a search keeping
-// those it finds.
+// those it finds. Quests: a quest log a page at a time (Pages).
 func main() {
 	game := game{}
 	tabs := widget.NewTabBook(
@@ -47,6 +47,7 @@ func main() {
 			page("Long", longPage()),
 			page("Inventory", inventoryPage()),
 			page("Notices", noticesPage()),
+			page("Quests", questsPage()),
 		),
 		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
@@ -258,6 +259,61 @@ func noticesPage() *widget.Container {
 			})
 		}))
 	root.AddChild(search, list)
+	return root
+}
+
+// questsPage is a quest log shown a page at a time (Pages): as many quests
+// as fit, whole, with Back and Next under them and the page's number. The
+// wheel turns a page; with the focus in the list (Tab), PageUp, PageDown
+// and Ctrl with them do too. Hide done ones hides the quests finished, the
+// page shown staying, or the last one if there are fewer.
+func questsPage() *widget.Container {
+	root := column()
+	type quest struct {
+		title, goal string
+		done        bool
+	}
+	quests := []any{
+		&quest{"First light", "Reach the observatory before dawn.", true},
+		&quest{"Supply run", "Bring three crates of food to the outpost by the river.", false},
+		&quest{"Lost signal", "Find where the beacon's signal comes from.", false},
+		&quest{"Old friends", "Talk to the captain about the crew who left.", true},
+		&quest{"Spare parts", "Salvage a coil from the wreck in the canyon.", false},
+		&quest{"Night watch", "Keep the camp lit until morning.", false},
+		&quest{"The long road", "Cross the plains with the caravan, keeping every wagon whole.", false},
+		&quest{"A map of stars", "Chart the five brightest stars from the hill.", true},
+		&quest{"Homecoming", "Return to the village and tell what you found.", false},
+	}
+	q := func(e any) *quest { return e.(*quest) }
+	list := widget.NewList(
+		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
+			widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxHeight: 300}))),
+		widget.ListOpts.Entries(quests),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			card := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(
+				widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(4),
+				widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(8)))))
+			title := q(e).title
+			if q(e).done {
+				title += " (done)"
+			}
+			card.AddChild(
+				widget.NewText(widget.TextOpts.TextLabel(title)),
+				widget.NewText(widget.TextOpts.TextLabel(q(e).goal), widget.TextOpts.MaxWidth(300)),
+			)
+			return card
+		}),
+		widget.ListOpts.Pages(),
+	)
+	hide := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("Hide done ones"),
+		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			if args.State == widget.Checked {
+				list.SetFilter(func(e any) bool { return !q(e).done })
+			} else {
+				list.SetFilter(nil)
+			}
+		}))
+	root.AddChild(hide, list)
 	return root
 }
 

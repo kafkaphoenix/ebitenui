@@ -69,6 +69,7 @@ type List struct {
 	scrollbars    [2]ScrollbarPolicy // vertical, horizontal
 	grid          *GridLayout        // its container's layout: the view, or an arrow, the view and an arrow
 	arrows        bool               // arrows in place of the vertical scrollbar (ListOpts.Arrows)
+	pages         listPages          // a page of entries at a time (ListOpts.Pages)
 	arrowButtons  [2]*Button         // up and down
 	arrowsShown   bool               // the entries overflowing, as of the last fitArrows
 	ownArrows     [2]*GraphicImage   // the arrows it drew, up and down
@@ -245,7 +246,7 @@ func (l *List) populateComputedParams() {
 		themed = theme.ListTheme
 	}
 	params := *l.definedParams.over(themed.over(defaults))
-	if l.arrows {
+	if l.arrows || l.pages.on {
 		params.arrowLook()
 	}
 	params.entryUnselectedColor, params.entrySelectedColor = entryBackgrounds(params.EntryColor, params.EntryImage)
@@ -613,7 +614,9 @@ func (l *List) Update(updObj *UpdateObject) {
 		l.SelectFocused()
 	}
 	l.fitArrows()
+	l.fitPages()
 	l.container.Update(updObj)
+	l.turnByKeys(updObj.Actions) // after what it holds, as a tab book turns
 }
 
 /** Focuser Interface - Start **/
@@ -785,7 +788,7 @@ func (l *List) initWidget() {
 		sliderOpts = append(sliderOpts, SliderOpts.DisableDefaultKeys(*l.computedParams.DisableDefaultKeys))
 	}
 	vertical := l.scrollbars[axisY]
-	if l.arrows {
+	if l.arrows || l.pages.on { // the arrows take its place, or a page never scrolls
 		vertical = ScrollbarNever
 	}
 	old := l.pane
@@ -800,11 +803,18 @@ func (l *List) initWidget() {
 		// rows a notch.
 		ScrollPaneOpts.WheelStep(func() int { return 3 * l.rows.rowStep() }),
 	)
-	if l.arrows {
+	switch {
+	case l.pages.on:
+		l.makePageBar()
+		l.container.AddChild(l.pane, l.pages.bar)
+		l.lookPageBar()
+		l.pageWheel()
+		l.pages.stale = true // split again in the new look
+	case l.arrows:
 		l.makeArrows()
 		l.container.AddChild(l.arrowButtons[0], l.pane, l.arrowButtons[1])
 		l.lookArrows()
-	} else {
+	default:
 		l.container.AddChild(l.pane)
 	}
 	l.pane.keepScroll(old) // validated again, as on a change of theme
@@ -831,6 +841,7 @@ func (l *List) UpdateEntry(entry any) {
 	if l.validated {
 		l.rows.remake(entry)
 	}
+	l.pages.stale = true // its height may have changed
 }
 
 // RemoveEntry removes entry from the list, if there. The selection stays
@@ -888,8 +899,8 @@ func (l *List) Entries() []any {
 }
 
 // ShownEntries returns the entries the list shows: all of them, or those
-// its filter keeps, in order. Indexes, as ScrollToIndex takes, are into
-// them.
+// its filter keeps, in order; with Pages, those of the page shown. Indexes,
+// as ScrollToIndex takes, are into them.
 func (l *List) ShownEntries() []any {
 	l.init.Do()
 	return l.entries
@@ -920,17 +931,21 @@ func (l *List) setOrder(entries []any) {
 	l.resetFocusIndex()
 }
 
-// refilter makes the entries shown those of all the filter keeps.
+// refilter makes the entries shown those of all the filter keeps, or of
+// them the page shown (Pages), split again as the list next updates.
 func (l *List) refilter() {
-	if l.filter == nil {
-		l.entries = l.all
-		return
-	}
-	shown := make([]any, 0, len(l.all))
-	for _, e := range l.all {
-		if l.filter(e) {
-			shown = append(shown, e)
+	shown := l.all
+	if l.filter != nil {
+		shown = make([]any, 0, len(l.all))
+		for _, e := range l.all {
+			if l.filter(e) {
+				shown = append(shown, e)
+			}
 		}
+	}
+	if l.pages.on {
+		l.pages.filtered, l.pages.stale = shown, true
+		shown = l.pages.window()
 	}
 	l.entries = shown
 }

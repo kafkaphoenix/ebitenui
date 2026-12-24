@@ -123,8 +123,12 @@ func (r *listRows) changed() {
 	if r.widgets == nil {
 		r.widgets = map[any]PreferredSizeLocateableWidget{}
 	}
-	keep := make(map[any]bool, len(r.list.entries))
-	for _, e := range r.list.entries {
+	kept := r.list.entries
+	if r.list.pages.on {
+		kept = r.list.pages.filtered // every page's, measured to split the pages
+	}
+	keep := make(map[any]bool, len(kept))
+	for _, e := range kept {
 		keep[e] = true
 		if r.widgets[e] == nil {
 			r.widgets[e] = r.makeWidget(e)
@@ -137,6 +141,21 @@ func (r *listRows) changed() {
 		}
 	}
 	r.measured = false
+	r.relayout()
+}
+
+// reshown has the rows show another window of the same entries, a paged
+// list's page turned (List.Pages): labels bound again and the rows
+// measured again, every page's widgets kept as they are.
+func (r *listRows) reshown() {
+	for i := range r.labels {
+		r.labels[i].entry = -1
+	}
+	if r.list.entryRowFunc != nil {
+		r.widest = 0
+	}
+	r.measured = false
+	r.measureLabels()
 	r.relayout()
 }
 
@@ -216,6 +235,23 @@ func (r *listRows) measure() {
 		r.width = max(r.width, w+pad.Left+pad.Right)
 	}
 	r.measured = true
+}
+
+// entryHeight is the height of entry e's row: its widget's with the
+// padding, made now if it has none yet, or a labeled row's.
+func (r *listRows) entryHeight(e any) int {
+	if r.list.entryWidgetFunc == nil {
+		r.styleLabels()
+		return r.rowH
+	}
+	w := r.widgets[e]
+	if w == nil {
+		w = r.makeWidget(e)
+		r.widgets[e] = w
+	}
+	_, h := w.PreferredSize()
+	pad := r.list.computedParams.EntryTextPadding
+	return h + pad.Top + pad.Bottom
 }
 
 // measureLabels finds the widest of all the labels, for a list that

@@ -71,6 +71,9 @@ func (x *Graphic) GifCurrentImage() int                               { return x
 func (x *Graphic) ImageForTest() *ebiten.Image                        { return x.image() }
 func (x *Label) Text() *Text                                          { return x.text }
 func (x *List) ArrowButtons() [2]*Button                              { return x.arrowButtons }
+func (x *List) PageButtons() [2]*Button                               { return [2]*Button{x.pages.back, x.pages.next} }
+func (x *List) PageLabel() string                                     { return x.pages.label.Label }
+func (x *List) PageBar() *Container                                   { return x.pages.bar }
 func (x *List) ComputedParams() *ListParams                           { return &x.computedParams }
 func (x *List) DefinedParams() *ListParams                            { return &x.definedParams }
 func (x *List) HSlider() *Slider                                      { return x.pane.bars[axisX] }
