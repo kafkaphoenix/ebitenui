@@ -450,8 +450,7 @@ type colorField struct {
 	dragging bool
 	at       image.Point // where it last picked, while dragging
 	op       ebiten.DrawImageOptions
-	focused  bool
-	focusMap map[FocusDirection]Focuser
+	stopState
 }
 
 // fieldShape is a field's shape, the wheel or the square, the focus stop
@@ -489,25 +488,9 @@ func (f *colorField) SetLocation(rect image.Rectangle) { f.widget.Rect = rect }
 
 func (f *colorField) Validate() {}
 
-func (f *colorField) Focus(focused bool) {
-	if focused != f.focused { // a change of the focus only
-		f.widget.FireFocusEvent(f.shape, focused, image.Point{-1, -1})
-	}
-	f.focused = focused
-}
-
-func (f *colorField) IsFocused() bool { return f.focused }
+func (f *colorField) Focus(focused bool) { f.setFocus(f.shape, f.widget, focused) }
 
 func (f *colorField) TabOrder() int { return f.picker.tabOrder }
-
-func (f *colorField) GetFocus(direction FocusDirection) Focuser { return f.focusMap[direction] }
-
-func (f *colorField) AddFocus(direction FocusDirection, focus Focuser) {
-	if f.focusMap == nil {
-		f.focusMap = map[FocusDirection]Focuser{}
-	}
-	f.focusMap[direction] = focus
-}
 
 // pickAt picks the color under the pixel x, y from the field's top left
 // corner.
@@ -843,12 +826,11 @@ func hueTrack() []byte {
 // while it is the color picked and in gray otherwise. It takes the focus;
 // the Press command or Activate picks its color.
 type colorSwatch struct {
-	widget   *Widget
-	picker   *ColorPicker
-	color    color.NRGBA
-	fill     *eimage.NineSlice // the color, rounded; nil for square swatches
-	focused  bool
-	focusMap map[FocusDirection]Focuser
+	widget *Widget
+	picker *ColorPicker
+	color  color.NRGBA
+	fill   *eimage.NineSlice // the color, rounded; nil for square swatches
+	stopState
 }
 
 func newColorSwatch(p *ColorPicker, c color.NRGBA) *colorSwatch {
@@ -885,25 +867,9 @@ func (s *colorSwatch) Update(updObj *UpdateObject) {
 // Click picks the swatch's color, as a press on it does.
 func (s *colorSwatch) Click() { s.picker.choose(s.color) }
 
-func (s *colorSwatch) Focus(focused bool) {
-	if focused != s.focused { // a change of the focus only
-		s.widget.FireFocusEvent(s, focused, image.Point{-1, -1})
-	}
-	s.focused = focused
-}
-
-func (s *colorSwatch) IsFocused() bool { return s.focused }
+func (s *colorSwatch) Focus(focused bool) { s.setFocus(s, s.widget, focused) }
 
 func (s *colorSwatch) TabOrder() int { return s.picker.tabOrder }
-
-func (s *colorSwatch) GetFocus(direction FocusDirection) Focuser { return s.focusMap[direction] }
-
-func (s *colorSwatch) AddFocus(direction FocusDirection, focus Focuser) {
-	if s.focusMap == nil {
-		s.focusMap = map[FocusDirection]Focuser{}
-	}
-	s.focusMap[direction] = focus
-}
 
 // chosen reports whether the swatch's color is the color picked.
 func (s *colorSwatch) chosen() bool { return s.picker.Color() == s.color }

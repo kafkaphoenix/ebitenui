@@ -81,7 +81,7 @@ type Button struct {
 	maskOf   *image.NineSlice // the image the widget's mask was read from
 	maskSize img.Point        // and the size it was drawn at
 
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 }
 
 // ButtonOpt is an option of NewButton: it configures the button.
@@ -202,8 +202,6 @@ func NewButton(opts ...ButtonOpt) *Button {
 		StateChangedEvent:  &event.Event{},
 
 		init: &multiOnce{},
-
-		focusMap: make(map[FocusDirection]Focuser),
 	}
 
 	b.init.Append(b.createWidget)
@@ -537,17 +535,6 @@ func (b *Button) IsFocused() bool {
 // TabOrder returns the button's place in the focus order.
 func (b *Button) TabOrder() int {
 	return b.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the button in
-// direction, as AddFocus set it, or nil.
-func (b *Button) GetFocus(direction FocusDirection) Focuser {
-	return b.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the button in direction.
-func (b *Button) AddFocus(direction FocusDirection, focus Focuser) {
-	b.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/

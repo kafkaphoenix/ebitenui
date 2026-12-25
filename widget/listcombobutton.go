@@ -50,7 +50,7 @@ type ListComboButton struct {
 	selectedEntry any
 
 	tabOrder int
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 }
 
 // ListComboButtonOpt is an option of NewListComboButton: it configures the
@@ -85,8 +85,7 @@ func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
 	l := &ListComboButton{
 		EntrySelectedEvent: &event.Event{},
 
-		init:     &multiOnce{},
-		focusMap: make(map[FocusDirection]Focuser),
+		init: &multiOnce{},
 	}
 
 	l.init.Append(l.createWidget)
@@ -278,18 +277,6 @@ func (l *ListComboButton) IsFocused() bool {
 // TabOrder returns the combo button's place in the focus order.
 func (l *ListComboButton) TabOrder() int {
 	return l.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the combo button in
-// direction, as AddFocus set it, or nil.
-func (l *ListComboButton) GetFocus(direction FocusDirection) Focuser {
-	return l.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the combo button in
-// direction.
-func (l *ListComboButton) AddFocus(direction FocusDirection, focus Focuser) {
-	l.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/

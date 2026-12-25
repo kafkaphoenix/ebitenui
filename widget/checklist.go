@@ -122,7 +122,7 @@ type Checklist struct {
 	hover, pressed, focused int // rows, -1 for none; focused is the focus's row
 	hasFocus                bool
 	tabOrder                int
-	focusMap                map[FocusDirection]Focuser
+	focusLinks
 
 	at       img.Point
 	place    func(*ebiten.DrawImageOptions)
@@ -182,7 +182,6 @@ func NewChecklist(opts ...ChecklistOpt) *Checklist {
 		hover:            -1,
 		pressed:          -1,
 		focused:          -1,
-		focusMap:         map[FocusDirection]Focuser{},
 		init:             &multiOnce{},
 	}
 	c.init.Append(c.createWidget)
@@ -949,16 +948,6 @@ func (c *Checklist) TabOrder() int {
 		return -1
 	}
 	return c.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the checklist in
-// direction, as AddFocus set it, or nil.
-func (c *Checklist) GetFocus(direction FocusDirection) Focuser { return c.focusMap[direction] }
-
-// AddFocus sets the widget the focus moves to from the checklist in
-// direction.
-func (c *Checklist) AddFocus(direction FocusDirection, focus Focuser) {
-	c.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/
