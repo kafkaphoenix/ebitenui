@@ -26,7 +26,8 @@ type Widget struct {
 
 	// LayoutData specifies additional optional data for a Layouter that is used to layout this widget's
 	// parent container. The exact type depends on the layout being used, for example, GridLayout requires
-	// GridLayoutData to be used.
+	// GridLayoutData to be used. Set in place, it takes effect as the container is laid out again:
+	// the container's RequestRelayout has that in the frame it comes.
 	LayoutData any
 
 	// MinWidth is the least width the widget prefers. A look's MinSize, as
