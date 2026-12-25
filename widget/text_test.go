@@ -595,7 +595,8 @@ func shownLines(txt *widget.Text) []string {
 
 // A color or a link goes on over the lines after the one it opens on until
 // its tag ends it; a color tag naming no color keeps the color it is in
-// until it closes.
+// until it closes. A color is written as CSS writes it, in three, four, six
+// or eight digits.
 func TestText_TaggedWords(t *testing.T) {
 	red := color.NRGBA{255, 0, 0, 255}
 	for name, tc := range map[string]struct {
@@ -606,6 +607,8 @@ func TestText_TaggedWords(t *testing.T) {
 			"one": {red, ""}, "two": {red, ""}, "three": {red, "a"}, "four": {color.White, "a"}, "five": {color.White, "a"}, "six": {color.White, ""}}},
 		"a color naming none": {"[color=#ff0000]one [color=none]two[/color] three[/color] four", map[string]tagged{
 			"one": {red, ""}, "two": {red, ""}, "three": {red, ""}, "four": {color.White, ""}}},
+		"every form of a color": {"[color=#f80]one[/color] [color=#F808]two[/color] [color=ff880088]three[/color] [color=#12345]four[/color]", map[string]tagged{
+			"one": {color.NRGBA{255, 136, 0, 255}, ""}, "two": {color.NRGBA{255, 136, 0, 136}, ""}, "three": {color.NRGBA{255, 136, 0, 136}, ""}, "four": {color.White, ""}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
