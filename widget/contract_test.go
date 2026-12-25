@@ -236,6 +236,34 @@ func TestContract_NoEventsWithoutAChange(t *testing.T) {
 	}
 }
 
+// A widget settled asks for no layout: in every holder, frames without a
+// change lay nothing out, after a theme switch too. One asking each frame
+// would have its UI laid out each frame.
+func TestContract_SettledLaysNothingOut(t *testing.T) {
+	for _, h := range holders {
+		for _, e := range widgetcatalog.Entries() {
+			t.Run(h.name+"/"+e.String(), func(t *testing.T) {
+				c := show(t, e.Make(), h, nil)
+				s, asked := stateOf(c.shown), 0
+				drv := uitest.New(t, 640, 480, func() { // c's frames, counting those a layout is asked in before the draw
+					c.ui.Update()
+					if len(s.Relayouts()) > 0 {
+						asked++
+					}
+				}, c.ui.Draw)
+				drv.Cursor, drv.Pads = c.drv.Cursor, c.drv.Pads
+				c.ui.PrimaryTheme = themes.GetBasicLightTheme()
+				drv.Frames(3) // the switch laid out, and what it asked again
+				asked = 0
+				drv.Frames(10)
+				if asked > 0 {
+					t.Errorf("a layout asked in %d of 10 frames without a change", asked)
+				}
+			})
+		}
+	}
+}
+
 // try runs f, returning what it panicked with, if it did.
 func try(f func()) (panicked any) {
 	defer func() { panicked = recover() }()
