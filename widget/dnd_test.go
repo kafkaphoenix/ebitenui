@@ -768,10 +768,7 @@ func TestDragAndDrop_WhatAWidgetHoldsOutOfViewTakesNoDrop(t *testing.T) {
 			return c, func() { c.SetPage(0) }
 		},
 		"list": func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			entries := make([]any, 10)
-			for i := range entries {
-				entries[i] = i
-			}
+			entries := ints(10)
 			l := listOf(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 				if e == 0 {
 					return gone

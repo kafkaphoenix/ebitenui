@@ -457,36 +457,38 @@ func TestToolTip_HiddenAfterAClick(t *testing.T) {
 	is.True(ui.IsWindowOpen(tip.Window()))
 }
 
-// A tooltip that its UI closes as the UI changes, a widget taken out,
-// shows again by the next frame, the pointer still on its widget.
-func TestToolTip_ClosedByAChangeShowsAgain(t *testing.T) {
-	is := is.New(t)
-	tip := textTip("tip")
-	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := as[*widget.Container](t, ui.Container)
-	spare := widget.NewContainer()
-	root.AddChild(spare)
-	drv.Cursor = img.Pt(50, 20)
-	drv.Frames(2)
-	is.True(ui.IsWindowOpen(tip.Window()))
-	root.RemoveChild(spare)
-	drv.Frames(2)
-	is.True(ui.IsWindowOpen(tip.Window()))
-}
-
-// A widget replaced in its container while its tooltip shows takes the
-// tooltip away, as a widget taken out does.
-func TestToolTip_ClosesWithItsWidgetReplaced(t *testing.T) {
-	is := is.New(t)
-	tip := textTip("tip")
-	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := as[*widget.Container](t, ui.Container)
-	drv.Cursor = img.Pt(50, 20)
-	drv.Frames(2)
-	is.True(ui.IsWindowOpen(tip.Window()))
-	root.ReplaceChild(root.Children()[0], widget.NewContainer())
-	drv.Frames(2)
-	is.True(!ui.IsWindowOpen(tip.Window()))
+// A tooltip showing goes with its widget: replaced in its container, or
+// taken out though another is added before the next update. Another
+// widget taken out, which closes it as the UI changes, has it show again
+// by the next frame, the pointer still on its widget.
+func TestToolTip_GoesWithItsWidget(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		change func(root, other *widget.Container)
+		shows  bool
+	}{
+		{"another taken out", func(root, other *widget.Container) { root.RemoveChild(other) }, true},
+		{"its widget replaced", func(root, _ *widget.Container) { root.ReplaceChild(root.Children()[0], widget.NewContainer()) }, false},
+		{"its widget taken out, another added", func(root, _ *widget.Container) {
+			root.RemoveChild(root.Children()[0])
+			root.AddChild(widget.NewContainer())
+		}, false},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			tip := textTip("tip")
+			ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
+			root := as[*widget.Container](t, ui.Container)
+			other := widget.NewContainer()
+			root.AddChild(other)
+			drv.Cursor = img.Pt(50, 20)
+			drv.Frames(2)
+			is.True(ui.IsWindowOpen(tip.Window()))
+			c.change(root, other)
+			drv.Frames(2)
+			is.Equal(ui.IsWindowOpen(tip.Window()), c.shows)
+		})
+	}
 }
 
 // A widget added to the interface leaves the tooltip showing as it is:
@@ -501,22 +503,6 @@ func TestToolTip_StaysAsAWidgetIsAdded(t *testing.T) {
 	as[*widget.Container](t, ui.Container).AddChild(widget.NewContainer())
 	drv.Frames(1)
 	is.True(ui.IsWindowOpen(tip.Window()))
-}
-
-// A widget taken out closes the tooltip though another is added before
-// the next update.
-func TestToolTip_ClosesWithAWidgetTakenOutAndAnotherAdded(t *testing.T) {
-	is := is.New(t)
-	tip := textTip("tip")
-	ui, drv := tipUI(t, tip, img.Rect(0, 0, 100, 40))
-	root := as[*widget.Container](t, ui.Container)
-	drv.Cursor = img.Pt(50, 20)
-	drv.Frames(2)
-	is.True(ui.IsWindowOpen(tip.Window()))
-	root.RemoveChild(root.Children()[0])
-	root.AddChild(widget.NewContainer())
-	drv.Frames(2)
-	is.True(!ui.IsWindowOpen(tip.Window()))
 }
 
 // A disabled widget shows no tooltip: one showing as its widget is

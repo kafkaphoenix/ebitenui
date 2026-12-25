@@ -41,12 +41,8 @@ func showList(opts ...widget.ListOpt) {
 // A list of ten thousand labeled entries asks only for the labels of the
 // rows in view, a few, not every entry's: it keeps a screenful of rows.
 func TestList_LabelsOfTheRowsInViewOnly(t *testing.T) {
-	entries := make([]any, 10_000)
-	for i := range entries {
-		entries[i] = i
-	}
 	asked := map[any]bool{}
-	showList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string {
+	showList(widget.ListOpts.Entries(ints(10_000)), widget.ListOpts.EntryLabelFunc(func(e any) string {
 		asked[e] = true
 		return "Entry " + strconv.Itoa(entryOf[int](e))
 	}))
@@ -99,11 +95,7 @@ func TestList_EntryWidgetsOfTheirHeightsInViewOnly(t *testing.T) {
 // A wheel notch over rows as tall as their entries' widgets moves three
 // rows of their mean height.
 func TestList_AWheelNotchOverEntryWidgets(t *testing.T) {
-	entries := make([]any, 100)
-	for i := range entries {
-		entries[i] = i
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+	l := newList(t, widget.ListOpts.Entries(ints(100)), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			return &counted{widget: widget.NewWidget(), h: 20 + 20*(entryOf[int](e)%2)} // 20 and 40 pixels, in turn: 30 a row
 		}))

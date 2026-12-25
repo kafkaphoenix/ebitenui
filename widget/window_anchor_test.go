@@ -80,15 +80,6 @@ func TestWindow_CenteredAtItsContentsSize(t *testing.T) {
 	is.Equal(rectOf(w), image.Rect(220, 190, 420, 290)) // grown with them, in the middle
 }
 
-// A window not centered stays where it is placed.
-func TestWindow_NotCentered(t *testing.T) {
-	is := is.New(t)
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Location(image.Rect(10, 20, 210, 120)))
-	_, drv := openWindow(t, w)
-	drv.Frames(1)
-	is.Equal(rectOf(w), image.Rect(10, 20, 210, 120))
-}
-
 // An anchored window is placed at its anchor on each axis, its margin in
 // from the screen's edges: top right, bottom left, and centered within the
 // margins; an anchor stretched along an axis spans the screen less its
@@ -169,47 +160,38 @@ func TestWindow_AnchoredNotDragged(t *testing.T) {
 	is.Equal(moves, 0)
 }
 
-// An anchored window larger than the screen less its margin is kept
-// within it.
-func TestWindow_AnchoredWithinItsArea(t *testing.T) {
-	is := is.New(t)
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Location(image.Rect(0, 0, 900, 700)),
-		widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10}))
-	openWindow(t, w)
-	is.Equal(rectOf(w), image.Rect(0, 10, 630, 480))
-}
-
-// A window placed by Location or sized by Size keeps within its MinSize
-// and MaxSize.
-func TestWindow_PlacedWithinItsMinAndMaxSize(t *testing.T) {
+// A window opens where its options place it, and stays there: at its
+// Location; sized by Size at the place Location gave; within its MinSize
+// and MaxSize, located or sized; anchored, within the screen less its
+// margin where it is larger.
+func TestWindow_PlacedByItsOptions(t *testing.T) {
+	bounded := func(opt widget.WindowOpt) []widget.WindowOpt { // 100 to 300 pixels each way
+		return []widget.WindowOpt{widget.WindowOpts.MinSize(100, 100), widget.WindowOpts.MaxSize(300, 300), opt}
+	}
 	for _, tc := range []struct {
 		name string
-		opt  widget.WindowOpt
+		opts []widget.WindowOpt
 		want image.Rectangle
 	}{
-		{"located under its MinSize", widget.WindowOpts.Location(image.Rect(10, 10, 60, 60)), image.Rect(10, 10, 110, 110)},
-		{"located over its MaxSize", widget.WindowOpts.Location(image.Rect(10, 10, 510, 410)), image.Rect(10, 10, 310, 310)},
-		{"sized under its MinSize", widget.WindowOpts.Size(50, 60), image.Rect(0, 0, 100, 100)},
-		{"sized over its MaxSize", widget.WindowOpts.Size(500, 400), image.Rect(0, 0, 300, 300)},
+		{"at its Location", []widget.WindowOpt{widget.WindowOpts.Location(image.Rect(10, 20, 210, 120))}, image.Rect(10, 20, 210, 120)},
+		{"sized at its Location", []widget.WindowOpt{widget.WindowOpts.Location(image.Rect(10, 20, 30, 40)), widget.WindowOpts.Size(200, 100)},
+			image.Rect(10, 20, 210, 120)},
+		{"located under its MinSize", bounded(widget.WindowOpts.Location(image.Rect(10, 10, 60, 60))), image.Rect(10, 10, 110, 110)},
+		{"located over its MaxSize", bounded(widget.WindowOpts.Location(image.Rect(10, 10, 510, 410))), image.Rect(10, 10, 310, 310)},
+		{"sized under its MinSize", bounded(widget.WindowOpts.Size(50, 60)), image.Rect(0, 0, 100, 100)},
+		{"sized over its MaxSize", bounded(widget.WindowOpts.Size(500, 400)), image.Rect(0, 0, 300, 300)},
+		{"anchored, larger than its area", []widget.WindowOpt{widget.WindowOpts.Location(image.Rect(0, 0, 900, 700)),
+			widget.WindowOpts.Anchor(widget.AnchorEnd, widget.AnchorStart, widget.Insets{Top: 10, Right: 10})}, image.Rect(0, 10, 630, 480)},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
-				widget.WindowOpts.MinSize(100, 100), widget.WindowOpts.MaxSize(300, 300), tc.opt)
-			openWindow(t, w)
-			is.New(t).Equal(rectOf(w), tc.want)
+			is := is.New(t)
+			w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(widget.NewContainer())}, tc.opts...)...)
+			_, drv := openWindow(t, w)
+			is.Equal(rectOf(w), tc.want)
+			drv.Frames(1)
+			is.Equal(rectOf(w), tc.want) // and stays
 		})
 	}
-}
-
-// Size sets a window's size at its place: after Location, at the place
-// Location gave; its width and height each its own.
-func TestWindow_SizeKeepsItsPlace(t *testing.T) {
-	is := is.New(t)
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Location(image.Rect(10, 20, 30, 40)), widget.WindowOpts.Size(200, 100))
-	openWindow(t, w)
-	is.Equal(rectOf(w), image.Rect(10, 20, 210, 120))
 }
 
 // A dynamic window the player can resize keeps a larger size given it,

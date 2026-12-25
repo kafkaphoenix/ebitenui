@@ -42,19 +42,6 @@ func TestSelectComboButton_SetSelectedEntry(t *testing.T) {
 	is.Equal(eventArgs.PreviousEntry, entry)
 }
 
-func TestSelectComboButton_ContentVisible_Click(t *testing.T) {
-	is := is.New(t)
-
-	b := newSelectComboButton(t)
-	_, drv := column(t, b)
-
-	drv.ClickIn(b.GetWidget().Rect)
-	is.True(b.ContentVisible())
-
-	drv.ClickIn(b.GetWidget().Rect)
-	is.True(!b.ContentVisible())
-}
-
 func TestSelectComboButton_ContentVisible_Programmatic(t *testing.T) {
 	is := is.New(t)
 

@@ -7,6 +7,7 @@ import (
 	img "image"
 	"image/color"
 	"math"
+	"strconv"
 	"sync"
 	"testing"
 	"time"
@@ -255,6 +256,15 @@ func ints(n int) []any {
 	entries := make([]any, n)
 	for i := range entries {
 		entries[i] = i
+	}
+	return entries
+}
+
+// numbers returns n entries, the strings "0" to n-1.
+func numbers(n int) []any {
+	entries := make([]any, n)
+	for i := range entries {
+		entries[i] = strconv.Itoa(i)
 	}
 	return entries
 }

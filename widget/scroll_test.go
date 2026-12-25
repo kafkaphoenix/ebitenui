@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -14,11 +13,7 @@ import (
 // longList is a list of n entries, laid out on a 200 by 300 screen.
 func longList(t *testing.T, n int) (*widget.List, *ebiten.Image) {
 	t.Helper()
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l, screen := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
+	l, screen := newList(t, widget.ListOpts.Entries(numbers(n)), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
 	for range 2 {
 		l.Render(screen)
 	}

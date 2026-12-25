@@ -38,12 +38,8 @@ func (b *boundRow) Render(*ebiten.Image)        { b.renders++ }
 // rowsList returns a list of n entries, 0 to n-1, shown in recycled rows of
 // 60 by 20 pixels, on a 200 by 300 screen, and the rows it made.
 func rowsList(n int, opts ...widget.ListOpt) (*widget.List, *[]*boundRow, *ebiten.Image) {
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = i
-	}
 	rows := new([]*boundRow)
-	l := widget.NewList(append(opts, widget.ListOpts.Entries(entries),
+	l := widget.NewList(append(opts, widget.ListOpts.Entries(ints(n)),
 		widget.ListOpts.EntryRows(
 			func() widget.PreferredSizeLocateableWidget {
 				r := &boundRow{simpleWidget: *newSimpleWidget(60, 20, nil)}

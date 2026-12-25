@@ -14,9 +14,9 @@ import (
 	"github.com/matryer/is"
 )
 
-// arrowsList returns a list with arrows of n entries whose widgets are 30
-// and 50 pixels tall in turn, unpadded, in the dark theme's UI with the
-// key focus, laid out 200 by 140 and drawn three frames, with opts.
+// arrowsList returns a list with arrows of n entries whose widgets are
+// height tall, unpadded, in listUI's dark theme drawn three frames, with
+// opts.
 func arrowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
 	return themedArrowsList(t, themes.GetBasicDarkTheme(), n, opts...)
@@ -25,23 +25,15 @@ func arrowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *ebi
 // themedArrowsList returns arrowsList's list in theme's UI.
 func themedArrowsList(t *testing.T, theme *widget.Theme, n int, opts ...widget.ListOpt) (*widget.List, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = i
-	}
 	l := widget.NewList(append([]widget.ListOpt{
-		widget.ListOpts.Entries(entries),
+		widget.ListOpts.Entries(ints(n)),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
-			return newSimpleWidget(100, 30+20*(entryOf[int](e)%2), nil)
+			return newSimpleWidget(100, height(e), nil)
 		}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.Arrows(),
 	}, opts...)...)
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
-		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
-	root.AddChild(l)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	ui, drv := listUI(t, theme, l)
 	drv.Frames(3)
 	return l, ui, drv
 }
@@ -182,11 +174,7 @@ func TestList_ArrowsLookOfAThemeWithout(t *testing.T) {
 // and a press on an arrow leaves the focus on the list.
 func TestList_ArrowsTakeNoFocus(t *testing.T) {
 	is := is.New(t)
-	entries := make([]any, 20)
-	for i := range entries {
-		entries[i] = i
-	}
-	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(any) string { return "e" }),
+	l := widget.NewList(widget.ListOpts.Entries(ints(20)), widget.ListOpts.EntryLabelFunc(func(any) string { return "e" }),
 		widget.ListOpts.Arrows(),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 140}))))
 	after := widget.NewButton(widget.ButtonOpts.TextLabel("after"))

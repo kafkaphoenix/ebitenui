@@ -15,11 +15,7 @@ import (
 func TestList_ScrollToIndex(t *testing.T) {
 	is := is.New(t)
 
-	entries := make([]any, 1000)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label))
+	l := newList(t, widget.ListOpts.Entries(numbers(1000)), widget.ListOpts.EntryLabelFunc(label))
 	screen := ebiten.NewImage(200, 300)
 	draw := func() {
 		for range 2 {
@@ -66,10 +62,7 @@ func TestList_ScrollToIndex(t *testing.T) {
 // A list scrolled to an entry right after its entries change, set anew
 // or filtered, shows it whole, laid out for them first.
 func TestList_ScrollToIndexAfterAChange(t *testing.T) {
-	entries := make([]any, 1000)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
+	entries := numbers(1000)
 	for name, c := range map[string]struct {
 		start  []any
 		change func(l *widget.List)
@@ -102,11 +95,7 @@ func TestList_ScrollToIndexAfterAChange(t *testing.T) {
 // each in turn from the list's top: once at its end too, where each new
 // row lands just below the view.
 func TestList_AddedAndSelectedComesIntoView(t *testing.T) {
-	entries := make([]any, 21)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+	l := widget.NewList(widget.ListOpts.Entries(numbers(21)), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 300),
 			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300}))))
 	_, drv := column(t, l)

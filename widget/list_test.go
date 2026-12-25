@@ -224,6 +224,21 @@ func TestList_AddEntry_Resorts(t *testing.T) {
 	is.Equal([]string{shownLabel(list, 0), shownLabel(list, 1), shownLabel(list, 2)}, []string{"2", "3", "4"})
 }
 
+// listUI returns theme's UI with the key focus over l, laid out 200 by
+// 140 on a 640 by 480 screen, and its driver, no frame run yet.
+func listUI(t *testing.T, theme *widget.Theme, l *widget.List) (*ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
+		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
+	root.AddChild(l)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
+	return ui, uitest.New(t, 640, 480, ui.Update, ui.Draw)
+}
+
+// height is entry e's widget's height in pagedList and arrowsList: 30 and
+// 50 pixels in turn.
+func height(e any) int { return 30 + 20*(entryOf[int](e)%2) }
+
 func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	t.Helper()
 
@@ -502,11 +517,7 @@ func TestList_WideEntriesScroll(t *testing.T) {
 func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 	is := is.New(t)
 
-	entries := make([]any, 20)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.SelectFocus())
+	l := newList(t, widget.ListOpts.Entries(numbers(20)), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.SelectFocus())
 	l.SetLocation(img.Rect(0, 0, 200, 100))
 	l.RequestRelayout()
 	screen := ebiten.NewImage(200, 100)
@@ -634,11 +645,7 @@ func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 // first frame.
 func TestList_ScrollToIndexBeforeItIsLaidOut(t *testing.T) {
 	is := is.New(t)
-	entries := make([]any, 40)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+	l := widget.NewList(widget.ListOpts.Entries(numbers(40)), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 100),
 			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))))
 	l.ScrollToIndex(30)
