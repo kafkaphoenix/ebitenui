@@ -563,7 +563,7 @@ func TestText_NoColorTagOpenAcrossValidations(t *testing.T) {
 }
 
 // tagged is a word of a text processing BBCode as last measured: its
-// color and the link it is in, "" for none.
+// color, its tag's or the text's own, and the link it is in, "" for none.
 type tagged struct {
 	color color.Color
 	link  string
@@ -576,7 +576,7 @@ func taggedWord(t *testing.T, txt *widget.Text, word string) tagged {
 	for _, line := range txt.Measurements().ProcessedLines() {
 		for _, piece := range line {
 			if strings.TrimSpace(piece.Text()) == word {
-				return tagged{piece.Color(), piece.Link()}
+				return tagged{txt.PieceColor(piece), piece.Link()}
 			}
 		}
 	}
@@ -635,6 +635,26 @@ func TestText_TagsLeftOpenEndWithTheLabel(t *testing.T) {
 	render(txt, t)
 	is.Equal(taggedWord(t, txt, "plain"), tagged{color.White, ""})
 	is.Equal(txt.OpenColorTags(), 0)
+}
+
+// Words in no color tag are in the text's own color as it changes, by
+// SetColor or a theme, though the label is not measured again; a word in a
+// tag keeps the tag's.
+func TestText_UntaggedWordsTakeItsColor(t *testing.T) {
+	is := is.New(t)
+	red, blue := color.NRGBA{255, 0, 0, 255}, color.NRGBA{0, 0, 255, 255}
+	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("plain [color=#ff0000]red[/color]"))
+	ui, drv := column(t, txt)
+	txt.SetColor(blue)
+	drv.Frames(1)
+	is.Equal(taggedWord(t, txt, "plain"), tagged{blue, ""})
+	is.Equal(taggedWord(t, txt, "red"), tagged{red, ""})
+
+	txt.SetColor(nil) // the theme's, then another theme's
+	ui.PrimaryTheme = themes.GetBasicLightTheme()
+	drv.Frames(1)
+	is.Equal(taggedWord(t, txt, "plain"), tagged{themes.GetBasicLightTheme().TextTheme.Color, ""})
+	is.Equal(taggedWord(t, txt, "red"), tagged{red, ""})
 }
 
 // A text shows tags other than color and link as written, in a link when

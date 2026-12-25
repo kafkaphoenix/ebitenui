@@ -131,7 +131,7 @@ type bbCodeText struct {
 	text      string
 	width     float64      // measured when wrapped
 	glyphs    []text.Glyph // laid out when processing BBCode and first drawn
-	color     color.Color
+	color     color.Color  // its color tag's; nil in none, for the text's own (pieceColor)
 	linkValue *linkData
 }
 
@@ -730,7 +730,7 @@ func (t *Text) drawLine(screen *ebiten.Image, linesIdx int, x, y float64, shadow
 		return
 	}
 	for _, piece := range t.measurements.processedLines[linesIdx] {
-		clr := piece.color
+		clr := t.pieceColor(piece)
 		switch {
 		case shadow != nil:
 			clr = shadow
@@ -886,13 +886,22 @@ func (t *Text) closeTag(tag bbcode.BBClosingTag, c color.Color, link *linkData) 
 	return nil, c, link
 }
 
-// tagColor returns the color of the innermost color tag open, the text's
-// own color with none.
+// tagColor returns the color of the innermost color tag open; nil with
+// none, for the text's own color as it draws.
 func (t *Text) tagColor() color.Color {
 	if n := len(t.tagColors); n > 0 {
 		return t.tagColors[n-1]
 	}
-	return t.computedParams.Color
+	return nil
+}
+
+// pieceColor returns the color p is in: its color tag's, or the text's own
+// as it is now, which may change without a new measure (SetColor, a theme).
+func (t *Text) pieceColor(p *bbCodeText) color.Color {
+	if p.color == nil {
+		return t.computedParams.Color
+	}
+	return p.color
 }
 
 // tagLink returns the innermost link tag open, nil with none.
