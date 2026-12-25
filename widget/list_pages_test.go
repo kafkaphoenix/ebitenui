@@ -253,3 +253,36 @@ func TestList_BarGoesWithItsRoomBack(t *testing.T) {
 	}
 	is.Equal(len(l.ShownEntries()), 2)
 }
+
+// The pages split as the bar first shows are those it keeps: split for the
+// bar's own height, its page's number taller than its buttons here, not
+// for its buttons', so no frame shows a page split again the next.
+func TestList_PagesSplitOnceAsTheBarShows(t *testing.T) {
+	is := is.New(t)
+	entries := make([]any, 10)
+	for i := range entries {
+		entries[i] = i
+	}
+	l := widget.NewList(widget.ListOpts.Entries(entries),
+		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+			return newSimpleWidget(100, height(e), nil)
+		}),
+		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages(), widget.ListOpts.ArrowHeight(4))
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
+		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
+	root.AddChild(l)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	var first []any
+	for range 6 {
+		drv.Frames(1)
+		if l.PageBar().GetWidget().IsVisible() {
+			if first == nil {
+				first = l.ShownEntries()
+			}
+			is.Equal(l.ShownEntries(), first) // the same page every frame
+		}
+	}
+	is.True(first != nil)
+	is.True(l.PageBar().GetWidget().Rect.Dy() > 4) // its number taller than its buttons
+}
