@@ -98,7 +98,7 @@ Development
 The tools are pinned in `tools/go.mod`, a module of their own, and run through [Task](https://taskfile.dev):
 
 * `go tool -modfile=tools/go.mod task --list` lists the tasks.
-* `... task ci` runs what CI checks: lint, every test shuffled and with the race detector, the GPU tests, the examples built for the desktop and the browser, and the vulnerability scan.
+* `... task ci` runs what CI checks: lint, every test shuffled, the GPU tests, the examples vetted and built for the desktop and the browser, and the vulnerability scan; and the tests with the race detector, which CI leaves out, the library starting no goroutine. CI also checks the `go.mod` files are tidy, as `task tidy` leaves them.
 
 CI lints every pull request and push; the tests run on every push to master, and on a pull request when it has the label `test` or when the Tests workflow is run by hand.
 

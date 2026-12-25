@@ -22,9 +22,9 @@ concurrency:
 # the label stays), or run this workflow on the branch from the Actions
 # tab. Lint (lint.yml) runs on every pull request. Go comes from
 # go.mod; its modules and builds are cached by setup-go, keyed by the three
-# go.sum files. The library and its tests start no goroutines and arm no
-# timers, so the race detector has nothing to look at: task test runs it
-# locally all the same.
+# go.sum files. The library starts no goroutine and arms no timer (the
+# GPU tests run on one of their own, beside Ebitengine's loop), so the race
+# detector has nothing to look at: task test runs it locally all the same.
 
 jobs:
   linux:

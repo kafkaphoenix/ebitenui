@@ -29,10 +29,12 @@ tasks:
   test:
     desc: Run every test in a random order, then with the race detector, then the GPU tests
     cmds:
-      # Package globals (the input layers, the hovered flag) make tests
-      # depend on their order when one leaves state behind: -shuffle finds
-      # that. Timers' callbacks run on other goroutines, which -race checks.
-      # The GPU tests draw in Ebitengine's game loop, on the display.
+      # -shuffle finds a test leaving state behind for the next: each UI
+      # keeps its own, and a test changing a package's stand-in, as the
+      # IME's, puts it back. The library starts no goroutine and arms no
+      # timer, so -race has nothing to find today (CI doesn't run it): it
+      # catches one coming in. The GPU tests draw in Ebitengine's game
+      # loop, on the display.
       - go test -shuffle=on ./...
       - go test -race ./...
       - go test -shuffle=on -tags gpu ./internal/gputest/
