@@ -38,6 +38,7 @@ func TestProgressBar_Levels(t *testing.T) {
 		p.SetCurrent(c.set)
 		lowest, highest := p.LevelRange()
 		is.Equal([3]int{p.Level(), lowest, highest}, [3]int{c.level, c.lowest, c.highest}) // set
+		is.Equal(p.GetCurrent(), min(c.set, p.Max))                                        // kept up to Max
 	}
 	p.GetWidget().Queue().Run() // events tell as the UI's update ends
 	is.Equal(told, [][2]int{{0, 1}, {1, 2}, {2, 3}, {3, 0}})
