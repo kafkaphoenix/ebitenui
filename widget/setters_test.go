@@ -10,6 +10,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
 
@@ -166,13 +167,16 @@ func TestSetters_TellOnlyOfAChange(t *testing.T) {
 	}
 }
 
-// A text set after the UI's update, as a handler or the game's own update
-// sets it, is laid out for its widget's size as that frame draws: the
-// label of a button, a combo button, a select combo button, a label and a
-// text, as bytes too; a prompt's text and the key it shows; a checklist's
-// title, an item added to it and an item's detail.
-func TestSetters_TextLaidOutInItsFrame(t *testing.T) {
+// A setter changing a widget's size after the UI's update, as a handler
+// or the game's own update calls it, has the widget laid out for its new
+// size as that frame draws: the label of a button, a combo button, a
+// select combo button, a label and a text, as bytes too; a text's face and
+// padding; a prompt's text and the key it shows; a checklist's title, an
+// item added to it and an item's detail; a button's graphic for one of
+// another size.
+func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 	type built = func() (widget.PreferredSizeLocateableWidget, func())
+	large := text.Face(uitest.Face(40))
 	for _, c := range []struct {
 		name string
 		make built
@@ -204,6 +208,14 @@ func TestSetters_TextLaidOutInItsFrame(t *testing.T) {
 			txt := widget.NewText(widget.TextOpts.TextLabel("a label far longer than it will be"))
 			return txt, func() { txt.SetLabelBytes([]byte("short again")) }
 		}},
+		{"a text's face", func() (widget.PreferredSizeLocateableWidget, func()) {
+			txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+			return txt, func() { txt.SetFace(&large) }
+		}},
+		{"a text's padding", func() (widget.PreferredSizeLocateableWidget, func()) {
+			txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+			return txt, func() { txt.SetPadding(&widget.Insets{Left: 30, Right: 30, Top: 20, Bottom: 20}) }
+		}},
 		{"a prompt's text", func() (widget.PreferredSizeLocateableWidget, func()) {
 			p := widget.NewPrompt(widget.PromptOpts.Text("Go"), widget.PromptOpts.Key(ebiten.KeyF, ""))
 			return p, func() { p.SetText("Pay respects to the fallen") }
@@ -224,6 +236,10 @@ func TestSetters_TextLaidOutInItsFrame(t *testing.T) {
 			c := widget.NewChecklist(widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Ore", Detail: "1/9"}))
 			return c, func() { c.SetDetail(0, "1 of 9 tonnes delivered") }
 		}},
+		{"a button's graphic, for one of another size", func() (widget.PreferredSizeLocateableWidget, func()) {
+			b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"), widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: ebiten.NewImage(10, 10)}))
+			return b, func() { b.SetGraphicImage(&widget.GraphicImage{Idle: ebiten.NewImage(60, 60)}) }
+		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
@@ -233,7 +249,7 @@ func TestSetters_TextLaidOutInItsFrame(t *testing.T) {
 			was := w.GetWidget().Rect.Size()
 			change(set)
 			pw, ph := w.PreferredSize()
-			is.True(img.Pt(pw, ph) != was) // the text set takes another size
+			is.True(img.Pt(pw, ph) != was) // the set takes another size
 			is.Equal(w.GetWidget().Rect.Size(), img.Pt(pw, ph))
 		})
 	}

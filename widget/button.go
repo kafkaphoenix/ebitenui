@@ -838,14 +838,23 @@ func (b *Button) GraphicImage() *GraphicImage {
 
 // SetGraphicImage sets the button's graphic, the images it leaves nil its
 // theme's, as Validate would: given to a button of none, it adds one beside
-// its text; nil takes away one it gave.
+// its text; nil takes away one it gave; one of another size has the button
+// laid out for it in the frame it comes.
 func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 	b.init.Do()
 	had := b.computedParams.GraphicImage != nil
 	b.definedParams.GraphicImage = graphicImage
 	b.revalidate()
-	if b.validated && had != (b.computedParams.GraphicImage != nil) {
+	switch has := b.computedParams.GraphicImage != nil; {
+	case !b.validated:
+	case had != has:
 		b.initWidget() // its content made again, with or without the graphic
+	case has:
+		was := b.graphic.Image.Bounds().Size()
+		b.showState() // the image its state shows, measured as it is laid out before it draws
+		if b.graphic.Image.Bounds().Size() != was {
+			b.widget.relayoutTree()
+		}
 	}
 }
 

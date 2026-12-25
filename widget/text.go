@@ -405,7 +405,8 @@ func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
 
 // SetLabel sets the label, its parents laid out for its new size in the
 // frame it comes, even from a handler or after the interface's update; a
-// Label set in place is laid out from the text's next update.
+// Label set in place is laid out from the text's next update, or as it is
+// measured (PreferredSize), whichever comes first.
 func (t *Text) SetLabel(label string) {
 	t.init.Do()
 	t.Label = label
@@ -441,13 +442,17 @@ func setTextParam[T comparable](t *Text, defined, computed *T, v T) {
 	}
 }
 
-// SetFace sets the face the text is drawn in. Text lays itself out again
+// SetFace sets the face the text is drawn in, its parents laid out for its
+// new size in the frame it comes, as SetLabel. Text lays itself out again
 // when the face's metrics change, as when its size changes in place; call
 // SetFace after other changes to the same face, such as its variations,
 // features or Unicode ranges. Nil takes its theme's face.
 func (t *Text) SetFace(face *text.Face) {
 	setTextParam(t, &t.definedParams.Face, &t.computedParams.Face, face)
 	t.measurements.face = nil
+	if t.computedParams.Face != nil { // measured once it has a face
+		t.relayoutIfResized()
+	}
 }
 
 // SetShadow sets the text's shadow; nil draws none, whatever its theme's.
@@ -457,9 +462,15 @@ func (t *Text) SetShadow(shadow *TextShadow) {
 	t.computedParams.Shadow = shadow
 }
 
-// SetPadding sets the room around the text; nil takes its theme's.
+// SetPadding sets the room around the text, its parents laid out for its
+// new size in the frame it comes; nil takes its theme's.
 func (t *Text) SetPadding(padding *Insets) {
+	t.init.Do()
+	was := t.computedParams.Padding
 	setTextParam(t, &t.definedParams.Padding, &t.computedParams.Padding, padding)
+	if p := t.computedParams.Padding; was == nil || p == nil || *p != *was {
+		t.widget.relayoutTree() // its size is its text's and its padding's
+	}
 }
 
 // SetPosition sets where the text sits in its room; nil takes its theme's.
@@ -489,7 +500,9 @@ func (t *Text) SetLocation(rect image.Rectangle) {
 }
 
 // PreferredSize is the size of the text as measured, wrapped at MaxWidth,
-// with its padding: at least its widget's minimum size.
+// with its padding: at least its widget's minimum size. A size other than
+// the one it last told has its parents laid out for it, whoever measures:
+// a game measuring a Label set in place takes nothing from its layout.
 func (t *Text) PreferredSize() (int, int) {
 	t.init.Do()
 	if t.computedParams.Padding == nil { // not validated yet, as before it joins a UI
@@ -498,8 +511,12 @@ func (t *Text) PreferredSize() (int, int) {
 	var tw, th float64
 	if t.computedParams.Face != nil { // with no face yet, no text to measure
 		t.measure()
-		t.told, t.toldOnce = [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}, true
-		tw, th = t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight
+		size := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
+		if t.toldOnce && size != t.told {
+			t.widget.relayoutTree() // measured anew by the game, as a Label set in place: the layout that placed it is told too
+		}
+		t.told, t.toldOnce = size, true
+		tw, th = size[0], size[1]
 	}
 	w := int(math.Ceil(tw)) + t.computedParams.Padding.Left + t.computedParams.Padding.Right
 	h := int(math.Ceil(th)) + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
