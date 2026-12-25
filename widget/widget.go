@@ -31,11 +31,13 @@ type Widget struct {
 
 	// MinWidth is the least width the widget prefers. A look's MinSize, as
 	// a theme's buttons and lists have, sets a least size of its own: the
-	// larger counts.
+	// larger counts. Set in place, the widget is laid out for it from its
+	// next update, or as it is measured, whichever comes first.
 	MinWidth int
 
 	// MinHeight is the least height the widget prefers. A look's MinSize
-	// sets a least size of its own: the larger counts.
+	// sets a least size of its own: the larger counts. Set in place, as
+	// MinWidth.
 	MinHeight int
 
 	// Hidden specifies whether the widget is visible. Hidden widgets should
@@ -114,6 +116,8 @@ type Widget struct {
 	parent                   *Widget
 	self                     HasWidget
 	lookMin                  image.Point // the least size its look asks, apart from MinWidth and MinHeight
+	minTold                  image.Point // MinWidth and MinHeight as a layout last measured them (minSize)
+	minToldOnce              bool        // whether a layout measured them
 	lastUpdateCursorPosition image.Point
 	pressedAt                uint64                     // the UI's press cancels when the left button went down on it
 	updated                  uint64                     // the UI's update it last ran in
@@ -759,7 +763,9 @@ func (w *Widget) Render(screen *ebiten.Image) {
 }
 
 // Update fires the widget's pointer events, updates its drag and drop and
-// its tooltips, and calls OnUpdate; a widget's Update calls it.
+// its tooltips, asks for a layout when MinWidth or MinHeight was set in
+// place since it was measured, and calls OnUpdate; a widget's Update calls
+// it.
 func (w *Widget) Update(updObj *UpdateObject) {
 	w.doubleClick = updObj.DoubleClick
 	s := w.uiStateOf()
@@ -782,6 +788,9 @@ func (w *Widget) Update(updObj *UpdateObject) {
 	}
 	for _, t := range w.ToolTips {
 		t.Update(w)
+	}
+	if w.minToldOnce && image.Pt(w.MinWidth, w.MinHeight) != w.minTold {
+		w.minSize() // set in place since it was measured: laid out again
 	}
 	if w.OnUpdate != nil {
 		w.OnUpdate(w.self)
@@ -1147,7 +1156,20 @@ func takesPointer(w HasWidget, x, y int) bool {
 // MinHeight and to its look's least size: each widget's PreferredSize gives
 // no less.
 func (w *Widget) atLeastMin(width, height int) (int, int) {
-	return max(width, w.MinWidth, w.lookMin.X), max(height, w.MinHeight, w.lookMin.Y)
+	m := w.minSize()
+	return max(width, m.X, w.lookMin.X), max(height, m.Y, w.lookMin.Y)
+}
+
+// minSize returns MinWidth and MinHeight as a measure reads them, which
+// its update compares them with: set in place since, they have its
+// parents lay it out again, whoever measures it first.
+func (w *Widget) minSize() image.Point {
+	m := image.Pt(w.MinWidth, w.MinHeight)
+	if w.minToldOnce && m != w.minTold {
+		w.relayoutTree()
+	}
+	w.minTold, w.minToldOnce = m, true
+	return m
 }
 
 // setLookMin sets the least size the widget's look asks, none when nil.

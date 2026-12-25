@@ -610,7 +610,10 @@ func TestContract_OneClickFiresEachEventOnce(t *testing.T) {
 }
 
 // A widget prefers no less room than its MinWidth and MinHeight, before
-// it is first validated and after, in its UI.
+// it is first validated and after, in its UI; set in place there, they
+// have it laid out at no less from its next update, or, set after the
+// UI's update and measured by the game, as that frame draws; but for one
+// its layout leaves out (VisibilityNone), as a toast not showing.
 func TestContract_PrefersNoLessThanItsMinSize(t *testing.T) {
 	for _, e := range widgetcatalog.Entries() {
 		if e.Make().Shown == nil {
@@ -628,6 +631,23 @@ func TestContract_PrefersNoLessThanItsMinSize(t *testing.T) {
 			least("before its first frame")
 			show(t, b, inColumn, nil)
 			least("in its UI")
+			fresh := e.Make() // at its own size
+			c := show(t, fresh, inColumn, nil)
+			w := fresh.Shown.GetWidget()
+			laidOut := func(when string, least img.Point) {
+				if r := w.Rect; w.GetVisibility() != widget.VisibilityNone && (r.Dx() < least.X || r.Dy() < least.Y) {
+					t.Errorf("%s: laid out %v, less than %v", when, r.Size(), least)
+				}
+			}
+			_, change := changer(t, c.ui)
+			w.MinWidth, w.MinHeight = 333, 222
+			change(func() {})
+			laidOut("set in place", img.Pt(333, 222))
+			change(func() {
+				w.MinWidth, w.MinHeight = 444, 333
+				fresh.Shown.PreferredSize() // the game's measure
+			})
+			laidOut("set after the UI's update and measured", img.Pt(444, 333))
 		})
 	}
 }
