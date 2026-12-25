@@ -4,16 +4,18 @@ import (
 	"fmt"
 	"image/color"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 )
 
 func textPage() (*widget.Container, *widget.Button) {
 	// load images for button states: idle, hover, and pressed.
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font.
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy.
 	rootContainer := widget.NewContainer(
@@ -54,24 +56,24 @@ func textPage() (*widget.Container, *widget.Button) {
 			Bottom: 5,
 		}),
 		// Move the text down and right on press
-		widget.ButtonOpts.PressedHandler(func(args *widget.ButtonPressedEventArgs) {
+		widget.ButtonOpts.PressedHandler(func(_ *widget.ButtonPressedEventArgs) {
 			button.Text().SetPadding(&widget.Insets{Top: 1, Bottom: -1})
 			button.GetWidget().CustomData = true
 		}),
 		// Move the text back to start on press released
-		widget.ButtonOpts.ReleasedHandler(func(args *widget.ButtonReleasedEventArgs) {
+		widget.ButtonOpts.ReleasedHandler(func(_ *widget.ButtonReleasedEventArgs) {
 			button.Text().SetPadding(&widget.Insets{})
 			button.GetWidget().CustomData = false
 		}),
 
 		// add a handler that reacts to clicking the button.
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 		}),
 
 		// add a handler that reacts to entering the button with the cursor
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 			// If we moved the Text because we clicked on this button previously, move the text down and right
 			if button.GetWidget().CustomData == true {
 				button.Text().SetPadding(&widget.Insets{Top: 1, Bottom: -1})
@@ -80,17 +82,17 @@ func textPage() (*widget.Container, *widget.Button) {
 
 		// add a handler that reacts to entering the button with the cursor.
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// add a handler that reacts to moving the cursor on the button.
 		widget.ButtonOpts.CursorMovedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor moved on button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
+			fmt.Println("cursor moved on button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
 		}),
 
 		// add a handler that reacts to exiting the button with the cursor.
 		widget.ButtonOpts.CursorExitedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor exited button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor exited button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 			// Reset the Text inset if the cursor is no longer over the button
 			button.Text().SetPadding(&widget.Insets{})
 		}),

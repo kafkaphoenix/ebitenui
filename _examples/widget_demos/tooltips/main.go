@@ -1,32 +1,34 @@
+// Buttons with tooltips: following the pointer, or at a side of the
+// widget after a delay, of text or of content of the game's own; a long
+// press shows them on a touch screen, and the focus with the keys.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	img "image"
 	"image/color"
 	"log"
 	"time"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	tooltipContainer := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
@@ -97,12 +99,12 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 		}),
 	)
 	// How to show a tooltip: by the pointer, a finger or the focus.
-	hintFace, _ := loadFont(14)
+	hintFace := fonts.Regular(14)
 	rootContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text("Rest the pointer on a button or press it long with a finger. "+
 			"Tab, the arrow keys or a gamepad's D-pad move the focus: the focused button shows its tooltip by itself.",
@@ -150,8 +152,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button2 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button2 clicked")
 		}),
 	)
 	// add the button2 as a child of the container
@@ -199,8 +201,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button3 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button3 clicked")
 		}),
 	)
 	// add the button2 as a child of the container
@@ -250,8 +252,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button4 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button4 clicked")
 		}),
 	)
 
@@ -292,7 +294,7 @@ func main() {
 				Position: widget.RowLayoutPositionCenter,
 			}),
 			widget.Opts.ToolTip(btn5_1ToolTip, btn5_2ToolTip),
-			//widget.Opts.ToolTip(btn5_1ToolTip),
+			// widget.Opts.ToolTip(btn5_1ToolTip),
 		),
 
 		// specify the images to use
@@ -312,8 +314,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button5 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button5 clicked")
 		}),
 	)
 
@@ -363,12 +365,12 @@ func main() {
 	ebiten.SetWindowSize(400, 590)
 	ebiten.SetWindowTitle("Ebiten UI - Tooltips")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -392,7 +394,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -406,18 +408,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Hover:    hover,
 		Pressed:  pressed,
 		Disabled: disabled,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, fmt.Errorf("loadFont: %w", err)
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

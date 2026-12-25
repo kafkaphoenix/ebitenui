@@ -1,22 +1,25 @@
 package main
 
 import (
+	"fmt"
 	"image/color"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
+	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
 func graphicPage() (*widget.Container, *widget.Button) {
 	// load images for button states: idle, hover, and pressed.
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 	buttonIcon := loadButtonIcon()
 	buttonDisabledIcon := loadDisabledButtonIcon()
 
 	// load button text font.
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy.
 	rootContainer := widget.NewContainer(
@@ -30,9 +33,8 @@ func graphicPage() (*widget.Container, *widget.Button) {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))),
 	)
 
-	var button *widget.Button
 	// construct a button.
-	button = widget.NewButton(
+	button := widget.NewButton(
 		// set general widget options
 		widget.ButtonOpts.WidgetOpts(
 			// instruct the container's anchor layout to center the button both horizontally and vertically.
@@ -63,28 +65,28 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		}),
 
 		// add a handler that reacts to clicking the button.
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 		}),
 
 		// add a handler that reacts to entering the button with the cursor
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// add a handler that reacts to entering the button with the cursor.
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// add a handler that reacts to moving the cursor on the button.
 		widget.ButtonOpts.CursorMovedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor moved on button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
+			fmt.Println("cursor moved on button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
 		}),
 
 		// add a handler that reacts to exiting the button with the cursor.
 		widget.ButtonOpts.CursorExitedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor exited button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor exited button: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// Indicate that this button should not be submitted when enter or space are pressed
@@ -116,28 +118,28 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(4)),
 
 		// add a handler that reacts to clicking the button.
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button2 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button2 clicked")
 		}),
 
 		// add a handler that reacts to entering the button with the cursor
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// add a handler that reacts to entering the button with the cursor.
 		widget.ButtonOpts.CursorEnteredHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor entered button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor entered button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// add a handler that reacts to moving the cursor on the button.
 		widget.ButtonOpts.CursorMovedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor moved on button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
+			fmt.Println("cursor moved on button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY, "diffX =", args.DiffX, "diffY =", args.DiffY)
 		}),
 
 		// add a handler that reacts to exiting the button with the cursor.
 		widget.ButtonOpts.CursorExitedHandler(func(args *widget.ButtonHoverEventArgs) {
-			println("cursor exited button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
+			fmt.Println("cursor exited button2: entered =", args.Entered, "offsetX =", args.OffsetX, "offsetY =", args.OffsetY)
 		}),
 
 		// Indicate that this button should not be submitted when enter or space are pressed
@@ -166,7 +168,7 @@ func loadButtonIcon() *ebiten.Image {
 	// we'll use a circle as an icon image
 	// in reality it could be an arbitrary *ebiten.Image
 	icon := ebiten.NewImage(32, 32)
-	ebitenutil.DrawCircle(icon, 16, 16, 16, color.RGBA{R: 0x71, G: 0x56, B: 0xbd, A: 255})
+	vector.FillCircle(icon, 16, 16, 16, color.RGBA{R: 0x71, G: 0x56, B: 0xbd, A: 255}, false)
 	return icon
 }
 
@@ -174,6 +176,6 @@ func loadDisabledButtonIcon() *ebiten.Image {
 	// we'll use a circle as an icon image
 	// in reality it could be an arbitrary *ebiten.Image
 	icon := ebiten.NewImage(32, 32)
-	ebitenutil.DrawCircle(icon, 16, 16, 16, color.RGBA{R: 250, G: 0x56, B: 0xbd, A: 255})
+	vector.FillCircle(icon, 16, 16, 16, color.RGBA{R: 250, G: 0x56, B: 0xbd, A: 255}, false)
 	return icon
 }

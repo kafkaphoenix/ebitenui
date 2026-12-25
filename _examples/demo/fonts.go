@@ -1,7 +1,8 @@
 package main
 
 import (
-	"log"
+	"bytes"
+	"fmt"
 
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
@@ -47,20 +48,15 @@ func loadFonts() (*fonts, error) {
 	}, nil
 }
 
+// loadFont returns the embedded font at path at size pixels.
 func loadFont(path string, size float64) (text.Face, error) {
-	fontFile, err := embeddedAssets.Open(path)
+	b, err := embeddedAssets.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
-
-	s, err := text.NewGoTextFaceSource(fontFile)
+	s, err := text.NewGoTextFaceSource(bytes.NewReader(b))
 	if err != nil {
-		log.Fatal(err)
-		return nil, err
+		return nil, fmt.Errorf("parsing %s: %w", path, err)
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
+	return &text.GoTextFace{Source: s, Size: size}, nil
 }

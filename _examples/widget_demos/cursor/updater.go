@@ -5,6 +5,8 @@ import (
 	"image"
 	"image/color"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
@@ -17,14 +19,14 @@ import (
 // A cursor updater gives the UI its pointer and its cursor's images: this
 // one moves the pointer with the mouse and the arrow keys, and Space
 // clicks, while its tab shows (UI.CursorUpdater).
-type cursor_updater struct {
+type cursorUpdater struct {
 	currentPosition image.Point
 	systemPosition  image.Point
 	cursorImages    map[string]*ebiten.Image
 }
 
-func CreateUpdater() *cursor_updater {
-	cu := cursor_updater{}
+func CreateUpdater() *cursorUpdater {
+	cu := cursorUpdater{}
 	X, Y := ebiten.CursorPosition()
 	cu.systemPosition = image.Point{X, Y}
 	cu.currentPosition = image.Point{X, Y}
@@ -37,8 +39,8 @@ func CreateUpdater() *cursor_updater {
 }
 
 // Called every Update call from Ebiten
-// Note that before this is called the current cursor shape is reset to DEFAULT every cycle
-func (cu *cursor_updater) Update() {
+// Note that before this is called the current cursor shape is reset to DEFAULT every cycle.
+func (cu *cursorUpdater) Update() {
 	X, Y := ebiten.CursorPosition()
 	diffX := cu.systemPosition.X - X
 	diffY := cu.systemPosition.Y - Y
@@ -59,38 +61,37 @@ func (cu *cursor_updater) Update() {
 	}
 
 	cu.systemPosition = image.Point{X, Y}
-
 }
 
-func (cu *cursor_updater) AfterUpdate() {
+func (cu *cursorUpdater) AfterUpdate() {
 }
-func (cu *cursor_updater) Draw(screen *ebiten.Image) {
+func (cu *cursorUpdater) Draw(_ *ebiten.Image) {
 }
-func (cu *cursor_updater) AfterDraw(screen *ebiten.Image) {
+func (cu *cursorUpdater) AfterDraw(_ *ebiten.Image) {
 }
 
 // MouseButtonPressed returns whether mouse button b is currently pressed.
-func (cu *cursor_updater) MouseButtonPressed(b ebiten.MouseButton) bool {
+func (cu *cursorUpdater) MouseButtonPressed(b ebiten.MouseButton) bool {
 	return ebiten.IsMouseButtonPressed(b) || ebiten.IsKeyPressed(ebiten.KeySpace)
 }
 
 // MouseButtonJustPressed returns whether mouse button b has just been pressed.
 // It only returns true during the first frame that the button is pressed.
-func (cu *cursor_updater) MouseButtonJustPressed(b ebiten.MouseButton) bool {
+func (cu *cursorUpdater) MouseButtonJustPressed(b ebiten.MouseButton) bool {
 	return inpututil.IsMouseButtonJustPressed(b) || inpututil.IsKeyJustPressed(ebiten.KeySpace)
 }
 
 // MouseButtonJustPressed returns whether mouse button b has just been pressed.
 // It only returns true during the first frame that the button is pressed.
-func (cu *cursor_updater) MouseButtonJustReleased(b ebiten.MouseButton) bool {
+func (cu *cursorUpdater) MouseButtonJustReleased(b ebiten.MouseButton) bool {
 	return inpututil.IsMouseButtonJustReleased(b)
 }
 
 // CursorPosition returns the current cursor position.
 // If you define a CursorPosition that doesn't align with a system cursor you will need to
 // set the CursorDrawMode to Custom. This is because ebiten doesn't have a way to set the
-// cursor location manually
-func (cu *cursor_updater) CursorPosition() (int, int) {
+// cursor location manually.
+func (cu *cursorUpdater) CursorPosition() (int, int) {
 	return cu.currentPosition.X, cu.currentPosition.Y
 }
 
@@ -100,23 +101,23 @@ func (cu *cursor_updater) CursorPosition() (int, int) {
 //	"EWResize"
 //	"NSResize"
 //	"Default"
-func (cu *cursor_updater) GetCursorImage(name string) *ebiten.Image {
+func (cu *cursorUpdater) GetCursorImage(name string) *ebiten.Image {
 	return cu.cursorImages[name]
 }
 
 // Returns how far from the CursorPosition to offset the cursor image.
 // This is best used with cursors such as resizing.
-func (cu *cursor_updater) GetCursorOffset(name string) image.Point {
+func (cu *cursorUpdater) GetCursorOffset(_ string) image.Point {
 	return image.Point{}
 }
 
 // updaterPage is buttons for the updater's pointer to hover and click.
 func updaterPage() *widget.Container {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -160,8 +161,8 @@ func updaterPage() *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 		}),
 	)
 

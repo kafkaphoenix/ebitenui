@@ -1,29 +1,31 @@
+// Containers that buttons hide and show again: VisibilityHide keeps a
+// container's room, VisibilityNone gives it none, and VisibilityShow shows
+// it again.
 package main
 
 import (
-	"bytes"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container for top of window
 	topContainer := widget.NewContainer(
@@ -80,7 +82,7 @@ func main() {
 		// the container will use a plain green/blue color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x00, 0xff, 0xff, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
-			//Which direction to layout children
+			// Which direction to layout children
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			// Spacing between elements
 			widget.RowLayoutOpts.Spacing(15),
@@ -127,7 +129,7 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			topContainer.GetWidget().SetVisibility(widget.VisibilityHide)
 		}),
 	)
@@ -152,7 +154,7 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			middleRightContainer.GetWidget().SetVisibility(widget.VisibilityShow)
 		}),
 	)
@@ -174,7 +176,7 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			middleRightContainer.GetWidget().SetVisibility(widget.VisibilityNone)
 		}),
 	)
@@ -200,7 +202,7 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			topContainer.GetWidget().SetVisibility(widget.VisibilityShow)
 		}),
 	)
@@ -241,12 +243,12 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - Visibility")
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -270,7 +272,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -281,18 +283,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

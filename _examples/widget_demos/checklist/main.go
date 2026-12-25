@@ -1,3 +1,8 @@
+// Three checklists in the theme's look. A mission's objectives, which the
+// game sets as they happen: one counts its progress, one may fail, one is
+// optional, and the done ones are struck through. A tutorial whose steps
+// show one at a time as each is done. A to-do list the player ticks with a
+// click, or with Tab to focus it, Up and Down, and Space.
 package main
 
 import (
@@ -12,11 +17,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Three checklists in the theme's look. A mission's objectives, which the
-// game sets as they happen: one counts its progress, one may fail, one is
-// optional, and the done ones are struck through. A tutorial whose steps
-// show one at a time as each is done. A to-do list the player ticks with a
-// click, or with Tab to focus it, Up and Down, and Space.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 

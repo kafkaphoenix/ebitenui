@@ -1,3 +1,13 @@
+// Moving the focus, a tab each. Gamepad: the arrow keys and a gamepad
+// navigate the same way: the D-pad or the left stick moves through the
+// list and the slider while they have the focus, and a gamepad moves the
+// focus on past them; A activates, B or Escape goes back. A direction held
+// repeats. On the name, A opens a keyboard to type with the gamepad. A
+// checkbox has the arrow keys move the focus as the D-pad does
+// (UI.DirectionKeysFocus), and one adds I, J, K and L to the directions, as
+// a game's controls menu would rebind them (UI.Bindings).
+// Manual links: buttons each told by hand where the focus goes from them,
+// W, A, S, D, Q, E, Z and C moving it.
 package main
 
 import (
@@ -12,16 +22,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 )
 
-// Moving the focus, a tab each. Gamepad: the arrow keys and a gamepad
-// navigate the same way: the D-pad or the left stick moves through the
-// list and the slider while they have the focus, and a gamepad moves the
-// focus on past them; A activates, B or Escape goes back. A direction held
-// repeats. On the name, A opens a keyboard to type with the gamepad. A
-// checkbox has the arrow keys move the focus as the D-pad does
-// (UI.DirectionKeysFocus), and one adds I, J, K and L to the directions, as
-// a game's controls menu would rebind them (UI.Bindings).
-// Manual links: buttons each told by hand where the focus goes from them,
-// W, A, S, D, Q, E, Z and C moving it.
 func main() {
 	g := &game{}
 	stretch := widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})

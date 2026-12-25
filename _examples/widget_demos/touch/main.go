@@ -1,3 +1,13 @@
+// Touch on a phone, served from the _examples folder of a computer on the
+// same network:
+//
+//	go run github.com/hajimehoshi/wasmserve@latest -http=:6262 ./widget_demos/touch
+//
+// then open http://<the computer's address>:6262 on the phone. A tap
+// clicks and leaves nothing hovered; a long press on a button opens its
+// menu, or shows its tooltip after its delay, and clicks nothing; the list scrolls by
+// dragging; the input brings up the phone's keyboard; two fingers pinch
+// and pan the numbers at the bottom, and click nothing.
 package main
 
 import (
@@ -15,16 +25,6 @@ import (
 	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Touch on a phone, served from the _examples folder of a computer on the
-// same network:
-//
-//	go run github.com/hajimehoshi/wasmserve@latest -http=:6262 ./widget_demos/touch
-//
-// then open http://<the computer's address>:6262 on the phone. A tap
-// clicks and leaves nothing hovered; a long press on a button opens its
-// menu, or shows its tooltip after its delay, and clicks nothing; the list scrolls by
-// dragging; the input brings up the phone's keyboard; two fingers pinch
-// and pan the numbers at the bottom, and click nothing.
 func main() {
 	face := loadFace(18)
 	stretch := widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})

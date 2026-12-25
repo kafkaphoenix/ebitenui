@@ -1,20 +1,22 @@
+// Two sliders: a vertical one, inverted, its largest value at the top, as
+// a volume control's, and a horizontal one with labeled marks its handle
+// snaps to.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
@@ -78,7 +80,7 @@ func main() {
 	// A slider with marks at some of its values, labeled or not, that
 	// keeps to them: dragged, it takes the nearest, and its keys, a click
 	// on its track and the wheel move it to the next.
-	face := loadFont(14)
+	face := fonts.Regular(14)
 	marked := widget.NewSlider(
 		widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(50),
@@ -120,24 +122,15 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Slider")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
-}
-
-// loadFont loads the Go font at size.
-func loadFont(size float64) text.Face {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-	}
-	return &text.GoTextFace{Source: s, Size: size}
 }
 
 // Layout implements Game.

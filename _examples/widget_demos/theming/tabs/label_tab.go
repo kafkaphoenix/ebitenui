@@ -4,6 +4,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewLabelTab shows labels and texts in the theme's look.
 func NewLabelTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Label"),

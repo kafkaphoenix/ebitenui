@@ -1,21 +1,24 @@
+// Progress bars the demo moves: horizontal and vertical ones, one
+// inverted, one in levels, one filled by zones, one with marks, with
+// labels; their handlers tell of a level, a mark passed, filling and
+// emptying.
 package main
 
 import (
-	"bytes"
 	"image/color"
 	"log"
 	"strconv"
 	"strings"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 
@@ -120,7 +123,7 @@ func main() {
 	)
 
 	// The bars below show a label over them, in this face and color.
-	face := loadFont(14)
+	face := fonts.Regular(14)
 	label := func(f func(p *widget.ProgressBar) string) []widget.ProgressBarOpt {
 		return []widget.ProgressBarOpt{
 			widget.ProgressBarOpts.Label(f),
@@ -223,13 +226,13 @@ func main() {
 	ebiten.SetWindowSize(400, 520)
 	ebiten.SetWindowTitle("Ebiten UI - ProgressBar")
 
-	game := game{
+	g := game{
 		ui: &ui,
 		xp: xp, health: health, gauge: gauge,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -257,15 +260,6 @@ func (g *game) Update() error {
 	// update the UI
 	g.ui.Update()
 	return nil
-}
-
-// loadFont loads the Go font at size.
-func loadFont(size float64) text.Face {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-	}
-	return &text.GoTextFace{Source: s, Size: size}
 }
 
 // Draw implements Ebiten's Draw method.

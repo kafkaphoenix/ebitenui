@@ -1,7 +1,10 @@
 package main
 
 import (
+	"fmt"
 	"image/color"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
@@ -13,7 +16,7 @@ func imagePage() (*widget.Container, *widget.Button) {
 	buttonIcon := loadButtonIcon()
 	buttonDisabledIcon := loadDisabledButtonIcon()
 
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -61,8 +64,8 @@ func imagePage() (*widget.Container, *widget.Button) {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 			btnIconG.GetWidget().Disabled = !btnIconG.GetWidget().Disabled
 			if btnTxt.GetWidget().GetVisibility() == widget.VisibilityShow {
 				btnTxt.GetWidget().SetVisibility(widget.VisibilityNone)

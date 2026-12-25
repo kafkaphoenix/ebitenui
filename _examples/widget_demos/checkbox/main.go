@@ -1,3 +1,6 @@
+// Checkboxes: at the top one with three states, checked, greyed and
+// unchecked, without a label; C clicks it and D disables or enables it.
+// Under it two with labels, the second's before its box.
 package main
 
 import (
@@ -7,14 +10,14 @@ import (
 	"image/color"
 	"log"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 //go:embed assets
@@ -26,16 +29,13 @@ type game struct {
 	checkBox *widget.Checkbox
 }
 
-// Checkboxes: at the top one with three states, checked, greyed and
-// unchecked, without a label; C clicks it and D disables or enables it.
-// Under it two with labels, the second's before its box.
 func main() {
-	game := game{}
+	g := game{}
 	// load images for the checkbox states
 	checkboxImage, _ := loadCheckboxImage()
 
 	// load the labels' font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -56,7 +56,7 @@ func main() {
 		widget.TextOpts.WidgetOpts(center),
 	))
 
-	game.checkBox = widget.NewCheckbox(
+	g.checkBox = widget.NewCheckbox(
 		widget.CheckboxOpts.WidgetOpts(center),
 		// Set the check object images
 		widget.CheckboxOpts.Image(checkboxImage),
@@ -74,7 +74,7 @@ func main() {
 		widget.CheckboxOpts.TriState(),
 		widget.CheckboxOpts.InitialState(widget.Checked),
 	)
-	rootContainer.AddChild(game.checkBox)
+	rootContainer.AddChild(g.checkBox)
 
 	labeled := func(label string, labelFirst bool) *widget.Checkbox {
 		opts := []widget.CheckboxOpt{
@@ -109,7 +109,7 @@ func main() {
 	rootContainer.AddChild(labeled("Labeled Checkbox1", false), second)
 
 	// construct the UI
-	game.ui = &ebitenui.UI{
+	g.ui = &ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
 		Container:    rootContainer,
@@ -120,7 +120,7 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - Checkbox")
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -155,14 +155,13 @@ func (g *game) Draw(screen *ebiten.Image) {
 
 func loadCheckboxImage() (*widget.CheckboxImage, error) {
 	load := func(name string) (*image.NineSlice, error) {
-		f, err := embeddedAssets.Open("assets/" + name + ".png")
+		b, err := embeddedAssets.ReadFile("assets/" + name + ".png")
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("reading %s: %w", name, err)
 		}
-		defer f.Close()
-		i, _, err := ebitenutil.NewImageFromReader(f)
+		i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("decoding %s: %w", name, err)
 		}
 		return image.NewFixedNineSlice(i), nil
 	}
@@ -185,18 +184,5 @@ func loadCheckboxImage() (*widget.CheckboxImage, error) {
 		UncheckedDisabled: images[6],
 		CheckedDisabled:   images[7],
 		GreyedDisabled:    images[8],
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
 	}, nil
 }

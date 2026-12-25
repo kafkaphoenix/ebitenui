@@ -1,8 +1,12 @@
+// Buttons, a tab each. Text: a button with a text, which B clicks and G
+// holds, F clicking the focused button, a switch each click turns on or
+// off, and three calling attention, a click giving it up. Graphic: buttons
+// with an icon after or before their text.
+// Mask: round buttons that take only presses on their shape. Image:
+// buttons with an image for a label.
 package main
 
 import (
-	"bytes"
-	"fmt"
 	"image/color"
 	"log"
 
@@ -12,16 +16,8 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Buttons, a tab each. Text: a button with a text, which B clicks and G
-// holds, F clicking the focused button, a switch each click turns on or
-// off, and three calling attention, a click giving it up. Graphic: buttons
-// with an icon after or before their text.
-// Mask: round buttons that take only presses on their shape. Image:
-// buttons with an image for a label.
 func main() {
 	g := &game{}
 	tabs := []struct {
@@ -125,8 +121,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
-
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewBorderedNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255}, color.NRGBA{90, 90, 90, 255}, 3)
 
 	hover := image.NewBorderedNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255}, color.NRGBA{70, 70, 70, 255}, 3)
@@ -137,18 +132,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, fmt.Errorf("Error loading font: %w", err)
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

@@ -11,14 +11,13 @@ import (
 // This layout does not account for overlap as seen in this example where we have two widgets set to be centered in the parent.
 // This is often used to align a widget or another container to the center of the parent container.
 func anchorPage() *widget.Container {
-
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(
-			//Set how much padding before displaying content
+			// Set how much padding before displaying content
 			widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)),
 		)),
 	)
@@ -31,7 +30,7 @@ func anchorPage() *widget.Container {
 				VerticalPosition:   widget.AnchorCenter,
 				StretchHorizontal:  true,
 				StretchVertical:    false,
-				//How wide it can stretch
+				// How wide it can stretch
 				MaxWidth: 400,
 			}),
 			widget.Opts.MinSize(100, 100),

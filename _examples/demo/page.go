@@ -5,6 +5,7 @@ import (
 	"image"
 	"image/color"
 	"math"
+	"strconv"
 	"time"
 
 	"github.com/ebitenui/ebitenui"
@@ -44,7 +45,7 @@ func scrollPage(res *uiResources) *page {
 	)))
 
 	// Add 20 buttons to the scrollable content container
-	for x := 0; x < 20; x++ {
+	for x := range 20 {
 		// construct a button
 		button := widget.NewButton(
 			// set general widget options
@@ -76,8 +77,8 @@ func scrollPage(res *uiResources) *page {
 			}),
 
 			// add a handler that reacts to clicking the button
-			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-				println(fmt.Sprintf("Button %d Clicked!", x))
+			widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+				fmt.Printf("Button %d Clicked!\n", x)
 			}),
 		)
 
@@ -153,7 +154,7 @@ func scrollPage(res *uiResources) *page {
 func buttonPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
-	bs := []*widget.Button{}
+	bs := make([]*widget.Button, 0, 6)
 	for i := range 3 {
 		b := widget.NewButton(
 			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
@@ -173,7 +174,7 @@ func buttonPage(res *uiResources) *page {
 		Stretch: true,
 	}))
 
-	toggles := []*widget.Button{}
+	toggles := make([]*widget.Button, 0, 3)
 	for i := range 3 {
 		b := widget.NewButton(
 			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
@@ -189,7 +190,7 @@ func buttonPage(res *uiResources) *page {
 		bs = append(bs, b)
 		toggles = append(toggles, b)
 	}
-	elements := []widget.RadioGroupElement{}
+	elements := make([]widget.RadioGroupElement, 0, len(toggles))
 	for _, cb := range toggles {
 		elements = append(elements, cb)
 	}
@@ -266,7 +267,7 @@ func listPage(res *uiResources) *page {
 		)))
 	listsContainer.AddChild(buttonsContainer)
 
-	bs := []*widget.Button{}
+	bs := make([]*widget.Button, 0, 3)
 	for i := range 3 {
 		b := widget.NewButton(
 			widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
@@ -335,7 +336,7 @@ func textAreaPage(res *uiResources) *page {
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
 	)
 	c.AddChild(verticalRows)
-	tOpts := []widget.TextInputOpt{
+	t := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Stretch: true,
 		})),
@@ -349,11 +350,7 @@ func textAreaPage(res *uiResources) *page {
 		}),
 		widget.TextInputOpts.Face(res.textInput.face),
 		widget.TextInputOpts.CaretWidth(2),
-	}
-
-	t := widget.NewTextInput(append(
-		tOpts,
-		widget.TextInputOpts.Placeholder("Enter text here"))...,
+		widget.TextInputOpts.Placeholder("Enter text here"),
 	)
 	verticalRows.AddChild(t)
 
@@ -366,7 +363,7 @@ func textAreaPage(res *uiResources) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Prepend", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			textArea.PrependText(t.GetText())
 		}),
 	)
@@ -375,7 +372,7 @@ func textAreaPage(res *uiResources) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Append", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			textArea.AppendText(t.GetText())
 		}),
 	)
@@ -384,7 +381,7 @@ func textAreaPage(res *uiResources) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Set", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			textArea.SetText(t.GetText())
 		}),
 	)
@@ -412,7 +409,7 @@ func comboButtonPage(res *uiResources) *page {
 		func(e any) string {
 			return fmt.Sprintf("Entry %d", e.(int))
 		},
-		func(args *widget.ListComboButtonEntrySelectedEventArgs) {
+		func(_ *widget.ListComboButtonEntrySelectedEventArgs) {
 			c.RequestRelayout()
 		},
 		res)
@@ -502,7 +499,7 @@ func comboButtonPage(res *uiResources) *page {
 func tabBookPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
-	tabs := []*widget.TabBookTab{}
+	tabs := make([]*widget.TabBookTab, 0, 4)
 
 	for i := range 4 {
 		tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(fmt.Sprintf("Tab %d", i+1)),
@@ -630,10 +627,9 @@ func sliderPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	pageSizes := []int{3, 1}
-	sliders := []*widget.Slider{}
+	sliders := make([]*widget.Slider, 0, len(pageSizes)+1)
 
 	for _, ps := range pageSizes {
-
 		sc := widget.NewContainer(
 			widget.ContainerOpts.Layout(widget.NewRowLayout(
 				widget.RowLayoutOpts.Spacing(10))),
@@ -654,7 +650,7 @@ func sliderPage(res *uiResources) *page {
 				return ps
 			}),
 			widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
-				text.SetLabel(fmt.Sprintf("%d", args.Current))
+				text.SetLabel(strconv.Itoa(args.Current))
 			}),
 		)
 		sc.AddChild(s)
@@ -664,7 +660,7 @@ func sliderPage(res *uiResources) *page {
 			widget.LabelOpts.TextOpts(widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 				Position: widget.RowLayoutPositionCenter,
 			}))),
-			widget.LabelOpts.Text(fmt.Sprintf("%d", s.Current), res.label.face, res.label.text),
+			widget.LabelOpts.Text(strconv.Itoa(s.Current), res.label.face, res.label.text),
 		)
 		sc.AddChild(text)
 	}
@@ -739,7 +735,7 @@ func progressBarPage(res *uiResources) *page {
 
 	text = widget.NewLabel(
 		widget.LabelOpts.TextOpts(widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter)),
-		widget.LabelOpts.Text(fmt.Sprintf("%d", progressBar.GetCurrent()), res.label.face, res.label.text),
+		widget.LabelOpts.Text(strconv.Itoa(progressBar.GetCurrent()), res.label.face, res.label.text),
 	)
 	stackedLayout := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewStackedLayout()),
@@ -791,10 +787,10 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("+ 1", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			xp.SetCurrent(xp.GetCurrent() + 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() + 1)
-			text.SetLabel(fmt.Sprintf("%d", progressBar.GetCurrent()))
+			text.SetLabel(strconv.Itoa(progressBar.GetCurrent()))
 		}),
 	)
 	sc.AddChild(b)
@@ -802,10 +798,10 @@ func progressBarPage(res *uiResources) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("- 1", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			xp.SetCurrent(xp.GetCurrent() - 25)
 			progressBar.SetCurrent(progressBar.GetCurrent() - 1)
-			text.SetLabel(fmt.Sprintf("%d", progressBar.GetCurrent()))
+			text.SetLabel(strconv.Itoa(progressBar.GetCurrent()))
 		}),
 	)
 	sc.AddChild(b)
@@ -826,7 +822,7 @@ func toolTipPage(res *uiResources) *page {
 			widget.RowLayoutOpts.Spacing(15))))
 	c.AddChild(bc)
 
-	showTimeCheckbox := newCheckbox("Show additional infos in tool tips", func(args *widget.CheckboxChangedEventArgs) {
+	showTimeCheckbox := newCheckbox("Show additional infos in tool tips", func(_ *widget.CheckboxChangedEventArgs) {
 
 	}, res)
 
@@ -941,10 +937,10 @@ func dragAndDropPage(res *uiResources) *page {
 	targetPanel := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(
 			widget.Opts.MinSize(200, 200),
-			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
+			widget.Opts.CanDrop(func(_ *widget.DragAndDropDroppedEventArgs) bool {
 				return true
 			}),
-			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			widget.Opts.Dropped(func(_ *widget.DragAndDropDroppedEventArgs) {
 				targetText.SetLabel("Thanks!")
 				targetText.SetColor(res.text.idleColor)
 
@@ -1030,14 +1026,14 @@ func textInputPage(res *uiResources) *page {
 func radioGroupPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
-	var cbs []*widget.Checkbox
+	cbs := make([]*widget.Checkbox, 0, 5)
 	for i := range 5 {
 		cb := newCheckbox(fmt.Sprintf("Checkbox %d", i+1), nil, res)
 		c.AddChild(cb)
 		cbs = append(cbs, cb)
 	}
 
-	elements := []widget.RadioGroupElement{}
+	elements := make([]widget.RadioGroupElement, 0, len(cbs))
 	for _, cb := range cbs {
 		elements = append(elements, cb)
 	}
@@ -1059,7 +1055,7 @@ func windowPage(res *uiResources, ui func() *ebitenui.UI) *page {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Open Window", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			openWindow(res, ui)
 		}),
 	)
@@ -1104,7 +1100,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("X", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			rw()
 		}),
 		widget.ButtonOpts.TabOrder(99),
@@ -1126,9 +1122,9 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 		widget.TextOpts.Text("This window blocks all input to widgets below it.", res.text.face, res.text.idleColor),
 	))
 
-	tOpts := []widget.TextInputOpt{
-		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
-			Stretch: true,
+	t := widget.NewTextInput(
+		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+			StretchHorizontal: true,
 		})),
 		widget.TextInputOpts.Image(res.textInput.image),
 		widget.TextInputOpts.Color(res.textInput.color),
@@ -1140,14 +1136,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 		}),
 		widget.TextInputOpts.Face(res.textInput.face),
 		widget.TextInputOpts.CaretWidth(2),
-	}
-
-	t := widget.NewTextInput(append(
-		tOpts,
-		widget.TextInputOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true,
-		})),
-		widget.TextInputOpts.Placeholder("Enter text here"))...,
+		widget.TextInputOpts.Placeholder("Enter text here"),
 	)
 	textContainer := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	textContainer.AddChild(t)
@@ -1164,7 +1153,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Open Another", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			openWindow2(res, ui)
 		}),
 	)
@@ -1174,7 +1163,7 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Close", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			rw()
 		}),
 	)
@@ -1223,7 +1212,7 @@ func openWindow2(res *uiResources, ui func() *ebitenui.UI) {
 		widget.ButtonOpts.Image(res.button.image),
 		widget.ButtonOpts.TextPadding(res.button.padding),
 		widget.ButtonOpts.Text("Close", res.button.face, res.button.text),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			rw()
 		}),
 	)
@@ -1283,13 +1272,13 @@ func anchorLayoutPage(res *uiResources) *page {
 	hPosC.AddChild(widget.NewLabel(widget.LabelOpts.Text("Horizontal", res.label.face, res.label.text)))
 
 	labels := []string{"Start", "Center", "End"}
-	hCBs := []*widget.Checkbox{}
+	hCBs := make([]*widget.Checkbox, 0, len(labels))
 	for _, l := range labels {
 		cb := newCheckbox(l, nil, res)
 		hPosC.AddChild(cb)
 		hCBs = append(hCBs, cb)
 	}
-	elements := []widget.RadioGroupElement{}
+	elements := make([]widget.RadioGroupElement, 0, len(hCBs))
 	for _, cb := range hCBs {
 		elements = append(elements, cb)
 	}
@@ -1313,13 +1302,13 @@ func anchorLayoutPage(res *uiResources) *page {
 
 	vPosC.AddChild(widget.NewLabel(widget.LabelOpts.Text("Vertical", res.label.face, res.label.text)))
 
-	vCBs := []*widget.Checkbox{}
+	vCBs := make([]*widget.Checkbox, 0, len(labels))
 	for _, l := range labels {
 		cb := newCheckbox(l, nil, res)
 		vPosC.AddChild(cb)
 		vCBs = append(vCBs, cb)
 	}
-	vElements := []widget.RadioGroupElement{}
+	vElements := make([]widget.RadioGroupElement, 0, len(vCBs))
 	for _, cb := range vCBs {
 		vElements = append(vElements, cb)
 	}

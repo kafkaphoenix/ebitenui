@@ -1,3 +1,11 @@
+// Two carousels in the theme's look. At the left, a loading screen: its
+// screens go round by themselves every three seconds, waiting while the
+// pointer is over them, with a loading bar under them. At the right, a
+// tutorial in steps: each step's page asks for its box to be ticked, as a
+// game would ask for something to be done, and the carousel moves on as it
+// is, the step it is on told under it. Arrows, dots and a swipe across a
+// page move them too, and Left and Right while an arrow holds the focus,
+// given by Tab or a gamepad's D-pad.
 package main
 
 import (
@@ -13,14 +21,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Two carousels in the theme's look. At the left, a loading screen: its
-// screens go round by themselves every three seconds, waiting while the
-// pointer is over them, with a loading bar under them. At the right, a
-// tutorial in steps: each step's page asks for its box to be ticked, as a
-// game would ask for something to be done, and the carousel moves on as it
-// is, the step it is on told under it. Arrows, dots and a swipe across a
-// page move them too, and Left and Right while an arrow holds the focus,
-// given by Tab or a gamepad's D-pad.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	face := theme.DefaultFace

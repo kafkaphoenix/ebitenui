@@ -6,6 +6,9 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewSelectTab shows the combo buttons in the theme's look: a list combo
+// button, a select combo button and a combo button opening content of its
+// own.
 func NewSelectTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Select"),
@@ -30,23 +33,23 @@ func NewSelectTab() *widget.TabBookTab {
 	numEntries := 20
 	entries := make([]any, 0, numEntries)
 	for i := 1; i <= numEntries; i++ {
-		entries = append(entries, ListEntry{i, fmt.Sprintf("Entry %d", i)})
+		entries = append(entries, listEntry{i, fmt.Sprintf("Entry %d", i)})
 	}
 	// construct a combobox
 	comboBox := widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 
-		//Define how the entry is displayed
+		// Define how the entry is displayed
 		widget.ListComboButtonOpts.EntryLabelFunc(
 			func(e any) string {
-				//Button Label function
-				return "Button: " + e.(ListEntry).Name
+				// Button Label function
+				return "Button: " + e.(listEntry).Name
 			},
 			func(e any) string {
-				//List Label function
-				return "List: " + e.(ListEntry).Name
+				// List Label function
+				return "List: " + e.(listEntry).Name
 			}),
-		//Callback when a new entry is selected
+		// Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry)
 		}),

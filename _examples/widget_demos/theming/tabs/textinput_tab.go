@@ -8,6 +8,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewTextInputTab shows text inputs in the theme's look.
 func NewTextInputTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Text Input"),

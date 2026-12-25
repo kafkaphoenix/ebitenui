@@ -10,8 +10,7 @@ type dragContents struct {
 	text *widget.Text
 }
 
-func (d *dragContents) Create(sourceWidget widget.HasWidget) (*widget.Container, any) {
-
+func (d *dragContents) Create(_ widget.HasWidget) (*widget.Container, any) {
 	c := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(d.res.toolTip.background),
 		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{

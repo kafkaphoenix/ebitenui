@@ -1,3 +1,8 @@
+// The library's widgets in one window, a page each, chosen from the list at
+// its left: buttons, checkboxes, radio groups, lists, combo buttons, tab
+// books, the anchor, grid and row layouts, sliders, knobs, progress bars,
+// text inputs and areas, texts cut to their room, tooltips, drag and drop,
+// windows, tables, prompts and scrolling.
 package main
 
 import (
@@ -41,11 +46,11 @@ func main() {
 		log.Fatal(err)
 	}
 
-	game := game{
+	g := game{
 		ui: ui,
 	}
 
-	err = ebiten.RunGame(&game)
+	err = ebiten.RunGame(&g)
 	if err != nil {
 		log.Print(err)
 	}
@@ -57,13 +62,13 @@ func createUI() (*ebitenui.UI, error) {
 		return nil, err
 	}
 
-	//This creates the root container for this UI.
+	// This creates the root container for this UI.
 	rootContainer := widget.NewContainer(
 		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)),
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			// It is using a GridLayout with a single column
 			widget.GridLayoutOpts.Columns(1),
-			// It uses the Stretch parameter to define how the rows will be layed out.
+			// It uses the Stretch parameter to define how the rows will be laid out.
 			// - a fixed sized header
 			// - a content row that stretches to fill all remaining space
 			// - a fixed sized footer
@@ -154,7 +159,6 @@ func header(label string, res *uiResources, opts ...widget.ContainerOpt) widget.
 }
 
 func demoContainer(res *uiResources, ui func() *ebitenui.UI) widget.PreferredSizeLocateableWidget {
-
 	demoContainer := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			widget.GridLayoutOpts.Padding(&widget.Insets{
@@ -293,7 +297,6 @@ func newPageContentContainer() *widget.Container {
 
 func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntryLabelFunc, entryLabel widget.ListEntryLabelFunc,
 	entrySelectedHandler widget.ListComboButtonEntrySelectedHandlerFunc, res *uiResources) *widget.ListComboButton {
-
 	return widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{

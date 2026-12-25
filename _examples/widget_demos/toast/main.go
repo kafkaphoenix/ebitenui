@@ -1,3 +1,11 @@
+// A toast at the bottom and notifications at the top right, three at
+// most, the rest waiting their turn: Save shows the toast, Unlock pushes a
+// notice. Each fades in and out, and the player dismisses it before its
+// time is up: a swipe sideways, with a finger or the mouse, or Back
+// (Escape, or a gamepad's right face button) for the newest showing. With
+// none showing, Back reaches the UI's BackHandler, as a game's pause menu
+// would. The line under the buttons tells what was dismissed. It starts
+// with the toast and two notices showing.
 package main
 
 import (
@@ -13,20 +21,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// A toast at the bottom and notifications at the top right, three at
-// most, the rest waiting their turn: Save shows the toast, Unlock pushes a
-// notice. Each fades in and out, and the player dismisses it before its
-// time is up: a swipe sideways, with a finger or the mouse, or Back
-// (Escape, or a gamepad's right face button) for the newest showing. With
-// none showing, Back reaches the UI's BackHandler, as a game's pause menu
-// would. The line under the buttons tells what was dismissed. It starts
-// with the toast and two notices showing.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	face := theme.DefaultFace
 	status := widget.NewText(widget.TextOpts.Text("Swipe a toast or press Escape.", face, color.White))
 	dismissed := func(a *widget.ToastDismissedEventArgs) {
-		status.SetLabel(fmt.Sprintf("Dismissed: %s", a.Message))
+		status.SetLabel("Dismissed: " + a.Message)
 	}
 	toastOpts := func(d time.Duration) []widget.ToastOpt {
 		return []widget.ToastOpt{

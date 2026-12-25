@@ -1,3 +1,5 @@
+// The least a UI needs: a root container with a plain color background and
+// an anchor layout, which the game's widgets would join.
 package main
 
 import (
@@ -10,9 +12,9 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebitengine
+// game is what Ebitengine runs.
 type game struct {
-	//Our main UI object
+	// Our main UI object
 	ui *ebitenui.UI
 }
 
@@ -29,9 +31,9 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 
-	//From here you can add other containers and widgets to the container.
-	//Please see the button widget example to continue.
-	//rootContainer.AddChild(button)
+	// From here you can add other containers and widgets to the container.
+	// Please see the button widget example to continue.
+	// rootContainer.AddChild(button)
 
 	// construct the UI object
 	// This ui object has an Update method and Draw method that must be
@@ -46,12 +48,12 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Basic Container")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}

@@ -6,6 +6,8 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewSliderTab shows a horizontal and a vertical slider in the theme's
+// look.
 func NewSliderTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Slider"),

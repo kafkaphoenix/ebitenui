@@ -1,3 +1,16 @@
+// Two minimaps, each in a window that drags and resizes as any; a click or
+// a drag on one moves its view there.
+//
+// At the left, a Canvas drawn at its size: its draw function scales a
+// game's world, made once, to the canvas's place, and draws a frame for the
+// part in view, smooth at any size.
+//
+// At the right, a Canvas with a picture of its own, 64 by 48 pixels
+// (CanvasOpts.Size), as a pixel art minimap: its draw function draws at
+// that size, and the canvas scales the picture by whole numbers, crisp,
+// centered in its place (CanvasScaleInteger). The picture is a buffer, an
+// image kept from frame to frame and given back while the canvas is
+// hidden. ToPicture finds where a click is on the picture.
 package main
 
 import (
@@ -13,19 +26,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/vector"
 )
 
-// Two minimaps, each in a window that drags and resizes as any; a click or
-// a drag on one moves its view there.
-//
-// At the left, a Canvas drawn at its size: its draw function scales a
-// game's world, made once, to the canvas's place, and draws a frame for the
-// part in view, smooth at any size.
-//
-// At the right, a Canvas with a picture of its own, 64 by 48 pixels
-// (CanvasOpts.Size), as a pixel art minimap: its draw function draws at
-// that size, and the canvas scales the picture by whole numbers, crisp,
-// centered in its place (CanvasScaleInteger). The picture is a buffer, an
-// image kept from frame to frame and given back while the canvas is
-// hidden. ToPicture finds where a click is on the picture.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	root := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})))

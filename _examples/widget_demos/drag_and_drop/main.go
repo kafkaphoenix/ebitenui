@@ -1,26 +1,28 @@
+// Drag and drop: a text dragged from the left, by the pointer past 15
+// pixels, a Ctrl-click, or Tab and Enter, onto the right, whose top takes
+// the drop and counts it, and whose bottom refuses it.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	img "image"
 	"image/color"
 	"log"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
-// This object satisfies the interface DragContentsCreator
+// This object satisfies the interface DragContentsCreator.
 type dndWidget struct {
 	dndObj         *widget.Container
 	text           *widget.Text
@@ -33,11 +35,11 @@ type dndWidget struct {
 //
 // Inputs:
 //   - parent - The widget that triggered this Drag and drop event
-func (dnd *dndWidget) Create(parent widget.HasWidget) (*widget.Container, any) {
+func (dnd *dndWidget) Create(_ widget.HasWidget) (*widget.Container, any) {
 	// For this example we do not need to recreate the Dragged element each time. We can re-use it.
 	if dnd.dndObj == nil {
 		// load text font
-		face, _ := loadFont(20)
+		face := fonts.Regular(20)
 		dnd.dndObj = widget.NewContainer(
 			widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 			widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 200, 100, 255})),
@@ -60,7 +62,7 @@ func (dnd *dndWidget) Create(parent widget.HasWidget) (*widget.Container, any) {
 //   - canDrop - if the cursor is over a widget that allows this object to be dropped
 //   - targetWidget - The widget that will allow this object to be dropped.
 //   - dragData - The drag data provided by the Create method above.
-func (dnd *dndWidget) Update(canDrop bool, targetWidget widget.HasWidget, dragData any) {
+func (dnd *dndWidget) Update(canDrop bool, targetWidget widget.HasWidget, _ any) {
 	if canDrop {
 		dnd.text.SetLabel("* Can Drop *")
 		if targetWidget != nil {
@@ -82,17 +84,17 @@ func (dnd *dndWidget) Update(canDrop bool, targetWidget widget.HasWidget, dragDa
 //   - dropped - if drop was completed successfully
 //   - targetWidget - The widget that will allow this object to be dropped.
 //   - dragData - The drag data provided by the Create method above.
-func (dnd *dndWidget) EndDrag(dropped bool, sourceWidget widget.HasWidget, dragData any) {
+func (dnd *dndWidget) EndDrag(dropped bool, _ widget.HasWidget, _ any) {
 	if dropped {
 		fmt.Println("Dropped Successful")
 	} else {
-		fmt.Println("Drop Cancelled")
+		fmt.Println("Drop Canceled")
 	}
 }
 
 func main() {
 	// load text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 	count := 0
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -111,23 +113,23 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			//This command indicates this widget is the source of Drag and Drop.
+			// This command indicates this widget is the source of Drag and Drop.
 			widget.Opts.EnableDragAndDrop(
 				widget.NewDragAndDrop(
-					//The object which will create/update the dragged element. Required.
+					// The object which will create/update the dragged element. Required.
 					widget.DragAndDropOpts.ContentsCreator(&dndWidget{}),
-					//How many pixels the user must drag their cursor before the drag begins.
-					//This is an optional parameter that defaults to 15 pixels
+					// How many pixels the user must drag their cursor before the drag begins.
+					// This is an optional parameter that defaults to 15 pixels
 					widget.DragAndDropOpts.MinDragStartDistance(15),
-					//This sets where to anchor the widget to the cursor - vertical orientation
+					// This sets where to anchor the widget to the cursor - vertical orientation
 					widget.DragAndDropOpts.ContentsOriginVertical(widget.AnchorEnd),
-					//This sets where to anchor the widget to the cursor - horizontal orientation
+					// This sets where to anchor the widget to the cursor - horizontal orientation
 					widget.DragAndDropOpts.ContentsOriginHorizontal(widget.AnchorEnd),
-					//This sets of far off the cursor to offset the dragged element
+					// This sets of far off the cursor to offset the dragged element
 					widget.DragAndDropOpts.Offset(img.Point{-5, -5}),
-					//This will turn of Drag to initiate drag and drop
-					//Primary use case will be click to drag
-					//widget.DragAndDropOpts.DisableDrag(),
+					// This will turn of Drag to initiate drag and drop
+					// Primary use case will be click to drag
+					// widget.DragAndDropOpts.DisableDrag(),
 				),
 			),
 			widget.Opts.MouseButtonReleasedHandler(func(args *widget.MouseButtonReleasedEventArgs) {
@@ -148,7 +150,7 @@ func main() {
 
 	rootContainer.AddChild(leftSide)
 
-	//This container splits the right side into two equal sections.
+	// This container splits the right side into two equal sections.
 	rightSide := widget.NewContainer(
 		widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1), widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true, true}), widget.GridLayoutOpts.Spacing(10, 10))))
 
@@ -159,15 +161,15 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			//This function is called to determine if the currently dragged element can be dropped on this widget
+			// This function is called to determine if the currently dragged element can be dropped on this widget
 			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
-				//This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
+				// This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
 				return args.Data.(string) == "Hello World"
 			}),
-			//This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
-			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			// This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
+			widget.Opts.Dropped(func(_ *widget.DragAndDropDroppedEventArgs) {
 				rightTop.SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}))
-				count = count + 1
+				count++
 				rightTopText.SetLabel(fmt.Sprintf("Drag to here\n(allowed)\n%d", count))
 			}),
 		),
@@ -185,14 +187,14 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			//This function is called to determine if the currently dragged element can be dropped on this widget
+			// This function is called to determine if the currently dragged element can be dropped on this widget
 			widget.Opts.CanDrop(func(args *widget.DragAndDropDroppedEventArgs) bool {
-				//This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
+				// This method is using the Data element (provided by the ContentsCreator above) to determine if the element can be dropped here.
 				// In this example args.Data will always be "Hello World" so this will never match.
 				return args.Data.(string) == "Does not match"
 			}),
-			//This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
-			widget.Opts.Dropped(func(args *widget.DragAndDropDroppedEventArgs) {
+			// This function is called if the client 'drops' the dragged element on this widget and CanDrop returns true
+			widget.Opts.Dropped(func(_ *widget.DragAndDropDroppedEventArgs) {
 				rightBottom.SetBackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 100, 100, 255}))
 			}),
 		),
@@ -218,12 +220,12 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Drag And Drop")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -245,17 +247,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

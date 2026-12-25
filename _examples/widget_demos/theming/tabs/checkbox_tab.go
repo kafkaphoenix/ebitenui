@@ -6,6 +6,8 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewCheckboxTab shows checkboxes in the theme's look: two labeled, one with
+// its label first, and one with three states.
 func NewCheckboxTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Checkbox"),
@@ -95,11 +97,12 @@ func NewCheckboxTab() *widget.TabBookTab {
 
 		// Set the state change handler
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			if args.State == widget.Checked {
+			switch args.State {
+			case widget.Checked:
 				fmt.Println("Checkbox3 is Checked")
-			} else if args.State == widget.Greyed {
+			case widget.Greyed:
 				fmt.Println("Checkbox3 is Greyed")
-			} else {
+			case widget.Unchecked:
 				fmt.Println("Checkbox3 is Unchecked")
 			}
 		}),

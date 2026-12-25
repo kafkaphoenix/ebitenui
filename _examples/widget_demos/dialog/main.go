@@ -1,30 +1,29 @@
+// A button opening a confirmation dialog: a title, a message and two
+// choices, a button each. The first holds the focus as it opens, and
+// Escape, or a gamepad's B, takes the second.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image"
 	"image/color"
 	"log"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
 func main() {
-	face, err := loadFont(18)
-	if err != nil {
-		log.Fatal(err)
-	}
+	face := fonts.Regular(18)
 	buttonImage := &widget.ButtonImage{
 		Idle:     eimage.NewNineSliceColor(color.NRGBA{R: 40, G: 52, B: 80, A: 255}),
 		Hover:    eimage.NewNineSliceColor(color.NRGBA{R: 58, G: 76, B: 116, A: 255}),
@@ -50,7 +49,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 		widget.ButtonOpts.Text("Open dialog", &face, buttonText),
 		widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(10)),
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			dialog := widget.NewDialog(
 				// Set the title, the message and the choices, one button each
 				widget.DialogOpts.Title("Dust storm"),
@@ -107,27 +106,19 @@ func main() {
 	ebiten.SetWindowSize(640, 480)
 	ebiten.SetWindowTitle("Ebiten UI - Dialog")
 
-	game := game{
+	g := game{
 		ui: ui,
 	}
 
 	// run Ebiten main loop
-	err = ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
 }
 
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		return nil, err
-	}
-	return &text.GoTextFace{Source: s, Size: size}, nil
-}
-
 // Layout implements Game.
-func (g *game) Layout(outsideWidth int, outsideHeight int) (int, int) {
+func (g *game) Layout(_ int, _ int) (int, int) {
 	return 640, 480
 }
 

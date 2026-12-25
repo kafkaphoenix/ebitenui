@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
@@ -206,10 +205,7 @@ func newUIResources() (*uiResources, error) {
 		return nil, err
 	}
 
-	tabBook, err := newTabBookResources(fonts)
-	if err != nil {
-		return nil, err
-	}
+	tabBook := newTabBookResources(fonts)
 
 	header, err := newHeaderResources(fonts)
 	if err != nil {
@@ -271,7 +267,7 @@ func newButtonResources(fonts *fonts) (*buttonResources, error) {
 	if err != nil {
 		return nil, err
 	}
-	pressed_hover, err := loadImageNineSlice("assets/graphics/button-selected-hover.png", 12, 0)
+	pressedHover, err := loadImageNineSlice("assets/graphics/button-selected-hover.png", 12, 0)
 	if err != nil {
 		return nil, err
 	}
@@ -289,7 +285,7 @@ func newButtonResources(fonts *fonts) (*buttonResources, error) {
 		Idle:         idle,
 		Hover:        hover,
 		Pressed:      pressed,
-		PressedHover: pressed_hover,
+		PressedHover: pressedHover,
 		Disabled:     disabled,
 	}
 
@@ -311,80 +307,27 @@ func newButtonResources(fonts *fonts) (*buttonResources, error) {
 }
 
 func newCheckboxResources() (*checkboxResources, error) {
-	f1, err := embeddedAssets.Open("assets/graphics/checkbox-idle.png")
-	if err != nil {
-		return nil, err
+	names := [...]string{"idle", "checked", "greyed", "hover", "checked-hover", "greyed-hover",
+		"disabled", "checked-disabled", "greyed-disabled"}
+	var images [len(names)]*image.NineSlice
+	for i, name := range names {
+		img, err := newImageFromFile("assets/graphics/checkbox-" + name + ".png")
+		if err != nil {
+			return nil, err
+		}
+		images[i] = image.NewFixedNineSlice(img)
 	}
-	defer f1.Close()
-	idle, _, _ := ebitenutil.NewImageFromReader(f1)
-
-	f2, err := embeddedAssets.Open("assets/graphics/checkbox-checked.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f2.Close()
-	checked, _, _ := ebitenutil.NewImageFromReader(f2)
-
-	f3, err := embeddedAssets.Open("assets/graphics/checkbox-greyed.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f3.Close()
-	greyed, _, _ := ebitenutil.NewImageFromReader(f3)
-
-	f4, err := embeddedAssets.Open("assets/graphics/checkbox-hover.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f4.Close()
-	idle_hovered, _, _ := ebitenutil.NewImageFromReader(f4)
-
-	f5, err := embeddedAssets.Open("assets/graphics/checkbox-checked-hover.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f5.Close()
-	checked_hovered, _, _ := ebitenutil.NewImageFromReader(f5)
-
-	f6, err := embeddedAssets.Open("assets/graphics/checkbox-greyed-hover.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f6.Close()
-	greyed_hovered, _, _ := ebitenutil.NewImageFromReader(f6)
-
-	f7, err := embeddedAssets.Open("assets/graphics/checkbox-disabled.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f7.Close()
-	idle_disabled, _, _ := ebitenutil.NewImageFromReader(f7)
-
-	f8, err := embeddedAssets.Open("assets/graphics/checkbox-checked-disabled.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f8.Close()
-	checked_disabled, _, _ := ebitenutil.NewImageFromReader(f8)
-
-	f9, err := embeddedAssets.Open("assets/graphics/checkbox-greyed-disabled.png")
-	if err != nil {
-		return nil, err
-	}
-	defer f9.Close()
-	greyed_disabled, _, _ := ebitenutil.NewImageFromReader(f9)
-
 	return &checkboxResources{
 		image: &widget.CheckboxImage{
-			Unchecked:         image.NewFixedNineSlice(idle),
-			Checked:           image.NewFixedNineSlice(checked),
-			Greyed:            image.NewFixedNineSlice(greyed),
-			UncheckedHovered:  image.NewFixedNineSlice(idle_hovered),
-			CheckedHovered:    image.NewFixedNineSlice(checked_hovered),
-			GreyedHovered:     image.NewFixedNineSlice(greyed_hovered),
-			UncheckedDisabled: image.NewFixedNineSlice(idle_disabled),
-			CheckedDisabled:   image.NewFixedNineSlice(checked_disabled),
-			GreyedDisabled:    image.NewFixedNineSlice(greyed_disabled),
+			Unchecked:         images[0],
+			Checked:           images[1],
+			Greyed:            images[2],
+			UncheckedHovered:  images[3],
+			CheckedHovered:    images[4],
+			GreyedHovered:     images[5],
+			UncheckedDisabled: images[6],
+			CheckedDisabled:   images[7],
+			GreyedDisabled:    images[8],
 		},
 
 		spacing: 10,
@@ -603,7 +546,7 @@ func newProgressBarResources() (*progressBarResources, error) {
 	if err != nil {
 		return nil, err
 	}
-	fill_idle, err := newImageFromFile("assets/graphics/progressbar-fill-idle.png")
+	fillIdle, err := newImageFromFile("assets/graphics/progressbar-fill-idle.png")
 	if err != nil {
 		return nil, err
 	}
@@ -620,9 +563,9 @@ func newProgressBarResources() (*progressBarResources, error) {
 		},
 
 		fillImage: &widget.ProgressBarImage{
-			Idle:     image.NewNineSlice(fill_idle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
-			Hover:    image.NewNineSlice(fill_idle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
-			Disabled: image.NewNineSlice(fill_idle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
+			Idle:     image.NewNineSlice(fillIdle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
+			Hover:    image.NewNineSlice(fillIdle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
+			Disabled: image.NewNineSlice(fillIdle, [3]int{4, 11, 4}, [3]int{2, 2, 2}),
 		},
 	}, nil
 }
@@ -647,8 +590,7 @@ func newPanelResources() (*panelResources, error) {
 	}, nil
 }
 
-func newTabBookResources(fonts *fonts) (*tabBookResources, error) {
-
+func newTabBookResources(fonts *fonts) *tabBookResources {
 	return &tabBookResources{
 		buttonFace: fonts.face,
 
@@ -661,7 +603,7 @@ func newTabBookResources(fonts *fonts) (*tabBookResources, error) {
 			Left:  30,
 			Right: 30,
 		},
-	}, nil
+	}
 }
 
 func newHeaderResources(fonts *fonts) (*headerResources, error) {

@@ -1,3 +1,9 @@
+// Context menus, a tab each. Context menu: a button whose menu opens on a
+// right click, a long press, the context-menu key (or Shift+F10) or a
+// gamepad's Menu button. Menu bar: File and Edit open their menus below
+// them on a click, a tap, Enter or a gamepad's A, the focus on the first
+// entry (ebitenui.UI.OpenContextMenu); the line under the bar tells what
+// was chosen. Both take their looks from the theme.
 package main
 
 import (
@@ -10,18 +16,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui   *ebitenui.UI
 	quit bool
 }
 
-// Context menus, a tab each. Context menu: a button whose menu opens on a
-// right click, a long press, the context-menu key (or Shift+F10) or a
-// gamepad's Menu button. Menu bar: File and Edit open their menus below
-// them on a click, a tap, Enter or a gamepad's A, the focus on the first
-// entry (ebitenui.UI.OpenContextMenu); the line under the bar tells what
-// was chosen. Both take their looks from the theme.
 func main() {
 	g := &game{}
 
