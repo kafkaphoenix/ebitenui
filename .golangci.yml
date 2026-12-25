@@ -81,6 +81,17 @@ linters:
       - path: _test\.go
         linters:
           - goconst
+      # The examples assert the entries they gave a list or a table, which
+      # the library hands back as any: one that fails is the example's own
+      # bug, and its panic says so.
+      - path: ^_examples/
+        linters:
+          - forcetypeassert
+      # The game example's tile layers are data: rows of tile numbers,
+      # which dupl reads as copied code.
+      - path: ^_examples/game/main\.go$
+        linters:
+          - dupl
 
 formatters:
   enable:
