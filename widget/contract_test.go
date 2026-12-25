@@ -368,8 +368,7 @@ func player(drv *uitest.Driver, r img.Rectangle) {
 		drv.Mouse[ebiten.MouseButtonRight] = down
 		drv.Frames(1)
 	}
-	drv.WheelY = -1
-	drv.Frames(1)
+	drv.Wheel(0, -1)
 	drv.Drag(mid, mid.Add(img.Pt(40, 0)), 4)
 	drv.Tap(mid)
 	for range 3 {

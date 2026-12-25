@@ -165,8 +165,7 @@ func TestWindow_EdgeTakesThePressAlone(t *testing.T) {
 	edge := image.Pt(r.Max.X-2, r.Min.Y+50)
 	drv.Click(edge)
 	is.Equal(clicks, 1)
-	drv.WheelY = -1
-	drv.Frames(1)
+	drv.Wheel(0, -1)
 	is.Equal(wheeled, 1)
 	is.Equal(rectOf(w), r)
 	is.Equal(resized, 0)

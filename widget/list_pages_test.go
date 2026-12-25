@@ -121,23 +121,18 @@ func TestList_PagesTurnByTheWheelAndKeys(t *testing.T) {
 	first := l.ShownEntries()
 	r := l.ScrollContainer().ViewRect()
 	drv.Cursor = center(r)
-	drv.WheelY = -1
-	drv.Frames(1)
+	drv.Wheel(0, -1)
 	second := l.ShownEntries()
 	is.True(entryOf[int](second[0]) == len(first)) // the next page
-	drv.WheelY = 1
-	drv.Frames(1)
+	drv.Wheel(0, 1)
 	is.Equal(l.ShownEntries(), first)
-	drv.WheelY = 1 // at the first page
-	drv.Frames(1)
+	drv.Wheel(0, 1) // at the first page
 	is.Equal(l.ShownEntries(), first)
 	for range 2 { // a touchpad's half notches
-		drv.WheelY = -0.5
-		drv.Frames(1)
+		drv.Wheel(0, -0.5)
 	}
 	is.Equal(l.ShownEntries(), second)
-	drv.WheelY = 1
-	drv.Frames(1)
+	drv.Wheel(0, 1)
 
 	press := func(k ebiten.Key, mods ...ebiten.Key) {
 		for _, m := range mods {

@@ -90,8 +90,8 @@ func TestSlider_HalfNotchesAddUp(t *testing.T) {
 	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
 	r := s.GetWidget().Rect
 	scroll := func(notches float64) {
-		drv.Cursor, drv.WheelY = img.Pt(r.Min.X+2, center(r).Y), notches // on the track, off the handle
-		drv.Frames(1)
+		drv.Cursor = img.Pt(r.Min.X+2, center(r).Y) // on the track, off the handle
+		drv.Wheel(0, notches)
 	}
 	scroll(-0.5)
 	if s.Current != 50 {

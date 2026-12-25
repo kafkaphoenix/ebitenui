@@ -1,7 +1,6 @@
 package widget_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"strconv"
@@ -14,18 +13,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // showList makes a list 200 by 100 pixels with its required looks and
 // draws it a few frames, so its rows in view are laid out.
-func showList(t *testing.T, opts ...widget.ListOpt) {
-	t.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 12}
+func showList(opts ...widget.ListOpt) {
+	var face text.Face = uitest.Face(12)
 	none := eimage.NewNineSliceColor(color.Transparent)
 	l := widget.NewList(append([]widget.ListOpt{
 		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: none, Mask: none}),
@@ -53,7 +46,7 @@ func TestList_LabelsOfTheRowsInViewOnly(t *testing.T) {
 		entries[i] = i
 	}
 	asked := map[any]bool{}
-	showList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string {
+	showList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string {
 		asked[e] = true
 		return "Entry " + strconv.Itoa(entryOf[int](e))
 	}))
@@ -86,7 +79,7 @@ func TestList_EntryWidgetsOfTheirHeightsInViewOnly(t *testing.T) {
 		entries[i] = i
 		widgets[i] = &counted{widget: widget.NewWidget(), h: 20 + 20*(i%2)} // 20 and 40 pixels, in turn
 	}
-	showList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+	showList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget { return widgets[e] }))
 
 	for i := 1; i < 4; i++ {

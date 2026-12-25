@@ -33,7 +33,7 @@ type drawn struct {
 // the link's, idle or hovered. Its texts cached or not.
 func TestText_DrawsAsTextDraw(t *testing.T) {
 	d := uitest.Use(t) // the pointer where the test puts it
-	face := glyphFace(t)
+	face := text.Face(uitest.Face(13))
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(colorFont))
 	if err != nil {
 		t.Fatal(err)

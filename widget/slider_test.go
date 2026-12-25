@@ -129,9 +129,8 @@ func TestSlider_WheelUpMovesItsHandle(t *testing.T) {
 	} {
 		s, drv := wheeledSlider(t, append(c.opts, widget.SliderOpts.InitialCurrent(50))...)
 		from := center(s.Handle().GetWidget().Rect)
-		drv.Cursor, drv.WheelY = from, 1
-		drv.Frames(1)
-		drv.WheelY = 0
+		drv.Cursor = from
+		drv.Wheel(0, 1)
 		drv.Frames(1)
 		is.Equal(s.Current, c.want)
 		is.True(c.moved(from, center(s.Handle().GetWidget().Rect)))
@@ -144,14 +143,14 @@ func TestSlider_WheelOnItsHandle(t *testing.T) {
 	is := is.New(t)
 	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
 	drv.Cursor = center(s.Handle().GetWidget().Rect)
-	drv.WheelY = 1
-	drv.Frames(2)
+	drv.Wheel(0, 1)
+	drv.Frames(1)
 	is.Equal(s.Current, 60)
 	s.Current = 0
 	drv.Frames(1)
 	drv.Cursor = center(s.Handle().GetWidget().Rect)
-	drv.WheelY = -1
-	drv.Frames(2)
+	drv.Wheel(0, -1)
+	drv.Frames(1)
 	is.Equal(s.Current, 0)
 }
 

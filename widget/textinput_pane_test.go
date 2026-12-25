@@ -57,8 +57,8 @@ func TestTextInput_MultilineScrollsInAPane(t *testing.T) {
 	drv.Frames(2)
 
 	drv.Cursor = image.Pt(20, 10)
-	drv.WheelY = 3 // up
-	drv.Frames(2)
+	drv.Wheel(0, 3) // up
+	drv.Frames(1)
 	is.Equal(ti.CursorPosition(), 9)   // the caret where it was
 	is.True(ti.CaretRect().Min.Y > 13) // scrolled out of view, below it
 	scrolled := ti.CaretRect().Min.Y

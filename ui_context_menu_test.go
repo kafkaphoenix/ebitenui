@@ -144,7 +144,7 @@ func TestUI_AMenuKeysOpenedClosesOnAChoice(t *testing.T) {
 // the UI's theme as it opens, and placed at its size.
 func TestUI_ContextMenuTakesTheUIsTheme(t *testing.T) {
 	is := is.New(t)
-	theme := textTheme(t, color.White)
+	theme := textTheme(color.White)
 	menu := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	menu.AddChild(widget.NewText(widget.TextOpts.TextLabel("Copy")))
 	b := focusButton(image.Rect(10, 10, 60, 30), widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(menu)))

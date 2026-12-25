@@ -14,6 +14,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 // A disabled button's or label's text shows all in its disabled color, its
@@ -22,7 +23,7 @@ import (
 func TestText_DisabledInOneColor(t *testing.T) {
 	d := uitest.Use(t)
 	d.Cursor = image.Pt(600, 400) // away
-	face := glyphFace(t)
+	face := text.Face(uitest.Face(13))
 	const (
 		tagged = "[color=#ff0000]Gold[/color] [link=a]Silver[/link]"
 		own    = "[color=#ffffff]Gold[/color] [color=#ffffff]Silver[/color]" // the same pieces, in its own color

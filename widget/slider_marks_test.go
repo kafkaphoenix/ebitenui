@@ -167,8 +167,8 @@ func TestSlider_SnapsByKeysAndWheel(t *testing.T) {
 	is.Equal(s.Current, 50)
 	wheeled, drv := wheeledSlider(t, widget.SliderOpts.Marks(thirds...), widget.SliderOpts.SnapToMarks(), widget.SliderOpts.InitialCurrent(30))
 	drv.Cursor = center(wheeled.GetWidget().Rect)
-	drv.WheelY = 1
-	drv.Frames(2)
+	drv.Wheel(0, 1)
+	drv.Frames(1)
 	is.Equal(wheeled.Current, 50)
 }
 

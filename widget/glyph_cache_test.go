@@ -1,34 +1,23 @@
 package widget_test
 
 import (
-	"bytes"
 	"slices"
 	"strconv"
 	"testing"
 
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
-	"golang.org/x/image/font/gofont/goregular"
 )
-
-// glyphFace returns Go Regular at 13 pixels.
-func glyphFace(tb testing.TB) *text.GoTextFace {
-	tb.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		tb.Fatal(err)
-	}
-	return &text.GoTextFace{Source: src, Size: 13}
-}
 
 // A text's size is text.Measure's, the first time and again from the
 // cache: one line, lines spaced apart, and none, and the same line in a
 // larger face.
 func TestGlyphCache_Measure(t *testing.T) {
 	is := is.New(t)
-	face := glyphFace(t)
+	face := uitest.Face(13)
 	large := &text.GoTextFace{Source: face.Source, Size: 20}
 	var c widget.GlyphCache
 	for _, tc := range []struct {
@@ -49,7 +38,7 @@ func TestGlyphCache_Measure(t *testing.T) {
 // that have no image, in each layout: aligned, spaced, or neither.
 func TestGlyphCache_LaysOutAsAppendGlyphs(t *testing.T) {
 	is := is.New(t)
-	face := glyphFace(t)
+	face := uitest.Face(13)
 	var c widget.GlyphCache
 	const s = "Level 3\nThe Old Mill"
 	for _, layout := range []text.LayoutOptions{
@@ -70,7 +59,7 @@ func TestGlyphCache_LaysOutAsAppendGlyphs(t *testing.T) {
 // over; a text asked for again is not laid out again.
 func TestGlyphCache_Limit(t *testing.T) {
 	is := is.New(t)
-	face := glyphFace(t)
+	face := uitest.Face(13)
 	for _, tc := range []struct{ limit, keeps int }{{0, 256}, {3, 3}} {
 		c := widget.GlyphCache{Limit: tc.limit}
 		for i := range tc.keeps {
@@ -90,7 +79,7 @@ func TestGlyphCache_DrawFromTheCache(t *testing.T) {
 	if raceEnabled {
 		t.Skip("Ebitengine's allocations per draw vary under the race detector")
 	}
-	face := glyphFace(t)
+	face := uitest.Face(13)
 	const s = "Score 12 · 1 496 m"
 	var c widget.GlyphCache
 	dst := ebiten.NewImage(200, 32)

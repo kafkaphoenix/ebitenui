@@ -12,8 +12,10 @@ import (
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/internal/gputest"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 // A cached text too tall for the cache's pages draws on a texture of its
@@ -24,7 +26,7 @@ import (
 func TestText_OwnTexturesGivenBack(t *testing.T) {
 	defer debug.SetGCPercent(debug.SetGCPercent(-1))
 	runtime.GC()
-	face := glyphFace(t)
+	face := text.Face(uitest.Face(13))
 	txt := widget.NewText(widget.TextOpts.TextFace(&face), widget.TextOpts.TextColor(color.White))
 	root := widget.NewContainer()
 	root.AddChild(txt)

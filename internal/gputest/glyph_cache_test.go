@@ -10,10 +10,10 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui/internal/gputest"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // TestMain runs the tests in Ebitengine's game loop, where pixels can be
@@ -27,23 +27,13 @@ func TestMain(m *testing.M) {
 //go:embed testdata/chromacheck-colr.ttf
 var colorFont []byte
 
-// glyphFace returns Go Regular at 13 pixels.
-func glyphFace(tb testing.TB) text.Face {
-	tb.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		tb.Fatal(err)
-	}
-	return &text.GoTextFace{Source: src, Size: 13}
-}
-
 // A text drawn from its cached glyphs has the pixels text.Draw gives it,
 // at a fraction of a pixel, tinted and faded: on one line, centered on two,
 // scaled, a color glyph, which keeps its colors, and one between plain
 // glyphs: the first time, when it is laid out, and again from the cache;
 // then without options.
 func TestGlyphCache_DrawsAsTextDraw(t *testing.T) {
-	face := glyphFace(t)
+	face := text.Face(uitest.Face(13))
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(colorFont))
 	if err != nil {
 		t.Fatal(err)
@@ -107,7 +97,7 @@ func drawsAsTextDraw(t *testing.T, name string, c *widget.GlyphCache, s string, 
 // Drawing 50 labels a frame from the cache, against text.Draw: the CPU's
 // work and the GPU's.
 func BenchmarkGlyphCache_Draw(b *testing.B) {
-	face := glyphFace(b)
+	face := text.Face(uitest.Face(13))
 	labels := make([]string, 50)
 	for i := range labels {
 		labels[i] = fmt.Sprintf("Label %d · %d m", i, 1_000+37*i)

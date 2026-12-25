@@ -16,6 +16,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 // promptPixels is a prompt's pixels, 200 by 50 at 20, 20.
@@ -205,7 +206,7 @@ func TestPrompt_DisabledColors(t *testing.T) {
 // A prompt fills its cap in its cap's color; disabled, without disabled
 // colors, its own or a theme's, it draws in its colors.
 func TestPrompt_DisabledInItsColors(t *testing.T) {
-	face := glyphFace(t)
+	face := text.Face(uitest.Face(13))
 	blue := color.RGBA{40, 90, 200, 255}
 	p := widget.NewPrompt(widget.PromptOpts.Text("Rest"), widget.PromptOpts.Key(ebiten.KeyR, ""),
 		widget.PromptOpts.Params(&widget.PromptParams{CapFace: &face, TextFace: &face, CapColor: blue}))

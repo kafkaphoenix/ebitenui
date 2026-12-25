@@ -1,7 +1,6 @@
 package ebitenui_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"testing"
@@ -14,23 +13,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// goFace returns the Go Regular face at size.
-func goFace(t *testing.T, size float64) *text.Face {
-	t.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: size}
+// goFace returns Go Regular at size, as the widgets' options take a face.
+func goFace(size float64) *text.Face {
+	var face text.Face = uitest.Face(size)
 	return &face
 }
 
-func textTheme(t *testing.T, c color.Color) *widget.Theme {
-	t.Helper()
-	return &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(t, 16), Color: c}}
+func textTheme(c color.Color) *widget.Theme {
+	return &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(16), Color: c}}
 }
 
 func newThemedUI(theme *widget.Theme) *ebitenui.UI {
@@ -51,7 +43,7 @@ func newTextWindow() (*widget.Window, *widget.Text) {
 func TestUI_WindowContentsTakeTheThemeBeforeBeingAdded(t *testing.T) {
 	is := is.New(t)
 
-	theme := textTheme(t, color.White)
+	theme := textTheme(color.White)
 	ui := newThemedUI(theme)
 	w, label := newTextWindow()
 	is.Equal(label.GetWidget().GetTheme(), nil) // in no UI
@@ -68,7 +60,7 @@ func TestUI_WindowContentsTakeTheThemeBeforeBeingAdded(t *testing.T) {
 func TestUI_EachUIItsTheme(t *testing.T) {
 	is := is.New(t)
 
-	first, second := textTheme(t, color.White), textTheme(t, color.Black)
+	first, second := textTheme(color.White), textTheme(color.Black)
 	a, b := newThemedUI(first), newThemedUI(second)
 	wa, la := newTextWindow()
 	wb, lb := newTextWindow()
@@ -79,7 +71,7 @@ func TestUI_EachUIItsTheme(t *testing.T) {
 	is.Equal(a.Container.GetWidget().GetTheme(), first)
 	is.Equal(b.Container.GetWidget().GetTheme(), second)
 
-	third := textTheme(t, color.Gray{Y: 128})
+	third := textTheme(color.Gray{Y: 128})
 	a.PrimaryTheme = third
 	a.Update()
 	is.Equal(la.GetWidget().GetTheme(), third)  // the first UI's window follows
@@ -91,7 +83,7 @@ func TestUI_EachUIItsTheme(t *testing.T) {
 func TestUI_OwnThemesKept(t *testing.T) {
 	is := is.New(t)
 
-	own, uis := textTheme(t, color.Black), textTheme(t, color.White)
+	own, uis := textTheme(color.Black), textTheme(color.White)
 	root := widget.NewContainer()
 	root.GetWidget().SetTheme(own)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root, PrimaryTheme: uis}
@@ -108,7 +100,7 @@ func TestUI_OwnThemesKept(t *testing.T) {
 func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 	is := is.New(t)
 
-	theme := textTheme(t, color.White)
+	theme := textTheme(color.White)
 	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer(), PrimaryTheme: theme}
 	w, label := newTextWindow()
 	ui.AddWindow(w)
@@ -120,7 +112,7 @@ func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 	is := is.New(t)
 
-	light, dark := textTheme(t, color.White), textTheme(t, color.Black)
+	light, dark := textTheme(color.White), textTheme(color.Black)
 	ui := newThemedUI(light)
 	w, label := newTextWindow()
 	w.SetLocation(image.Rect(0, 0, 100, 50))
@@ -138,7 +130,7 @@ func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 func TestUI_WindowTransition(t *testing.T) {
 	is := is.New(t)
 
-	ui := newThemedUI(textTheme(t, color.White))
+	ui := newThemedUI(textTheme(color.White))
 	w := widget.NewWindow(
 		widget.WindowOpts.Contents(widget.NewContainer()),
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}),

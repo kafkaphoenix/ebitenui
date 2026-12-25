@@ -85,10 +85,9 @@ func TestTwoUIs_EachItsHover(t *testing.T) {
 }
 
 // inputUI returns a UI of a text input holding text, focused.
-func inputUI(t *testing.T, text0 string) (*ebitenui.UI, *widget.TextInput) {
-	t.Helper()
+func inputUI(text0 string) (*ebitenui.UI, *widget.TextInput) {
 	in := widget.NewTextInput(
-		widget.TextInputOpts.Face(goFace(t, 12)),
+		widget.TextInputOpts.Face(goFace(12)),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}),
 		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 20)),
 	)
@@ -105,8 +104,8 @@ func inputUI(t *testing.T, text0 string) (*ebitenui.UI, *widget.TextInput) {
 // moving the key focus moves where it goes.
 func TestTwoUIs_KeyFocus(t *testing.T) {
 	is := is.New(t)
-	a, aIn := inputUI(t, "")
-	b, bIn := inputUI(t, "")
+	a, aIn := inputUI("")
+	b, bIn := inputUI("")
 	a.KeyFocus = true
 	drv := twoUIs(t, a, b)
 	drv.Frames(1)
@@ -125,8 +124,8 @@ func TestTwoUIs_KeyFocus(t *testing.T) {
 // them.
 func TestTwoUIs_NoPhantomPressOnFocus(t *testing.T) {
 	is := is.New(t)
-	a, _ := inputUI(t, "")
-	b, bIn := inputUI(t, "abc")
+	a, _ := inputUI("")
+	b, bIn := inputUI("abc")
 	a.KeyFocus = true
 	drv := twoUIs(t, a, b)
 	drv.Frames(1)
