@@ -158,7 +158,7 @@ func (x *TabBook) FlipBook() *FlipBook                                  { return
 func (x *TabBook) TabToButton() map[*TabBookTab]*Button                 { return x.tabToButton }
 func (x *TabBook) Tabs() []*TabBookTab                                  { return x.tabs }
 func (x *TextInput) Pane() *ScrollPane                                  { return x.pane }
-func (x *Text) ColorStackSize() int                                     { return x.colorList.Size() }
+func (x *Text) OpenColorTags() int                                      { return len(x.tagColors) }
 func (x *Text) Cache() *textCache                                       { return x.cache }
 func (x *Text) ComputedParams() *TextParams                             { return &x.computedParams }
 func (x *Text) LinePieces() []*bbCodeText                               { return x.linePieces }

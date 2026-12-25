@@ -548,9 +548,9 @@ func TestText_WrapFollowsItsWidth(t *testing.T) {
 	bare.SetLocation(image.Rect(0, 0, 50, 20))
 }
 
-// A text's color stack holds its own color alone between draws, however
-// often it is validated, as on each change of theme.
-func TestText_ColorStackAcrossValidations(t *testing.T) {
+// A text keeps no color tag open between draws, however often it is
+// validated, as on each change of theme.
+func TestText_NoColorTagOpenAcrossValidations(t *testing.T) {
 	is := is.New(t)
 	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true),
 		widget.TextOpts.Text("[color=ff0000]red[/color] plain", nil, nil))
@@ -559,7 +559,7 @@ func TestText_ColorStackAcrossValidations(t *testing.T) {
 		ui.PrimaryTheme = theme
 		drv.Frames(1)
 	}
-	is.Equal(txt.ColorStackSize(), 1)
+	is.Equal(txt.OpenColorTags(), 0)
 }
 
 // tagged is a word of a text processing BBCode as last measured: its
@@ -595,10 +595,11 @@ func shownLines(txt *widget.Text) []string {
 
 // A color or a link goes on over the lines after the one it opens on until
 // its tag ends it; a color tag naming no color keeps the color it is in
-// until it closes. A color is written as CSS writes it, in three, four, six
-// or eight digits.
+// until it closes. Tags nest, the innermost open showing, and closing it
+// goes back to the one it is in. A color is written as CSS writes it, in
+// three, four, six or eight digits.
 func TestText_TaggedWords(t *testing.T) {
-	red := color.NRGBA{255, 0, 0, 255}
+	red, green, blue := color.NRGBA{255, 0, 0, 255}, color.NRGBA{0, 255, 0, 255}, color.NRGBA{0, 0, 255, 255}
 	for name, tc := range map[string]struct {
 		label string
 		want  map[string]tagged // each word's color and link
@@ -609,6 +610,10 @@ func TestText_TaggedWords(t *testing.T) {
 			"one": {red, ""}, "two": {red, ""}, "three": {red, ""}, "four": {color.White, ""}}},
 		"every form of a color": {"[color=#f80]one[/color] [color=#F808]two[/color] [color=ff880088]three[/color] [color=#12345]four[/color]", map[string]tagged{
 			"one": {color.NRGBA{255, 136, 0, 255}, ""}, "two": {color.NRGBA{255, 136, 0, 136}, ""}, "three": {color.NRGBA{255, 136, 0, 136}, ""}, "four": {color.White, ""}}},
+		"colors nested over lines": {"[color=#ff0000]one [color=#00ff00]two [color=#0000ff]three\nfour[/color] five[/color] six\nseven[/color] eight", map[string]tagged{
+			"one": {red, ""}, "two": {green, ""}, "three": {blue, ""}, "four": {blue, ""}, "five": {green, ""}, "six": {red, ""}, "seven": {red, ""}, "eight": {color.White, ""}}},
+		"links nested over lines": {"[link=a]one [link=b]two\nthree[/link] four\nfive[/link] six", map[string]tagged{
+			"one": {color.White, "a"}, "two": {color.White, "b"}, "three": {color.White, "b"}, "four": {color.White, "a"}, "five": {color.White, "a"}, "six": {color.White, ""}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
@@ -621,7 +626,7 @@ func TestText_TaggedWords(t *testing.T) {
 }
 
 // Colors and links a label leaves open end with it: the next label is in
-// the text's own color, in no link, the text's color alone on its stack.
+// the text's own color, in no link, no color tag open.
 func TestText_TagsLeftOpenEndWithTheLabel(t *testing.T) {
 	is := is.New(t)
 	txt := newText(t, "[color=#ff0000]red [link=a]linked", widget.TextOpts.ProcessBBCode(true))
@@ -629,7 +634,7 @@ func TestText_TagsLeftOpenEndWithTheLabel(t *testing.T) {
 	txt.Label = "plain"
 	render(txt, t)
 	is.Equal(taggedWord(t, txt, "plain"), tagged{color.White, ""})
-	is.Equal(txt.ColorStackSize(), 1)
+	is.Equal(txt.OpenColorTags(), 0)
 }
 
 // A text shows tags other than color and link as written, in a link when

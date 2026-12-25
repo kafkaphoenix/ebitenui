@@ -11,7 +11,6 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/utilities/colorutil"
-	"github.com/ebitenui/ebitenui/utilities/datastructures"
 	"github.com/frustra/bbcode"
 	"github.com/go-text/typesetting/segmenter"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -63,14 +62,14 @@ type Text struct {
 	init         *multiOnce
 	widget       *Widget
 	measurements textMeasurements
-	measured     int        // measurements made, so an image of the text knows when it is stale
-	told         [2]float64 // the size measured as it last told a layout its size (PreferredSize)
-	toldOnce     bool       // whether a layout asked it
-	cache        *textCache // the text as an image, with its UI's TextCache
-	colorList    *datastructures.Stack[color.Color]
-	linkStack    *datastructures.Stack[linkData]
-	hoveredLink  *linkData // the link the pointer was on as it last updated, nil for none
-	oneColor     bool      // its BBCode's colors and links drawn in its own color, as a disabled button's
+	measured     int           // measurements made, so an image of the text knows when it is stale
+	told         [2]float64    // the size measured as it last told a layout its size (PreferredSize)
+	toldOnce     bool          // whether a layout asked it
+	cache        *textCache    // the text as an image, with its UI's TextCache
+	tagColors    []color.Color // the colors of the color tags open, the innermost last (tagColor)
+	tagLinks     []*linkData   // the link tags open, the innermost last (tagLink)
+	hoveredLink  *linkData     // the link the pointer was on as it last updated, nil for none
+	oneColor     bool          // its BBCode's colors and links drawn in its own color, as a disabled button's
 	glyphOp      ebiten.DrawImageOptions
 	segmenter    segmenter.Segmenter // finds where a wrapped line may break
 	glyphs       []text.Glyph        // every line's or piece's glyphs, reused by each measure
@@ -211,12 +210,9 @@ func NewText(opts ...TextOpt) *Text {
 		LinkClickedEvent:       &event.Event{},
 		LinkCursorEnteredEvent: &event.Event{},
 		LinkCursorExitedEvent:  &event.Event{},
-		colorList:              &datastructures.Stack[color.Color]{},
-		linkStack:              &datastructures.Stack[linkData]{},
 		marquee:                textMarquee{speed: 30, wait: time.Second},
 	}
 
-	t.colorList.Push(&t.computedParams.Color) // the base of the BBCode colors: the text's own
 	t.init.Append(t.createWidget)
 
 	for _, o := range opts {
@@ -797,8 +793,7 @@ func (t *Text) layOutGlyphs(s string, face text.Face) []text.Glyph {
 // handleBBCodeColor returns the blocks of text line makes, in the colors
 // and links its tags give; a line with no tag is one block.
 func (t *Text) handleBBCodeColor(line string) ([]*bbCodeText, color.Color, *linkData) {
-	var newColor = *t.colorList.Top()
-	var link = t.linkStack.Top()
+	newColor, link := t.tagColor(), t.tagLink()
 	if !strings.Contains(line, "[") {
 		t.blocks = append(t.blocks[:0], t.block(line, newColor, link))
 		return t.blocks, newColor, link
@@ -858,11 +853,11 @@ func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) 
 		if parsed, err := colorutil.HexToColor(tag.Value); err == nil {
 			c = parsed
 		}
-		t.colorList.Push(&c)
+		t.tagColors = append(t.tagColors, c)
 	case tag.Name == LinkTag && t.ProcessBBCode:
 		link = &linkData{id: tag.Value, args: tag.Args, n: t.measurements.links}
 		t.measurements.links++
-		t.linkStack.Push(link)
+		t.tagLinks = append(t.tagLinks, link)
 	case !t.StripBBCode:
 		return t.block(tag.Raw, c, link), c, link
 	}
@@ -876,17 +871,36 @@ func (t *Text) closeTag(tag bbcode.BBClosingTag, c color.Color, link *linkData) 
 	taken := t.StripBBCode || t.ProcessBBCode
 	switch {
 	case tag.Name == ColorTag && taken:
-		if t.colorList.Size() > 1 { // the text's own color stays
-			t.colorList.Pop()
+		if n := len(t.tagColors); n > 0 {
+			t.tagColors = t.tagColors[:n-1]
 		}
-		return nil, *t.colorList.Top(), link
+		return nil, t.tagColor(), link
 	case tag.Name == LinkTag && t.ProcessBBCode:
-		t.linkStack.Pop()
-		return nil, c, t.linkStack.Top()
+		if n := len(t.tagLinks); n > 0 {
+			t.tagLinks = t.tagLinks[:n-1]
+		}
+		return nil, c, t.tagLink()
 	case !t.StripBBCode:
 		return t.block(tag.Raw, c, link), c, link
 	}
 	return nil, c, link
+}
+
+// tagColor returns the color of the innermost color tag open, the text's
+// own color with none.
+func (t *Text) tagColor() color.Color {
+	if n := len(t.tagColors); n > 0 {
+		return t.tagColors[n-1]
+	}
+	return t.computedParams.Color
+}
+
+// tagLink returns the innermost link tag open, nil with none.
+func (t *Text) tagLink() *linkData {
+	if n := len(t.tagLinks); n > 0 {
+		return t.tagLinks[n-1]
+	}
+	return nil
 }
 
 // block returns a block of s in c, part of link when not nil.
@@ -955,10 +969,7 @@ func (t *Text) measure() {
 
 	// Colors and links left open end with the label: it starts in the
 	// text's own color, in no link.
-	for t.colorList.Size() > 1 {
-		t.colorList.Pop()
-	}
-	t.linkStack.Clear()
+	t.tagColors, t.tagLinks = emptied(t.tagColors), emptied(t.tagLinks)
 	for rest := t.Label; rest != ""; {
 		var line string
 		line, rest, _ = strings.Cut(rest, "\n")
@@ -1051,7 +1062,7 @@ func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 		width += segWidth
 	}
 	if len(t.linePieces) == from { // no text: an empty line, of an empty piece
-		t.linePieces = append(t.linePieces, t.piece("", *t.colorList.Top(), nil))
+		t.linePieces = append(t.linePieces, t.piece("", t.tagColor(), nil))
 	}
 	t.addLine(from, width)
 	if t.measurements.wrapRoom >= 0 {
