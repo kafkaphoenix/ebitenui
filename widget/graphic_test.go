@@ -33,6 +33,50 @@ func TestGraphic_PreferredSizeOfImages(t *testing.T) {
 
 // A graphic draws Image while it is set, otherwise its images for its
 // state, and picking one allocates nothing.
+// An Image set in place, of another size, is laid out for it as the next
+// frame draws; set after the UI's update and measured by the game, as that
+// frame draws.
+func TestGraphic_ImageSetInPlaceLaidOut(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		set  func(g *widget.Graphic, change func(func()))
+	}{
+		{"before the UI's update", func(g *widget.Graphic, change func(func())) {
+			g.Image = ebiten.NewImage(60, 60)
+			change(func() {})
+		}},
+		{"after it, measured by the game", func(g *widget.Graphic, change func(func())) {
+			change(func() {
+				g.Image = ebiten.NewImage(60, 60)
+				g.PreferredSize()
+			})
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			g := widget.NewGraphic(widget.GraphicOpts.Image(ebiten.NewImage(10, 10)))
+			ui, _ := column(t, g)
+			_, change := changer(t, ui)
+			c.set(g, change)
+			is.New(t).Equal(g.GetWidget().Rect.Size(), img.Pt(60, 60))
+		})
+	}
+}
+
+// A graphic its layout leaves out (VisibilityNone) asks for a layout once
+// as an Image set in place changes its size, not in every update after:
+// no layout measures it to take the new size as told.
+func TestGraphic_LeftOutAsksOnce(t *testing.T) {
+	is := is.New(t)
+	g := widget.NewGraphic(widget.GraphicOpts.Image(ebiten.NewImage(10, 10)))
+	_, drv := column(t, g)
+	g.GetWidget().SetVisibility(widget.VisibilityNone)
+	drv.Frames(1)
+	g.Image = ebiten.NewImage(60, 60)
+	asked := relayoutAsked(g)
+	is.True(asked())  // the change
+	is.True(!asked()) // and no more
+}
+
 func TestGraphic_DrawsItsImage(t *testing.T) {
 	is := is.New(t)
 

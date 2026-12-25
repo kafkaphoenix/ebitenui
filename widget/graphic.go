@@ -28,6 +28,9 @@ type Graphic struct {
 	// the left button went down on it and is held, for images' states.
 	hovering, pressing bool
 
+	told     img.Point // the size it last told a layout (PreferredSize)
+	toldOnce bool      // whether a layout asked it
+
 	widgetOpts []Opt
 
 	init   *multiOnce
@@ -177,22 +180,30 @@ func (g *Graphic) SetLocation(rect img.Rectangle) {
 
 // PreferredSize returns the size of Image, of the GIF's frames or of the
 // idle image of its images; a nine-slice has no size of its own, and takes
-// 50 by 50.
+// 50 by 50. A size other than the one it last told has its parents laid
+// out for it, as an Image set in place and measured before its update.
 func (g *Graphic) PreferredSize() (int, int) {
 	g.init.Do()
-	var i *ebiten.Image
+	s := g.size()
+	if g.toldOnce && s != g.told {
+		g.widget.relayoutTree()
+	}
+	g.told, g.toldOnce = s, true
+	return g.widget.atLeastMin(s.X, s.Y)
+}
+
+// size is the size of what the graphic shows (PreferredSize).
+func (g *Graphic) size() img.Point {
 	switch {
 	case g.Image != nil:
-		i = g.Image
+		return g.Image.Bounds().Size()
 	case g.gif != nil:
-		i = g.gifImages[0]
+		return g.gifImages[0].Bounds().Size()
 	case g.images != nil && g.images.Idle != nil:
-		i = g.images.Idle
+		return g.images.Idle.Bounds().Size()
 	default: // a nine-slice, drawn to the room it is given
-		return g.widget.atLeastMin(50, 50)
+		return img.Pt(50, 50)
 	}
-	s := i.Bounds().Size()
-	return g.widget.atLeastMin(s.X, s.Y)
 }
 
 // Validate does nothing: NewGraphic checks the graphic's options.
@@ -208,7 +219,8 @@ func (g *Graphic) Render(screen *ebiten.Image) {
 }
 
 // Update moves a GIF on to its next frame as its delay runs out, paused
-// while hidden.
+// while hidden, and asks for a layout when an Image set in place has
+// another size.
 func (g *Graphic) Update(updObj *UpdateObject) {
 	g.init.Do()
 
@@ -221,6 +233,11 @@ func (g *Graphic) Update(updObj *UpdateObject) {
 			g.gifCurrentImage = (g.gifCurrentImage + 1) % len(g.gifImages)
 			g.widget.markChanged()
 		}
+	}
+
+	if s := g.size(); g.toldOnce && s != g.told { // an Image set in place, of another size
+		g.told = s
+		g.widget.relayoutTree()
 	}
 
 	g.widget.Update(updObj)
