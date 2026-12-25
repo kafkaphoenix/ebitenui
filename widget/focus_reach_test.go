@@ -273,6 +273,7 @@ func TestScrollContainer_NestedViewsScrollToTheFocusedWidget(t *testing.T) {
 	changes := changesOf(v.view)
 	was := changes()
 	widget.ScrollIntoView(tail) // shown: nothing to scroll
+	widget.ScrollIntoView(nil)  // nothing to scroll to
 	is.Equal(changes(), was)
 	widget.ScrollIntoView(rows[0])
 	is.True(changes() > was)

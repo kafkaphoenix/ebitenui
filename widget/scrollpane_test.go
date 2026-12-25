@@ -160,9 +160,9 @@ func TestScrollPane_FollowsTheFocus(t *testing.T) {
 	is.Equal(others[20].GetWidget().Rect.Min.Y, atTop.View().ViewRect().Min.Y) // at the top
 }
 
-// A new cap takes effect at the next layout; content that shrinks to fit
-// is scrolled back to its top, the scrollbar hidden, and growing again
-// shows it.
+// A new cap takes effect at the next layout, the same cap again asking for
+// none; content that shrinks to fit is scrolled back to its top, the
+// scrollbar hidden, and growing again shows it.
 func TestScrollPane_FitsAgain(t *testing.T) {
 	is := is.New(t)
 	long, rows := paneRows(30)
@@ -171,6 +171,9 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	drv.Frames(2)
 	is.Equal(pane.View().ViewRect().Dy(), 300)  // the new cap
 	is.Equal(pane.VerticalScrollbar().Max, 300) // the 600 pixels' 300 below the view
+	s := stateOf(pane)
+	pane.SetMaxHeight(300)
+	is.Equal(len(s.Relayouts()), 0) // the same
 
 	pane.VerticalScrollbar().Current = 200
 	drv.Frames(2)

@@ -131,3 +131,24 @@ func TestNineSlice_SkipsDrawingOffTheImage(t *testing.T) {
 		o.Filter = ebiten.FilterLinear
 	}), 10)
 }
+
+// Drawn tile by tile, a nine-slice draws only the tiles with room: drawn
+// narrower or shorter than its corners, it skips its middle column or row,
+// and one of a middle alone draws that.
+func TestNineSlice_SkipsTilesWithoutRoom(t *testing.T) {
+	is := is.New(t)
+	screen := ebiten.NewImage(100, 100)
+	tiles := func(n *eimage.NineSlice, w, h int) int {
+		count := -1 // the call placing it
+		n.Draw(screen, w, h, func(o *ebiten.DrawImageOptions) {
+			count++
+			o.GeoM.Translate(10.5, 10) // a fraction of a pixel: tile by tile
+		})
+		return count
+	}
+	corners := eimage.NewNineSliceSimple(ebiten.NewImage(12, 12), 4, 4)
+	is.Equal(tiles(corners, 6, 20), 6) // the middle column skipped
+	is.Equal(tiles(corners, 6, 6), 4)  // the corners alone
+	middle := eimage.NewNineSlice(ebiten.NewImage(4, 4), [3]int{0, 4, 0}, [3]int{0, 4, 0})
+	is.Equal(tiles(middle, 20, 20), 1)
+}
