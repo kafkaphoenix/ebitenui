@@ -108,7 +108,7 @@ type Table struct {
 	cut        cutTip    // a cut header's or cell's text, whole
 	hovered    tableCell // the header or cell the pointer was last on
 
-	init *MultiOnce
+	init *multiOnce
 }
 
 // TableRowEventArgs tell which row was chosen or activated: Row is nil
@@ -137,7 +137,7 @@ func NewTable(opts ...TableOpt) *Table {
 	t := &Table{
 		RowSelectedEvent:  &event.Event{},
 		RowActivatedEvent: &event.Event{},
-		init:              &MultiOnce{},
+		init:              &multiOnce{},
 	}
 	for _, o := range opts {
 		o(t)

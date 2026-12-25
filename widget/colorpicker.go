@@ -45,7 +45,7 @@ type ColorPicker struct {
 	focusFrame   *eimage.NineSlice    // the game's frame of a part holding the focus
 	tabOrder     int
 
-	init      *MultiOnce
+	init      *multiOnce
 	container *Container
 	wheel     *colorWheel
 	square    *colorSquare  // in the wheel's place, with Square
@@ -100,7 +100,7 @@ const hueSteps = 360
 func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 	p := &ColorPicker{
 		ChangedEvent: &event.Event{},
-		init:         &MultiOnce{},
+		init:         &multiOnce{},
 		wheelSize:    160,
 		spacing:      8,
 		v:            1,

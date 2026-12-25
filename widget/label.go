@@ -26,7 +26,7 @@ type Label struct {
 	computedParams LabelParams
 
 	textOpts []TextOpt
-	init     *MultiOnce
+	init     *multiOnce
 	text     *Text
 }
 
@@ -53,7 +53,7 @@ var LabelOpts LabelOptions
 // color.
 func NewLabel(opts ...LabelOpt) *Label {
 	l := &Label{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	l.init.Append(l.createWidget)

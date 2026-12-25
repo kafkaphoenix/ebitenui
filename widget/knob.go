@@ -148,7 +148,7 @@ type Knob struct {
 	op       ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 }
 
@@ -173,7 +173,7 @@ var KnobOpts KnobOptions
 // Min unless InitialCurrent says otherwise, turning a step of 1.
 func NewKnob(opts ...KnobOpt) *Knob {
 	const notGiven = math.MinInt // no InitialCurrent
-	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}, init: &MultiOnce{}, focusMap: map[FocusDirection]Focuser{}}
+	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}, init: &multiOnce{}, focusMap: map[FocusDirection]Focuser{}}
 	k.init.Append(k.createWidget)
 	for _, o := range opts {
 		o(k)

@@ -75,7 +75,7 @@ type Carousel struct {
 	dotOpts    ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 	ownDot     *ebiten.Image       // the dot it drew, without a DotImage
 	ownArrows  [2]*GraphicImage    // the arrows it drew, right and left
@@ -113,7 +113,7 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 		PageChangedEvent: &event.Event{},
 		from:             -1,
 		slideTime:        300 * time.Millisecond,
-		init:             &MultiOnce{},
+		init:             &multiOnce{},
 	}
 	c.init.Append(c.createWidget)
 	for _, o := range opts {

@@ -88,7 +88,7 @@ type Prompt struct {
 	activated     bool // told of, until let go
 	device        input.Device
 	widgetOpts    []Opt
-	init          *MultiOnce
+	init          *multiOnce
 	widget        *Widget
 	capText, text *Text
 	caps          [2]*ebiten.Image // each device's cap
@@ -118,7 +118,7 @@ var PromptOpts PromptOptions
 
 // NewPrompt makes a prompt from opts.
 func NewPrompt(opts ...PromptOpt) *Prompt {
-	p := &Prompt{ActivatedEvent: &event.Event{}, init: &MultiOnce{}}
+	p := &Prompt{ActivatedEvent: &event.Event{}, init: &multiOnce{}}
 	p.init.Append(p.createWidget)
 	for _, o := range opts {
 		o(p)

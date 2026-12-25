@@ -30,7 +30,7 @@ type Graphic struct {
 
 	widgetOpts []Opt
 
-	init   *MultiOnce
+	init   *multiOnce
 	widget *Widget
 }
 
@@ -61,7 +61,7 @@ var GraphicOpts GraphicOptions
 // give it exactly one of Image, Images, GIF and ImageNineSlice.
 func NewGraphic(opts ...GraphicOpt) *Graphic {
 	g := &Graphic{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	g.init.Append(g.createWidget)

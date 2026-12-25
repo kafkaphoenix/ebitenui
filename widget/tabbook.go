@@ -33,7 +33,7 @@ type TabBook struct {
 	containerOpts []ContainerOpt
 	tabPosition   TabPosition
 
-	init         *MultiOnce
+	init         *multiOnce
 	container    *Container
 	btnContainer *Container
 	btnRow       *RowLayout
@@ -96,7 +96,7 @@ func NewTabBook(opts ...TabBookOpt) *TabBook {
 	t := &TabBook{
 		TabSelectedEvent: &event.Event{},
 
-		init:        &MultiOnce{},
+		init:        &multiOnce{},
 		tabToButton: map[*TabBookTab]*Button{},
 	}
 

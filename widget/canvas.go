@@ -38,7 +38,7 @@ type Canvas struct {
 	op      ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 }
 
@@ -73,7 +73,7 @@ var CanvasOpts CanvasOptions
 
 // NewCanvas returns a canvas, as big as its minimum size, or 64 by 64.
 func NewCanvas(opts ...CanvasOpt) *Canvas {
-	c := &Canvas{init: &MultiOnce{}}
+	c := &Canvas{init: &multiOnce{}}
 	c.init.Append(c.createWidget)
 	for _, o := range opts {
 		o(c)

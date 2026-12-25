@@ -66,7 +66,7 @@ type ScrollPane struct {
 	sliderOpts    []SliderOpt
 	containerOpts []ContainerOpt
 
-	init      *MultiOnce
+	init      *multiOnce
 	container *Container
 	grid      *GridLayout // the view, the vertical scrollbar beside it, the horizontal under them
 	view      *ScrollContainer
@@ -88,7 +88,7 @@ var ScrollPaneOpts ScrollPaneOptions
 
 // NewScrollPane returns a scroll pane; its content is required.
 func NewScrollPane(opts ...ScrollPaneOpt) *ScrollPane {
-	p := &ScrollPane{focusAt: 0.5, init: &MultiOnce{}}
+	p := &ScrollPane{focusAt: 0.5, init: &multiOnce{}}
 	p.init.Append(p.createWidget)
 	for _, o := range opts {
 		o(p)

@@ -35,7 +35,7 @@ type ListComboButton struct {
 
 	EntrySelectedEvent *event.Event
 
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 	widgetOpts []Opt
 	entries    []any
@@ -85,7 +85,7 @@ func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
 	l := &ListComboButton{
 		EntrySelectedEvent: &event.Event{},
 
-		init:     &MultiOnce{},
+		init:     &multiOnce{},
 		focusMap: make(map[FocusDirection]Focuser),
 	}
 

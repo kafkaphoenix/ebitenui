@@ -36,7 +36,7 @@ type Checkbox struct {
 	definedParams  CheckboxParams
 	computedParams CheckboxParams
 
-	init              *MultiOnce
+	init              *multiOnce
 	widget            *Widget
 	widgetOpts        []Opt
 	triState          bool
@@ -104,7 +104,7 @@ func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 		StateChangedEvent: &event.Event{},
 		spacing:           8,
 		order:             CheckboxFirst,
-		init:              &MultiOnce{},
+		init:              &multiOnce{},
 
 		focusMap: make(map[FocusDirection]Focuser),
 	}

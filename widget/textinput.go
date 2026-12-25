@@ -71,7 +71,7 @@ type TextInput struct {
 	mobileInputMode mobile.InputMode
 
 	widgetOpts     []Opt
-	init           *MultiOnce
+	init           *multiOnce
 	commandToFunc  map[textInputControlCommand]textInputCommandFunc
 	widget         *Widget
 	caret          *Caret
@@ -218,7 +218,7 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 		CursorMovedEvent:   &event.Event{},
 		CursorExitedEvent:  &event.Event{},
 
-		init:          &MultiOnce{},
+		init:          &multiOnce{},
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
 
 		mobileInputMode: mobile.TEXT,

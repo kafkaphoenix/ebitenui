@@ -17,7 +17,7 @@ type SelectComboButton struct {
 	buttonOpts     []ComboButtonOpt
 	entryLabelFunc SelectComboButtonEntryLabelFunc
 
-	init          *MultiOnce
+	init          *multiOnce
 	button        *ComboButton
 	selectedEntry any
 }
@@ -59,7 +59,7 @@ func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
 	s := &SelectComboButton{
 		EntrySelectedEvent: &event.Event{},
 
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	s.buttonOpts = append(s.buttonOpts, ComboButtonOpts.MaxContentHeight(200))

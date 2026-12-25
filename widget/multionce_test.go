@@ -8,22 +8,21 @@ import (
 	"github.com/matryer/is"
 )
 
+// A MultiOnce runs what was appended, in order, once: Do again, also from
+// a function it runs, does nothing, and a function appended after it never
+// runs.
 func TestMultiOnce_Do(t *testing.T) {
 	is := is.New(t)
-
-	m := widget.MultiOnce{}
-
-	count := 0
-	f := func() {
-		count++
-	}
-
-	m.Append(f)
-	m.Append(f)
-
+	var m widget.MultiOnce
+	var ran []string
+	m.Append(func() {
+		ran = append(ran, "a")
+		m.Do()
+	})
+	m.Append(func() { ran = append(ran, "b") })
 	m.Do()
-	is.Equal(count, 2)
-
 	m.Do()
-	is.Equal(count, 2)
+	m.Append(func() { ran = append(ran, "late") })
+	m.Do()
+	is.Equal(ran, []string{"a", "b"})
 }

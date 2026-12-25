@@ -18,7 +18,7 @@ type ComboButton struct {
 	maxContentHeight int
 	contentWidth     ComboWidth
 
-	init    *MultiOnce
+	init    *multiOnce
 	button  *Button
 	content HasWidget
 
@@ -57,7 +57,7 @@ var ComboButtonOpts ComboButtonOptions
 // ButtonOpts are required.
 func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
 	c := &ComboButton{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	c.init.Append(c.createWidget)

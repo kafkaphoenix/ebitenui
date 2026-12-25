@@ -60,7 +60,7 @@ type Text struct {
 	widgetOpts []Opt
 	noShadow   bool // SetShadow(nil): none, whatever its theme's
 
-	init         *MultiOnce
+	init         *multiOnce
 	widget       *Widget
 	measurements textMeasurements
 	measured     int        // measurements made, so an image of the text knows when it is stale
@@ -207,7 +207,7 @@ var TextOpts TextOptions
 // options, then its UI's theme; Validate panics if it has no face or color.
 func NewText(opts ...TextOpt) *Text {
 	t := &Text{
-		init:                   &MultiOnce{},
+		init:                   &multiOnce{},
 		LinkClickedEvent:       &event.Event{},
 		LinkCursorEnteredEvent: &event.Event{},
 		LinkCursorExitedEvent:  &event.Event{},

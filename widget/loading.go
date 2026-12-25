@@ -61,7 +61,7 @@ type Loading struct {
 	dotOpts ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 }
 
@@ -95,7 +95,7 @@ func NewLoading(opts ...LoadingOpt) *Loading {
 		position: TextPositionStart,
 		period:   time.Second,
 		tipEvery: 5 * time.Second,
-		init:     &MultiOnce{},
+		init:     &multiOnce{},
 	}
 	l.place = func(opts *ebiten.DrawImageOptions) { opts.GeoM.Translate(float64(l.at.X), float64(l.at.Y)) }
 	l.init.Append(l.createWidget)
