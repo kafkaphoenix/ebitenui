@@ -31,20 +31,14 @@ func TestLabel_LaidOutForALabelSetInPlace(t *testing.T) {
 	is.Equal(l.GetWidget().Rect.Dx(), w)
 }
 
-// A label set with SetLabel after the UI's update is laid out for its size
-// as that frame draws; set before the label joins a UI, it shows once it
-// does.
-func TestLabel_SetLabelLaidOutInItsFrame(t *testing.T) {
+// A label set before the label joins a UI shows once it does; one set
+// later is laid out in its frame (TestSetters_TextLaidOutInItsFrame).
+func TestLabel_SetLabelBeforeItsUI(t *testing.T) {
 	is := is.New(t)
 	early := widget.NewLabel(widget.LabelOpts.Text("before", loadFont(t), &widget.LabelColor{Idle: color.White}))
 	early.SetLabel("set before")
-	l := widget.NewLabel(widget.LabelOpts.Text("short", loadFont(t), &widget.LabelColor{Idle: color.White}))
-	ui, _ := column(t, early, l)
+	column(t, early)
 	is.Equal(early.Text().DrawnLines(), []string{"set before"})
-	_, change := changer(t, ui)
-	change(func() { l.SetLabel("a label far longer than it was") })
-	w, _ := l.PreferredSize()
-	is.Equal(l.GetWidget().Rect.Dx(), w)
 }
 
 func newLabel(t *testing.T, opts ...widget.LabelOpt) *widget.Label {

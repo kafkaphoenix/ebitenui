@@ -498,11 +498,10 @@ func TestText_RelayoutWhenResized(t *testing.T) {
 	is.True(relayout()) // wrapped onto more lines
 }
 
-// A label a handler or the game sets with SetLabel after the UI's update
-// is laid out for its size as that frame draws, as one set with
-// SetLabelBytes; set before the text joins a UI, given a face or not, it
-// shows once it does.
-func TestText_SetLabelLaidOutInItsFrame(t *testing.T) {
+// A label set before the text joins a UI, given a face or not, shows once
+// it does; one set later is laid out in its frame
+// (TestSetters_TextLaidOutInItsFrame).
+func TestText_SetLabelBeforeItsUI(t *testing.T) {
 	is := is.New(t)
 	early := widget.NewText(widget.TextOpts.TextLabel("before"))
 	early.SetLabel("set before")
@@ -510,18 +509,8 @@ func TestText_SetLabelLaidOutInItsFrame(t *testing.T) {
 	faced.SetFace(loadFont(t))
 	faced.SetLabel("given a face first")
 	is.Equal(faced.Measurements().ProcessedLineTexts(), []string{"given a face first"})
-	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
-	ui, _ := column(t, early, txt)
+	column(t, early)
 	is.Equal(early.DrawnLines(), []string{"set before"})
-	_, change := changer(t, ui)
-	for _, set := range []func(){
-		func() { txt.SetLabel("a label far longer than it was") },
-		func() { txt.SetLabelBytes([]byte("short again")) },
-	} {
-		change(set)
-		w, _ := txt.PreferredSize()
-		is.Equal(txt.GetWidget().Rect.Dx(), w)
-	}
 }
 
 // A text wrapping at its room, given another width, is laid out at its
