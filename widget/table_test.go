@@ -57,10 +57,10 @@ func newTable(t *testing.T, w int, rows []any, opts ...widget.TableOpt) *widget.
 		widget.TableOpts.Columns(bodyColumns...),
 		widget.TableOpts.Rows(rows),
 		widget.TableOpts.Face(loadFont(t)),
-		widget.TableOpts.HeaderImage(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}),
+		widget.TableOpts.HeaderImage(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}),
 		widget.TableOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: emptyView(t),
-			Slider:               emptySlider(t),
+			ScrollContainerImage: emptyView(),
+			Slider:               emptySlider(),
 			EntryColor:           clearColors(),
 		}),
 	}, opts...)...)
@@ -447,7 +447,7 @@ func TestTable_SameWidthBindsNothing(t *testing.T) {
 func TestTable_HeaderWithoutAFace(t *testing.T) {
 	is := is.New(t)
 	tb := widget.NewTable(widget.TableOpts.Columns(bodyColumns...), widget.TableOpts.Rows(bodies()), widget.TableOpts.Face(loadFont(t)),
-		widget.TableOpts.ListParams(&widget.ListParams{ScrollContainerImage: emptyView(t), Slider: emptySlider(t), EntryColor: clearColors()}))
+		widget.TableOpts.ListParams(&widget.ListParams{ScrollContainerImage: emptyView(), Slider: emptySlider(), EntryColor: clearColors()}))
 	tb.Validate()
 	tb.SetLocation(img.Rect(0, 0, 500, 200))
 	drawTable(tb)

@@ -17,8 +17,7 @@ import (
 
 // newCarousel returns a carousel of n pages, 100 by 50 pixels, at 0,0 to
 // 300,200, drawn once, and its pages.
-func newCarousel(t *testing.T, n int, opts ...widget.CarouselOpt) (*widget.Carousel, []*simpleWidget) {
-	t.Helper()
+func newCarousel(n int, opts ...widget.CarouselOpt) (*widget.Carousel, []*simpleWidget) {
 	pages := make([]*simpleWidget, n)
 	ws := make([]widget.PreferredSizeLocateableWidget, n)
 	for i := range pages {
@@ -47,7 +46,7 @@ func TestCarousel_Pages(t *testing.T) {
 	is := is.New(t)
 
 	var moves [][2]int
-	c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0),
+	c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(0),
 		widget.CarouselOpts.PageChangedHandler(func(a *widget.CarouselPageChangedEventArgs) {
 			moves = append(moves, [2]int{a.Previous, a.Page})
 		}))
@@ -69,7 +68,7 @@ func TestCarousel_Pages(t *testing.T) {
 	is.Equal(c.Page(), 2)
 	is.Equal(moves, [][2]int{{0, 1}, {1, 0}, {0, 2}})
 
-	loop, _ := newCarousel(t, 3, widget.CarouselOpts.Loop())
+	loop, _ := newCarousel(3, widget.CarouselOpts.Loop())
 	loop.Previous()
 	is.Equal(loop.Page(), 2)
 	loop.Next()
@@ -82,7 +81,7 @@ func TestCarousel_Pages(t *testing.T) {
 func TestCarousel_Slides(t *testing.T) {
 	is := is.New(t)
 
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
+	c, _ := newCarousel(3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
 	count := changesOf(c)
 	from := count()
 	updateCarousel(c, 10)
@@ -103,7 +102,7 @@ func TestCarousel_Slides(t *testing.T) {
 // shown, as a looping carousel of one page moving on, is no move.
 func TestCarousel_SlidesFromItsSide(t *testing.T) {
 	is := is.New(t)
-	c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
+	c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
 	area := c.PageRect()
 	c.SetPage(2)
 	updateCarousel(c, 3)
@@ -114,7 +113,7 @@ func TestCarousel_SlidesFromItsSide(t *testing.T) {
 	is.True(pages[0].GetWidget().Rect.Min.X < area.Min.X) // from the left
 
 	moves := 0
-	one, _ := newCarousel(t, 1, widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(500*time.Millisecond),
+	one, _ := newCarousel(1, widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(500*time.Millisecond),
 		widget.CarouselOpts.PageChangedHandler(func(*widget.CarouselPageChangedEventArgs) { moves++ }))
 	one.Next()
 	one.GetWidget().Queue().Run()
@@ -129,7 +128,7 @@ func TestCarousel_AutoAdvance(t *testing.T) {
 
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(400, 400) // away
-	c, _ := newCarousel(t, 2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(0))
 	updateCarousel(c, ebiten.TPS()-1)
 	is.Equal(c.Page(), 0)
 	updateCarousel(c, 1)
@@ -151,7 +150,7 @@ func TestCarousel_AutoAdvance(t *testing.T) {
 func TestCarousel_Steps(t *testing.T) {
 	is := is.New(t)
 
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
 	c.Next()
 	is.Equal(c.Page(), 0) // step 0 not done
 	is.True(c.NextButton().GetWidget().Disabled)
@@ -169,12 +168,12 @@ func TestCarousel_Steps(t *testing.T) {
 	c.SetPage(2)
 	is.Equal(c.Page(), 2)
 
-	later, _ := newCarousel(t, 3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
+	later, _ := newCarousel(3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
 	later.SetStepDone(1, true)
 	later.SetPage(2)
 	is.Equal(later.Page(), 0) // step 0, before it, not done
 
-	auto, _ := newCarousel(t, 3, widget.CarouselOpts.Steps(), widget.CarouselOpts.AdvanceWhenDone(), widget.CarouselOpts.SlideTime(0))
+	auto, _ := newCarousel(3, widget.CarouselOpts.Steps(), widget.CarouselOpts.AdvanceWhenDone(), widget.CarouselOpts.SlideTime(0))
 	auto.SetStepDone(0, true)
 	is.Equal(auto.Page(), 1)
 	auto.Previous()
@@ -188,7 +187,7 @@ func TestCarousel_ArrowsAndDots(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	next, prev := c.NextButton().GetWidget().Rect, c.PrevButton().GetWidget().Rect
 	is.Equal(next, img.Rect(300-4-24, 90-16, 300-4, 90+16))
 	is.Equal(prev, img.Rect(4, 90-16, 4+24, 90+16))
@@ -206,7 +205,7 @@ func TestCarousel_ArrowsAndDots(t *testing.T) {
 	is.Equal(c.Page(), 2)
 	is.Equal(c.DotRect(1).Max.Y, 194) // in the row under the pages: 180 + 6 + 8
 
-	none, _ := newCarousel(t, 3, widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots())
+	none, _ := newCarousel(3, widget.CarouselOpts.NoArrows(), widget.CarouselOpts.NoDots())
 	is.Equal(none.PageRect(), img.Rect(0, 0, 300, 200))
 	is.True(none.NextButton() == nil)
 }
@@ -230,7 +229,7 @@ func TestCarousel_Swipe(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	drag(c, d, 200, 100) // 100 left
 	is.Equal(c.Page(), 1)
 	drag(c, d, 100, 140) // 40 right: short
@@ -238,7 +237,7 @@ func TestCarousel_Swipe(t *testing.T) {
 	drag(c, d, 100, 200)
 	is.Equal(c.Page(), 0)
 
-	steps, pages := newCarousel(t, 3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
+	steps, pages := newCarousel(3, widget.CarouselOpts.Steps(), widget.CarouselOpts.SlideTime(0))
 	d.Cursor = img.Pt(200, 100)
 	d.Mouse[ebiten.MouseButtonLeft] = true
 	updateCarousel(steps, 1)
@@ -249,7 +248,7 @@ func TestCarousel_Swipe(t *testing.T) {
 	updateCarousel(steps, 1)
 	is.Equal(steps.Page(), 0) // step 0 not done
 
-	still, _ := newCarousel(t, 3, widget.CarouselOpts.NoSwipe(), widget.CarouselOpts.SlideTime(0))
+	still, _ := newCarousel(3, widget.CarouselOpts.NoSwipe(), widget.CarouselOpts.SlideTime(0))
 	drag(still, d, 200, 50)
 	is.Equal(still.Page(), 0)
 }
@@ -259,7 +258,7 @@ func TestCarousel_Swipe(t *testing.T) {
 func TestCarousel_SwipeSlidesOnFromWhereItIs(t *testing.T) {
 	is := is.New(t)
 	d := uitest.Use(t)
-	c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
+	c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
 	area := c.PageRect()
 	drag(c, d, 250, 100) // 150 left: half the page
 	is.Equal(c.Page(), 1)
@@ -292,7 +291,7 @@ func TestCarousel_PreferredSize(t *testing.T) {
 // An update of a still carousel allocates nothing.
 func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
 	uitest.Use(t)
-	c, _ := newCarousel(t, 3)
+	c, _ := newCarousel(3)
 	updateCarousel(c, 1)
 	if n := updateAllocs(c); n != 0 {
 		t.Errorf("an update allocated %v times", n)
@@ -305,7 +304,7 @@ func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
 func TestCarousel_Focusers(t *testing.T) {
 	is := is.New(t)
 
-	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}))
+	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}))
 	c := widget.NewCarousel(widget.CarouselOpts.Pages(b, newSimpleWidget(10, 10, nil)), widget.CarouselOpts.SlideTime(0))
 	c.Validate()
 	fs := c.GetFocusers()
@@ -322,7 +321,7 @@ func TestCarousel_Focusers(t *testing.T) {
 // navigate, and draws a frame. Tab twice gives the carousel the focus.
 func keyCarousel(t *testing.T, opts ...widget.CarouselOpt) (*widget.Carousel, []*widget.Button, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	buttons := []*widget.Button{newButton(t), newButton(t)}
+	buttons := []*widget.Button{newButton(), newButton()}
 	for _, b := range buttons {
 		b.GetWidget().MinWidth, b.GetWidget().MinHeight = 40, 20
 	}
@@ -332,7 +331,7 @@ func keyCarousel(t *testing.T, opts ...widget.CarouselOpt) (*widget.Carousel, []
 		widget.CarouselOpts.Pages(row, newSimpleWidget(200, 80, nil), newSimpleWidget(200, 80, nil)),
 		widget.CarouselOpts.SlideTime(0),
 	}, opts...)...)
-	before := newButton(t)
+	before := newButton()
 	before.GetWidget().MinWidth, before.GetWidget().MinHeight = 40, 20
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10))))
 	root.AddChild(before, c)
@@ -448,7 +447,7 @@ func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
 	is := is.New(t)
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't hold it
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(3, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
 	updateCarousel(c, ebiten.TPS()/2)
 	d.Unfocused = true
 	updateCarousel(c, 3*ebiten.TPS())
@@ -462,9 +461,9 @@ func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
 // would be, for a page.
 func TestCarousel_NoDotsNoDotClicks(t *testing.T) {
 	d := uitest.Use(t)
-	dotted, _ := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0))
+	dotted, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	dot := center(dotted.DotRect(2)).Sub(dotted.GetWidget().Rect.Max) // from the bottom right corner
-	c, _ := newCarousel(t, 3, widget.CarouselOpts.NoDots(), widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(3, widget.CarouselOpts.NoDots(), widget.CarouselOpts.SlideTime(0))
 	d.Cursor = c.GetWidget().Rect.Max.Add(dot)
 	d.Mouse[ebiten.MouseButtonLeft] = true
 	updateCarousel(c, 1)

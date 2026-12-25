@@ -139,7 +139,7 @@ func TestText_EllipsisInItsPaddedRoom(t *testing.T) {
 func TestText_EllipsisInItsFace(t *testing.T) {
 	noto := *loadFont(t)
 	basic := text.Face(text.NewGoXFace(basicfont.Face7x13)) // no "…"
-	parsed, err := opentype.Parse(data)
+	parsed, err := opentype.Parse(notoSans)
 	if err != nil {
 		t.Fatal(err)
 	}

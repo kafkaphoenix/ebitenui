@@ -31,15 +31,15 @@ func flung(t *testing.T, settings widget.DragSettings, sideways bool) []float64 
 		for range 10 {
 			row.AddChild(newSimpleWidget(20, 50, nil))
 		}
-		ns := newNineSliceEmpty(t)
+		ns := newNineSliceEmpty()
 		s = widget.NewScrollContainer(widget.ScrollContainerOpts.Content(row), widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 		s.SetLocation(img.Rect(0, 0, 50, 50))
 		inUI(s)
-		render(s, t)
+		render(s)
 		at, scroll = func(p int) img.Point { return img.Pt(p, 25) }, func() float64 { return s.ScrollLeft }
 	} else {
-		s = newDragScroll(t, nil, widget.ScrollContainerOpts.DragToScroll())
+		s = newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	}
 	stateOf(s).SetDrag(&settings)
 	point := func(p int, pressed bool) {
@@ -69,16 +69,16 @@ func TestScrollContainer_DragSettings(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	s := newDragScroll(t, nil, widget.ScrollContainerOpts.DragToScroll())
+	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	late := widget.DefaultDrag()
 	late.Start = 20
 	stateOf(s).SetDrag(&late)
-	pointerAt(t, s, s, d, 45, true)
-	pointerAt(t, s, s, d, 30, true) // 15 px: past the defaults' 8, not 20
+	pointerAt(s, s, d, 45, true)
+	pointerAt(s, s, d, 30, true) // 15 px: past the defaults' 8, not 20
 	is.Equal(s.ScrollTop, 0.0)
-	pointerAt(t, s, s, d, 24, true) // 21 px: dragged
+	pointerAt(s, s, d, 24, true) // 21 px: dragged
 	is.True(nearly(s.ScrollTop, 21.0/150))
-	pointerAt(t, s, s, d, 24, false)
+	pointerAt(s, s, d, 24, false)
 
 	for _, sideways := range []bool{false, true} {
 		half := widget.DefaultDrag()

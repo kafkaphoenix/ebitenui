@@ -134,7 +134,7 @@ func TestWindow_UnderTheContainer(t *testing.T) {
 		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 	link := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("[link=a]go[/link] on and on"),
 		widget.TextOpts.LinkClickedHandler(func(*widget.LinkEventArgs) { clicks = append(clicks, "link") }))
-	box := widget.NewContainer(widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
+	box := widget.NewContainer(widget.ContainerOpts.BackgroundImage(newNineSliceEmpty()),
 		widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "box"), widget.Opts.MinSize(100, 40))...))
 	ui, drv := column(t, button, link, box)
 	ui.AddWindow(clickedWindow(&clicks, "window", img.Rect(0, 0, 300, 300), takesDrops(&dropped, "window"), widget.WindowOpts.DrawLayer(-1)))

@@ -70,7 +70,7 @@ func TestBindings_TogglesByPress(t *testing.T) {
 	d := uitest.Use(t)
 	b := rebound()
 
-	c := newCheckbox(t)
+	c := newCheckbox()
 	c.Focus(true)
 	pressBound(c, d, b, ebiten.KeySpace, nil)
 	pressBound(c, d, b, ebiten.KeyEnter, nil)
@@ -162,7 +162,7 @@ func TestBindings_TextEditing(t *testing.T) {
 	is := is.New(t)
 	d := uitest.Use(t)
 	submitted := 0
-	ti := monoInput(t, "hello")
+	ti := monoInput("hello")
 	ti.SubmitEvent.AddHandler(func(any) { submitted++ })
 	inputOf(ti).SetBindings(rebound())
 	ti.SetCursorPosition(5)
@@ -265,9 +265,9 @@ func TestBindings_TextCommands(t *testing.T) {
 		t.Run(c.cmd.String(), func(t *testing.T) {
 			is := is.New(t)
 			d := uitest.Use(t)
-			ti := monoInput(t, "hello")
+			ti := monoInput("hello")
 			if c.multiline {
-				ti = linesInput(t, "hello\nworld", 100, 100)
+				ti = linesInput("hello\nworld", 100, 100)
 			}
 			b := input.DefaultBindings()
 			b[c.cmd] = []input.Binding{input.Key(ebiten.KeyF13)}

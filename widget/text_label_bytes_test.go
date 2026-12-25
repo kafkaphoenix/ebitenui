@@ -15,7 +15,7 @@ func TestText_SetLabelBytes(t *testing.T) {
 	buf := []byte("12:01")
 	tw.SetLabelBytes(buf)
 	is.Equal(tw.Label, "12:01")
-	render(tw, t)
+	render(tw)
 	is.Equal(tw.Measurements().Label(), "12:01") // laid out anew
 
 	buf[4] = '2' // the buffer is not kept

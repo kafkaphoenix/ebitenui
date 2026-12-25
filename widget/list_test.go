@@ -41,7 +41,7 @@ func TestList_NoSliderOpts(t *testing.T) {
 
 		widget.ListOpts.EntrySelectedHandler(func(_ *widget.ListEntrySelectedEventArgs) {
 		}),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
 
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.VerticalScrollbar(widget.ScrollbarNever),
@@ -218,7 +218,7 @@ func TestList_AddEntry_Resorts(t *testing.T) {
 	)
 
 	list.AddEntry(3)
-	render(list, t)
+	render(list)
 
 	is.Equal(list.Entries(), []any{2, 3, 4})
 	is.Equal([]string{shownLabel(list, 0), shownLabel(list, 1), shownLabel(list, 2)}, []string{"2", "3", "4"})
@@ -228,9 +228,9 @@ func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	t.Helper()
 
 	l := widget.NewList(append(opts, []widget.ListOpt{
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
 
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.SliderParams(emptySlider()),
 
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 
@@ -239,8 +239,8 @@ func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 
 	l.SetLocation(img.Rect(0, 0, 200, 300))
 	l.GetWidget().Queue().Run()
-	render(l, t)
-	render(l, t) // the rows in view, laid out
+	render(l)
+	render(l) // the rows in view, laid out
 	return l
 }
 
@@ -307,13 +307,13 @@ func TestList_EntryWidgets(t *testing.T) {
 			return widgets[e]
 		}),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) { selected = args.Entry }),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
+		widget.ListOpts.SliderParams(emptySlider()),
 		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 100, 100))
 	l.GetWidget().Queue().Run()
-	render(l, t)
+	render(l)
 
 	is.Equal(len(built), 2)
 	is.True(!widgets["b"].GetWidget().Rect.Empty() && widgets["b"].GetWidget().Rect.In(l.Rows().RowRect(1))) // inside its row
@@ -328,13 +328,12 @@ func TestList_EntryWidgets(t *testing.T) {
 }
 
 // newEntryImages returns entry images, each its own.
-func newEntryImages(t *testing.T) *widget.ListEntryImage {
-	t.Helper()
+func newEntryImages() *widget.ListEntryImage {
 	return &widget.ListEntryImage{
-		Unselected: newNineSliceEmpty(t), DisabledUnselected: newNineSliceEmpty(t),
-		Focused: newNineSliceEmpty(t), Selecting: newNineSliceEmpty(t),
-		Selected: newNineSliceEmpty(t), DisabledSelected: newNineSliceEmpty(t),
-		SelectedFocused: newNineSliceEmpty(t), SelectingFocused: newNineSliceEmpty(t),
+		Unselected: newNineSliceEmpty(), DisabledUnselected: newNineSliceEmpty(),
+		Focused: newNineSliceEmpty(), Selecting: newNineSliceEmpty(),
+		Selected: newNineSliceEmpty(), DisabledSelected: newNineSliceEmpty(),
+		SelectedFocused: newNineSliceEmpty(), SelectingFocused: newNineSliceEmpty(),
 	}
 }
 
@@ -360,7 +359,7 @@ func isEntryImages(is *is.I, l *widget.List, images *widget.ListEntryImage) {
 func TestList_EntryImages(t *testing.T) {
 	is := is.New(t)
 
-	images := newEntryImages(t)
+	images := newEntryImages()
 	l := newList(t, widget.ListOpts.EntryImage(images), widget.ListOpts.Entries([]any{"a", "b"}),
 		widget.ListOpts.EntryLabelFunc(label))
 	isEntryImages(is, l, images)
@@ -392,7 +391,7 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	colors := *l.DefinedParams().EntryColor // the theme's, none given
 	l.DefinedParams().EntryColor, c.DefinedParams().List.EntryColor = nil, nil
 
-	themed, comboThemed := newEntryImages(t), newEntryImages(t)
+	themed, comboThemed := newEntryImages(), newEntryImages()
 	theme := &widget.Theme{
 		ListTheme:            &widget.ListParams{EntryColor: &colors, EntryImage: themed},
 		ListComboButtonTheme: &widget.ListComboButtonParams{List: &widget.ListParams{EntryColor: &colors, EntryImage: comboThemed}},
@@ -404,7 +403,7 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	c.Validate()
 	isEntryImages(is, c.List(), comboThemed) // a combo's list takes the combo's
 
-	given := newEntryImages(t)
+	given := newEntryImages()
 	l.DefinedParams().EntryImage, c.DefinedParams().List.EntryImage = given, given
 	l.Validate()
 	c.Validate()

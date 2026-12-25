@@ -33,8 +33,7 @@ func textTheme(t *testing.T, c color.Color) *widget.Theme {
 	return &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(t, 16), Color: c}}
 }
 
-func newThemedUI(t *testing.T, theme *widget.Theme) *ebitenui.UI {
-	t.Helper()
+func newThemedUI(theme *widget.Theme) *ebitenui.UI {
 	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer(), PrimaryTheme: theme}
 	ui.Update()
 	return ui
@@ -53,7 +52,7 @@ func TestUI_WindowContentsTakeTheThemeBeforeBeingAdded(t *testing.T) {
 	is := is.New(t)
 
 	theme := textTheme(t, color.White)
-	ui := newThemedUI(t, theme)
+	ui := newThemedUI(theme)
 	w, label := newTextWindow()
 	is.Equal(label.GetWidget().GetTheme(), nil) // in no UI
 
@@ -70,7 +69,7 @@ func TestUI_EachUIItsTheme(t *testing.T) {
 	is := is.New(t)
 
 	first, second := textTheme(t, color.White), textTheme(t, color.Black)
-	a, b := newThemedUI(t, first), newThemedUI(t, second)
+	a, b := newThemedUI(first), newThemedUI(second)
 	wa, la := newTextWindow()
 	wb, lb := newTextWindow()
 	a.AddWindow(wa)
@@ -122,7 +121,7 @@ func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 	is := is.New(t)
 
 	light, dark := textTheme(t, color.White), textTheme(t, color.Black)
-	ui := newThemedUI(t, light)
+	ui := newThemedUI(light)
 	w, label := newTextWindow()
 	w.SetLocation(image.Rect(0, 0, 100, 50))
 	ui.AddWindow(w)
@@ -139,7 +138,7 @@ func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 func TestUI_WindowTransition(t *testing.T) {
 	is := is.New(t)
 
-	ui := newThemedUI(t, textTheme(t, color.White))
+	ui := newThemedUI(textTheme(t, color.White))
 	w := widget.NewWindow(
 		widget.WindowOpts.Contents(widget.NewContainer()),
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}),

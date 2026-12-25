@@ -21,7 +21,7 @@ func touchButton(t *testing.T, touchscreen bool, opts ...widget.Opt) (b *widget.
 	d := uitest.Use(t)
 	d.Touchscreen = touchscreen
 	clicks, menus = new(int), new(int)
-	b = newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
+	b = newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
 		widget.ButtonOpts.WidgetOpts(append(opts, widget.Opts.ContextMenu(widget.NewContainer()))...))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	inUI(b) // a long press takes the press over in its UI
@@ -93,7 +93,7 @@ func TestTouch_LongPressDuration(t *testing.T) {
 	is := is.New(t)
 
 	_, _, menus, step := touchButton(t, true, widget.Opts.LongPressDuration(time.Second))
-	is.Equal(newButton(t).GetWidget().LongPressDuration(), 30)
+	is.Equal(newButton().GetWidget().LongPressDuration(), 30)
 	at := img.Pt(70, 40)
 	for range 59 {
 		step(at)
@@ -150,7 +150,7 @@ func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 
 	d := uitest.Use(t)
 	clicks := 0
-	b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
+	b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	update := func() {
 		updateOnce(b, &widget.UpdateObject{})
@@ -194,7 +194,7 @@ func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 
 	d := uitest.Use(t)
 	clicks, menus := 0, 0
-	b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
+	b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
 		widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(widget.NewContainer())))
 	b.SetLocation(img.Rect(0, 0, 100, 40))
 	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { menus++ })

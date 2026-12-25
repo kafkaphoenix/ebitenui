@@ -12,7 +12,7 @@ import (
 // theme, says which as it is validated, or as the part is given, rather
 // than failing later as it draws; in a UI, as the UI first runs.
 func TestWidgets_NameTheMissingPart(t *testing.T) {
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	face := loadFont(t)
 	box := &widget.CheckboxImage{Checked: ns, Unchecked: ns}
 	idle := &widget.ButtonTextColor{Idle: color.White}

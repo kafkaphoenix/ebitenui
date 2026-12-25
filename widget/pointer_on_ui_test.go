@@ -38,7 +38,7 @@ func TestHover_BackgroundsTakeThePointer(t *testing.T) {
 	sized := widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(60, 40))
 	panel := widget.NewPanel(sized)
 	plain := widget.NewContainer(sized)
-	through := widget.NewContainer(sized, widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
+	through := widget.NewContainer(sized, widget.ContainerOpts.BackgroundImage(newNineSliceEmpty()),
 		widget.ContainerOpts.WidgetOpts(widget.Opts.TrackHover(false)))
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("t"), widget.TabBookTabOpts.ContainerOpts(sized))
 	book := widget.NewTabBook(widget.TabBookOpts.Tabs(tab))
@@ -52,7 +52,7 @@ func TestHover_BackgroundsTakeThePointer(t *testing.T) {
 	is.Equal(tab.ComputedParams().BackgroundImage, theme.TabTheme.BackgroundImage)
 	is.True(onUI(t, ui, drv, center(tab.GetWidget().Rect)))
 
-	own := newNineSliceEmpty(t)
+	own := newNineSliceEmpty()
 	plain.SetBackgroundImage(own)
 	is.True(onUI(t, ui, drv, center(plain.GetWidget().Rect)))
 	plain.SetBackgroundImage(nil)

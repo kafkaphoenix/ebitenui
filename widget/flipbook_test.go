@@ -11,7 +11,7 @@ import (
 func TestFlipBook_SetPage_AlwaysRenderSingleWidget(t *testing.T) {
 	is := is.New(t)
 
-	f := newFlipBook(t)
+	f := newFlipBook()
 
 	pages := make([]*control, 0, 3)
 	var order []*control
@@ -26,7 +26,7 @@ func TestFlipBook_SetPage_AlwaysRenderSingleWidget(t *testing.T) {
 
 	for _, p := range expectedOrder {
 		f.SetPage(p)
-		render(f, t)
+		render(f)
 	}
 
 	is.Equal([]int{pages[0].renders, pages[1].renders, pages[2].renders}, []int{2, 1, 1})
@@ -34,12 +34,10 @@ func TestFlipBook_SetPage_AlwaysRenderSingleWidget(t *testing.T) {
 	is.Equal(order, expectedOrder)
 }
 
-func newFlipBook(t *testing.T, opts ...widget.FlipBookOpt) *widget.FlipBook {
-	t.Helper()
-
+func newFlipBook(opts ...widget.FlipBookOpt) *widget.FlipBook {
 	f := widget.NewFlipBook(opts...)
 	f.GetWidget().Queue().Run()
-	render(f, t)
+	render(f)
 	return f
 }
 

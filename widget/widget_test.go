@@ -6,7 +6,6 @@ import (
 	"fmt"
 	img "image"
 	"image/color"
-	"log"
 	"math"
 	"sync"
 	"testing"
@@ -21,8 +20,10 @@ import (
 	"github.com/matryer/is"
 )
 
+// notoSans is the tests' font, Noto Sans Regular.
+//
 //go:embed testdata/fonts/notosans-regular.ttf
-var data []byte
+var notoSans []byte
 
 type ValidatedRenderer interface {
 	Validate()
@@ -34,9 +35,6 @@ type simpleWidget struct {
 	preferredWidth  int
 	preferredHeight int
 }
-
-var loadFontOnce sync.Once
-var fontFace2 text.Face
 
 func newSimpleWidget(preferredWidth int, preferredHeight int, ld any) *simpleWidget {
 	return &simpleWidget{
@@ -74,57 +72,47 @@ func textTheme(t *testing.T) *widget.Theme {
 	return &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}}
 }
 
-func loadFont(t *testing.T) *text.Face {
-	t.Helper()
+// testFace is the tests' face, Noto Sans at 20 pixels, made once.
+var testFace = sync.OnceValues(func() (*text.Face, error) {
+	s, err := text.NewGoTextFaceSource(bytes.NewReader(notoSans))
+	if err != nil {
+		return nil, fmt.Errorf("the tests' font: %w", err)
+	}
+	var f text.Face = &text.GoTextFace{Source: s, Size: 20}
+	return &f, nil
+})
 
-	loadFontOnce.Do(func() {
-		s, err := text.NewGoTextFaceSource(bytes.NewReader(data))
-		if err != nil {
-			log.Fatal(err)
-		}
-
-		fontFace2 = &text.GoTextFace{
-			Source: s,
-			Size:   20,
-		}
-	})
-
-	return &fontFace2
+// loadFont returns the tests' face, Noto Sans at 20 pixels, the same one
+// for every test.
+func loadFont(tb testing.TB) *text.Face {
+	tb.Helper()
+	f, err := testFace()
+	if err != nil {
+		tb.Fatal(err)
+	}
+	return f
 }
 
-func newImageEmpty(t *testing.T) *ebiten.Image {
-	t.Helper()
-	return newImageEmptySize(1, 1, t)
-}
-
-func newImageEmptySize(width int, height int, t *testing.T) *ebiten.Image {
-	t.Helper()
-	return ebiten.NewImage(width, height)
-}
-
-func newNineSliceEmpty(t *testing.T) *image.NineSlice {
-	t.Helper()
-	return image.NewNineSliceSimple(newImageEmpty(t), 0, 0)
+// newNineSliceEmpty returns a nine-slice that draws nothing.
+func newNineSliceEmpty() *image.NineSlice {
+	return image.NewNineSliceSimple(ebiten.NewImage(1, 1), 0, 0)
 }
 
 // emptyView returns a scroll container's images, all empty.
-func emptyView(t *testing.T) *widget.ScrollContainerImage {
-	t.Helper()
-	return &widget.ScrollContainerImage{Idle: newNineSliceEmpty(t), Disabled: newNineSliceEmpty(t), Mask: newNineSliceEmpty(t)}
+func emptyView() *widget.ScrollContainerImage {
+	return &widget.ScrollContainerImage{Idle: newNineSliceEmpty(), Disabled: newNineSliceEmpty(), Mask: newNineSliceEmpty()}
 }
 
 // scrollView returns a scroll container of an empty content, its looks
 // empty.
-func scrollView(t *testing.T, opts ...widget.Opt) *widget.ScrollContainer {
-	t.Helper()
+func scrollView(opts ...widget.Opt) *widget.ScrollContainer {
 	return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()),
-		widget.ScrollContainerOpts.Image(emptyView(t)), widget.ScrollContainerOpts.WidgetOpts(opts...))
+		widget.ScrollContainerOpts.Image(emptyView()), widget.ScrollContainerOpts.WidgetOpts(opts...))
 }
 
 // emptySlider returns a scroll bar's images, all empty.
-func emptySlider(t *testing.T) *widget.SliderParams {
-	t.Helper()
-	return &widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}}
+func emptySlider() *widget.SliderParams {
+	return &widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}}
 }
 
 // clearColors returns a list's entry colors, all clear.
@@ -133,8 +121,7 @@ func clearColors() *widget.ListEntryColor {
 	return &widget.ListEntryColor{Unselected: c, Selected: c, DisabledUnselected: c, DisabledSelected: c, SelectedBackground: c, DisabledSelectedBackground: c}
 }
 
-func render(r ValidatedRenderer, t *testing.T) {
-	t.Helper()
+func render(r ValidatedRenderer) {
 	r.Validate()
 	screen := ebiten.NewImage(1, 1)
 	r.Render(screen)
@@ -331,7 +318,7 @@ func (in *testInput) point(d *uitest.Devices, x, y int, down bool) {
 func TestWidget_OnUpdate(t *testing.T) {
 	is := is.New(t)
 	var got []widget.HasWidget
-	b := newButton(t, widget.ButtonOpts.WidgetOpts(widget.Opts.OnUpdate(func(w widget.HasWidget) { got = append(got, w) })))
+	b := newButton(widget.ButtonOpts.WidgetOpts(widget.Opts.OnUpdate(func(w widget.HasWidget) { got = append(got, w) })))
 	_, drv := column(t, b)
 	b.GetWidget().Disabled = true
 	drv.Frames(1)

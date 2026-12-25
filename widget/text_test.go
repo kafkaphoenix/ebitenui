@@ -73,7 +73,7 @@ func TestText_LinkHover(t *testing.T) {
 
 	// Move the link right; it is hovered where it is now drawn.
 	tw.Label = "go further [link=home To=door]there[/link] now"
-	render(tw, t)
+	render(tw)
 
 	face := *loadFont(t)
 	before, _ := text.Measure("go further ", face, 0)
@@ -203,11 +203,11 @@ func TestText_FaceChangedInPlace(t *testing.T) {
 	face := *goFace
 	var tf text.Face = &face
 	tw := widget.NewText(widget.TextOpts.Text("Hello", &tf, color.White))
-	render(tw, t)
+	render(tw)
 	before := tw.Measurements().BoundingBoxWidth()
 
 	face.Size *= 2 // a new size, without SetFace
-	render(tw, t)
+	render(tw)
 
 	is.True(tw.Measurements().BoundingBoxWidth() > 1.5*before)                                    // measured again
 	is.True(slices.Equal(tw.Measurements().ProcessedLineGlyphs()[0], visibleGlyphs("Hello", tf))) // laid out again
@@ -220,12 +220,12 @@ func TestText_SetFaceLaysOutAgain(t *testing.T) {
 	limited.AddUnicodeRange('a', 'b') // 'c' falls back to the missing glyph
 	var tf text.Face = limited
 	tw := widget.NewText(widget.TextOpts.Text("abc", &tf, color.White))
-	render(tw, t)
+	render(tw)
 	before := slices.Clone(tw.Measurements().ProcessedLineGlyphs()[0])
 
 	limited.AddUnicodeRange('c', 'c') // the same metrics
 	tw.SetFace(&tf)
-	render(tw, t)
+	render(tw)
 
 	got := tw.Measurements().ProcessedLineGlyphs()[0]
 	is.True(slices.Equal(got, visibleGlyphs("abc", tf))) // laid out again
@@ -366,7 +366,7 @@ func newText(t *testing.T, label string, opts ...widget.TextOpt) *widget.Text {
 	t.Helper()
 
 	tw := widget.NewText(append(opts, widget.TextOpts.Text(label, loadFont(t), color.White))...)
-	render(tw, t)
+	render(tw)
 	return tw
 }
 
@@ -414,10 +414,10 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	content.AddChild(newSimpleWidget(100, 200, nil), tw)
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.Image(emptyView(t)),
+		widget.ScrollContainerOpts.Image(emptyView()),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
-	render(scroll, t)
+	render(scroll)
 	d := uitest.Use(t)
 	var layers input.Layers
 	layers.Setup([]input.Layerer{scroll})
@@ -433,7 +433,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	is.Equal(clicked, nil) // out of view: not clicked
 
 	scroll.ScrollTop = 1
-	render(scroll, t)
+	render(scroll)
 	press()
 	is.Equal(entered, []string{"away"}) // in view: hovered
 	is.Equal(clicked, []string{"away"}) // in view: clicked
@@ -467,7 +467,7 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 	area := widget.NewText(widget.TextOpts.Text(strings.Repeat("a line\n", 40), loadFont(t), color.White))
 	scroll := widget.NewScrollContainer(
 		widget.ScrollContainerOpts.Content(area),
-		widget.ScrollContainerOpts.Image(emptyView(t)),
+		widget.ScrollContainerOpts.Image(emptyView()),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
 	scroll.Validate()
@@ -632,7 +632,7 @@ func TestText_TagsLeftOpenEndWithTheLabel(t *testing.T) {
 	txt := newText(t, "[color=#ff0000]red [link=a]linked", widget.TextOpts.ProcessBBCode(true))
 	is.Equal(taggedWord(t, txt, "linked"), tagged{color.NRGBA{255, 0, 0, 255}, "a"})
 	txt.Label = "plain"
-	render(txt, t)
+	render(txt)
 	is.Equal(taggedWord(t, txt, "plain"), tagged{color.White, ""})
 	is.Equal(txt.OpenColorTags(), 0)
 }
@@ -687,7 +687,7 @@ func TestText_OtherTagsShownUnlessStripped(t *testing.T) {
 		is := is.New(t)
 		txt := newText(t, label)
 		txt.StripBBCode = true
-		render(txt, t)
+		render(txt)
 		is.Equal(shownLines(txt), []string{"bold in it"})
 	})
 }
@@ -750,7 +750,7 @@ func TestReuse_KeepsNothingDropped(t *testing.T) {
 	txt.Render(screen)
 	list := newChecklist(t, 200, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "a"}, widget.ChecklistItem{Label: "b"}, widget.ChecklistItem{Label: "c"}))
 	list.SetItems([]widget.ChecklistItem{{Label: "a"}})
-	render(list, t)
+	render(list)
 	for name, held := range map[string]bool{
 		"glyphs": heldPast(txt.Glyphs()), "line pieces": heldPast(txt.LinePieces()),
 		"line texts": heldPast(txt.Measurements().ProcessedLineTexts()), "lines": txt.Measurements().LinesHeld(),

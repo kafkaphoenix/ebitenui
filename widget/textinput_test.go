@@ -39,7 +39,7 @@ func TestTextInput_ChangedEvent(t *testing.T) {
 	}))
 
 	ti.SetText("foo")
-	render(ti, t)
+	render(ti)
 
 	is.Equal(eventArgs.InputText, "foo")
 }
@@ -53,8 +53,8 @@ func TestTextInput_ChangedEvent_OnlyOnce(t *testing.T) {
 	}))
 
 	ti.SetText("foo")
-	render(ti, t)
-	render(ti, t)
+	render(ti)
+	render(ti)
 
 	is.Equal(numEvents, 1)
 }
@@ -83,7 +83,7 @@ func TestTextInput_BackspaceAndDelete(t *testing.T) {
 			ti.SetText("foo")
 			ti.SetLastInputText(ti.GetText())
 			ti.SetCursorPosition(c.caret)
-			render(ti, t)
+			render(ti)
 			var told []string
 			ti.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.TextInputChangedEventArgs) {
 				told = append(told, a.InputText)
@@ -109,7 +109,7 @@ func TestTextInput_DoInsert(t *testing.T) {
 	ti.SetText("foo")
 	ti.SetLastInputText(ti.GetText())
 	ti.SetCursorPosition(1)
-	render(ti, t)
+	render(ti)
 
 	ti.Insert("ab€c")
 
@@ -193,7 +193,7 @@ func newTextInput(t *testing.T, opts ...widget.TextInputOpt) *widget.TextInput {
 		}),
 	}...)...)
 	ti.GetWidget().Queue().Run()
-	render(ti, t)
+	render(ti)
 	return ti
 }
 
@@ -329,11 +329,11 @@ func TestTextInput_CaretLook(t *testing.T) {
 	ti := widget.NewTextInput(widget.TextInputOpts.Face(loadFont(t)), widget.TextInputOpts.CaretWidth(4), widget.TextInputOpts.Color(colors))
 	ti.GetWidget().Rect = image.Rect(0, 0, 100, 20)
 	ti.Focus(true)
-	render(ti, t)
+	render(ti)
 	is.Equal(ti.CaretRect().Dx(), 4)
 	is.Equal(ti.CaretColor(), colors.Caret)
 	ti.GetWidget().Disabled = true
-	render(ti, t)
+	render(ti)
 	is.Equal(ti.CaretColor(), colors.DisabledCaret)
 }
 

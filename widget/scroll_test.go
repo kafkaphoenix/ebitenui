@@ -110,7 +110,7 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
 	a.GetWidget().Rect = img.Rect(0, 0, 200, 60)
-	render(a, t)
+	render(a)
 	view := a.ScrollContainer().ViewRect().Dy()
 	span := a.ScrollContainer().ContentRect().Dy() - view
 	if span <= 0 {
@@ -118,7 +118,7 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	}
 	from := scrolled(a.ScrollContainer())
 	wheel(uitest.Use(t), a, -1, -float64(span)/4)
-	render(a, t)
+	render(a)
 	if got, want := scrolled(a.ScrollContainer())-from, span/4; got != want {
 		t.Errorf("a quarter of the span scrolled %d pixels, want %d", got, want)
 	}

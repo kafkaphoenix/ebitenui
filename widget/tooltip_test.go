@@ -22,7 +22,7 @@ import (
 func TestTextToolTip_ThemeFallback(t *testing.T) {
 	is := is.New(t)
 
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	theme := &widget.Theme{TextTheme: &widget.TextParams{Face: loadFont(t), Color: color.White}, PanelTheme: &widget.PanelParams{BackgroundImage: ns}}
 	looks := func(tip *widget.ToolTip) (*widget.Text, any) {
 		tip.Content().GetWidget().SetTheme(theme)
@@ -41,7 +41,7 @@ func TestTextToolTip_ThemeFallback(t *testing.T) {
 
 	shared := *loadFont(t)
 	var face text.Face = &text.GoTextFace{Source: as[*text.GoTextFace](t, shared).Source, Size: 30}
-	own := newNineSliceEmpty(t)
+	own := newNineSliceEmpty()
 	txt, background = looks(widget.NewTextToolTip("tip", &face, color.Black, own))
 	is.True(txt.ComputedParams().Face == &face)
 	is.Equal(txt.ComputedParams().Color, color.Black)

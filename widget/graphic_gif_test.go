@@ -17,7 +17,7 @@ func TestGraphic_GIFFramesInUpdates(t *testing.T) {
 	frame := func() *image.Paletted {
 		return image.NewPaletted(image.Rect(0, 0, 2, 2), color.Palette{color.Black, color.White})
 	}
-	g := newGraphic(t, widget.GraphicOpts.GIF(&gif.GIF{
+	g := newGraphic(widget.GraphicOpts.GIF(&gif.GIF{
 		Image: []*image.Paletted{frame(), frame(), frame()},
 		Delay: []int{5, 10, 5},
 	}))

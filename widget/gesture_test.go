@@ -77,7 +77,7 @@ func TestWidget_AGestureEndsWithAnUpdateItsWidgetMissed(t *testing.T) {
 			for range 10 {
 				content.AddChild(newSimpleWidget(50, 20, nil))
 			}
-			s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(emptyView(t)),
+			s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(emptyView()),
 				widget.ScrollContainerOpts.DragToScroll(), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50),
 					widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 50})))
 			ui, drv := column(t, s)
@@ -160,7 +160,7 @@ func TestCarousel_ASwipeDroppedMarksAChangeShown(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 			d := uitest.Use(t)
-			c, pages := newCarousel(t, 3, widget.CarouselOpts.SlideTime(0))
+			c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 			rest := pages[0].GetWidget().Rect.Min.X
 			d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(200, 100), true
 			updateCarousel(c, 1)

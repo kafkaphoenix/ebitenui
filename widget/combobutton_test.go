@@ -13,7 +13,7 @@ import (
 func TestComboButton_ContentVisible_Click(t *testing.T) {
 	is := is.New(t)
 
-	b := newComboButton(t)
+	b := newComboButton()
 	_, drv := column(t, b)
 
 	drv.ClickIn(b.GetWidget().Rect)
@@ -23,18 +23,16 @@ func TestComboButton_ContentVisible_Click(t *testing.T) {
 	is.True(!b.ContentVisible())
 }
 
-func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboButton {
-	t.Helper()
-
+func newComboButton(opts ...widget.ComboButtonOpt) *widget.ComboButton {
 	b := widget.NewComboButton(append([]widget.ComboButtonOpt{
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{
-			Idle:    newNineSliceEmpty(t),
-			Pressed: newNineSliceEmpty(t),
+			Idle:    newNineSliceEmpty(),
+			Pressed: newNineSliceEmpty(),
 		})),
-		widget.ComboButtonOpts.Content(newButton(t)),
+		widget.ComboButtonOpts.Content(newButton()),
 	}, opts...)...) // opts over the defaults
 	b.GetWidget().Queue().Run()
-	render(b, t)
+	render(b)
 	return b
 }
 
@@ -44,12 +42,12 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	is := is.New(t)
 	content := newRecordingWidget(nil)
 	b := widget.NewComboButton(
-		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)})),
+		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()})),
 		widget.ComboButtonOpts.Content(content),
 	)
 	b.SetContentVisible(true)
 	content.drawnOn = nil
-	render(b, t)
+	render(b)
 	is.True(content.drawnOn != nil) // in no UI: at once
 
 	var order []string
@@ -119,12 +117,12 @@ func (b bareContent) GetWidget() *widget.Widget { return b.w }
 func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
 	is := is.New(t)
 	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 300)))
-	b := newComboButton(t, widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
+	b := newComboButton(widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
 	b.SetContentVisible(true)
-	render(b, t)
+	render(b)
 	is.Equal(tall.GetWidget().Rect.Dy(), 90)
 
-	bare := newComboButton(t, widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
+	bare := newComboButton(widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
 	bare.SetContentVisible(true)
-	render(bare, t)
+	render(bare)
 }

@@ -21,8 +21,7 @@ func TestButton_MouseEvents(t *testing.T) {
 	is := is.New(t)
 
 	var pressed, released, clicked int
-	b := newButton(t,
-		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)),
+	b := newButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)),
 		widget.ButtonOpts.PressedHandler(func(*widget.ButtonPressedEventArgs) { pressed++ }),
 		widget.ButtonOpts.ReleasedHandler(func(*widget.ButtonReleasedEventArgs) { released++ }),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicked++ }))
@@ -37,8 +36,8 @@ func TestButton_PreferredSizeBeforeValidation(t *testing.T) {
 	is := is.New(t)
 
 	buttonImage := &widget.ButtonImage{
-		Idle:    newNineSliceEmpty(t),
-		Pressed: newNineSliceEmpty(t),
+		Idle:    newNineSliceEmpty(),
+		Pressed: newNineSliceEmpty(),
 	}
 	b := widget.NewButton(
 		widget.ButtonOpts.Image(buttonImage),
@@ -75,15 +74,13 @@ func TestButton_PreferredSizeBeforeItsTheme(t *testing.T) {
 	is.True(w > 200) // all it needs given: validated, so sized by its label
 }
 
-func newButton(t *testing.T, opts ...widget.ButtonOpt) *widget.Button {
-	t.Helper()
-
+func newButton(opts ...widget.ButtonOpt) *widget.Button {
 	b := widget.NewButton(append(opts, widget.ButtonOpts.Image(&widget.ButtonImage{
-		Idle:    newNineSliceEmpty(t),
-		Pressed: newNineSliceEmpty(t),
+		Idle:    newNineSliceEmpty(),
+		Pressed: newNineSliceEmpty(),
 	}))...)
 	b.GetWidget().Queue().Run()
-	render(b, t)
+	render(b)
 	return b
 }
 
@@ -92,8 +89,8 @@ func newButton(t *testing.T, opts ...widget.ButtonOpt) *widget.Button {
 func TestButton_ContentUnderTheButton(t *testing.T) {
 	is := is.New(t)
 
-	inner := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}))
-	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}), widget.ButtonOpts.Content(inner))
+	inner := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}))
+	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}), widget.ButtonOpts.Content(inner))
 	theme := &widget.Theme{}
 	holder := widget.NewContainer()
 	holder.GetWidget().SetTheme(theme)
@@ -124,7 +121,7 @@ func TestButton_ContentLaidOutWhenNeeded(t *testing.T) {
 	is := is.New(t)
 
 	content := &placedWidget{simpleWidget: newSimpleWidget(10, 10, nil)}
-	b := newButton(t, widget.ButtonOpts.Content(content))
+	b := newButton(widget.ButtonOpts.Content(content))
 	screen := ebiten.NewImage(100, 100)
 	b.SetLocation(img.Rect(0, 0, 40, 20))
 	b.Render(screen)
@@ -154,9 +151,9 @@ func TestButton_GraphicBeforeText(t *testing.T) {
 		if first {
 			opts = append(opts, widget.ButtonOpts.GraphicBeforeText())
 		}
-		b := newButton(t, opts...)
+		b := newButton(opts...)
 		b.SetLocation(img.Rect(0, 0, 200, 40))
-		render(b, t)
+		render(b)
 		g, txt := b.Graphic().GetWidget().Rect, b.Text().GetWidget().Rect
 		is.Equal(g.Min.X < txt.Min.X, first)
 	}
@@ -179,9 +176,9 @@ func TestButton_SetTextLaidOutInItsFrame(t *testing.T) {
 func TestButton_TextOptions(t *testing.T) {
 	is := is.New(t)
 	colors := &widget.ButtonTextColor{Idle: color.White}
-	plain := newButton(t, widget.ButtonOpts.Text("go", loadFont(t), colors))
+	plain := newButton(widget.ButtonOpts.Text("go", loadFont(t), colors))
 	for _, bb := range []bool{false, true} {
-		b := newButton(t, widget.ButtonOpts.Text("[color=ff0000]go[/color]", loadFont(t), colors),
+		b := newButton(widget.ButtonOpts.Text("[color=ff0000]go[/color]", loadFont(t), colors),
 			widget.ButtonOpts.TextProcessBBCode(bb),
 			widget.ButtonOpts.TextPosition(widget.TextPositionStart, widget.TextPositionEnd))
 		w, _ := b.Text().PreferredSize()
@@ -198,9 +195,9 @@ func TestButton_GraphicPadding(t *testing.T) {
 	is := is.New(t)
 	icon := &widget.GraphicImage{Idle: ebiten.NewImage(16, 16)}
 	at := func(opts ...widget.ButtonOpt) int {
-		b := newButton(t, append(opts, widget.ButtonOpts.Graphic(icon))...)
+		b := newButton(append(opts, widget.ButtonOpts.Graphic(icon))...)
 		b.SetLocation(img.Rect(0, 0, 100, 40))
-		render(b, t)
+		render(b)
 		return b.IconRect().Min.X
 	}
 	is.Equal(at(), 42)
@@ -235,7 +232,7 @@ func TestButton_ClickedByCode(t *testing.T) {
 			if tc.toggle {
 				opts = append(opts, widget.ButtonOpts.ToggleMode())
 			}
-			b := newButton(t, opts...)
+			b := newButton(opts...)
 			_, drv := column(t, b)
 			b.GetWidget().Disabled = tc.disabled
 			drv.Frames(1)
@@ -277,7 +274,7 @@ func TestButton_AKeyPressKeepsItsHover(t *testing.T) {
 			if tc.toggle {
 				opts = append(opts, widget.ButtonOpts.ToggleMode())
 			}
-			b, other := newButton(t, opts...), newButton(t, widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
+			b, other := newButton(opts...), newButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
 			ui, drv := column(t, b, other)
 			drv.Cursor = img.Pt(600, 400)
 			if tc.over {
@@ -314,8 +311,7 @@ func TestButton_PressedByCode(t *testing.T) {
 	is := is.New(t)
 	pressedColor := color.RGBA{B: 255, A: 255}
 	presses, clicks := 0, 0
-	b := newButton(t,
-		widget.ButtonOpts.Text("b", loadFont(t), &widget.ButtonTextColor{Idle: color.White, Pressed: pressedColor}),
+	b := newButton(widget.ButtonOpts.Text("b", loadFont(t), &widget.ButtonTextColor{Idle: color.White, Pressed: pressedColor}),
 		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)),
 		widget.ButtonOpts.PressedHandler(func(*widget.ButtonPressedEventArgs) { presses++ }),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
@@ -404,7 +400,7 @@ func TestButton_ShowsItsState(t *testing.T) {
 			is := is.New(t)
 			images := map[string]*image.NineSlice{}
 			for _, n := range []string{"idle", "hover", "pressed", "pressed hover", "disabled", "pressed disabled"} {
-				images[n] = newNineSliceEmpty(t)
+				images[n] = newNineSliceEmpty()
 			}
 			opts := []widget.ButtonOpt{widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)), widget.ButtonOpts.Image(&widget.ButtonImage{
 				Idle: images["idle"], Hover: images["hover"], Pressed: images["pressed"], PressedHover: images["pressed hover"],
@@ -450,7 +446,7 @@ func TestButton_ShowsItsState(t *testing.T) {
 // its options does, with no text colors in the theme.
 func TestButton_ThemeGraphicShowsItsState(t *testing.T) {
 	is := is.New(t)
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	graphics := &widget.GraphicImage{Idle: ebiten.NewImage(8, 8), Hover: ebiten.NewImage(8, 8)}
 	b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
 	box := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
@@ -470,7 +466,7 @@ func TestButton_ThemeGraphicShowsItsState(t *testing.T) {
 // Validate would.
 func TestButton_SetImage(t *testing.T) {
 	is := is.New(t)
-	themed, own, other := newNineSliceEmpty(t), newNineSliceEmpty(t), newNineSliceEmpty(t)
+	themed, own, other := newNineSliceEmpty(), newNineSliceEmpty(), newNineSliceEmpty()
 	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: own, Pressed: own}),
 		widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
 	box := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

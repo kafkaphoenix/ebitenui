@@ -134,7 +134,7 @@ func TestSearchBar_ToggleImages(t *testing.T) {
 	is := is.New(t)
 	aa := &widget.GraphicImage{Idle: ebiten.NewImage(12, 12)}
 	re := &widget.GraphicImage{Idle: ebiten.NewImage(12, 12)}
-	face := &widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}
+	face := &widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}
 	s, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle(),
 		widget.SearchBarOpts.MatchCaseIcon(aa), widget.SearchBarOpts.RegexIcon(re), widget.SearchBarOpts.ToggleImage(face))
 	is.True(s.MatchCaseToggle().GraphicImage() == aa)

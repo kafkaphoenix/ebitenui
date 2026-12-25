@@ -146,8 +146,8 @@ func newTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 
 	tb := widget.NewTabBook(append(opts, []widget.TabBookOpt{
 		widget.TabBookOpts.TabButtonImage(&widget.ButtonImage{
-			Idle:    newNineSliceEmpty(t),
-			Pressed: newNineSliceEmpty(t),
+			Idle:    newNineSliceEmpty(),
+			Pressed: newNineSliceEmpty(),
 		}),
 		widget.TabBookOpts.TabButtonText(loadFont(t), &widget.ButtonTextColor{
 			Idle:     color.Transparent,
@@ -156,7 +156,7 @@ func newTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 	}...)...)
 
 	tb.GetWidget().Queue().Run()
-	render(tb, t)
+	render(tb)
 	return tb
 }
 
@@ -184,7 +184,7 @@ func newPlacedTabBook(t *testing.T, opts ...widget.TabBookOpt) *widget.TabBook {
 	}
 	tb := newTabBook(t, append([]widget.TabBookOpt{widget.TabBookOpts.Tabs(page("A", 60, 80), page("Longer", 100, 120)), widget.TabBookOpts.ContentSpacing(5)}, opts...)...)
 	tb.SetLocation(img.Rect(0, 0, 300, 200))
-	render(tb, t)
+	render(tb)
 	tb.Render(ebiten.NewImage(300, 200)) // on a screen its size: what scrolls lays out only where it shows
 	return tb
 }

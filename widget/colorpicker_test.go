@@ -47,7 +47,7 @@ func TestColorPicker_PickOnWheel(t *testing.T) {
 func TestColorPicker_Brightness(t *testing.T) {
 	is := is.New(t)
 
-	p, changes := newColorPicker(t, widget.ColorPickerOpts.InitialColor(color.NRGBA{255, 128, 0, 255}))
+	p, changes := newColorPicker(widget.ColorPickerOpts.InitialColor(color.NRGBA{255, 128, 0, 255}))
 	p.Slider().Current = 128
 	p.Update(&widget.UpdateObject{}) // the slider tells of it
 	p.GetWidget().Queue().Run()
@@ -61,9 +61,9 @@ func TestColorPicker_Brightness(t *testing.T) {
 func TestColorPicker_SetColor(t *testing.T) {
 	is := is.New(t)
 
-	p, changes := newColorPicker(t)
+	p, changes := newColorPicker()
 	p.SetColor(color.NRGBA{0, 0, 200, 255})
-	render(p, t)
+	render(p)
 
 	is.Equal(p.Color(), color.NRGBA{0, 0, 200, 255})
 	is.Equal(p.Slider().Current, 200)
@@ -139,10 +139,9 @@ func TestColorPicker_Spacing(t *testing.T) {
 
 // makeColorPicker makes a picker with a wheel 100 pixels wide, collecting
 // what it tells in changes.
-func makeColorPicker(t *testing.T, opts ...widget.ColorPickerOpt) (*widget.ColorPicker, *[]widget.ColorPickerChangedEventArgs) {
-	t.Helper()
+func makeColorPicker(opts ...widget.ColorPickerOpt) (*widget.ColorPicker, *[]widget.ColorPickerChangedEventArgs) {
 	var changes []widget.ColorPickerChangedEventArgs
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	p := widget.NewColorPicker(append([]widget.ColorPickerOpt{
 		widget.ColorPickerOpts.WheelSize(100),
 		widget.ColorPickerOpts.SliderHandle(&widget.ButtonImage{Idle: ns, Pressed: ns}, 10),
@@ -153,12 +152,11 @@ func makeColorPicker(t *testing.T, opts ...widget.ColorPickerOpt) (*widget.Color
 
 // newColorPicker makes a picker as makeColorPicker does, validated and
 // drawn in no UI.
-func newColorPicker(t *testing.T, opts ...widget.ColorPickerOpt) (*widget.ColorPicker, *[]widget.ColorPickerChangedEventArgs) {
-	t.Helper()
-	p, changes := makeColorPicker(t, opts...)
+func newColorPicker(opts ...widget.ColorPickerOpt) (*widget.ColorPicker, *[]widget.ColorPickerChangedEventArgs) {
+	p, changes := makeColorPicker(opts...)
 	p.Validate()
 	p.SetLocation(image.Rect(0, 0, 100, 130))
-	render(p, t)
+	render(p)
 	return p, changes
 }
 
@@ -166,7 +164,7 @@ func newColorPicker(t *testing.T, opts ...widget.ColorPickerOpt) (*widget.ColorP
 // worked by the stand-in devices.
 func shownColorPicker(t *testing.T, opts ...widget.ColorPickerOpt) (*widget.ColorPicker, *[]widget.ColorPickerChangedEventArgs, *uitest.Driver) {
 	t.Helper()
-	p, changes := makeColorPicker(t, opts...)
+	p, changes := makeColorPicker(opts...)
 	_, drv := column(t, p)
 	return p, changes, drv
 }
@@ -189,7 +187,7 @@ func near(a, b color.NRGBA) bool {
 func TestColorPicker_SwatchRadius(t *testing.T) {
 	is := is.New(t)
 
-	rounded, _ := newColorPicker(t, widget.ColorPickerOpts.Swatches(24, color.White), widget.ColorPickerOpts.SwatchRadius(6))
+	rounded, _ := newColorPicker(widget.ColorPickerOpts.Swatches(24, color.White), widget.ColorPickerOpts.SwatchRadius(6))
 	w, _ := rounded.SwatchFrames()[0][0].MinSize()
 	is.Equal(w, 12) // the outer frame: radius 6
 	w, _ = rounded.SwatchFrames()[1][1].MinSize()
@@ -198,7 +196,7 @@ func TestColorPicker_SwatchRadius(t *testing.T) {
 	w, _ = sw[0].Fill().MinSize()
 	is.Equal(w, 4) // the color: radius 2
 
-	square, _ := newColorPicker(t, widget.ColorPickerOpts.Swatches(24, color.White))
+	square, _ := newColorPicker(widget.ColorPickerOpts.Swatches(24, color.White))
 	is.True(swatchesOf(square)[0].Fill() == nil)
 }
 

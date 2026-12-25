@@ -16,7 +16,7 @@ import (
 func TestOptions_SetTheLook(t *testing.T) {
 	face := loadFont(t)
 	red := color.NRGBA{255, 0, 0, 255}
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	pad := &widget.Insets{Left: 7, Top: 3}
 	mark := ebiten.NewImage(3, 3)
 	page := func() widget.PreferredSizeLocateableWidget { return widget.NewText(widget.TextOpts.TextLabel("p")) }

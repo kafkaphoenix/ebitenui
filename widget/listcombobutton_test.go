@@ -255,19 +255,19 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 	l := widget.NewListComboButton(append(opts, []widget.ListComboButtonOpt{
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
 			Image: &widget.ButtonImage{
-				Idle:    newNineSliceEmpty(t),
-				Pressed: newNineSliceEmpty(t),
+				Idle:    newNineSliceEmpty(),
+				Pressed: newNineSliceEmpty(),
 			}},
 		),
 		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: emptyView(t),
-			Slider:               emptySlider(t),
+			ScrollContainerImage: emptyView(),
+			Slider:               emptySlider(),
 			EntryColor:           clearColors(),
 			EntryFace:            loadFont(t),
 		}),
 		widget.ListComboButtonOpts.Text(loadFont(t), &widget.GraphicImage{
-			Idle:     newImageEmpty(t),
-			Disabled: newImageEmpty(t),
+			Idle:     ebiten.NewImage(1, 1),
+			Disabled: ebiten.NewImage(1, 1),
 		}, &widget.ButtonTextColor{
 			Idle:     color.Transparent,
 			Disabled: color.Transparent,
@@ -275,7 +275,7 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 	}...)...)
 
 	l.GetWidget().Queue().Run()
-	render(l, t)
+	render(l)
 	return l
 }
 

@@ -71,7 +71,7 @@ func sameLook(a, b reflect.Value) bool {
 // every widget of its UI shares stays as it was.
 func TestThemes_WidgetsLeaveTheirThemeAsItWas(t *testing.T) {
 	img := ebiten.NewImage(4, 4)
-	nine := newNineSliceEmpty(t)
+	nine := newNineSliceEmpty()
 	red := color.NRGBA{255, 0, 0, 255}
 	for _, c := range []struct {
 		name string
@@ -145,7 +145,7 @@ func TestThemes_WidgetsLeaveTheirThemeAsItWas(t *testing.T) {
 // its theme's checkbox label over its labels.
 func TestThemes_PartialLooksMerge(t *testing.T) {
 	is := is.New(t)
-	nine := newNineSliceEmpty(t)
+	nine := newNineSliceEmpty()
 	red := color.NRGBA{255, 0, 0, 255}
 	theme := themes.GetBasicDarkTheme()
 	themed := func(w widget.PreferredSizeLocateableWidget) {
@@ -180,7 +180,7 @@ func TestThemes_PartialLooksMerge(t *testing.T) {
 	pi.Validate()
 	is.Equal(pi.ComputedParams().Color.Caret, pi.ComputedParams().Color.Idle) // the caret as the text
 
-	given, themedOnes := newNineSliceEmpty(t), newNineSliceEmpty(t)
+	given, themedOnes := newNineSliceEmpty(), newNineSliceEmpty()
 	icon, themedIcon := ebiten.NewImage(8, 8), ebiten.NewImage(8, 8)
 	full := &widget.ButtonImage{Idle: themedOnes, Hover: themedOnes, Pressed: themedOnes}
 	fullIcon := &widget.GraphicImage{Idle: themedIcon, Hover: themedIcon}

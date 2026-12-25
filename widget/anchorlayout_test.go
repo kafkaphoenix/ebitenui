@@ -20,7 +20,7 @@ func TestAnchorLayout_PreferredSize(t *testing.T) {
 		Bottom: 40,
 	}
 
-	l := newAnchorLayout(t, widget.AnchorLayoutOpts.Padding(padding))
+	l := newAnchorLayout(widget.AnchorLayoutOpts.Padding(padding))
 
 	wi := newSimpleWidget(35, 45, nil)
 
@@ -103,7 +103,7 @@ func TestAnchorLayout_Layout(t *testing.T) {
 		t.Run(strconv.Itoa(i), func(t *testing.T) {
 			is := is.New(t)
 
-			l := newAnchorLayout(t, widget.AnchorLayoutOpts.Padding(padding))
+			l := newAnchorLayout(widget.AnchorLayoutOpts.Padding(padding))
 
 			w := newSimpleWidget(ww, wh, test.ld)
 			l.Layout([]widget.PreferredSizeLocateableWidget{w}, rect)
@@ -160,8 +160,7 @@ func TestAnchorLayout_MaxSizeCapsTheWidget(t *testing.T) {
 	}
 }
 
-func newAnchorLayout(t *testing.T, opts ...widget.AnchorLayoutOpt) widget.Layouter {
-	t.Helper()
+func newAnchorLayout(opts ...widget.AnchorLayoutOpt) widget.Layouter {
 	l := widget.NewAnchorLayout(opts...)
 	return l
 }

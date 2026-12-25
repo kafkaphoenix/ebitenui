@@ -120,7 +120,7 @@ func TestList_PagesTurnByTheWheelAndKeys(t *testing.T) {
 	l, ui, drv, _ := pagedList(t, 10)
 	first := l.ShownEntries()
 	r := l.ScrollContainer().ViewRect()
-	drv.Cursor = image.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
+	drv.Cursor = center(r)
 	drv.WheelY = -1
 	drv.Frames(1)
 	second := l.ShownEntries()

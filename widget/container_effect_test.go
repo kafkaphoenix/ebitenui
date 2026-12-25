@@ -31,8 +31,7 @@ func (r *recordingWidget) Render(screen *ebiten.Image) {
 	}
 }
 
-func newRecordingContainer(t *testing.T) (*widget.Container, *recordingWidget) {
-	t.Helper()
+func newRecordingContainer() (*widget.Container, *recordingWidget) {
 	child := newRecordingWidget(nil)
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	c.AddChild(child)
@@ -45,7 +44,7 @@ func TestContainer_DrawsDirectlyWhenOpaque(t *testing.T) {
 	is := is.New(t)
 
 	screen := ebiten.NewImage(100, 100)
-	c, child := newRecordingContainer(t)
+	c, child := newRecordingContainer()
 	c.Render(screen)
 
 	is.Equal(c.Opacity(), float32(1))
@@ -57,7 +56,7 @@ func TestContainer_OpacityDrawsOffScreen(t *testing.T) {
 	is := is.New(t)
 
 	screen := ebiten.NewImage(100, 100)
-	c, child := newRecordingContainer(t)
+	c, child := newRecordingContainer()
 	c.SetOpacity(0.5)
 	c.Render(screen)
 
@@ -80,7 +79,7 @@ func TestContainer_EffectBufferFitsTheContainer(t *testing.T) {
 	is := is.New(t)
 
 	screen := ebiten.NewImage(1000, 600)
-	c, _ := newRecordingContainer(t)
+	c, _ := newRecordingContainer()
 	c.SetLocation(img.Rect(300, 200, 500, 300))
 	c.SetOpacity(0.5)
 	c.Render(screen)
@@ -107,7 +106,7 @@ func TestContainer_InvisibleKeepsNoBuffer(t *testing.T) {
 	is := is.New(t)
 
 	screen := ebiten.NewImage(100, 100)
-	c, _ := newRecordingContainer(t)
+	c, _ := newRecordingContainer()
 	c.SetOpacity(0.5)
 	c.Render(screen)
 	buffer := c.EffectBuffer()
@@ -138,7 +137,7 @@ func TestWindow_SetOpacity(t *testing.T) {
 func TestContainer_EmbeddedDrawsDirectly(t *testing.T) {
 	is := is.New(t)
 
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	for _, c := range []interface {
 		widget.Containerer
 		widget.Renderer
@@ -177,7 +176,7 @@ func Fragment(dst vec4, src vec2, color vec4) vec4 {
 func TestContainer_SetShader(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(100, 100)
-	c, child := newRecordingContainer(t)
+	c, child := newRecordingContainer()
 	shader := &widget.ContainerShader{Shader: passShader(t)}
 	c.SetShader(shader)
 	c.Render(screen)
@@ -202,7 +201,7 @@ func TestContainer_EmbeddedShaderIsOpaque(t *testing.T) {
 	is := is.New(t)
 
 	s := passShader(t)
-	p := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
+	p := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.BackgroundImage(newNineSliceEmpty()),
 		widget.ContainerOpts.Shader(&widget.ContainerShader{Shader: s}))
 	child := newRecordingWidget(nil)
 	p.AddChild(child)

@@ -148,7 +148,7 @@ func TestSlider_SnapsToTheNearer(t *testing.T) {
 // marks given in any order.
 func TestSlider_SnapsByKeysAndWheel(t *testing.T) {
 	is := is.New(t)
-	s := newSlider(t, widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.Marks(widget.SliderMark{Value: 100}, widget.SliderMark{Value: 0}, widget.SliderMark{Value: 50}),
+	s := newSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.Marks(widget.SliderMark{Value: 100}, widget.SliderMark{Value: 0}, widget.SliderMark{Value: 50}),
 		widget.SliderOpts.SnapToMarks(),
 		widget.SliderOpts.InitialCurrent(0))
 	s.Focus(true)

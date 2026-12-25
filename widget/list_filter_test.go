@@ -32,7 +32,7 @@ func TestList_Filter(t *testing.T) {
 
 	l := newList(t, widget.ListOpts.Entries(numbers(100)), widget.ListOpts.EntryLabelFunc(label))
 	l.SetFilter(containing("1"))
-	render(l, t)
+	render(l)
 	l.Render(ebiten.NewImage(200, 300))
 	is.Equal(len(l.ShownEntries()), 19) // 1, 10 to 19, 21, 31 ... 91
 	is.Equal(len(l.Entries()), 100)

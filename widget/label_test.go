@@ -15,7 +15,7 @@ func TestLabel_SetLabel(t *testing.T) {
 	l := newLabel(t)
 
 	l.Label = "foo"
-	render(l, t)
+	render(l)
 
 	is.Equal(labelText(l).Label, "foo")
 }
@@ -55,7 +55,7 @@ func newLabel(t *testing.T, opts ...widget.LabelOpt) *widget.Label {
 		Disabled: color.Black,
 	}))...)
 	l.GetWidget().Queue().Run()
-	render(l, t)
+	render(l)
 	return l
 }
 

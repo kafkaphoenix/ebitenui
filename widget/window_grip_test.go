@@ -122,7 +122,7 @@ func filledBy(child widget.PreferredSizeLocateableWidget) widget.WindowOpt {
 func TestWindow_ResizesOverWhatItHolds(t *testing.T) {
 	is := is.New(t)
 	resized := 0
-	w, ui, drv := gripWindow(t, filledBy(scrollView(t, widget.Opts.MinSize(200, 120))),
+	w, ui, drv := gripWindow(t, filledBy(scrollView(widget.Opts.MinSize(200, 120))),
 		widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
 	for _, c := range []struct {
 		at     func(r image.Rectangle) image.Point

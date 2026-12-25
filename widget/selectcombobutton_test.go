@@ -6,6 +6,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -77,18 +78,18 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 		widget.SelectComboButtonOpts.ComboButtonOpts(
 			widget.ComboButtonOpts.ButtonOpts(
 				widget.ButtonOpts.Image(&widget.ButtonImage{
-					Idle:    newNineSliceEmpty(t),
-					Pressed: newNineSliceEmpty(t),
+					Idle:    newNineSliceEmpty(),
+					Pressed: newNineSliceEmpty(),
 				}),
 				widget.ButtonOpts.TextAndImage("", loadFont(t), &widget.GraphicImage{
-					Idle:     newImageEmpty(t),
-					Disabled: newImageEmpty(t),
+					Idle:     ebiten.NewImage(1, 1),
+					Disabled: ebiten.NewImage(1, 1),
 				}, &widget.ButtonTextColor{
 					Idle:     color.Transparent,
 					Disabled: color.Transparent,
 				}),
 			),
-			widget.ComboButtonOpts.Content(newButton(t)),
+			widget.ComboButtonOpts.Content(newButton()),
 		),
 		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string {
 			result, _ := e.(string)
@@ -97,7 +98,7 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 	)...)
 
 	b.GetWidget().Queue().Run()
-	render(b, t)
+	render(b)
 	return b
 }
 
