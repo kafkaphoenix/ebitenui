@@ -4,7 +4,6 @@ import (
 	img "image"
 	"image/color"
 	"math"
-	"runtime"
 	"slices"
 	"sort"
 	"strings"
@@ -15,7 +14,7 @@ import (
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/internal/jsUtil"
+	"github.com/ebitenui/ebitenui/internal/browser"
 	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
@@ -630,11 +629,7 @@ func (t *TextInput) handlePointer() {
 		}
 	}
 
-	if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
-		dragStartDraw := min(t.cursorPosition, t.dragStartIndex)
-		dragEndDraw := max(t.cursorPosition, t.dragStartIndex)
-		jsUtil.SetCursorPosition(dragStartDraw, dragEndDraw)
-	}
+	browser.Select(min(t.cursorPosition, t.dragStartIndex), max(t.cursorPosition, t.dragStartIndex))
 }
 
 // press places the caret at index, where the left button goes down: with
@@ -890,9 +885,7 @@ func (t *TextInput) selectRunes(start, end int) {
 	}
 	t.cursorPosition = end
 	t.caret.ResetBlinking()
-	if runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
-		jsUtil.SetCursorPosition(min(start, end), max(start, end))
-	}
+	browser.Select(min(start, end), max(start, end))
 }
 
 // Backspace deletes the selection, or else the character before the caret;
@@ -1163,7 +1156,7 @@ func (t *TextInput) setText(text string, isJS bool) {
 	})
 	t.lastInputText = t.inputText
 	if isJS {
-		t.cursorPosition = jsUtil.GetCursorPosition()
+		t.cursorPosition = browser.CursorPosition()
 	} else {
 		t.CursorMoveEnd()
 	}
@@ -1181,8 +1174,8 @@ func (t *TextInput) Focus(focused bool) {
 	t.caret.resetBlinking()
 	t.focused = focused
 
-	if focused && !t.ime && runtime.GOOS == jsUtil.JS && runtime.GOARCH == jsUtil.WASM {
-		jsUtil.Prompt(t.mobileInputMode, "Please enter a value.", t.inputText, t.cursorPosition, t.widget.Rect.Min.Y, t.setJSText, t.SelectAll)
+	if focused && !t.ime {
+		browser.Prompt(t.mobileInputMode, t.inputText, t.cursorPosition, t.widget.Rect.Min.Y, t.setJSText, t.SelectAll)
 	}
 	if !focused {
 		t.endIME(true)
