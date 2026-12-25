@@ -208,31 +208,28 @@ func (st *State) updateKeys(s *Snapshot) (keyWent, padWent bool) {
 	// had the keys, and is no press here.
 	gained := st.KeyFocus && !st.hadKeyFocus && st.updated // the first update gains nothing
 	st.hadKeyFocus, st.updated = st.KeyFocus, true
-	st.anyKey = false
-	for k, p := range s.Keys {
-		if gained {
-			st.staleKeys[k] = p
-		}
-		st.staleKeys[k] = st.staleKeys[k] && p
-		p = p && st.KeyFocus && !st.staleKeys[k]
-		st.keyJust[k] = p && !st.keys[k]
-		st.keys[k] = p
-		st.anyKey = st.anyKey || p
-		keyWent = keyWent || st.keyJust[k]
-	}
-	st.anyButton = false
-	for b, p := range s.Buttons {
-		if gained {
-			st.staleButtons[b] = p
-		}
-		st.staleButtons[b] = st.staleButtons[b] && p
-		p = p && st.KeyFocus && !st.staleButtons[b]
-		st.buttonJust[b] = p && !st.buttons[b]
-		st.buttons[b] = p
-		st.anyButton = st.anyButton || p
-		padWent = padWent || st.buttonJust[b]
-	}
+	st.anyKey, keyWent = takePresses(s.Keys[:], st.staleKeys[:], st.keyJust[:], st.keys[:], st.KeyFocus, gained)
+	st.anyButton, padWent = takePresses(s.Buttons[:], st.staleButtons[:], st.buttonJust[:], st.buttons[:], st.KeyFocus, gained)
 	return keyWent, st.updateAxes(s) || padWent
+}
+
+// takePresses takes what the devices hold down, keys or buttons, into
+// held and just, those that went down this update, with the key focus:
+// one held as the focus was gained stays stale, up, until let go. It
+// reports whether any is held, and whether one went down.
+func takePresses(down, stale, just, held []bool, focus, gained bool) (anyHeld, went bool) {
+	for i, p := range down {
+		if gained {
+			stale[i] = p
+		}
+		stale[i] = stale[i] && p
+		p = p && focus && !stale[i]
+		just[i] = p && !held[i]
+		held[i] = p
+		anyHeld = anyHeld || p
+		went = went || just[i]
+	}
+	return anyHeld, went
 }
 
 // updateAxes takes the gamepads' sticks, with the key focus, reporting

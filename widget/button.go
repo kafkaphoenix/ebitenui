@@ -767,15 +767,9 @@ func (b *Button) handleSubmit() {
 // its corner, as it comes on or goes, or as the button is enabled or
 // disabled under it: its hover events tell of it only while it is enabled.
 func (b *Button) tellHover(off img.Point) {
-	changed, entered := b.hover.change(!b.widget.IsDisabled())
-	if !changed {
-		return
+	if e, entered := b.hover.change(!b.widget.IsDisabled(), b.CursorEnteredEvent, b.CursorExitedEvent); e != nil {
+		event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 	}
-	e := b.CursorExitedEvent
-	if entered {
-		e = b.CursorEnteredEvent
-	}
-	event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // showState colors the text and picks the graphic of the button's state:

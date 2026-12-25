@@ -99,15 +99,9 @@ func (o TextInputOptions) CursorExitedHandler(f TextInputCursorHoverHandlerFunc)
 // its corner, as it comes on or goes, or as the input is enabled or
 // disabled under it: its hover events tell of it only while it is enabled.
 func (t *TextInput) tellHover(off img.Point) {
-	changed, entered := t.hover.change(!t.widget.IsDisabled())
-	if !changed {
-		return
+	if e, entered := t.hover.change(!t.widget.IsDisabled(), t.CursorEnteredEvent, t.CursorExitedEvent); e != nil {
+		event.FireNew(e, t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 	}
-	e := t.CursorExitedEvent
-	if entered {
-		e = t.CursorEnteredEvent
-	}
-	event.FireNew(e, t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // pointerOpts are the widget options that track the pointer and the left
