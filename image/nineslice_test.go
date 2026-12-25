@@ -86,7 +86,10 @@ func Test_NewNineSliceBorder(t *testing.T) {
 }
 
 // A nine-slice is drawn when any of it lands on the image, and skipped when
-// none does; its options are set once to place it, then once for each tile.
+// none does. Moved by whole pixels alone, its tiles are drawn at once, its
+// options set once; scaled, mirrored, at a fraction of a pixel or filtered
+// linearly, tile by tile, its options set once to place it, then once for
+// each tile.
 func TestNineSlice_SkipsDrawingOffTheImage(t *testing.T) {
 	is := is.New(t)
 
@@ -101,7 +104,19 @@ func TestNineSlice_SkipsDrawingOffTheImage(t *testing.T) {
 		return count
 	}
 	at := func(x, y float64) func(*ebiten.DrawImageOptions) {
-		return func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(x, y) }
+		return func(o *ebiten.DrawImageOptions) {
+			o.GeoM.Translate(x, y)
+			o.Filter = ebiten.FilterLinear // tile by tile: each tile's options counted
+		}
+	}
+	nearest := func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(120, 120) }
+	is.Equal(calls(nearest), 1) // drawn, its tiles at once
+	for _, apart := range []func(*ebiten.DrawImageOptions){
+		func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(120.5, 120) }, // a fraction of a pixel
+		func(o *ebiten.DrawImageOptions) { o.GeoM.Scale(2, 2); o.GeoM.Translate(120, 120) },
+		func(o *ebiten.DrawImageOptions) { o.GeoM.Scale(-1, 1); o.GeoM.Translate(150, 120) },
+	} {
+		is.Equal(calls(apart), 10) // tile by tile, each kept to its own pixels
 	}
 
 	is.Equal(calls(at(120, 120)), 10) // inside
@@ -113,5 +128,6 @@ func TestNineSlice_SkipsDrawingOffTheImage(t *testing.T) {
 	is.Equal(calls(func(o *ebiten.DrawImageOptions) {
 		o.GeoM.Scale(-1, 1) // mirrored onto the left of x
 		o.GeoM.Translate(110, 120)
+		o.Filter = ebiten.FilterLinear
 	}), 10)
 }

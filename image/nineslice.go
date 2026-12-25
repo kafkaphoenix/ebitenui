@@ -3,6 +3,7 @@ package image
 import (
 	"image"
 	"image/color"
+	"math"
 	"sync"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -19,8 +20,11 @@ type NineSlice struct {
 	fill        color.Color // the color NewNineSliceColor fills with
 
 	init  sync.Once
-	tiles [9]*ebiten.Image
-	op    ebiten.DrawImageOptions // reused by drawTile
+	tiles [9]*ebiten.Image        // for a draw filtered linearly, tile by tile
+	op    ebiten.DrawImageOptions // the caller's, worked out once a draw
+	quads [9 * 4]ebiten.Vertex    // the tiles drawn at once
+	order [9 * 6]uint16           // their triangles
+	triOp ebiten.DrawTrianglesOptions
 }
 
 // Border is a nine-slice's border: the width of each side and its color.
@@ -186,14 +190,73 @@ func NewImageColor(c color.Color) *ebiten.Image {
 	return i
 }
 
-// Draw draws n onto screen, with the size specified by width and height. If optsFunc is not nil, it is used to set
-// DrawImageOptions for each tile drawn. Nothing is drawn when n would land wholly outside screen's bounds.
+// Draw draws n onto screen, with the size specified by width and height. If optsFunc is not nil, it sets the
+// DrawImageOptions n is drawn with: their GeoM places n, after each tile's own place in it, and their color scale,
+// blend and filter apply to every tile. Nothing is drawn when n would land wholly outside screen's bounds. Moved by
+// whole pixels alone, as widgets are, its tiles are drawn in one call, optsFunc called once; otherwise, scaled,
+// turned, at a fraction of a pixel or filtered linearly, tile by tile, each tile's sampling kept to it so that none
+// takes its neighbors' pixels at its edges, optsFunc called again for each.
 func (n *NineSlice) Draw(screen *ebiten.Image, width int, height int, optsFunc DrawImageOptionsFunc) {
 	if n.transparent || !n.lands(screen, width, height, optsFunc) {
 		return
 	}
+	if n.op.Filter != ebiten.FilterNearest || !wholePixels(&n.op.GeoM) {
+		n.drawTiles(screen, width, height, optsFunc)
+		return
+	}
+	n.drawAtOnce(screen, width, height)
+}
 
-	n.drawTiles(screen, width, height, optsFunc)
+// wholePixels reports whether g only moves by whole pixels: each fragment
+// then samples the middle of a pixel of its own tile.
+func wholePixels(g *ebiten.GeoM) bool {
+	x, y := g.Element(0, 2), g.Element(1, 2)
+	return g.Element(0, 0) == 1 && g.Element(0, 1) == 0 && g.Element(1, 0) == 0 && g.Element(1, 1) == 1 &&
+		x == math.Trunc(x) && y == math.Trunc(y)
+}
+
+// drawAtOnce draws n's tiles as quads of one triangle list from its image,
+// in the options lands worked out: each tile's corners placed by them, the
+// middle ones stretched, its color scaled.
+func (n *NineSlice) drawAtOnce(screen *ebiten.Image, width int, height int) {
+	g, cs := &n.op.GeoM, &n.op.ColorScale
+	r, gr, b, a := cs.R(), cs.G(), cs.B(), cs.A()
+	origin := n.image.Bounds().Min
+	quads, order := n.quads[:0], n.order[:0]
+	var base uint16 // the next quad's first vertex
+	sy, ty := origin.Y, 0
+	for row, sh := range n.heights {
+		th := sh
+		if row == 1 {
+			th = height - n.heights[0] - n.heights[2]
+		}
+		sx, tx := origin.X, 0
+		for col, sw := range n.widths {
+			tw := sw
+			if col == 1 {
+				tw = width - n.widths[0] - n.widths[2]
+			}
+			if sw > 0 && sh > 0 && tw > 0 && th > 0 {
+				for _, c := range [4][2]int{{0, 0}, {1, 0}, {0, 1}, {1, 1}} {
+					x, y := g.Apply(float64(tx+c[0]*tw), float64(ty+c[1]*th))
+					quads = append(quads, ebiten.Vertex{
+						DstX: float32(x), DstY: float32(y),
+						SrcX: float32(sx + c[0]*sw), SrcY: float32(sy + c[1]*sh),
+						ColorR: r, ColorG: gr, ColorB: b, ColorA: a,
+					})
+				}
+				order = append(order, base, base+1, base+2, base+1, base+3, base+2)
+				base += 4
+			}
+			sx, tx = sx+sw, tx+tw
+		}
+		sy, ty = sy+sh, ty+th
+	}
+	if len(order) == 0 {
+		return
+	}
+	n.triOp.Blend, n.triOp.ColorScaleMode = n.op.Blend, ebiten.ColorScaleModePremultipliedAlpha
+	screen.DrawTriangles(quads, order, n.image, &n.triOp)
 }
 
 // lands reports whether n, drawn width by height with optsFunc, covers any of screen's bounds.
@@ -271,10 +334,6 @@ func (n *NineSlice) drawTile(screen *ebiten.Image, tile *ebiten.Image, tx int, t
 }
 
 func (n *NineSlice) createTiles() {
-	defer func() {
-		n.image = nil
-	}()
-
 	n.tiles = [9]*ebiten.Image{}
 
 	if n.centerOnly() {
