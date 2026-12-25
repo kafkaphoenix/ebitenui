@@ -173,10 +173,15 @@ func TestSetters_TellOnlyOfAChange(t *testing.T) {
 // select combo button, a label and a text, as bytes too; a text's face and
 // padding; a prompt's text and the key it shows; a checklist's title, an
 // item added to it and an item's detail; a button's graphic for one of
-// another size.
+// another size; a widget's own theme, and a container's, which reaches what
+// it holds.
 func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 	type built = func() (widget.PreferredSizeLocateableWidget, func())
 	large := text.Face(uitest.Face(40))
+	largeText := *themes.GetBasicDarkTheme() // the dark theme, its texts in a larger face
+	params := *largeText.TextTheme
+	params.Face = &large
+	largeText.TextTheme = &params
 	for _, c := range []struct {
 		name string
 		make built
@@ -240,6 +245,15 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 			b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"), widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: ebiten.NewImage(10, 10)}))
 			return b, func() { b.SetGraphicImage(&widget.GraphicImage{Idle: ebiten.NewImage(60, 60)}) }
 		}},
+		{"a widget's theme", func() (widget.PreferredSizeLocateableWidget, func()) {
+			txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+			return txt, func() { txt.GetWidget().SetTheme(&largeText) }
+		}},
+		{"a container's theme, to what it holds", func() (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+			c.AddChild(widget.NewText(widget.TextOpts.TextLabel("short")))
+			return c, func() { c.GetWidget().SetTheme(&largeText) }
+		}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
@@ -253,6 +267,19 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 			is.Equal(w.GetWidget().Rect.Size(), img.Pt(pw, ph))
 		})
 	}
+}
+
+// A widget given again the theme it has asks for no layout: its look is
+// as it was.
+func TestSetters_SameThemeLaysNothingOut(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+	_, drv := column(t, txt)
+	theme := themes.GetBasicLightTheme()
+	txt.GetWidget().SetTheme(theme)
+	drv.Frames(1) // laid out in it
+	txt.GetWidget().SetTheme(theme)
+	is.Equal(len(stateOf(txt).Relayouts()), 0)
 }
 
 // inTheme puts w in the dark theme's UI on a 640 by 480 screen, drawn

@@ -1279,9 +1279,19 @@ func (w *Widget) In(x, y int) bool {
 }
 
 // SetTheme sets the widget's own theme, over its parent's and its UI's
-// (GetTheme).
+// (GetTheme). A widget validated already, as in a UI, takes it at once,
+// with what it holds, laid out for it in the frame it comes, as a UI takes
+// a new PrimaryTheme; one not yet takes it as it is validated.
 func (w *Widget) SetTheme(theme *Theme) {
+	if theme == w.theme {
+		return
+	}
 	w.theme = theme
+	v, ok := w.self.(interface{ Validate() })
+	if top, in := w.root().self.(interface{ IsValidated() bool }); ok && in && top.IsValidated() {
+		v.Validate()
+		w.relayoutTree()
+	}
 }
 
 // GetTheme returns the widget's theme: its own, or else its parent's, or

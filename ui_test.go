@@ -108,6 +108,63 @@ func TestUI_WindowAddedBeforeTheFirstUpdate(t *testing.T) {
 	is.Equal(label.GetWidget().GetTheme(), theme)
 }
 
+// A theme switched after the UI's update, as a handler or the game's own
+// update switches it, has the UI laid out for it as that frame draws: a
+// text in the new theme's larger face, in the container or an open window,
+// is as tall as it prefers; a text wrapping at the room a label beside it
+// leaves, narrower as the label grows, is as tall as its lines there, laid
+// out again once placed.
+func TestUI_ThemeSwitchedLaidOutInItsFrame(t *testing.T) {
+	alone := func() (*widget.Container, *widget.Text) {
+		txt := widget.NewText(widget.TextOpts.TextLabel("Hello"))
+		holder := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+		holder.AddChild(txt)
+		return holder, txt
+	}
+	for _, c := range []struct {
+		name     string
+		inWindow bool
+		build    func() (holder *widget.Container, checked *widget.Text)
+	}{
+		{"in the container", false, alone},
+		{"in a window", true, alone},
+		{"wrapping beside a label", false, func() (*widget.Container, *widget.Text) {
+			wrapping := widget.NewText(widget.TextOpts.TextLabel("a text far longer than the room the label leaves it"),
+				widget.TextOpts.Overflow(widget.TextOverflowWrap))
+			holder := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(2),
+				widget.GridLayoutOpts.Stretch([]bool{false, true}, nil), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440}))))
+			holder.AddChild(widget.NewText(widget.TextOpts.TextLabel("Name")), wrapping)
+			return holder, wrapping
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			holder, checked := c.build()
+			ui := &ebitenui.UI{Container: holder, PrimaryTheme: textTheme(color.White)}
+			if c.inWindow {
+				ui.Container = widget.NewContainer()
+				w := widget.NewWindow(widget.WindowOpts.Contents(holder))
+				w.SetLocation(image.Rect(0, 0, 300, 200))
+				ui.AddWindow(w)
+			}
+			var next *widget.Theme
+			drv := uitest.New(t, 640, 480, func() {
+				ui.Update()
+				if next != nil {
+					ui.PrimaryTheme, next = next, nil
+				}
+			}, ui.Draw)
+			drv.Frames(1)
+			was := checked.GetWidget().Rect.Dy()
+			next = &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(32), Color: color.White}}
+			drv.Frames(1)
+			_, h := checked.PreferredSize()
+			is.True(h > was) // the larger face
+			is.Equal(checked.GetWidget().Rect.Dy(), h)
+		})
+	}
+}
+
 // An open window follows the UI's theme when it changes.
 func TestUI_WindowsFollowThemeChanges(t *testing.T) {
 	is := is.New(t)
