@@ -334,7 +334,10 @@ func (o TextOptions) Position(h TextPosition, v TextPosition) TextOpt {
 }
 
 // ProcessBBCode sets whether the text takes these BBCode tags:
-//   - [color=#FFFFFF]text[/color] draws text in a color;
+//   - [color=#FFFFFF]text[/color] draws text in a color, written as CSS
+//     writes it: an optional # and three, four, six or eight hex digits
+//     (#fff, #ffff, #ffffff, #ffffffff; colorutil.HexToColor); a color
+//     tag naming no color keeps the color it is in;
 //   - [link=id name1=value1 ... nameN=valueN]text[/link] makes text a link,
 //     telling its handlers its id, its arguments, named in lower case, and
 //     its text.
