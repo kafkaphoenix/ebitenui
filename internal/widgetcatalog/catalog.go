@@ -147,8 +147,7 @@ func Entries() []Entry {
 				rows[i] = i
 			}
 			return shown(widget.NewTable(widget.TableOpts.Rows(rows), widget.TableOpts.WidgetOpts(widget.Opts.MinSize(200, 100)),
-				widget.TableOpts.Columns(widget.TableColumn{Header: "Rank", Text: func(r any) string { return strconv.Itoa(rank(r)) },
-					Compare: func(a, b any) int { return rank(a) - rank(b) }})))
+				widget.TableOpts.Columns(widget.TableColumn{Header: "Rank", Text: func(r any) string { return strconv.Itoa(rank(r)) }})))
 		}},
 		{Widget: "Text", Make: func() Built { return shown(Line("Hello")) }},
 		{Widget: "Text", Name: "links", Make: func() Built {

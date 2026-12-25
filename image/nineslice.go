@@ -278,10 +278,8 @@ func (n *NineSlice) lands(screen *ebiten.Image, width int, height int, optsFunc 
 func (n *NineSlice) drawTiles(screen *ebiten.Image, width int, height int, optsFunc DrawImageOptionsFunc) {
 	n.init.Do(n.createTiles)
 
-	sy := 0
 	ty := 0
 	for r, sh := range n.heights {
-		sx := 0
 		tx := 0
 
 		var th int
@@ -301,11 +299,9 @@ func (n *NineSlice) drawTiles(screen *ebiten.Image, width int, height int, optsF
 
 			n.drawTile(screen, n.tiles[r*3+c], tx, ty, sw, sh, tw, th, optsFunc)
 
-			sx += sw
 			tx += tw
 		}
 
-		sy += sh
 		ty += th
 	}
 }
@@ -336,11 +332,6 @@ func (n *NineSlice) drawTile(screen *ebiten.Image, tile *ebiten.Image, tx int, t
 func (n *NineSlice) createTiles() {
 	n.tiles = [9]*ebiten.Image{}
 
-	if n.centerOnly() {
-		n.tiles[1*3+1] = n.image
-		return
-	}
-
 	minSize := n.image.Bounds().Min
 
 	sy := minSize.Y
@@ -356,15 +347,6 @@ func (n *NineSlice) createTiles() {
 		}
 		sy += sh
 	}
-}
-
-func (n *NineSlice) centerOnly() bool {
-	if n.widths[0] > 0 || n.widths[2] > 0 || n.heights[0] > 0 || n.heights[2] > 0 {
-		return false
-	}
-
-	w, h := n.image.Bounds().Dx(), n.image.Bounds().Dy()
-	return n.widths[1] == w && n.heights[1] == h
 }
 
 // MinSize returns the minimum width and height to draw n correctly. If n is drawn with a smaller size,
