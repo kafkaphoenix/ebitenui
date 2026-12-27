@@ -127,7 +127,7 @@ type Window struct {
 	blockLower     bool
 	pressRect      image.Rectangle // where the window was placed as the press dragging or resizing it began
 	edges          [3]input.Layer  // a resizeable window's right and bottom edges and its corner, over its contents
-	init           *MultiOnce
+	init           *multiOnce
 
 	// The transition in and out, if any (see window_transition.go).
 	transition      *WindowTransition
@@ -160,7 +160,7 @@ func NewWindow(opts ...WindowOpt) *Window {
 		ResizeEvent:    &event.Event{},
 		ClosedEvent:    &event.Event{},
 		MinimizedEvent: &event.Event{},
-		init:           &MultiOnce{},
+		init:           &multiOnce{},
 		blockLower:     true,
 	}
 	w.init.Append(w.createWidget)

@@ -43,7 +43,7 @@ type ScrollContainer struct {
 	wheelStep           func() int  // the pixels a notch of the wheel scrolls; nil for a third of the view
 	focusAt             float64     // where a widget the focus moves to goes down the view, as ScrollVisible's p; below 0, as little a scroll as shows it
 
-	init      *MultiOnce
+	init      *multiOnce
 	widget    *Widget
 	renderBuf *image.MaskedRenderBuffer
 }
@@ -118,7 +118,7 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 		ScrollMovedEvent: &event.Event{},
 		focusAt:          -1,
 
-		init: &MultiOnce{},
+		init: &multiOnce{},
 
 		renderBuf: image.NewMaskedRenderBuffer(),
 	}

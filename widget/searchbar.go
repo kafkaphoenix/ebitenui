@@ -68,7 +68,7 @@ type SearchBar struct {
 	caseToggle  *Button // nil without
 	regexToggle *Button // nil without
 
-	init *MultiOnce
+	init *multiOnce
 }
 
 // SearchBarChangedEventArgs tell the search typed and how it matches: of
@@ -144,7 +144,7 @@ func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 		ChangedEvent: &event.Event{},
 		delay:        250 * time.Millisecond,
 		matcher:      newSearchMatcher("", false, false),
-		init:         &MultiOnce{},
+		init:         &multiOnce{},
 	}
 	for _, o := range opts {
 		o(s)

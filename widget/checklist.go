@@ -129,7 +129,7 @@ type Checklist struct {
 	drawOpts ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *MultiOnce
+	init       *multiOnce
 	widget     *Widget
 }
 
@@ -183,7 +183,7 @@ func NewChecklist(opts ...ChecklistOpt) *Checklist {
 		pressed:          -1,
 		focused:          -1,
 		focusMap:         map[FocusDirection]Focuser{},
-		init:             &MultiOnce{},
+		init:             &multiOnce{},
 	}
 	c.init.Append(c.createWidget)
 	for _, o := range opts {

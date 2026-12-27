@@ -57,7 +57,7 @@ type Button struct {
 	graphicFirst bool // the graphic before the text, not after it
 	validated    bool
 
-	init              *MultiOnce
+	init              *multiOnce
 	widget            *Widget
 	container         *Container
 	graphic           *Graphic
@@ -201,7 +201,7 @@ func NewButton(opts ...ButtonOpt) *Button {
 		CursorExitedEvent:  &event.Event{},
 		StateChangedEvent:  &event.Event{},
 
-		init: &MultiOnce{},
+		init: &multiOnce{},
 
 		focusMap: make(map[FocusDirection]Focuser),
 	}

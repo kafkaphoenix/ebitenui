@@ -13,7 +13,7 @@ type FlipBook struct {
 	containerOpts    []ContainerOpt
 	anchorLayoutOpts []AnchorLayoutOpt
 
-	init          *MultiOnce
+	init          *multiOnce
 	container     *Container
 	removeCurrent RemoveChildFunc
 }
@@ -32,7 +32,7 @@ var FlipBookOpts FlipBookOptions
 // NewFlipBook constructs a new FlipBook configured with opts.
 func NewFlipBook(opts ...FlipBookOpt) *FlipBook {
 	f := &FlipBook{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	f.init.Append(f.createWidget)

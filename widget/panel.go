@@ -19,7 +19,7 @@ type Panel struct {
 // NewPanel makes a panel from opts, a container's options.
 func NewPanel(opts ...ContainerOpt) *Panel {
 	c := &Panel{}
-	c.init = &MultiOnce{}
+	c.init = &multiOnce{}
 
 	c.init.Append(c.createWidget)
 	c.themedBackground = panelBackground

@@ -71,7 +71,7 @@ func (o TabBookTabOptions) Label(label string) TabBookTabOpt {
 // book's room for pages.
 func NewTabBookTab(opts ...TabBookTabOpt) *TabBookTab {
 	c := &TabBookTab{}
-	c.init = &MultiOnce{}
+	c.init = &multiOnce{}
 	c.init.Append(c.createWidget)
 	c.themedBackground = tabBackground // without its own
 

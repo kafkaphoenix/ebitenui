@@ -52,7 +52,7 @@ type Slider struct {
 
 	ChangedEvent *event.Event
 
-	init      *MultiOnce
+	init      *multiOnce
 	widget    *Widget
 	handle    *Button
 	trackTint ebiten.ColorScale // the track drawn tinted, as a color picker's brightness track: the identity by default
@@ -132,7 +132,7 @@ func NewSlider(opts ...SliderOpt) *Slider {
 
 		ChangedEvent: &event.Event{},
 
-		init:     &MultiOnce{},
+		init:     &multiOnce{},
 		focusMap: make(map[FocusDirection]Focuser),
 	}
 

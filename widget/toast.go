@@ -43,7 +43,7 @@ type Toast struct {
 	textOpts       []TextOpt
 	dismissible    bool
 
-	init      *MultiOnce
+	init      *multiOnce
 	container *Container
 	text      *Text
 	message   string
@@ -78,7 +78,7 @@ var ToastOpts ToastOptions
 
 // NewToast returns a toast, hidden.
 func NewToast(opts ...ToastOpt) *Toast {
-	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration, init: &MultiOnce{}}
+	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration, init: &multiOnce{}}
 	t.init.Append(t.createWidget)
 	for _, o := range opts {
 		o(t)

@@ -16,7 +16,7 @@ type Caret struct {
 	Color         color.Color
 	blinkInterval time.Duration
 
-	init   *MultiOnce
+	init   *multiOnce
 	widget *Widget
 
 	// The color's image, made again only as the color changes, and how it
@@ -48,7 +48,7 @@ func NewCaret(opts ...CaretOpt) *Caret {
 	c := &Caret{
 		blinkInterval: 450 * time.Millisecond,
 
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 	c.resetBlinking()
 

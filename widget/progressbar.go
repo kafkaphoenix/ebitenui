@@ -130,7 +130,7 @@ type ProgressBar struct {
 
 	hovering bool // the pointer over the bar: its images' Hover shown
 
-	init   *MultiOnce
+	init   *multiOnce
 	widget *Widget
 }
 
@@ -168,7 +168,7 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 		FilledEvent:       &event.Event{},
 		EmptiedEvent:      &event.Event{},
 		MarkPassedEvent:   &event.Event{},
-		init:              &MultiOnce{},
+		init:              &multiOnce{},
 	}
 
 	pb.init.Append(pb.createWidget)

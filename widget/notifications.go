@@ -30,7 +30,7 @@ type Notifications struct {
 	toastOpts     []ToastOpt
 	containerOpts []ContainerOpt
 
-	init      *MultiOnce
+	init      *multiOnce
 	container *Container
 	toasts    []*Toast // made as needed, up to the limit, and reused
 	waiting   []notice
@@ -56,7 +56,7 @@ var NotificationsOpts NotificationsOptions
 
 // NewNotifications returns notifications showing nothing.
 func NewNotifications(opts ...NotificationsOpt) *Notifications {
-	n := &Notifications{limit: 1, init: &MultiOnce{}}
+	n := &Notifications{limit: 1, init: &multiOnce{}}
 	n.init.Append(n.createWidget)
 	for _, o := range opts {
 		o(n)

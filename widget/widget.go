@@ -1158,11 +1158,6 @@ func (w *Widget) setLookMin(size *image.Point) {
 	}
 }
 
-// SetLocation sets w's position to rect. This is usually not called directly, but by a layout.
-func (w *Widget) SetLocation(rect image.Rectangle) {
-	w.Rect = rect
-}
-
 // ElevateToNewInputLayer adds l to the top of layers, the widget's UI's
 // input layer stack, and makes it the widget's input layer. Presses there
 // reach the widget, not those under it; the pointer on it still reaches the

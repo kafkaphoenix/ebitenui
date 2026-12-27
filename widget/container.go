@@ -27,7 +27,7 @@ type Container struct {
 
 	closeEphemeralWindows bool
 
-	init     *MultiOnce
+	init     *multiOnce
 	widget   *Widget
 	children []PreferredSizeLocateableWidget
 
@@ -72,7 +72,7 @@ type PreferredSizeLocateableWidget interface {
 // NewContainer makes a container with the given options.
 func NewContainer(opts ...ContainerOpt) *Container {
 	c := &Container{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	c.init.Append(c.createWidget)

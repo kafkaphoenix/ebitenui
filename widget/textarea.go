@@ -53,7 +53,7 @@ type TextArea struct {
 	linkCursorEnteredFunc LinkHandlerFunc
 	linkCursorExitedFunc  LinkHandlerFunc
 
-	init      *MultiOnce
+	init      *multiOnce
 	container *Container
 	pane      *ScrollPane // the text's view and scrollbars
 	text      *Text
@@ -95,7 +95,7 @@ var TextAreaOpts TextAreaOptions
 // text color.
 func NewTextArea(opts ...TextAreaOpt) *TextArea {
 	l := &TextArea{
-		init: &MultiOnce{},
+		init: &multiOnce{},
 	}
 
 	l.init.Append(l.createWidget)

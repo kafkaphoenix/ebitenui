@@ -87,7 +87,7 @@ type List struct {
 	entryRowHeight  int
 	entrySortFunc   ListEntrySortFunc
 
-	init          *MultiOnce
+	init          *multiOnce
 	container     *Container
 	rows          *listRows
 	pane          *ScrollPane // the rows' view and scrollbars
@@ -189,7 +189,7 @@ func NewList(opts ...ListOpt) *List {
 	l := &List{
 		EntrySelectedEvent: &event.Event{},
 
-		init:           &MultiOnce{},
+		init:           &multiOnce{},
 		focusIndex:     0,
 		prevFocusIndex: -1,
 		focusMap:       make(map[FocusDirection]Focuser),
