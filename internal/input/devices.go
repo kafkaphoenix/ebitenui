@@ -5,7 +5,7 @@ package input
 import (
 	"runtime"
 
-	"github.com/ebitenui/ebitenui/internal/jsUtil"
+	"github.com/ebitenui/ebitenui/internal/browser"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -42,7 +42,7 @@ type Devices interface {
 
 // touchscreen is whether the platform has a touch screen and no mouse
 // pointer. Ebitengine reports no cursor position on Android and iOS.
-var touchscreen = jsUtil.IsMobileBrowser() || runtime.GOOS == "android" || runtime.GOOS == "ios"
+var touchscreen = browser.IsMobile() || runtime.GOOS == "android" || runtime.GOOS == "ios"
 
 // Ebitengine reads the devices from Ebitengine.
 type Ebitengine struct{}
