@@ -17,9 +17,12 @@ tasks:
       - "{{.TASK_EXE}} --list"
 
   lint:
-    desc: Lint the library
+    desc: Lint the library and its examples
     cmds:
       - "{{.TOOL}} golangci-lint run ./..."
+      # The examples are a module of their own, linted by the library's
+      # rules; the config's exclusions say where they differ.
+      - cd _examples && go tool -modfile=../tools/go.mod golangci-lint run -c ../.golangci.yml ./...
 
   fmt:
     desc: Format the code (gofmt, goimports)

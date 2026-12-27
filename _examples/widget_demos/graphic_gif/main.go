@@ -1,3 +1,4 @@
+// A graphic playing an animated GIF.
 package main
 
 import (
@@ -37,7 +38,7 @@ func main() {
 	)
 	root.AddChild(renderer)
 
-	game := game{
+	demo := game{
 		ui: &ebitenui.UI{
 			KeyFocus:     true,
 			ManageCursor: true,
@@ -48,7 +49,7 @@ func main() {
 	// Ebitengine setup.
 	ebiten.SetWindowSize(600, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Graphic GIF")
-	if err = ebiten.RunGame(&game); err != nil {
+	if err = ebiten.RunGame(&demo); err != nil {
 		panic(err)
 	}
 }

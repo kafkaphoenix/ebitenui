@@ -16,7 +16,7 @@ func contentPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Conta
 	c.AddChild(widget.NewText(widget.TextOpts.Text("A combo button opens any content", face, color.White)))
 
 	var combo *widget.ComboButton
-	var boxes []*widget.Checkbox
+	boxes := make([]*widget.Checkbox, 0, 4)
 	panel := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewRowLayout(
 		widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)),

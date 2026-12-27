@@ -15,23 +15,22 @@ import (
 // spacing. Row weights can be supplied as the second argument. A zero weight
 // keeps the preferred size; unspecified weights use the stretch settings.
 func gridPage() *widget.Container {
-
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
-			//Define number of columns in the grid
+			// Define number of columns in the grid
 			widget.GridLayoutOpts.Columns(2),
-			//Define how much padding to inset the child content
+			// Define how much padding to inset the child content
 			widget.GridLayoutOpts.Padding(widget.NewInsetsSimple(30)),
-			//Define how far apart the rows and columns should be
+			// Define how far apart the rows and columns should be
 			widget.GridLayoutOpts.Spacing(20, 10),
 			// DefaultStretch values will be used when extra columns/rows are used
 			// out of the ones defined on the normal Stretch
 			widget.GridLayoutOpts.DefaultStretch(false, true),
-			//Define how to stretch the rows and columns.
+			// Define how to stretch the rows and columns.
 			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{false}),
 		)),
 	)
@@ -53,9 +52,9 @@ func gridPage() *widget.Container {
 	innerContainer3 := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 0, 255, 255})),
 		widget.ContainerOpts.WidgetOpts(
-			//The widget in this cell has a MaxHeight and MaxWidth less than the
-			//Size of the grid cell so it will use the Position fields below to
-			//Determine where the widget should be displayed within that grid cell.
+			// The widget in this cell has a MaxHeight and MaxWidth less than the
+			// Size of the grid cell so it will use the Position fields below to
+			// Determine where the widget should be displayed within that grid cell.
 			widget.Opts.LayoutData(widget.GridLayoutData{
 				HorizontalPosition: widget.GridLayoutPositionCenter,
 				VerticalPosition:   widget.GridLayoutPositionCenter,

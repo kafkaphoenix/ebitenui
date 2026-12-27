@@ -1,11 +1,11 @@
 package main
 
 import (
-	"fmt"
 	"image/color"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
@@ -16,9 +16,8 @@ import (
 // cut and paste through the system's clipboard (HandleCCP), and Ctrl and
 // A selects whole.
 func clipboardPage(g *game) *widget.Container {
-
 	// load the font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy.
 	rootContainer := widget.NewContainer(
@@ -32,55 +31,8 @@ func clipboardPage(g *game) *widget.Container {
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))),
 	)
 
-	// construct a standard textinput widget
-	g.clipboardInput = widget.NewTextInput(
-		widget.TextInputOpts.WidgetOpts(
-			// Set the layout information to center the textbox in the parent.
-			widget.Opts.LayoutData(widget.RowLayoutData{
-				Position: widget.RowLayoutPositionCenter,
-				Stretch:  true,
-			}),
-		),
-
-		// Set the keyboard type when opened on mobile devices.
-		widget.TextInputOpts.MobileInputMode(mobile.TEXT),
-
-		// Set the Idle and Disabled background image for the text input.
-		// If the NineSlice image has a minimum size, the widget will use that or
-		// widget.Opts.MinSize; whichever is greater
-		widget.TextInputOpts.Image(&widget.TextInputImage{
-			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
-			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
-		}),
-
-		// Set the font face and size for the widget.
-		widget.TextInputOpts.Face(&face),
-
-		// Set the colors for the text and caret.
-		widget.TextInputOpts.Color(&widget.TextInputColor{
-			Idle:          color.NRGBA{254, 255, 255, 255},
-			Disabled:      color.NRGBA{R: 200, G: 200, B: 200, A: 255},
-			Caret:         color.NRGBA{254, 255, 255, 255},
-			DisabledCaret: color.NRGBA{R: 200, G: 200, B: 200, A: 255},
-		}),
-
-		// Set how much padding there is between the edge of the input and the text.
-		widget.TextInputOpts.Padding(widget.NewInsetsSimple(5)),
-
-		// This text is displayed if the input is empty.
-		widget.TextInputOpts.Placeholder("Standard Textbox"),
-
-		// This is called when the user hits the "Enter" key.
-		// There are other options that can configure this behavior.
-		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
-			fmt.Println("Text Submitted: ", args.InputText)
-		}),
-
-		// This is called whenver there is a change to the text.
-		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
-			fmt.Println("Text Changed: ", args.InputText)
-		}),
-	)
+	// the standard input, its text cut, copied and pasted
+	g.clipboardInput = standardInput(face)
 
 	rootContainer.AddChild(g.clipboardInput)
 	return rootContainer

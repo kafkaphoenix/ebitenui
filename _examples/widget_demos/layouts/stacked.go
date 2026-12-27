@@ -1,27 +1,25 @@
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
-	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // stackedPage is a StackedLayout: its children one over the other, a
 // button hidden under another on top, which alone takes the clicks.
 func stackedPage() *widget.Container {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 	// load images for button states: idle, hover, and pressed
-	buttonImage2, _ := loadButtonImage2()
+	buttonImage2 := loadButtonImage2()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	underneathContainer := widget.NewContainer(
@@ -57,8 +55,8 @@ func stackedPage() *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("Bottom button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("Bottom button clicked")
 		}),
 	)
 
@@ -100,8 +98,8 @@ func stackedPage() *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("Top button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("Top button clicked")
 		}),
 	)
 	onTopContainer.AddChild(onTopButton)
@@ -117,7 +115,7 @@ func stackedPage() *widget.Container {
 	return rootContainer
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -128,11 +126,10 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
+	}
 }
 
-func loadButtonImage2() (*widget.ButtonImage, error) {
-
+func loadButtonImage2() *widget.ButtonImage {
 	idle := image.NewBorderedNineSliceColor(color.NRGBA{R: 10, G: 170, B: 180, A: 255}, color.NRGBA{90, 90, 90, 255}, 3)
 
 	hover := image.NewBorderedNineSliceColor(color.NRGBA{R: 10, G: 130, B: 150, A: 255}, color.NRGBA{70, 70, 70, 255}, 3)
@@ -143,18 +140,5 @@ func loadButtonImage2() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, fmt.Errorf("Font Creation Error: %w", err)
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

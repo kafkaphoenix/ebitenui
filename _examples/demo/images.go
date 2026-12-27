@@ -1,6 +1,9 @@
 package main
 
 import (
+	"bytes"
+	"fmt"
+
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 
@@ -8,14 +11,17 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
 )
 
+// newImageFromFile decodes the embedded image at path.
 func newImageFromFile(path string) (*ebiten.Image, error) {
-	f, err := embeddedAssets.Open(path)
+	b, err := embeddedAssets.ReadFile(path)
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("reading %s: %w", path, err)
 	}
-	defer f.Close()
-	i, _, err := ebitenutil.NewImageFromReader(f)
-	return i, err
+	i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
+	if err != nil {
+		return nil, fmt.Errorf("decoding %s: %w", path, err)
+	}
+	return i, nil
 }
 
 func loadGraphicImages(idle string, disabled string) (*widget.GraphicImage, error) {

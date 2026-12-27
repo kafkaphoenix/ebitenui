@@ -1,17 +1,22 @@
+// A text area over more text than it shows. The wheel, the scrollbar and a
+// finger scroll it; Tab, or a gamepad's D-pad, gives it the focus, and it
+// shows a yellow edge: then the arrows and the D-pad scroll it a notch,
+// PageUp and PageDown a view, and a gamepad's right stick as far as it is
+// pushed. Under it, a log the game adds a line to every second, keeping
+// the last five, as a game's event log would.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten: the UI, the log and the updates since its
@@ -23,14 +28,8 @@ type game struct {
 	events  int
 }
 
-// A text area over more text than it shows. The wheel, the scrollbar and a
-// finger scroll it; Tab, or a gamepad's D-pad, gives it the focus, and it
-// shows a yellow edge: then the arrows and the D-pad scroll it a notch,
-// PageUp and PageDown a view, and a gamepad's right stick as far as it is
-// pushed. Under it, a log the game adds a line to every second, keeping
-// the last five, as a game's event log would.
 func main() {
-	face, _ := loadFont(14)
+	face := fonts.Regular(14)
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
@@ -85,7 +84,7 @@ func main() {
 		widget.TextAreaOpts.ContainerOpts(
 			widget.ContainerOpts.WidgetOpts(
 				// Set the layout data for the textarea
-				//including a max height to ensure the scroll bar is visible
+				// including a max height to ensure the scroll bar is visible
 				widget.Opts.LayoutData(widget.RowLayoutData{
 					Position: widget.RowLayoutPositionCenter,
 					// MaxWidth:  300,
@@ -156,13 +155,13 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - TextArea")
 	ebiten.SetWindowResizingMode(ebiten.WindowResizingModeEnabled)
 
-	game := game{
+	g := game{
 		ui:  &ui,
 		log: logArea,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -193,17 +192,4 @@ var logEvents = []string{"the rover moves north", "a sample is taken", "the stor
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

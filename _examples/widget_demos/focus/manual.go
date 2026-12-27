@@ -1,14 +1,14 @@
 package main
 
 import (
-	"bytes"
+	"fmt"
 	"image/color"
-	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 var buttonImage *widget.ButtonImage
@@ -19,22 +19,22 @@ var face text.Face
 // and D move the focus up, left, down and right, and Q, E, Z and C
 // along the diagonals, while its tab shows.
 func manualPage() *widget.Container {
-	buttonImage, _ = loadButtonImage()
-	face, _ = loadFont(12)
+	buttonImage = loadButtonImage()
+	face = fonts.Regular(12)
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
-			//Define number of columns in the grid
+			// Define number of columns in the grid
 			widget.GridLayoutOpts.Columns(3),
-			//Define how much padding to inset the child content
+			// Define how much padding to inset the child content
 			widget.GridLayoutOpts.Padding(widget.NewInsetsSimple(30)),
-			//Define how far apart the rows and columns should be
+			// Define how far apart the rows and columns should be
 			widget.GridLayoutOpts.Spacing(20, 10),
-			//Define how to stretch the rows and columns. Note it is required to
-			//specify the Stretch for each row and column.
+			// Define how to stretch the rows and columns. Note it is required to
+			// specify the Stretch for each row and column.
 			widget.GridLayoutOpts.Stretch([]bool{true, true, true}, []bool{true, true, true}),
 		)),
 	)
@@ -151,17 +151,16 @@ func createButton(label string) *widget.Button {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println(label + ": button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println(label + ": button clicked")
 		}),
 
 		// Indicate that this button should not be submitted when enter or space are pressed
 		// widget.ButtonOpts.DisableDefaultKeys(),
 	)
-
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -172,18 +171,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

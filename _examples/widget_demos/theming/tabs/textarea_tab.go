@@ -6,6 +6,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewTextAreaTab shows a text area in the theme's look.
 func NewTextAreaTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Text Area"),

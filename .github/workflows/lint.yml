@@ -1,8 +1,8 @@
 name: Lint
 
-# The go.mod files' tidiness, golangci-lint and the vulnerability scan, on
-# every push to master and every pull request: quick, so always. Locally:
-# task lint.
+# The go.mod files' tidiness, golangci-lint on the library and on its
+# examples, and the vulnerability scan, on every push to master and every
+# pull request: quick, so always. Locally: task lint.
 
 on:
   push:
@@ -50,6 +50,11 @@ jobs:
 
       - name: Lint
         run: go tool -modfile=tools/go.mod golangci-lint run ./...
+
+      # A module of their own, by the library's rules.
+      - name: Lint the examples
+        working-directory: _examples
+        run: go tool -modfile=../tools/go.mod golangci-lint run -c ../.golangci.yml ./...
 
       - name: Vulnerability scan
         run: go tool -modfile=tools/go.mod govulncheck ./...

@@ -1,18 +1,23 @@
+// Buttons opening windows: one dragged by its title bar, minimized and
+// closed by its buttons, resized by its edges within its least and largest
+// sizes; one sized to its contents; one kept at the screen's top right.
+// Escape, or a gamepad's B, closes a window with a close button, and the
+// keys move the window they hold.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten.
@@ -73,7 +78,7 @@ func main() {
 	centerContainer.AddChild(createButton(&ui, window4, "Window 4", image.Pt(20, 300)))
 
 	// The keys' hints, shown while they move a window (UI.MovingWindow).
-	hintFace, _ := loadFont(14)
+	hintFace := fonts.Regular(14)
 	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), &hintFace, color.NRGBA{0xdf, 0xf4, 0xff, 0xff}),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 	centerContainer.AddChild(hint)
@@ -87,13 +92,13 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Window")
 
-	game := game{
+	g := game{
 		ui:   &ui,
 		hint: hint,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -101,8 +106,8 @@ func main() {
 
 func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos image.Point) *widget.Button {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage() // load button text font
-	face, _ := loadFont(20)
+	buttonImage := loadButtonImage() // load button text font
+	face := fonts.Regular(20)
 	var btn *widget.Button
 
 	btn = widget.NewButton(
@@ -131,7 +136,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			if !ui.IsWindowOpen(win) {
 				btn.SetText("Close " + label)
 				// The window's preferred size, its title bar's and its contents'
@@ -161,15 +166,15 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 // createWindow makes a window: with titled, a title bar built from its
 // title, with buttons collapsing the window to it and closing it; else one
 // of its own. Its options are followed by extra.
-func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.WindowOpt) *widget.Window {
+func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.WindowOpt) *widget.Window {
 	// load the font for the window title
-	titleFace, _ := loadFont(12)
-	face, _ := loadFont(20)
-	buttonImage, _ := loadButtonImage() // load button text font
+	titleFace := fonts.Regular(12)
+	face := fonts.Regular(20)
+	buttonImage := loadButtonImage() // load button text font
 
 	// Create the contents of the window
 	windowContainer := widget.NewContainer(
-		//widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
+		// widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 	wRL := widget.NewContainer(
@@ -237,7 +242,7 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			if btn1.GetWidget().GetVisibility() == widget.VisibilityShow {
 				btn1.GetWidget().SetVisibility(widget.VisibilityNone)
 				btn2.GetWidget().SetVisibility(widget.VisibilityShow)
@@ -268,18 +273,18 @@ func createWindow(ui *ebitenui.UI, label string, titled bool, extra ...widget.Wi
 		// Indicates that the window is draggable. It must have a TitleBar for this to work
 		widget.WindowOpts.Draggable(),
 		// Set the window resizeable
-		//widget.WindowOpts.Resizeable(),
+		// widget.WindowOpts.Resizeable(),
 		// Set the minimum size the window can be
 		widget.WindowOpts.MinSize(200, 100),
 		// Set the maximum size a window can be
-		//widget.WindowOpts.MaxSize(300, 300),
+		// widget.WindowOpts.MaxSize(300, 300),
 		widget.WindowOpts.Dynamic(),
 		// Set the callback that triggers when a move is complete
-		widget.WindowOpts.MoveHandler(func(args *widget.WindowChangedEventArgs) {
+		widget.WindowOpts.MoveHandler(func(_ *widget.WindowChangedEventArgs) {
 			fmt.Println("Window Moved")
 		}),
 		// Set the callback that triggers when a resize is complete
-		widget.WindowOpts.ResizeHandler(func(args *widget.WindowChangedEventArgs) {
+		widget.WindowOpts.ResizeHandler(func(_ *widget.WindowChangedEventArgs) {
 			fmt.Println("Window Resized")
 		}),
 	}
@@ -348,8 +353,8 @@ func titleLook(face *text.Face) *widget.WindowParams {
 // so Tab reaches its title bar, framed there; Enter moves it, as the
 // Menu key, and Escape, as a click out of it, closes it.
 func createNote() *widget.Window {
-	titleFace, _ := loadFont(12)
-	face, _ := loadFont(16)
+	titleFace := fonts.Regular(12)
+	face := fonts.Regular(16)
 	contents := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
@@ -396,7 +401,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -407,18 +412,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

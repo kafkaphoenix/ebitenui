@@ -1,11 +1,20 @@
+// Cursors, a tab each. Shapes: a button showing the game's own cursors
+// as it is hovered and pressed, opening a window whose edges show resize
+// cursors, its text wrapped or cut as it is resized narrower. Updater: a
+// cursor updater gives the pointer, the mouse and the arrow keys moving
+// it and Space clicking, while that tab shows.
 package main
 
 import (
 	"bytes"
 	"embed"
+	"fmt"
 	"image"
 	"image/color"
 	"log"
+	"sync"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
@@ -15,29 +24,22 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/hajimehoshi/ebiten/v2/ebitenutil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 //go:embed assets
 var embeddedAssets embed.FS
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
-// Cursors, a tab each. Shapes: a button showing the game's own cursors
-// as it is hovered and pressed, opening a window whose edges show resize
-// cursors, its text wrapped or cut as it is resized narrower. Updater: a
-// cursor updater gives the pointer, the mouse and the arrow keys moving
-// it and Space clicking, while that tab shows.
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	ui := ebitenui.UI{KeyFocus: true, ManageCursor: true}
 	// construct a new container that serves as the root of the UI hierarchy
@@ -105,8 +107,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button clicked")
 			win.SetLocation(image.Rect(50, 50, 350, 290))
 			ui.AddWindow(win)
 		}),
@@ -140,7 +142,7 @@ func main() {
 	ebiten.SetWindowSize(440, 440)
 	ebiten.SetWindowTitle("Ebiten UI - Cursor Shape")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
@@ -158,7 +160,7 @@ func main() {
 	// The UI sets the cursor (ManageCursor); without it, the game would.
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -182,7 +184,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -193,61 +195,31 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
+	}
 }
 
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
+// cursorSheet is the demo's sheet of cursors, decoded once.
+var cursorSheet = sync.OnceValue(func() *ebiten.Image {
+	b, err := embeddedAssets.ReadFile("assets/cursor.png")
 	if err != nil {
 		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
-}
-
-func loadNormalCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
+	i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
 	if err != nil {
-		return nil
+		log.Fatal(err)
 	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(0, 0, 16, 16)))
+	return i
+})
+
+// cursorAt returns the cursor at r on the sheet, an image of its own.
+func cursorAt(r image.Rectangle) *ebiten.Image {
+	return ebiten.NewImageFromImage(cursorSheet().SubImage(r))
 }
 
-func loadNSCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(0, 16, 16, 32)))
-}
-
-func loadHoverCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(16, 0, 32, 16)))
-}
-
-func loadPressedCursorImage() *ebiten.Image {
-	f, err := embeddedAssets.Open("assets/cursor.png")
-	if err != nil {
-		return nil
-	}
-	defer f.Close()
-	i, _, _ := ebitenutil.NewImageFromReader(f)
-	return ebiten.NewImageFromImage(i.SubImage(image.Rect(32, 0, 48, 16)))
-}
+func loadNormalCursorImage() *ebiten.Image  { return cursorAt(image.Rect(0, 0, 16, 16)) }
+func loadNSCursorImage() *ebiten.Image      { return cursorAt(image.Rect(0, 16, 16, 32)) }
+func loadHoverCursorImage() *ebiten.Image   { return cursorAt(image.Rect(16, 0, 32, 16)) }
+func loadPressedCursorImage() *ebiten.Image { return cursorAt(image.Rect(32, 0, 48, 16)) }
 
 // page is a tab labeled label showing contents, stretched over it.
 func page(label string, contents *widget.Container) *widget.TabBookTab {

@@ -1,3 +1,16 @@
+// Prompts at the bottom of the screen, as a game shows over its world:
+// each shows its key while the player uses the keyboard and its gamepad
+// button once they use a gamepad. Hold F, or X on a gamepad, or the mouse
+// or a finger on it, to pay respects, the ring filling as it is held;
+// press E, or A, or click or tap it, to speak, after which it reads
+// Speak again. Trade, T or Y, shows in its disabled colors and takes
+// nothing until spoken. R, or LB, binds paying respects to G and B and
+// back, as a game's controls are bound anew. The one at the top shows on
+// a background, as in a hint bar. The line under what was done follows
+// the device in hand and the gamepads connected, told by the UI's
+// DeviceHandler and GamepadsHandler. At the left, two columns of prompts,
+// the first of each holding: without RingRoom the other's text starts
+// nearer its cap; with it, both line up.
 package main
 
 import (
@@ -12,19 +25,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Prompts at the bottom of the screen, as a game shows over its world:
-// each shows its key while the player uses the keyboard and its gamepad
-// button once they use a gamepad. Hold F, or X on a gamepad, or the mouse
-// or a finger on it, to pay respects, the ring filling as it is held;
-// press E, or A, or click or tap it, to speak, after which it reads
-// Speak again. Trade, T or Y, shows in its disabled colors and takes
-// nothing until spoken. R, or LB, binds paying respects to G and B and
-// back, as a game's controls are bound anew. The one at the top shows on
-// a background, as in a hint bar. The line under what was done follows
-// the device in hand and the gamepads connected, told by the UI's
-// DeviceHandler and GamepadsHandler. At the left, two columns of prompts,
-// the first of each holding: without RingRoom the other's text starts
-// nearer its cap; with it, both line up.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))

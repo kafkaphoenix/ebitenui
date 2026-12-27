@@ -1,3 +1,6 @@
+// A color picker in the theme's look: a hue wheel, or a square of
+// saturation and brightness with a hue slider (go run . -square), a row of
+// preset swatches under it, and a swatch showing the color picked.
 package main
 
 import (
@@ -12,7 +15,7 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
@@ -93,12 +96,12 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Color Picker")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}

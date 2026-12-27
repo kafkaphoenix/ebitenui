@@ -6,11 +6,13 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
-type ListEntry struct {
+// listEntry is a list entry: its number and the name it shows.
+type listEntry struct {
 	id   int
 	Name string
 }
 
+// NewListTab shows a list of numbered entries in the theme's look.
 func NewListTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("List"),
@@ -23,7 +25,7 @@ func NewListTab() *widget.TabBookTab {
 	var id int
 	entries := make([]any, 0, numEntries)
 	for id = 1; id <= numEntries; id++ {
-		entries = append(entries, ListEntry{id, fmt.Sprintf("Entry %d", id)})
+		entries = append(entries, listEntry{id, fmt.Sprintf("Entry %d", id)})
 	}
 
 	// Two lists side by side, stretched down the tab: one with a scrollbar,
@@ -60,7 +62,7 @@ func newList(entries []any, opts ...widget.ListOpt) *widget.List {
 
 		// This required function returns the string displayed in the list
 		widget.ListOpts.EntryLabelFunc(func(e any) string {
-			return e.(ListEntry).Name
+			return e.(listEntry).Name
 		}),
 		// Padding for each entry
 		widget.ListOpts.EntryTextPadding(widget.NewInsetsSimple(5)),
@@ -68,7 +70,7 @@ func newList(entries []any, opts ...widget.ListOpt) *widget.List {
 		widget.ListOpts.EntryTextPosition(widget.TextPositionStart, widget.TextPositionCenter),
 		// This handler defines what function to run when a list item is selected.
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) {
-			entry := args.Entry.(ListEntry)
+			entry := args.Entry.(listEntry)
 			fmt.Println("Entry Selected: ", entry)
 		}),
 	}, opts...)...)

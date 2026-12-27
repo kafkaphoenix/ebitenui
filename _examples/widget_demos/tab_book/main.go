@@ -1,22 +1,26 @@
+// A tab book of four tabs, one disabled. Tab reaches its tabs' buttons;
+// while it holds the focus, Ctrl+Tab and Ctrl+PageDown, or a gamepad's
+// right shoulder button, show the tab after, and Ctrl+Shift+Tab and
+// Ctrl+PageUp, or the left shoulder button, the one before, past the
+// disabled one. R, G and B show a tab as the game would.
 package main
 
 import (
-	"bytes"
 	"flag"
 	"image"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	UI       ebitenui.UI
 	TabRed   *widget.TabBookTab
@@ -25,27 +29,22 @@ type game struct {
 	TabBook  *widget.TabBook
 }
 
-// Where the tab buttons run: go run . -tabs left
+// Where the tab buttons run: go run . -tabs left.
 var tabs = flag.String("tabs", "top", "where the tab buttons run: top, bottom, left or right")
 
-// A tab book of four tabs, one disabled. Tab reaches its tabs' buttons;
-// while it holds the focus, Ctrl+Tab and Ctrl+PageDown, or a gamepad's
-// right shoulder button, show the tab after, and Ctrl+Shift+Tab and
-// Ctrl+PageUp, or the left shoulder button, the one before, past the
-// disabled one. R, G and B show a tab as the game would.
 func main() {
 	flag.Parse()
 	position := map[string]widget.TabPosition{
 		"top": widget.TabPositionTop, "bottom": widget.TabPositionBottom,
 		"left": widget.TabPositionLeft, "right": widget.TabPositionRight,
 	}[*tabs]
-	game := game{}
+	g := game{}
 
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load text font
-	face, _ := loadFont(16)
+	face := fonts.Regular(16)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -57,8 +56,8 @@ func main() {
 	)
 
 	// Create the first tab
-	// A TabBookTab is a labelled container. The text here is what will show up in the tab button
-	game.TabRed = widget.NewTabBookTab(
+	// A TabBookTab is a labeled container. The text here is what will show up in the tab button
+	g.TabRed = widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Red Tab"),
 		widget.TabBookTabOpts.ContainerOpts(
 			widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{255, 0, 0, 255})),
@@ -73,9 +72,9 @@ func main() {
 			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
-	game.TabRed.AddChild(redBtn)
+	g.TabRed.AddChild(redBtn)
 
-	game.TabGreen = widget.NewTabBookTab(
+	g.TabGreen = widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Green Tab"),
 		widget.TabBookTabOpts.ContainerOpts(
 			widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{0, 255, 0, 0xff})),
@@ -90,12 +89,12 @@ func main() {
 			VerticalPosition:   widget.AnchorCenter,
 		})),
 	)
-	game.TabGreen.AddChild(greenBtn)
+	g.TabGreen.AddChild(greenBtn)
 
 	blueImage := ebiten.NewImage(10, 10)
 	blueImage.Fill(color.NRGBA{0, 0, 255, 255})
 
-	game.TabBlue = widget.NewTabBookTab(
+	g.TabBlue = widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Blue Tab, with an icon"),
 		widget.TabBookTabOpts.Image(&widget.GraphicImage{
 			Idle:     blueImage,
@@ -117,14 +116,14 @@ func main() {
 			Position: widget.RowLayoutPositionCenter,
 		})),
 	)
-	game.TabBlue.AddChild(blueBtn1)
+	g.TabBlue.AddChild(blueBtn1)
 	blueBtn2 := widget.NewText(
 		widget.TextOpts.Text("Press 'B' to select this tab.", &face, color.White),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
 	)
-	game.TabBlue.AddChild(blueBtn2)
+	g.TabBlue.AddChild(blueBtn2)
 
 	tabDisabled := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Disabled Tab"),
@@ -133,7 +132,7 @@ func main() {
 		),
 	)
 	tabDisabled.Disabled = true
-	game.TabBook = widget.NewTabBook(
+	g.TabBook = widget.NewTabBook(
 		widget.TabBookOpts.TabButtonImage(buttonImage),
 		widget.TabBookOpts.TabButtonText(&face, &widget.ButtonTextColor{Idle: color.White, Disabled: color.White}),
 		widget.TabBookOpts.TabButtonSpacing(5),
@@ -151,16 +150,16 @@ func main() {
 			),
 		),
 
-		widget.TabBookOpts.Tabs(tabDisabled, game.TabRed, game.TabGreen, game.TabBlue),
+		widget.TabBookOpts.Tabs(tabDisabled, g.TabRed, g.TabGreen, g.TabBlue),
 
 		// Set the Initial Tab
-		widget.TabBookOpts.InitialTab(game.TabGreen),
+		widget.TabBookOpts.InitialTab(g.TabGreen),
 	)
 	// add the tabBook as a child of the container
-	rootContainer.AddChild(game.TabBook)
+	rootContainer.AddChild(g.TabBook)
 
 	// construct the UI
-	game.UI = ebitenui.UI{
+	g.UI = ebitenui.UI{
 		KeyFocus:     true,
 		GamepadFocus: true,
 		ManageCursor: true,
@@ -172,7 +171,7 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - Tabbook")
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -197,7 +196,7 @@ func (g *game) Update() error {
 		g.TabBook.SetTab(g.TabBlue)
 	}
 
-	//Test that you can call Click on the focused widget.
+	// Test that you can call Click on the focused widget.
 	if inpututil.IsKeyJustPressed(ebiten.KeyC) {
 		if btn, ok := g.UI.GetFocusedWidget().(*widget.Button); ok {
 			btn.Click()
@@ -212,7 +211,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.UI.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -229,18 +228,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Pressed:      pressed,
 		PressedHover: pressedHover,
 		Disabled:     disabled,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

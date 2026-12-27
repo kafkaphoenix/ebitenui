@@ -1,3 +1,17 @@
+// Two tables in the theme's look. At the left, bodies of the solar system:
+// a search bar filters them by name, a click on a header sorts by its
+// column and again the other way, Shift and a click adds a column to the
+// sort, and dragging a header's edge resizes its column; the masses are in
+// scientific notation, as the game formats them. Under it, the body chosen
+// or the one a double click travels to, and the row the keys are on
+// (FocusedRow). At the right, a leaderboard: a rank column, sorted by
+// score, the player's row highlighted, which it opens on and Find me
+// scrolls back to (ScrollToRow). With the keys or a gamepad, Tab or the
+// D-pad reaches a table, Enter or A chooses the row they are on and again
+// travels to it, and Up from its first row reaches its header: Left and
+// Right choose a column, Enter or A sorts by it, Shift+Enter or X adds it
+// to the sort, Ctrl+Left and Ctrl+Right or the shoulders resize it, Down
+// goes back to the rows.
 package main
 
 import (
@@ -13,20 +27,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Two tables in the theme's look. At the left, bodies of the solar system:
-// a search bar filters them by name, a click on a header sorts by its
-// column and again the other way, Shift and a click adds a column to the
-// sort, and dragging a header's edge resizes its column; the masses are in
-// scientific notation, as the game formats them. Under it, the body chosen
-// or the one a double click travels to, and the row the keys are on
-// (FocusedRow). At the right, a leaderboard: a rank column, sorted by
-// score, the player's row highlighted, which it opens on and Find me
-// scrolls back to (ScrollToRow). With the keys or a gamepad, Tab or the
-// D-pad reaches a table, Enter or A chooses the row they are on and again
-// travels to it, and Up from its first row reaches its header: Left and
-// Right choose a column, Enter or A sorts by it, Shift+Enter or X adds it
-// to the sort, Ctrl+Left and Ctrl+Right or the shoulders resize it, Down
-// goes back to the rows.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 
@@ -36,16 +36,17 @@ func main() {
 		mass   float64 // kg
 		radius float64 // km
 	}
+	const planet, moon, dwarf = "planet", "moon", "dwarf planet" // the bodies' kinds
 	bodies := []any{
-		&body{"Mercury", "planet", 3.30e23, 2440}, &body{"Venus", "planet", 4.87e24, 6052},
-		&body{"Earth", "planet", 5.97e24, 6371}, &body{"Moon", "moon", 7.35e22, 1737},
-		&body{"Mars", "planet", 6.42e23, 3390}, &body{"Phobos", "moon", 1.07e16, 11},
-		&body{"Ceres", "dwarf planet", 9.38e20, 470}, &body{"Jupiter", "planet", 1.90e27, 69911},
-		&body{"Io", "moon", 8.93e22, 1822}, &body{"Europa", "moon", 4.80e22, 1561},
-		&body{"Ganymede", "moon", 1.48e23, 2634}, &body{"Callisto", "moon", 1.08e23, 2410},
-		&body{"Saturn", "planet", 5.68e26, 58232}, &body{"Titan", "moon", 1.35e23, 2575},
-		&body{"Uranus", "planet", 8.68e25, 25362}, &body{"Neptune", "planet", 1.02e26, 24622},
-		&body{"Triton", "moon", 2.14e22, 1353}, &body{"Pluto", "dwarf planet", 1.30e22, 1188},
+		&body{"Mercury", planet, 3.30e23, 2440}, &body{"Venus", planet, 4.87e24, 6052},
+		&body{"Earth", planet, 5.97e24, 6371}, &body{"Moon", moon, 7.35e22, 1737},
+		&body{"Mars", planet, 6.42e23, 3390}, &body{"Phobos", moon, 1.07e16, 11},
+		&body{"Ceres", dwarf, 9.38e20, 470}, &body{"Jupiter", planet, 1.90e27, 69911},
+		&body{"Io", moon, 8.93e22, 1822}, &body{"Europa", moon, 4.80e22, 1561},
+		&body{"Ganymede", moon, 1.48e23, 2634}, &body{"Callisto", moon, 1.08e23, 2410},
+		&body{"Saturn", planet, 5.68e26, 58232}, &body{"Titan", moon, 1.35e23, 2575},
+		&body{"Uranus", planet, 8.68e25, 25362}, &body{"Neptune", planet, 1.02e26, 24622},
+		&body{"Triton", moon, 2.14e22, 1353}, &body{"Pluto", dwarf, 1.30e22, 1188},
 	}
 	b := func(r any) *body { return r.(*body) }
 	status := widget.NewText(widget.TextOpts.TextLabel("No body chosen"))
@@ -70,7 +71,7 @@ func main() {
 			status.SetLabel(b(args.Row).name + " chosen")
 		}),
 		widget.TableOpts.RowActivatedHandler(func(args *widget.TableRowEventArgs) {
-			status.SetLabel("Travelling to " + b(args.Row).name)
+			status.SetLabel("Traveling to " + b(args.Row).name)
 		}),
 		// No taller than 300 pixels, its rows scrolling, so the window shows it.
 		widget.TableOpts.WidgetOpts(widget.Opts.MinSize(490, 300), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 300})),

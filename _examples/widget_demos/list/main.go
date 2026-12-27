@@ -1,11 +1,22 @@
+// Lists, a tab each. Editable: a list of entries with buttons that add an
+// entry, remove the one selected or clear them all; with the list focused,
+// W and S move through the entries, B selects one and F prints the one the
+// keys are on, as the game calling the list's methods. Long: a list of a hundred thousand entries, the List
+// keeping widgets only for the rows in view and binding them to the
+// entries as it scrolls; dragging the rows scrolls them too, and buttons
+// above select an entry far off and scroll to it. Inventory: entries shown
+// as widgets of their own, the items held or all of them. Notices: a few
+// notices at a time, paged one by one by the arrows, a search keeping
+// those it finds. Quests: a quest log a page at a time (Pages).
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
 	"strings"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -13,8 +24,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Struct used as data for combobox. You could just use strings instead of a struct.
@@ -29,21 +38,11 @@ type game struct {
 	list *widget.List
 }
 
-// Lists, a tab each. Editable: a list of entries with buttons that add an
-// entry, remove the one selected or clear them all; with the list focused,
-// W and S move through the entries, B selects one and F prints the one the
-// keys are on, as the game calling the list's methods. Long: a list of a hundred thousand entries, the List
-// keeping widgets only for the rows in view and binding them to the
-// entries as it scrolls; dragging the rows scrolls them too, and buttons
-// above select an entry far off and scroll to it. Inventory: entries shown
-// as widgets of their own, the items held or all of them. Notices: a few
-// notices at a time, paged one by one by the arrows, a search keeping
-// those it finds. Quests: a quest log a page at a time (Pages).
 func main() {
-	game := game{}
+	g := game{}
 	tabs := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(
-			page("Editable", editablePage(&game)),
+			page("Editable", editablePage(&g)),
 			page("Long", longPage()),
 			page("Inventory", inventoryPage()),
 			page("Notices", noticesPage()),
@@ -60,7 +59,7 @@ func main() {
 	root.AddChild(tabs)
 
 	// construct the UI, its tabs in the theme's look
-	game.ui = &ebitenui.UI{
+	g.ui = &ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
 		Container:    root,
@@ -72,7 +71,7 @@ func main() {
 	ebiten.SetWindowTitle("Ebiten UI - List")
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -321,16 +320,16 @@ func questsPage() *widget.Container {
 // remove the one selected or clear them all.
 func editablePage(g *game) *widget.Container {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// Create array of list entries
 	numEntries := 20
-	id := 1
 	entries := make([]any, 0, numEntries)
-	for id = 1; id <= numEntries; id++ {
+	id := 1 // the next entry's number, the add button's too
+	for ; id <= numEntries; id++ {
 		entries = append(entries, ListEntry{id, fmt.Sprintf("Entry %d", id)})
 	}
 
@@ -464,7 +463,7 @@ func editablePage(g *game) *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			entryToAdd := ListEntry{id, fmt.Sprintf("Entry %d", id)}
 			id++
 
@@ -494,7 +493,7 @@ func editablePage(g *game) *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			g.list.RemoveEntry(g.list.SelectedEntry())
 		}),
 	)
@@ -520,7 +519,7 @@ func editablePage(g *game) *widget.Container {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			entries = nil
 			g.list.SetEntries(entries)
 		}),
@@ -543,14 +542,16 @@ func (g *game) Update() error {
 	g.ui.Update()
 
 	if list, ok := g.ui.GetFocusedWidget().(*widget.List); ok {
-		//Test that you can call Click on the focused widget.
-		if inpututil.IsKeyJustPressed(ebiten.KeyW) {
+		// W and S move the focus in the focused list's entries, B chooses
+		// the focused entry and F prints it, as a game's own keys would.
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyW):
 			list.FocusPrevious()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyS) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyS):
 			list.FocusNext()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyB):
 			list.SelectFocused()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyF) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyF):
 			fmt.Println("Keys on:", list.FocusedEntry())
 		}
 	}
@@ -564,7 +565,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -575,18 +576,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

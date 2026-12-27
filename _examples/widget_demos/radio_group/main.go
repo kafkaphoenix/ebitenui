@@ -1,20 +1,20 @@
+// Three buttons in a radio group: one is checked at a time.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
@@ -27,10 +27,10 @@ This is currently implemented for Buttons and Checkboxes.
 
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -72,8 +72,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button 1 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button 1 clicked")
 		}),
 	)
 
@@ -107,8 +107,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button 2 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button 2 clicked")
 		}),
 	)
 
@@ -142,8 +142,8 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-			println("button 3 clicked")
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+			fmt.Println("button 3 clicked")
 		}),
 	)
 
@@ -153,15 +153,15 @@ func main() {
 	// Create the radio group. The radio group does not need to be attached to a container.
 	widget.NewRadioGroup(
 		// You can set the elements from a slice of radioGroupElements with the expansion operator "..."
-		//widget.RadioGroupOpts.Elements(([]widget.RadioGroupElement{button1, button2, button3})...),
-		//If you have references to the individual elements you can add them like this since it is a
-		//variadic method.
+		// widget.RadioGroupOpts.Elements(([]widget.RadioGroupElement{button1, button2, button3})...),
+		// If you have references to the individual elements you can add them like this since it is a
+		// variadic method.
 		widget.RadioGroupOpts.Elements(button1, button2, button3),
 
-		//This function allows you to select which element should be selected initialially
-		//widget.RadioGroupOpts.InitialElement(button2),
+		// This function allows you to select which element should be selected initialially
+		// widget.RadioGroupOpts.InitialElement(button2),
 
-		//This callback method gets called when the Active widget is changed.
+		// This callback method gets called when the Active widget is changed.
 		widget.RadioGroupOpts.ChangedHandler(func(args *widget.RadioGroupChangedEventArgs) {
 			fmt.Println(args.Active.(*widget.Button).Text().Label)
 		}),
@@ -177,12 +177,12 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Radiogroup")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -206,7 +206,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -217,18 +217,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

@@ -1,3 +1,5 @@
+// The widgets in the basic themes, a tab each: dark, or light with the
+// switch above the tabs.
 package main
 
 import (
@@ -15,8 +17,6 @@ type game struct {
 	ui *ebitenui.UI
 }
 
-// The widgets in the basic themes, a tab each: dark, or light with the
-// switch above the tabs.
 func main() {
 	lightTheme := themes.GetBasicLightTheme()
 	darkTheme := themes.GetBasicDarkTheme()
@@ -78,10 +78,10 @@ func main() {
 	ebiten.SetWindowSize(950, 400) // its tabs scroll in their bar
 	ebiten.SetWindowTitle("Ebiten UI - Theming")
 
-	game := game{ui: ui}
+	g := game{ui: ui}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}

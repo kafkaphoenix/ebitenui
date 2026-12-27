@@ -1,10 +1,15 @@
+// Combo buttons, a tab each. List: list combo buttons, each under a label
+// telling how wide its list opens. Content: a combo button opening content
+// of the game's own, check boxes. Choice: a select combo button, whose
+// content offers choices and whose button shows the one chosen.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -13,24 +18,19 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
 
-// Combo buttons, a tab each. List: list combo buttons, each under a label
-// telling how wide its list opens. Content: a combo button opening content
-// of the game's own, check boxes. Choice: a select combo button, whose
-// content offers choices and whose button shows the one chosen.
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	tabs := []struct {
 		label string
@@ -73,12 +73,12 @@ func main() {
 	ebiten.SetWindowSize(480, 560)
 	ebiten.SetWindowTitle("Ebiten UI - Combo buttons")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -119,13 +119,14 @@ func (g *game) Update() error {
 		// W and S move the focus in the focused list combo button's list,
 		// B chooses the focused entry and F prints it, as a game's own keys
 		// would.
-		if inpututil.IsKeyJustPressed(ebiten.KeyW) {
+		switch {
+		case inpututil.IsKeyJustPressed(ebiten.KeyW):
 			list.FocusPrevious()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyS) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyS):
 			list.FocusNext()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyB) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyB):
 			list.SelectFocused()
-		} else if inpututil.IsKeyJustPressed(ebiten.KeyF) {
+		case inpututil.IsKeyJustPressed(ebiten.KeyF):
 			fmt.Println("Keys on:", list.FocusedEntry())
 		}
 	}
@@ -136,10 +137,9 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -150,18 +150,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

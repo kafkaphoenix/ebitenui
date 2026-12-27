@@ -1,25 +1,3 @@
-package main
-
-import (
-	"bytes"
-	"fmt"
-	"image/color"
-	"log"
-	"math"
-
-	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/widget"
-	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
-)
-
-// Game object used by ebiten.
-type game struct {
-	ui *ebitenui.UI
-}
-
 // A column of buttons in a ScrollContainer, with a slider beside it. The
 // wheel and the slider scroll it, and so do a finger dragged over it,
 // PageUp and PageDown with a button focused (Tab to one), and a gamepad's
@@ -28,12 +6,33 @@ type game struct {
 // buttons wider and taller than it: the wheel, the scrollbars and a finger
 // scroll it both ways, and a button Tab or the D-pad focuses scrolls into
 // view.
+package main
+
+import (
+	"fmt"
+	"image/color"
+	"log"
+	"math"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
+	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
+)
+
+// Game object used by ebiten.
+type game struct {
+	ui *ebitenui.UI
+}
+
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load button text font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	root := widget.NewContainer(
@@ -90,8 +89,8 @@ func main() {
 			}),
 
 			// add a handler that reacts to clicking the button
-			widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
-				println(fmt.Sprintf("Button %d Clicked!", x))
+			widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
+				fmt.Printf("Button %d Clicked!\n", x)
 			}),
 		)
 
@@ -206,12 +205,12 @@ func main() {
 	ebiten.SetWindowSize(800, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Scroll Container")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -235,7 +234,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -246,18 +245,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, fmt.Errorf("Font Creation Error: %w", err)
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

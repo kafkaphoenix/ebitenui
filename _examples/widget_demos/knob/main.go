@@ -1,3 +1,7 @@
+// Knobs in the theme's look, each with its value under it: drag one up or
+// right to turn it up, down or left to turn it down, turn the wheel over
+// it, or Tab to one and use Left and Right. The Dial instead points where
+// the pointer is as it is dragged around it.
 package main
 
 import (
@@ -10,10 +14,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Knobs in the theme's look, each with its value under it: drag one up or
-// right to turn it up, down or left to turn it down, turn the wheel over
-// it, or Tab to one and use Left and Right. The Dial instead points where
-// the pointer is as it is dragged around it.
 func main() {
 	theme := themes.GetBasicDarkTheme()
 

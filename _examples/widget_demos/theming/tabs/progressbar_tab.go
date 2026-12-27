@@ -7,6 +7,7 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 )
 
+// NewProgressBarTab shows progress bars in the theme's look.
 func NewProgressBarTab() *widget.TabBookTab {
 	result := widget.NewTabBookTab(
 		widget.TabBookTabOpts.Label("Progress Bar"),

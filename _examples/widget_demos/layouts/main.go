@@ -1,3 +1,5 @@
+// The layouts, a tab each: a container laying its children out with an
+// AnchorLayout, a GridLayout, a RowLayout or a StackedLayout.
 package main
 
 import (
@@ -11,8 +13,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// The layouts, a tab each: a container laying its children out with an
-// AnchorLayout, a GridLayout, a RowLayout or a StackedLayout.
 func main() {
 	book := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(

@@ -1,12 +1,17 @@
+// Text inputs, a tab each. Inputs: single-line ones, a secure one, one
+// through the platform's IME, ones that validate what is typed, and a
+// multiline one, each telling what it submits. Cut, copy, paste: an input
+// sharing the system's clipboard.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
 	"strings"
 	"unicode/utf8"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -17,7 +22,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/inpututil"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"golang.design/x/clipboard"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten.
@@ -35,12 +39,12 @@ func main() {
 	ebiten.SetWindowSize(440, 600)
 	ebiten.SetWindowTitle("Ebiten UI - TextInput")
 
-	game := game{}
+	g := game{}
 
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 	// load the font
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -55,56 +59,9 @@ func main() {
 	)
 
 	// construct a standard textinput widget
-	game.standardTextInput = widget.NewTextInput(
-		widget.TextInputOpts.WidgetOpts(
-			// Set the layout information to center the textbox in the parent
-			widget.Opts.LayoutData(widget.RowLayoutData{
-				Position: widget.RowLayoutPositionCenter,
-				Stretch:  true,
-			}),
-		),
+	g.standardTextInput = standardInput(face)
 
-		// Set the keyboard type when opened on mobile devices.
-		widget.TextInputOpts.MobileInputMode(mobile.TEXT),
-
-		// Set the Idle and Disabled background image for the text input.
-		// If the NineSlice image has a minimum size, the widget will use that or
-		// widget.Opts.MinSize; whichever is greater.
-		widget.TextInputOpts.Image(&widget.TextInputImage{
-			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
-			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
-		}),
-
-		// Set the font face and size for the widget
-		widget.TextInputOpts.Face(&face),
-
-		// Set the colors for the text and caret
-		widget.TextInputOpts.Color(&widget.TextInputColor{
-			Idle:          color.NRGBA{254, 255, 255, 255},
-			Disabled:      color.NRGBA{R: 200, G: 200, B: 200, A: 255},
-			Caret:         color.NRGBA{254, 255, 255, 255},
-			DisabledCaret: color.NRGBA{R: 200, G: 200, B: 200, A: 255},
-		}),
-
-		// Set how much padding there is between the edge of the input and the text
-		widget.TextInputOpts.Padding(widget.NewInsetsSimple(5)),
-
-		// This text is displayed if the input is empty
-		widget.TextInputOpts.Placeholder("Standard Textbox"),
-
-		// This is called when the user hits the "Enter" key.
-		// There are other options that can configure this behavior.
-		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
-			fmt.Println("Text Submitted: ", args.InputText)
-		}),
-
-		// This is called whenver there is a change to the text
-		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
-			fmt.Println("Text Changed: ", args.InputText)
-		}),
-	)
-
-	rootContainer.AddChild(game.standardTextInput)
+	rootContainer.AddChild(g.standardTextInput)
 
 	// construct a disabled textinput widget
 	disabledTextInput := widget.NewTextInput(
@@ -370,7 +327,7 @@ func main() {
 		}),
 
 		// add a handler that reacts to clicking the button
-		widget.ButtonOpts.ClickedHandler(func(args *widget.ButtonClickedEventArgs) {
+		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			// This will replace all text with caps per validation function
 			allCapsTextInput.SetText("This is a test")
 			// This will do nothing since it fails the validation function
@@ -379,8 +336,8 @@ func main() {
 			secureTextInput.SetText("This is a test")
 			// This will show the text as is, the caret put back before
 			// "test" for the player to go on from there
-			game.standardTextInput.SetText("This is a test")
-			game.standardTextInput.SetCursorPosition(utf8.RuneCountInString("This is a "))
+			g.standardTextInput.SetText("This is a test")
+			g.standardTextInput.SetCursorPosition(utf8.RuneCountInString("This is a "))
 			// This will show multi line text
 			multilineTextInput.SetText("Line one\nLine two\nLine three")
 		}),
@@ -391,7 +348,7 @@ func main() {
 
 	// The inputs as a tab, the clipboard's another, in the theme's look.
 	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Inputs", rootContainer), page("Cut, copy, paste", clipboardPage(&game))),
+		widget.TabBookOpts.Tabs(page("Inputs", rootContainer), page("Cut, copy, paste", clipboardPage(&g))),
 		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			StretchHorizontal: true, StretchVertical: true,
 		}))),
@@ -409,7 +366,7 @@ func main() {
 		Container:    root,
 		PrimaryTheme: themes.GetBasicDarkTheme(),
 	}
-	game.ui = &ui
+	g.ui = &ui
 
 	// Init returns an error if the clipboard is not ready for use.
 	if err := clipboard.Init(); err != nil {
@@ -417,7 +374,7 @@ func main() {
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -477,20 +434,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, fmt.Errorf("%w", err)
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
-}
-
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -501,5 +445,58 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Idle:    idle,
 		Hover:   hover,
 		Pressed: pressed,
-	}, nil
+	}
+}
+
+// standardInput returns the demo's standard input in face: a gray field
+// that prints what is typed in it and what is submitted.
+func standardInput(face text.Face) *widget.TextInput {
+	return widget.NewTextInput(
+		widget.TextInputOpts.WidgetOpts(
+			// Set the layout information to center the textbox in the parent
+			widget.Opts.LayoutData(widget.RowLayoutData{
+				Position: widget.RowLayoutPositionCenter,
+				Stretch:  true,
+			}),
+		),
+
+		// Set the keyboard type when opened on mobile devices.
+		widget.TextInputOpts.MobileInputMode(mobile.TEXT),
+
+		// Set the Idle and Disabled background image for the text input.
+		// If the NineSlice image has a minimum size, the widget will use that or
+		// widget.Opts.MinSize; whichever is greater.
+		widget.TextInputOpts.Image(&widget.TextInputImage{
+			Idle:     image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
+			Disabled: image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 100, A: 255}),
+		}),
+
+		// Set the font face and size for the widget
+		widget.TextInputOpts.Face(&face),
+
+		// Set the colors for the text and caret
+		widget.TextInputOpts.Color(&widget.TextInputColor{
+			Idle:          color.NRGBA{254, 255, 255, 255},
+			Disabled:      color.NRGBA{R: 200, G: 200, B: 200, A: 255},
+			Caret:         color.NRGBA{254, 255, 255, 255},
+			DisabledCaret: color.NRGBA{R: 200, G: 200, B: 200, A: 255},
+		}),
+
+		// Set how much padding there is between the edge of the input and the text
+		widget.TextInputOpts.Padding(widget.NewInsetsSimple(5)),
+
+		// This text is displayed if the input is empty
+		widget.TextInputOpts.Placeholder("Standard Textbox"),
+
+		// This is called when the user hits the "Enter" key.
+		// There are other options that can configure this behavior.
+		widget.TextInputOpts.SubmitHandler(func(args *widget.TextInputChangedEventArgs) {
+			fmt.Println("Text Submitted: ", args.InputText)
+		}),
+
+		// This is called whenver there is a change to the text
+		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
+			fmt.Println("Text Changed: ", args.InputText)
+		}),
+	)
 }

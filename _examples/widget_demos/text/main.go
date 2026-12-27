@@ -1,11 +1,19 @@
+// Texts, a tab each. Labels: texts and labels, enabled and disabled, a
+// colored word and a link the game is told of, clicked or reached by Tab
+// or a gamepad and followed by Enter or Activate, a padded and shadowed text
+// on a bright panel, and a text too long for its room cut with "…" or
+// scrolling as a marquee. Text cache: three hundred texts drawn glyph by
+// glyph or, with the checkbox ticked, each from an image of itself
+// (UI.TextCache), and how long the interface takes to draw.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	"image/color"
 	"log"
 	"time"
+
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -13,7 +21,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Game object used by ebiten: the UI, and the text cache tab's timing of
@@ -25,16 +32,9 @@ type game struct {
 	frames int
 }
 
-// Texts, a tab each. Labels: texts and labels, enabled and disabled, a
-// colored word and a link the game is told of, clicked or reached by Tab
-// or a gamepad and followed by Enter or Activate, a padded and shadowed text
-// on a bright panel, and a text too long for its room cut with "…" or
-// scrolling as a marquee. Text cache: three hundred texts drawn glyph by
-// glyph or, with the checkbox ticked, each from an image of itself
-// (UI.TextCache), and how long the interface takes to draw.
 func main() {
 	g := &game{}
-	face, _ := loadFont(20)
+	face := fonts.Regular(20)
 
 	tabs := widget.NewTabBook(
 		widget.TabBookOpts.Tabs(page("Labels", labelsPage(&face)), page("Text cache", cachePage(g))),
@@ -108,7 +108,7 @@ func labelsPage(face *text.Face) *widget.Container {
 			}),
 		),
 	)
-	//Set the widget as Disabled. This does not affect NewText
+	// Set the widget as Disabled. This does not affect NewText
 	label1.GetWidget().Disabled = true
 	// Add the first Text as a child of the container
 	rootContainer.AddChild(label1)
@@ -136,7 +136,7 @@ func labelsPage(face *text.Face) *widget.Container {
 	// Disabled color.
 	label3.GetWidget().Disabled = true
 
-	// BBCode colors a word and makes a link, as a game's dialogue might;
+	// BBCode colors a word and makes a link, as a game's conversations might;
 	// a click on the link, or Enter or a gamepad's Activate on it once Tab
 	// or the gamepad reach it, is told to the game, here shown under it.
 	center := widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
@@ -241,17 +241,4 @@ func (g *game) Draw(screen *ebiten.Image) {
 		g.timing.SetLabel(fmt.Sprintf("The interface takes %.0f µs to draw", float64(g.spent.Microseconds())/60))
 		g.spent, g.frames = 0, 0
 	}
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
-	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

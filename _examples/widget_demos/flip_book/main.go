@@ -1,21 +1,22 @@
+// A flip book of colored pages, a list combo button choosing the one it
+// shows.
 package main
 
 import (
-	"bytes"
 	"fmt"
 	img "image"
 	"image/color"
 	"log"
 
+	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
-// Game object used by ebiten
+// game is what Ebitengine runs.
 type game struct {
 	ui *ebitenui.UI
 }
@@ -38,10 +39,10 @@ combo_box widget demo prior to working with this one.
 
 func main() {
 	// load images for button states: idle, hover, and pressed
-	buttonImage, _ := loadButtonImage()
+	buttonImage := loadButtonImage()
 
 	// load text font
-	face, _ := loadFont(16)
+	face := fonts.Regular(16)
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
@@ -50,20 +51,20 @@ func main() {
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
-			//A single column
+			// A single column
 			widget.GridLayoutOpts.Columns(1),
-			//The objects are streched horizontally.
-			//Only the second object is stretched vertically to create a header
+			// The objects are streched horizontally.
+			// Only the second object is stretched vertically to create a header
 			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}),
 		)),
 	)
 
 	// Create the first tab
-	// A TabBookTab is a labelled container. The text here is what will show up in the tab button
+	// A TabBookTab is a labeled container. The text here is what will show up in the tab button
 	tabRed := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{255, 0, 0, 255})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-		//Since this will be added to a FlipBook we need to tell it to fill the entire space
+		// Since this will be added to a FlipBook we need to tell it to fill the entire space
 		// of the flipbook
 		widget.ContainerOpts.WidgetOpts(
 			widget.Opts.LayoutData(widget.AnchorLayoutData{
@@ -86,7 +87,7 @@ func main() {
 	tabGreen := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 255, 0, 0xff})),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-		//Since this will be added to a FlipBook we need to tell it to fill the entire space
+		// Since this will be added to a FlipBook we need to tell it to fill the entire space
 		// of the flipbook
 		widget.ContainerOpts.WidgetOpts(
 			widget.Opts.LayoutData(widget.AnchorLayoutData{
@@ -112,7 +113,7 @@ func main() {
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 			widget.RowLayoutOpts.Spacing(5),
 		)),
-		//Since this will be added to a FlipBook we need to tell it to fill the entire space
+		// Since this will be added to a FlipBook we need to tell it to fill the entire space
 		// of the flipbook
 		widget.ContainerOpts.WidgetOpts(
 			widget.Opts.LayoutData(widget.AnchorLayoutData{
@@ -137,13 +138,13 @@ func main() {
 	)
 	tabBlue.AddChild(blueBtn2)
 
-	//Create the new flipbook its size is defined by its parent.
-	//In this case it is defined by the GridLayout on the rootContainer
+	// Create the new flipbook its size is defined by its parent.
+	// In this case it is defined by the GridLayout on the rootContainer
 	flipBook := widget.NewFlipBook()
 
-	//Set up the list of entries for the combobox mapping
-	//the tab name to the tab container objects
-	entries := []any{}
+	// Set up the list of entries for the combobox mapping
+	// the tab name to the tab container objects
+	entries := make([]any, 0, 3)
 	entries = append(entries, ListEntry{"Red page", tabRed})
 	entries = append(entries, ListEntry{"Green page", tabGreen})
 	entries = append(entries, ListEntry{"Blue page", tabBlue})
@@ -153,7 +154,7 @@ func main() {
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.InitialEntry(entries[1]),
 		widget.ListComboButtonOpts.WidgetOpts(
-			//Set the combobox's position
+			// Set the combobox's position
 			widget.Opts.LayoutData(widget.GridLayoutData{
 				HorizontalPosition: widget.GridLayoutPositionCenter,
 				VerticalPosition:   widget.GridLayoutPositionCenter,
@@ -162,7 +163,7 @@ func main() {
 		),
 		widget.ListComboButtonOpts.MaxContentHeight(150),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
-			//Set the parameters for the primary displayed button
+			// Set the parameters for the primary displayed button
 			Image:       buttonImage,
 			TextPadding: widget.NewInsetsSimple(5),
 			TextFace:    &face,
@@ -173,7 +174,7 @@ func main() {
 			MinSize: &img.Point{150, 0},
 		}),
 		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			//Set how wide the dropdown list should be
+			// Set how wide the dropdown list should be
 			MinSize: &img.Point{150, 0},
 			ScrollContainerImage: &widget.ScrollContainerImage{
 				Idle:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
@@ -181,52 +182,52 @@ func main() {
 				Mask:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 			},
 			Slider: &widget.SliderParams{
-				//Set the background images/color for the background of the slider track
+				// Set the background images/color for the background of the slider track
 				TrackImage: &widget.SliderTrackImage{
 					Idle:  image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 					Hover: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
 				},
 				HandleImage:   buttonImage,
 				MinHandleSize: new(5),
-				//Set how wide the track should be
+				// Set how wide the track should be
 				TrackPadding: widget.NewInsetsSimple(2),
 			},
-			//Set the font for the list options
+			// Set the font for the list options
 			EntryFace: &face,
-			//Set the colors for the list
+			// Set the colors for the list
 			EntryColor: &widget.ListEntryColor{
-				Selected:                   color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused selected entry
-				Unselected:                 color.NRGBA{254, 255, 255, 255},             //Foreground color for the unfocused unselected entry
-				SelectedBackground:         color.NRGBA{R: 130, G: 130, B: 200, A: 255}, //Background color for the unfocused selected entry
-				SelectedFocusedBackground:  color.NRGBA{R: 130, G: 130, B: 170, A: 255}, //Background color for the focused selected entry
-				FocusedBackground:          color.NRGBA{R: 170, G: 170, B: 180, A: 255}, //Background color for the focused unselected entry
-				DisabledUnselected:         color.NRGBA{100, 100, 100, 255},             //Foreground color for the disabled unselected entry
-				DisabledSelected:           color.NRGBA{100, 100, 100, 255},             //Foreground color for the disabled selected entry
-				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             //Background color for the disabled selected entry
+				Selected:                   color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused selected entry
+				Unselected:                 color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused unselected entry
+				SelectedBackground:         color.NRGBA{R: 130, G: 130, B: 200, A: 255}, // Background color for the unfocused selected entry
+				SelectedFocusedBackground:  color.NRGBA{R: 130, G: 130, B: 170, A: 255}, // Background color for the focused selected entry
+				FocusedBackground:          color.NRGBA{R: 170, G: 170, B: 180, A: 255}, // Background color for the focused unselected entry
+				DisabledUnselected:         color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled unselected entry
+				DisabledSelected:           color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled selected entry
+				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             // Background color for the disabled selected entry
 			},
-			//Padding for each entry
+			// Padding for each entry
 			EntryTextPadding: widget.NewInsetsSimple(5),
 		}),
-		//Define how the entry is displayed
+		// Define how the entry is displayed
 		widget.ListComboButtonOpts.EntryLabelFunc(
 			func(e any) string {
-				//Button Label function
+				// Button Label function
 				return "Button: " + e.(ListEntry).name
 			},
 			func(e any) string {
-				//List Label function
+				// List Label function
 				return "List: " + e.(ListEntry).name
 			}),
-		//Callback when a new entry is selected
+		// Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry.(ListEntry).name)
-			//On select, update the widget displayed by the flipbook
+			// On select, update the widget displayed by the flipbook
 			flipBook.SetPage(args.Entry.(ListEntry).widget)
 		}),
 	)
-	//The following line is needed if you dont set a selected entry in the combobox
+	// The following line is needed if you dont set a selected entry in the combobox
 	// since the callback for the combobox isn't called when selecting the first entry
-	//flipBook.SetPage(entrys[0].(ListEntry).widget)
+	// flipBook.SetPage(entrys[0].(ListEntry).widget)
 	rootContainer.AddChild(comboBox)
 	rootContainer.AddChild(flipBook)
 
@@ -241,12 +242,12 @@ func main() {
 	ebiten.SetWindowSize(400, 400)
 	ebiten.SetWindowTitle("Ebiten UI - Flipbook")
 
-	game := game{
+	g := game{
 		ui: &ui,
 	}
 
 	// run Ebiten main loop
-	err := ebiten.RunGame(&game)
+	err := ebiten.RunGame(&g)
 	if err != nil {
 		log.Println(err)
 	}
@@ -270,7 +271,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() (*widget.ButtonImage, error) {
+func loadButtonImage() *widget.ButtonImage {
 	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
 
 	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
@@ -287,18 +288,5 @@ func loadButtonImage() (*widget.ButtonImage, error) {
 		Pressed:      pressed,
 		PressedHover: pressedHover,
 		Disabled:     disabled,
-	}, nil
-}
-
-func loadFont(size float64) (text.Face, error) {
-	s, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		log.Fatal(err)
-		return nil, err
 	}
-
-	return &text.GoTextFace{
-		Source: s,
-		Size:   size,
-	}, nil
 }

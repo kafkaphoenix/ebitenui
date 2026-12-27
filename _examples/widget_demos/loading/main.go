@@ -1,3 +1,7 @@
+// Loading indicators, in the theme's look: a spinner at the center, a
+// small one at the left and a short bar at the right, and along the bottom
+// a bar spanning the window with tips under it. They draw only frames that
+// change: the demo skips the others, as UI.Changed tells.
 package main
 
 import (
@@ -12,10 +16,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// Loading indicators, in the theme's look: a spinner at the center, a
-// small one at the left and a short bar at the right, and along the bottom
-// a bar spanning the window with tips under it. They draw only frames that
-// change: the demo skips the others, as UI.Changed tells.
 func main() {
 	root := widget.NewContainer(
 		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
