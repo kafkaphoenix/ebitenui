@@ -54,29 +54,31 @@ func IsMobile() bool {
 }
 
 // Prompt has the hidden input take a text input's typing: the on-screen
-// keyboard of mode shows, from value with the caret at caret, the hidden
-// input at y on the page, ins told of the typing and all of selecting all.
-// The keyboard opens at the next touch on the canvas.
+// keyboard of mode shows, from value with the caret at rune caret, the
+// hidden input at y on the page, ins told of the typing and all of
+// selecting all. The keyboard opens at the next touch on the canvas.
 func Prompt(mode mobile.InputMode, value string, caret int, y int, ins InsertFunc, all SelectAllFunc) {
 	insert, selectAll = ins, all
 	p := document.Call("getElementById", "tempInput")
 	p.Call("setAttribute", "inputmode", string(mode))
 	p.Set("value", value)
-	p.Call("setSelectionRange", caret, caret)
+	at := unitsAt(value, caret)
+	p.Call("setSelectionRange", at, at)
 	p.Get("style").Call("setProperty", "top", strconv.Itoa(offsetTop+y)+"px")
 	started = true
 }
 
-// Select selects the hidden input's text from from to to.
+// Select selects the hidden input's text from rune from to rune to.
 func Select(from int, to int) {
 	p := document.Call("getElementById", "tempInput")
-	p.Call("setSelectionRange", from, to)
+	value := p.Get("value").String()
+	p.Call("setSelectionRange", unitsAt(value, from), unitsAt(value, to))
 }
 
-// CursorPosition returns where the hidden input's caret is.
+// CursorPosition returns where the hidden input's caret is, in runes.
 func CursorPosition() int {
 	p := document.Call("getElementById", "tempInput")
-	return p.Get("selectionStart").Int()
+	return runesAt(p.Get("value").String(), p.Get("selectionStart").Int())
 }
 
 // handleClick focuses the hidden input once prompted, opening the keyboard.
@@ -115,7 +117,7 @@ func handleSelection(this js.Value, args []js.Value) any {
 	if selectAll != nil {
 		target := args[0].Get("target")
 		start, end := target.Get("selectionStart").Int(), target.Get("selectionEnd").Int()
-		if start == 0 && end == utf8.RuneCountInString(target.Get("value").String()) {
+		if value := target.Get("value").String(); start == 0 && end == unitsAt(value, utf8.RuneCountInString(value)) {
 			selectAll()
 		}
 	}
