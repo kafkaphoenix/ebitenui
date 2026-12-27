@@ -81,7 +81,7 @@ type Button struct {
 	maskOf   *image.NineSlice // the image the widget's mask was read from
 	maskSize img.Point        // and the size it was drawn at
 
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 }
 
 // ButtonOpt is an option of NewButton: it configures the button.
@@ -202,8 +202,6 @@ func NewButton(opts ...ButtonOpt) *Button {
 		StateChangedEvent:  &event.Event{},
 
 		init: &multiOnce{},
-
-		focusMap: make(map[FocusDirection]Focuser),
 	}
 
 	b.init.Append(b.createWidget)
@@ -539,17 +537,6 @@ func (b *Button) TabOrder() int {
 	return b.tabOrder
 }
 
-// GetFocus returns the widget the focus moves to from the button in
-// direction, as AddFocus set it, or nil.
-func (b *Button) GetFocus(direction FocusDirection) Focuser {
-	return b.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the button in direction.
-func (b *Button) AddFocus(direction FocusDirection, focus Focuser) {
-	b.focusMap[direction] = focus
-}
-
 /** Focuser Interface - End **/
 
 // GetWidget returns the button's widget.
@@ -780,15 +767,9 @@ func (b *Button) handleSubmit() {
 // its corner, as it comes on or goes, or as the button is enabled or
 // disabled under it: its hover events tell of it only while it is enabled.
 func (b *Button) tellHover(off img.Point) {
-	changed, entered := b.hover.change(!b.widget.IsDisabled())
-	if !changed {
-		return
+	if e, entered := b.hover.change(!b.widget.IsDisabled(), b.CursorEnteredEvent, b.CursorExitedEvent); e != nil {
+		event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 	}
-	e := b.CursorExitedEvent
-	if entered {
-		e = b.CursorEnteredEvent
-	}
-	event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 }
 
 // showState colors the text and picks the graphic of the button's state:

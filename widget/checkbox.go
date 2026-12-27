@@ -56,7 +56,7 @@ type Checkbox struct {
 
 	tabOrder int
 	focused  bool
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 }
 
 // CheckboxOpt is an option of NewCheckbox: it configures the checkbox.
@@ -105,8 +105,6 @@ func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 		spacing:           8,
 		order:             CheckboxFirst,
 		init:              &multiOnce{},
-
-		focusMap: make(map[FocusDirection]Focuser),
 	}
 
 	for _, o := range opts {
@@ -434,18 +432,6 @@ func (c *Checkbox) IsFocused() bool {
 // TabOrder returns the checkbox's place in the focus order.
 func (c *Checkbox) TabOrder() int {
 	return c.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the checkbox in
-// direction, as AddFocus set it, or nil.
-func (c *Checkbox) GetFocus(direction FocusDirection) Focuser {
-	return c.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the checkbox in
-// direction.
-func (c *Checkbox) AddFocus(direction FocusDirection, focus Focuser) {
-	c.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/

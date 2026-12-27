@@ -138,7 +138,7 @@ type Knob struct {
 	hovering    bool
 	focused     bool
 	tabOrder    int
-	focusMap    map[FocusDirection]Focuser
+	focusLinks
 
 	drawn    KnobImage     // the faces it drew, when its look gives none
 	pointer  *ebiten.Image // the indicator it drew, when its look gives none
@@ -173,7 +173,7 @@ var KnobOpts KnobOptions
 // Min unless InitialCurrent says otherwise, turning a step of 1.
 func NewKnob(opts ...KnobOpt) *Knob {
 	const notGiven = math.MinInt // no InitialCurrent
-	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}, init: &multiOnce{}, focusMap: map[FocusDirection]Focuser{}}
+	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}, init: &multiOnce{}}
 	k.init.Append(k.createWidget)
 	for _, o := range opts {
 		o(k)
@@ -245,13 +245,6 @@ func (k *Knob) IsFocused() bool { return k.focused }
 
 // TabOrder returns the knob's place in the focus order.
 func (k *Knob) TabOrder() int { return k.tabOrder }
-
-// GetFocus returns the widget the focus moves to from the knob in
-// direction, as AddFocus set it, or nil.
-func (k *Knob) GetFocus(direction FocusDirection) Focuser { return k.focusMap[direction] }
-
-// AddFocus sets the widget the focus moves to from the knob in direction.
-func (k *Knob) AddFocus(direction FocusDirection, focus Focuser) { k.focusMap[direction] = focus }
 
 // Angle is where the indicator points, in radians from straight up
 // clockwise: -3π/4 at the knob's Min, 3π/4 at its Max.

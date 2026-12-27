@@ -103,7 +103,7 @@ type List struct {
 	rechosen       func(entry any) // told of the keys choosing the entry already selected: a table activates its row
 	chosen         func(entry any) // told of the player choosing an entry, the one selected too: a combo button closes its list and shows it
 
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 }
 
 // ListOpt is an option of NewList: it configures the list.
@@ -192,7 +192,6 @@ func NewList(opts ...ListOpt) *List {
 		init:           &multiOnce{},
 		focusIndex:     0,
 		prevFocusIndex: -1,
-		focusMap:       make(map[FocusDirection]Focuser),
 	}
 
 	l.init.Append(l.createWidget)
@@ -638,17 +637,6 @@ func (l *List) IsFocused() bool {
 // TabOrder returns the list's place in the focus order.
 func (l *List) TabOrder() int {
 	return l.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the list in
-// direction, as AddFocus set it, or nil.
-func (l *List) GetFocus(direction FocusDirection) Focuser {
-	return l.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the list in direction.
-func (l *List) AddFocus(direction FocusDirection, focus Focuser) {
-	l.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/

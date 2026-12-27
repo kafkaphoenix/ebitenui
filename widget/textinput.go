@@ -100,7 +100,7 @@ type TextInput struct {
 
 	tabOrder int
 	focused  bool
-	focusMap map[FocusDirection]Focuser
+	focusLinks
 
 	ime              bool // text through the platform's text input; see TextInputOptions.IME
 	composer         textinput.Composer
@@ -221,7 +221,6 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
 
 		mobileInputMode: mobile.TEXT,
-		focusMap:        make(map[FocusDirection]Focuser),
 		dragStartIndex:  -1,
 	}
 
@@ -1191,17 +1190,6 @@ func (t *TextInput) IsFocused() bool {
 // TabOrder returns the input's place in the focus order.
 func (t *TextInput) TabOrder() int {
 	return t.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the input in
-// direction, as AddFocus set it, or nil.
-func (t *TextInput) GetFocus(direction FocusDirection) Focuser {
-	return t.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the input in direction.
-func (t *TextInput) AddFocus(direction FocusDirection, focus Focuser) {
-	t.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/

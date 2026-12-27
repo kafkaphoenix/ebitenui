@@ -74,8 +74,8 @@ type Slider struct {
 	// sizes the handle by the page.
 	handleShare func() float64
 
-	tabOrder    int
-	focusMap    map[FocusDirection]Focuser
+	tabOrder int
+	focusLinks
 	handleLayer input.Layer // the handle's input layer, kept from frame to frame
 
 	marks      []SliderMark    // by value
@@ -132,8 +132,7 @@ func NewSlider(opts ...SliderOpt) *Slider {
 
 		ChangedEvent: &event.Event{},
 
-		init:     &multiOnce{},
-		focusMap: make(map[FocusDirection]Focuser),
+		init: &multiOnce{},
 	}
 
 	s.init.Append(s.createWidget)
@@ -335,17 +334,6 @@ func (s *Slider) IsFocused() bool {
 // TabOrder returns the slider's place in the focus order.
 func (s *Slider) TabOrder() int {
 	return s.tabOrder
-}
-
-// GetFocus returns the widget the focus moves to from the slider in
-// direction, as AddFocus set it, or nil.
-func (s *Slider) GetFocus(direction FocusDirection) Focuser {
-	return s.focusMap[direction]
-}
-
-// AddFocus sets the widget the focus moves to from the slider in direction.
-func (s *Slider) AddFocus(direction FocusDirection, focus Focuser) {
-	s.focusMap[direction] = focus
 }
 
 /** Focuser Interface - End **/
