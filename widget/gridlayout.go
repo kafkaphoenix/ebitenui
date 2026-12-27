@@ -249,6 +249,8 @@ func stretch(sizes []int, space int, weights []float64, stretched func(int) bool
 		}
 		left -= sizes[i]
 	}
+	// All kept at their own: the share can round below each when the room
+	// is exactly theirs.
 	if open < 0 {
 		open = first
 	}

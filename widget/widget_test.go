@@ -263,6 +263,15 @@ func entryOf[T any](e any) T {
 	return v
 }
 
+// ints returns n entries, the ints 0 to n-1.
+func ints(n int) []any {
+	entries := make([]any, n)
+	for i := range entries {
+		entries[i] = i
+	}
+	return entries
+}
+
 // as returns x as a T, failing the test at once if it is something else;
 // call it on the test's goroutine.
 func as[T any](t testing.TB, x any) T {

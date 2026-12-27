@@ -1,11 +1,13 @@
 package widget
 
-// Scroll containers and text inputs draw through images of their own, a
-// MaskedRenderBuffer the size of what they show, and canvases with a size
-// of their own on a picture that size. They give them back as they stop
-// showing: hidden, or a widget holding them hidden, removed from
-// its container, or in a window gone from its UI. Shown and drawn again,
-// they make them anew. Each widget holding other widgets passes it on.
+// Scroll containers draw through images of their own, a MaskedRenderBuffer
+// the size of what they show, and canvases with a size of their own on a
+// picture that size. They give them back as they stop showing: hidden, or
+// a widget holding them hidden, removed from its container, or in a window
+// gone from its UI. Shown and drawn again, they make them anew. Each widget
+// holding other widgets passes it on. A text input holds none: a
+// single-line one clips its text, and a multiline one's pane has an opaque
+// mask, which clips as well.
 
 // bufferHolder is a widget holding images it draws through, or widgets
 // that do.
@@ -30,14 +32,6 @@ func (c *Container) releaseBuffers() {
 func (s *ScrollContainer) releaseBuffers() {
 	s.renderBuf.Release()
 	releaseBuffers(s.content)
-}
-
-// releaseBuffers gives back what a multiline input's pane draws through; a
-// single-line input draws its text clipped, with no images of its own.
-func (t *TextInput) releaseBuffers() {
-	if t.pane != nil {
-		releaseBuffers(t.pane)
-	}
 }
 
 func (c *Canvas) releaseBuffers() {

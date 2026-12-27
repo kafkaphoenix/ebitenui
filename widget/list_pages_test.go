@@ -14,18 +14,13 @@ import (
 )
 
 // pagedList returns a paged list of n entries whose widgets are 30 and 50
-// pixels tall in turn, unpadded, in the dark theme's UI with the key focus,
-// laid out 200 by 140 and drawn three frames, with opts; made tells how
-// many entry widgets were made.
+// pixels tall in turn, unpadded, in pagedUI drawn three frames, with opts;
+// made tells how many entry widgets were made.
 func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui *ebitenui.UI, drv *uitest.Driver, made *int) {
 	t.Helper()
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = i
-	}
 	made = new(int)
 	l = widget.NewList(append([]widget.ListOpt{
-		widget.ListOpts.Entries(entries),
+		widget.ListOpts.Entries(ints(n)),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			*made++
 			return newSimpleWidget(100, 30+20*(entryOf[int](e)%2), nil)
@@ -33,13 +28,20 @@ func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui 
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.Pages(),
 	}, opts...)...)
+	ui, drv = pagedUI(t, l)
+	drv.Frames(3)
+	return l, ui, drv, made
+}
+
+// pagedUI returns the dark theme's UI with the key focus over l, laid out
+// 200 by 140, and its driver, no frame run yet.
+func pagedUI(t *testing.T, l *widget.List) (*ebitenui.UI, *uitest.Driver) {
+	t.Helper()
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
 		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
 	root.AddChild(l)
-	ui = &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv = uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(3)
-	return l, ui, drv, made
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
+	return ui, uitest.New(t, 640, 480, ui.Update, ui.Draw)
 }
 
 // height is entry e's widget's height in pagedList.
@@ -259,20 +261,12 @@ func TestList_BarGoesWithItsRoomBack(t *testing.T) {
 // for its buttons', so no frame shows a page split again the next.
 func TestList_PagesSplitOnceAsTheBarShows(t *testing.T) {
 	is := is.New(t)
-	entries := make([]any, 10)
-	for i := range entries {
-		entries[i] = i
-	}
-	l := widget.NewList(widget.ListOpts.Entries(entries),
+	l := widget.NewList(widget.ListOpts.Entries(ints(10)),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			return newSimpleWidget(100, height(e), nil)
 		}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages(), widget.ListOpts.ArrowHeight(4))
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
-		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
-	root.AddChild(l)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	_, drv := pagedUI(t, l)
 	var first []any
 	for range 6 {
 		drv.Frames(1)
@@ -285,4 +279,36 @@ func TestList_PagesSplitOnceAsTheBarShows(t *testing.T) {
 	}
 	is.True(first != nil)
 	is.True(l.PageBar().GetWidget().Rect.Dy() > 4) // its number taller than its buttons
+}
+
+// A paged list of recycled rows is as wide as the widest row its page
+// binds: turned to a page of narrow rows it narrows, and back it widens.
+func TestList_PagedRowsAsWideAsThePage(t *testing.T) {
+	is := is.New(t)
+	l := widget.NewList(widget.ListOpts.Entries(ints(20)),
+		widget.ListOpts.EntryRows(
+			func() widget.PreferredSizeLocateableWidget { return newSimpleWidget(60, 20, nil) },
+			func(row widget.PreferredSizeLocateableWidget, e any) {
+				w := 60
+				if entryOf[int](e) == 0 {
+					w = 180 // the first entry's row wide
+				}
+				entryOf[*simpleWidget](row).preferredWidth = w
+			}),
+		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages())
+	_, drv := pagedUI(t, l)
+	drv.Frames(3)
+	width := func() int {
+		w, _ := l.Rows().PreferredSize()
+		return w
+	}
+	turn := func(by int) {
+		drv.ClickIn(l.PageButtons()[(by+1)/2].GetWidget().Rect)
+		drv.Frames(1)
+	}
+	is.Equal(width(), 180) // the first page's, with the wide row
+	turn(1)
+	is.Equal(width(), 60) // the next page's narrow rows
+	turn(-1)
+	is.Equal(width(), 180)
 }

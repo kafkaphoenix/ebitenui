@@ -141,6 +141,27 @@ func TestTable_Sorts(t *testing.T) {
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1, Descending: true}}) // unsortable: unchanged
 }
 
+// A row changed in place and updated (UpdateRow) is sorted again among the
+// others and shows its new text, in its place or a new one.
+func TestTable_UpdateRow(t *testing.T) {
+	is := is.New(t)
+	rows := bodies()
+	tb := newTable(t, 500, rows, widget.TableOpts.SortBy(widget.TableSort{Column: 1}))
+	is.Equal(names(tb.ShownRows()), []string{"Europa", "Io", "Mars", "Earth"}) // by mass
+	mars := entryOf[*body](rows[0])
+	mars.name = "Mars I" // no heavier: in its place
+	tb.UpdateRow(mars)
+	drawTable(tb)
+	is.Equal(tb.CellText(2, 0), "Mars I")
+
+	io := entryOf[*body](rows[2])
+	io.name, io.mass = "Io II", 1e25
+	tb.UpdateRow(io)
+	drawTable(tb)
+	is.Equal(names(tb.ShownRows()), []string{"Europa", "Mars I", "Earth", "Io II"}) // the heaviest now
+	is.Equal(tb.CellText(3, 0), "Io II")
+}
+
 // A filter, given from the start or set, shows only the rows it keeps, in
 // their order; Rows stays every row, and rows added later are sorted into
 // place and filtered.

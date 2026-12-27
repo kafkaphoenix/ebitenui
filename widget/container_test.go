@@ -42,6 +42,18 @@ func (c *control) Render(_ *ebiten.Image) {
 
 func (c *control) SetupInputLayer(_ *input.Layers) { c.setups++ }
 
+// A container is validated as Validate runs, as its UI does before laying
+// it out, and validates a child added after as it joins.
+func TestContainer_IsValidated(t *testing.T) {
+	is := is.New(t)
+	c, child := widget.NewContainer(), widget.NewContainer()
+	is.True(!c.IsValidated())
+	c.Validate()
+	is.True(c.IsValidated())
+	c.AddChild(child)
+	is.True(child.IsValidated())
+}
+
 // A container passes its draw and its input layers' setup on to each
 // child, once.
 func TestContainer_PassesOnToItsChildren(t *testing.T) {

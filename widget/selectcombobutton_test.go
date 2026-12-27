@@ -101,6 +101,19 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 	return b
 }
 
+// A label set (SetLabel) shows on the button, the entry staying selected,
+// until an entry is selected again.
+func TestSelectComboButton_SetLabel(t *testing.T) {
+	is := is.New(t)
+	b := newSelectComboButton(t)
+	b.SetSelectedEntry("foo")
+	b.SetLabel("Pick one")
+	is.Equal(b.Label(), "Pick one")
+	is.Equal(b.SelectedEntry(), "foo")
+	b.SetSelectedEntry("bar")
+	is.Equal(b.Label(), "label bar")
+}
+
 // An entry set before the button's first frame, and one set after, shows
 // on its button, and stays there as the theme switches.
 func TestSelectComboButton_EntryLabelKept(t *testing.T) {

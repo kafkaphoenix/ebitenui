@@ -156,18 +156,52 @@ func TestContainer_EmbeddedDrawsDirectly(t *testing.T) {
 	}
 }
 
-// Drawn through a shader without an opacity set, an embedded Container
-// draws its children, at full alpha.
-func TestContainer_EmbeddedShaderIsOpaque(t *testing.T) {
-	is := is.New(t)
-
+// passShader returns a shader drawing its image as it is.
+func passShader(t *testing.T) *ebiten.Shader {
+	t.Helper()
 	s, err := ebiten.NewShader([]byte(`//kage:unit pixels
 package main
 
 func Fragment(dst vec4, src vec2, color vec4) vec4 {
 	return imageSrc0At(src) * color
 }`))
-	is.NoErr(err)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return s
+}
+
+// A shader set on a container (SetShader) draws it and its children off
+// screen, through it; set to nil, they draw onto the screen again, the
+// off-screen image released. A window's goes to its container.
+func TestContainer_SetShader(t *testing.T) {
+	is := is.New(t)
+	screen := ebiten.NewImage(100, 100)
+	c, child := newRecordingContainer(t)
+	shader := &widget.ContainerShader{Shader: passShader(t)}
+	c.SetShader(shader)
+	c.Render(screen)
+	is.Equal(c.Shader(), shader)
+	is.True(child.drawnOn != nil && child.drawnOn != screen) // off screen
+
+	c.SetShader(nil)
+	is.Equal(c.EffectBuffer(), nil) // released
+	c.Render(screen)
+	is.Equal(child.drawnOn, screen)
+
+	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	w.SetShader(shader)
+	wc, ok := w.GetContainer().(*widget.Container)
+	is.True(ok)
+	is.Equal(wc.Shader(), shader)
+}
+
+// Drawn through a shader without an opacity set, an embedded Container
+// draws its children, at full alpha.
+func TestContainer_EmbeddedShaderIsOpaque(t *testing.T) {
+	is := is.New(t)
+
+	s := passShader(t)
 	p := widget.NewPanel(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)),
 		widget.ContainerOpts.Shader(&widget.ContainerShader{Shader: s}))
 	child := newRecordingWidget(nil)

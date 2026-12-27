@@ -84,6 +84,7 @@ func TestButton_AttentionLevels(t *testing.T) {
 	is := is.New(t)
 	b, frames := attentionButton(t, widget.ButtonAttentionPulse)
 	b.SetAttention(widget.ButtonAttentionPulse) // from the start
+	is.Equal(b.Attention(), widget.ButtonAttentionPulse)
 	is.Equal(b.AttentionLevel(), 0.0)
 	frames(36) // half the period
 	is.True(b.AttentionLevel() > 0.99)
@@ -98,6 +99,7 @@ func TestButton_AttentionLevels(t *testing.T) {
 	is.Equal(c.TextColorShown(), color.Color(red))
 	c.SetAttention(widget.ButtonAttentionNone)
 	frames(1)
+	is.Equal(c.Attention(), widget.ButtonAttentionNone)
 	is.Equal(c.TextColorShown(), color.Color(color.White))
 }
 

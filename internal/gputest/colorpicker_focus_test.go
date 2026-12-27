@@ -49,6 +49,8 @@ func TestColorPicker_FramesThePartHoldingTheFocus(t *testing.T) {
 			[]image.Point{{-3, 12}, {-4, -4}}, []color.RGBA{white, none}},
 		{"game's frame", []widget.ColorPickerOpt{widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.FocusFrame(frame)}, 0,
 			[]image.Point{{-4, 50}, {-3, 50}}, []color.RGBA{green, none}},
+		{"game's frame on the wheel", []widget.ColorPickerOpt{widget.ColorPickerOpts.FocusFrame(frame)}, 0,
+			[]image.Point{{-4, 50}, {-3, 50}, {102, 50}}, []color.RGBA{green, none, none}}, // in the ring's place
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			p := widget.NewColorPicker(append([]widget.ColorPickerOpt{widget.ColorPickerOpts.WheelSize(100)}, c.opts...)...)

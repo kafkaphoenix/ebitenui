@@ -130,6 +130,25 @@ func TestGridLayout_StretchedColumnsKeepTheirWidgetsWidths(t *testing.T) {
 	}
 }
 
+// Columns filling the room exactly keep their widths, whatever their
+// weights, also where the share's rounding has every one of them keep its
+// own (weights of a third, a third, five sixths and two fifths).
+func TestGridLayout_ExactRoomKeepsTheWidths(t *testing.T) {
+	is := is.New(t)
+	widths := []int{31, 287, 240, 214}
+	l := widget.NewGridLayout(widget.GridLayoutOpts.Columns(4), widget.GridLayoutOpts.Weights([]float64{1.0 / 3, 1.0 / 3, 5.0 / 6, 0.4}, nil))
+	cells := make([]widget.PreferredSizeLocateableWidget, len(widths))
+	for i, w := range widths {
+		cells[i] = newSimpleWidget(w, 20, nil)
+	}
+	l.Layout(cells, image.Rect(0, 0, 772, 50))
+	got := make([]int, len(cells))
+	for i, c := range cells {
+		got[i] = c.GetWidget().Rect.Dx()
+	}
+	is.Equal(got, widths)
+}
+
 // A grid layout measures and lays out without allocating once it has
 // measured, and a layout shared by nested containers measures each right.
 func TestGridLayout_MeasuresWithoutAllocating(t *testing.T) {
