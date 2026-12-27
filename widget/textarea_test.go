@@ -19,7 +19,7 @@ func TestTextAreaStartsAtTheTop(t *testing.T) {
 		widget.TextAreaOpts.Text(strings.Repeat("a long line, longer than the area is wide\n", 40)),
 	)
 	a.GetWidget().Rect = image.Rect(0, 0, 100, 60)
-	render(a, t)
+	render(a)
 	if v, h := a.VSlider().Current, a.HSlider().Current; v != 0 || h != 0 {
 		t.Errorf("the sliders start at %d down and %d across, want 0 and 0", v, h)
 	}
@@ -51,7 +51,7 @@ func TestTextAreaScrollsAsItsTextChanges(t *testing.T) {
 			)
 			a.GetWidget().Rect = image.Rect(0, 0, 200, 60)
 			frame := func() { // a draw, then an update, which fits the scrollbar
-				render(a, t)
+				render(a)
 				a.Update(&widget.UpdateObject{})
 			}
 			frame()
@@ -88,8 +88,8 @@ func TestTextAreaPlacesItsParts(t *testing.T) {
 func newTextArea(t *testing.T, opts ...widget.TextAreaOpt) *widget.TextArea {
 	t.Helper()
 	return widget.NewTextArea(append([]widget.TextAreaOpt{
-		widget.TextAreaOpts.ScrollContainerImage(emptyView(t)),
-		widget.TextAreaOpts.SliderParams(emptySlider(t)),
+		widget.TextAreaOpts.ScrollContainerImage(emptyView()),
+		widget.TextAreaOpts.SliderParams(emptySlider()),
 		widget.TextAreaOpts.FontFace(loadFont(t)),
 		widget.TextAreaOpts.FontColor(color.White),
 	}, opts...)...)
@@ -183,7 +183,7 @@ func TestTextArea_HorizontalScrollMode(t *testing.T) {
 			a := newTextArea(t, widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways),
 				widget.TextAreaOpts.HorizontalScrollMode(tc.mode), widget.TextAreaOpts.Text(line))
 			a.GetWidget().Rect = image.Rect(0, 0, 100, 60)
-			render(a, t)
+			render(a)
 			view := a.ScrollContainer()
 			is.Equal(view.ScrollLeft, tc.start)
 			view.ScrollLeft = 0.5

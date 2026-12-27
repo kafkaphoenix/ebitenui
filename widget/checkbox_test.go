@@ -26,7 +26,7 @@ func TestCheckbox_InitialState(t *testing.T) {
 	} {
 		is := is.New(t)
 		told := 0
-		c0 := newCheckbox(t, append(c.opts,
+		c0 := newCheckbox(append(c.opts,
 			widget.CheckboxOpts.StateChangedHandler(func(*widget.CheckboxChangedEventArgs) { told++ }))...)
 		is.Equal(c0.State(), c.want)
 		is.Equal(told, 0)
@@ -46,7 +46,7 @@ func TestCheckbox_Click(t *testing.T) {
 			is := is.New(t)
 
 			var told []widget.CheckState
-			c := newCheckbox(t, widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+			c := newCheckbox(widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
 				told = append(told, args.State)
 			}))
 			_, drv := column(t, c)
@@ -65,11 +65,10 @@ func TestCheckbox_SetState(t *testing.T) {
 	var eventArgs *widget.CheckboxChangedEventArgs
 	numEvents := 0
 
-	c := newCheckbox(t,
-		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
-			eventArgs = args
-			numEvents++
-		}))
+	c := newCheckbox(widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) {
+		eventArgs = args
+		numEvents++
+	}))
 
 	c.SetState(widget.Checked)
 	c.GetWidget().Queue().Run()
@@ -86,7 +85,7 @@ func TestCheckbox_SetState(t *testing.T) {
 func TestCheckbox_State_Cycle(t *testing.T) {
 	is := is.New(t)
 
-	c := newCheckbox(t)
+	c := newCheckbox()
 	_, drv := column(t, c)
 	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Checked)
@@ -97,7 +96,7 @@ func TestCheckbox_State_Cycle(t *testing.T) {
 func TestCheckbox_State_Cycle_TriState(t *testing.T) {
 	is := is.New(t)
 
-	c := newCheckbox(t, widget.CheckboxOpts.TriState())
+	c := newCheckbox(widget.CheckboxOpts.TriState())
 	_, drv := column(t, c)
 	drv.ClickIn(c.GetWidget().Rect)
 	is.Equal(c.State(), widget.Checked)
@@ -113,7 +112,7 @@ func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	c := newCheckbox(t)
+	c := newCheckbox()
 	c.Focus(true)
 	for i, s := range []struct {
 		key   ebiten.Key
@@ -130,7 +129,7 @@ func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 		is.Equal([]any{i, c.State()}, []any{i, s.state})
 	}
 
-	off := newCheckbox(t, widget.CheckboxOpts.DisableDefaultKeys())
+	off := newCheckbox(widget.CheckboxOpts.DisableDefaultKeys())
 	off.Focus(true)
 	for _, k := range []ebiten.Key{ebiten.KeyEnter, ebiten.KeySpace} {
 		d.Keys[k] = true
@@ -196,27 +195,25 @@ func TestCheckbox_LabelTakesItsFaceAndColor(t *testing.T) {
 	is.True(widget.NewCheckbox().Text() == nil) // none without a label
 }
 
-func newCheckbox(t *testing.T, opts ...widget.CheckboxOpt) *widget.Checkbox {
-	t.Helper()
-
+func newCheckbox(opts ...widget.CheckboxOpt) *widget.Checkbox {
 	c := widget.NewCheckbox(append(opts, []widget.CheckboxOpt{
 		widget.CheckboxOpts.WidgetOpts(widget.Opts.MinSize(20, 20)),
 		widget.CheckboxOpts.Image(&widget.CheckboxImage{
-			Unchecked: newNineSliceEmpty(t),
-			Checked:   newNineSliceEmpty(t),
-			Greyed:    newNineSliceEmpty(t),
+			Unchecked: newNineSliceEmpty(),
+			Checked:   newNineSliceEmpty(),
+			Greyed:    newNineSliceEmpty(),
 		})}...)...)
 
 	c.GetWidget().Queue().Run()
-	render(c, t)
+	render(c)
 	return c
 }
 
 func TestCheckbox_HoveredImage(t *testing.T) {
 	for _, state := range []widget.CheckState{widget.Unchecked, widget.Checked, widget.Greyed} {
 		is := is.New(t)
-		images := newCheckboxImages(t)
-		c := newCheckboxWithImages(t, images, state)
+		images := newCheckboxImages()
+		c := newCheckboxWithImages(images, state)
 		normal, _, hovered := checkboxImagesFor(images, state)
 
 		moveCursor(c, 10, t)
@@ -233,17 +230,17 @@ func TestCheckbox_HoveredImage(t *testing.T) {
 func TestCheckbox_DisabledImage(t *testing.T) {
 	for _, state := range []widget.CheckState{widget.Unchecked, widget.Checked, widget.Greyed} {
 		is := is.New(t)
-		images := newCheckboxImages(t)
+		images := newCheckboxImages()
 		normal, disabled, _ := checkboxImagesFor(images, state)
 
-		c := newCheckboxWithImages(t, images, state)
+		c := newCheckboxWithImages(images, state)
 		moveCursor(c, 10, t)
 		c.GetWidget().Disabled = true
 		is.Equal(c.CurrentImage(), disabled) // disabled, though hovered
 
 		// Without disabled images: the normal image, not the hovered one.
 		images.UncheckedDisabled, images.CheckedDisabled, images.GreyedDisabled = nil, nil, nil
-		c = newCheckboxWithImages(t, images, state)
+		c = newCheckboxWithImages(images, state)
 		moveCursor(c, 10, t)
 		c.GetWidget().Disabled = true
 		is.Equal(c.CurrentImage(), normal)
@@ -254,37 +251,35 @@ func TestCheckbox_DisabledImage(t *testing.T) {
 func TestCheckbox_DisabledImageOfItsState(t *testing.T) {
 	is := is.New(t)
 
-	images := newCheckboxImages(t)
+	images := newCheckboxImages()
 	images.UncheckedDisabled = nil
-	c := newCheckboxWithImages(t, images, widget.Greyed)
+	c := newCheckboxWithImages(images, widget.Greyed)
 	c.GetWidget().Disabled = true
 	is.Equal(c.CurrentImage(), images.GreyedDisabled)
 
-	images = newCheckboxImages(t)
+	images = newCheckboxImages()
 	images.GreyedDisabled = nil
-	c = newCheckboxWithImages(t, images, widget.Greyed)
+	c = newCheckboxWithImages(images, widget.Greyed)
 	c.GetWidget().Disabled = true
 	is.Equal(c.CurrentImage(), images.Greyed)
 }
 
 // newCheckboxWithImages returns a 20x20 tri-state checkbox at the origin,
 // drawn with images, in state.
-func newCheckboxWithImages(t *testing.T, images *widget.CheckboxImage, state widget.CheckState) *widget.Checkbox {
-	t.Helper()
+func newCheckboxWithImages(images *widget.CheckboxImage, state widget.CheckState) *widget.Checkbox {
 	c := widget.NewCheckbox(widget.CheckboxOpts.TriState(), widget.CheckboxOpts.InitialState(state), widget.CheckboxOpts.Image(images))
 	c.GetWidget().Queue().Run()
-	render(c, t)
+	render(c)
 	c.SetLocation(img.Rect(0, 0, 20, 20))
 	return c
 }
 
 // newCheckboxImages returns checkbox images that are all different.
-func newCheckboxImages(t *testing.T) *widget.CheckboxImage {
-	t.Helper()
+func newCheckboxImages() *widget.CheckboxImage {
 	return &widget.CheckboxImage{
-		Unchecked: newNineSliceEmpty(t), UncheckedHovered: newNineSliceEmpty(t), UncheckedDisabled: newNineSliceEmpty(t),
-		Checked: newNineSliceEmpty(t), CheckedHovered: newNineSliceEmpty(t), CheckedDisabled: newNineSliceEmpty(t),
-		Greyed: newNineSliceEmpty(t), GreyedHovered: newNineSliceEmpty(t), GreyedDisabled: newNineSliceEmpty(t),
+		Unchecked: newNineSliceEmpty(), UncheckedHovered: newNineSliceEmpty(), UncheckedDisabled: newNineSliceEmpty(),
+		Checked: newNineSliceEmpty(), CheckedHovered: newNineSliceEmpty(), CheckedDisabled: newNineSliceEmpty(),
+		Greyed: newNineSliceEmpty(), GreyedHovered: newNineSliceEmpty(), GreyedDisabled: newNineSliceEmpty(),
 	}
 }
 

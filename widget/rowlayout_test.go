@@ -221,7 +221,7 @@ func TestRowLayout_FillsWithAScrollContainer(t *testing.T) {
 	for range 20 {
 		content.AddChild(newSimpleWidget(40, 20, nil))
 	}
-	scroll := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(emptyView(t)), widget.ScrollContainerOpts.WidgetOpts(
+	scroll := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(emptyView()), widget.ScrollContainerOpts.WidgetOpts(
 		widget.Opts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true})))
 	book := widget.NewFlipBook(widget.FlipBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(
 		widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, Fill: true}))))

@@ -97,15 +97,14 @@ func TestDeleteSelectedText_InTheMiddle(t *testing.T) {
 
 // monoInput is a focused text input of a 7-pixel monospace face holding
 // s, at 0,0 to 200,20, so that index i lies at x = 7i.
-func monoInput(t *testing.T, s string) *widget.TextInput {
-	t.Helper()
+func monoInput(s string) *widget.TextInput {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	ti := widget.NewTextInput(widget.TextInputOpts.Face(&face),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 20)
 	ti.GetWidget().Queue().Run()
-	render(ti, t)
+	render(ti)
 	ti.Focus(true)
 	return ti
 }
@@ -117,7 +116,7 @@ func TestTextInput_DoubleClickSelectsAWord(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := monoInput(t, "hello brave world")
+	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(57, 10), true) // between r and a
 	pointAt(ti, d, image.Pt(57, 10), false)
 	is.Equal(ti.SelectedText(), "")
@@ -147,7 +146,7 @@ func TestTextInput_DoubleClickTooSlow(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := monoInput(t, "hello brave world")
+	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(57, 10), true)
 	pointAt(ti, d, image.Pt(57, 10), false)
 	for range ebiten.TPS() {
@@ -164,7 +163,7 @@ func TestTextInput_ShiftClick(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := monoInput(t, "hello brave world")
+	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(42, 10), true) // before b
 	pointAt(ti, d, image.Pt(42, 10), false)
 	d.Keys[ebiten.KeyShift] = true
@@ -180,7 +179,7 @@ func TestTextInput_ShiftArrows(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := monoInput(t, "hello")
+	ti := monoInput("hello")
 	ti.SetCursorPosition(1)
 	d.Keys[ebiten.KeyShift] = true
 	holdKey(ti, d, ebiten.KeyArrowRight, 1)
@@ -253,7 +252,7 @@ func TestTextInput_DragOutside(t *testing.T) {
 		{image.Pt(260, 10), "brave world"},
 		{image.Pt(77, 60), "brave"}, // below it, after the e
 	} {
-		ti := monoInput(t, "hello brave world")
+		ti := monoInput("hello brave world")
 		at := func(p image.Point, down bool) { pointAt(ti, d, p, down) }
 		at(image.Pt(42, 10), true) // before b
 		at(c.to, true)
@@ -268,7 +267,7 @@ func TestTextInput_DoubleClickOff(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := monoInput(t, "hello brave world")
+	ti := monoInput("hello brave world")
 	off := widget.DefaultDoubleClick()
 	off.Interval = 0
 	at := func(down bool) {

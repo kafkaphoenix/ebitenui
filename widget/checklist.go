@@ -471,6 +471,9 @@ func (c *Checklist) refresh() {
 	if c.computedParams.Face != nil {
 		c.syncRows()
 	}
+	if c.laidOut {
+		c.layout() // a new size has its parents lay it out in this frame, even after the UI's update
+	}
 }
 
 // syncRows makes a row for each item, and sets each its texts and colors,

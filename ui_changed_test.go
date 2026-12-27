@@ -17,7 +17,7 @@ import (
 // focused text input's caret blinking every 27 updates, in the update it
 // happens, and none in the updates between.
 func TestUIChangedAsTheCaretBlinks(t *testing.T) {
-	ui, _ := inputUI(t, "")
+	ui, _ := inputUI("")
 	ui.KeyFocus = true
 	d := uitest.New(t, 200, 50, ui.Update, ui.Draw)
 	d.Frames(3)

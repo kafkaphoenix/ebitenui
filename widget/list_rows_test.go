@@ -1,7 +1,6 @@
 package widget_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"strconv"
@@ -14,18 +13,12 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // showList makes a list 200 by 100 pixels with its required looks and
 // draws it a few frames, so its rows in view are laid out.
-func showList(t *testing.T, opts ...widget.ListOpt) {
-	t.Helper()
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		t.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 12}
+func showList(opts ...widget.ListOpt) {
+	var face text.Face = uitest.Face(12)
 	none := eimage.NewNineSliceColor(color.Transparent)
 	l := widget.NewList(append([]widget.ListOpt{
 		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: none, Mask: none}),
@@ -48,12 +41,8 @@ func showList(t *testing.T, opts ...widget.ListOpt) {
 // A list of ten thousand labeled entries asks only for the labels of the
 // rows in view, a few, not every entry's: it keeps a screenful of rows.
 func TestList_LabelsOfTheRowsInViewOnly(t *testing.T) {
-	entries := make([]any, 10_000)
-	for i := range entries {
-		entries[i] = i
-	}
 	asked := map[any]bool{}
-	showList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(func(e any) string {
+	showList(widget.ListOpts.Entries(ints(10_000)), widget.ListOpts.EntryLabelFunc(func(e any) string {
 		asked[e] = true
 		return "Entry " + strconv.Itoa(entryOf[int](e))
 	}))
@@ -86,7 +75,7 @@ func TestList_EntryWidgetsOfTheirHeightsInViewOnly(t *testing.T) {
 		entries[i] = i
 		widgets[i] = &counted{widget: widget.NewWidget(), h: 20 + 20*(i%2)} // 20 and 40 pixels, in turn
 	}
-	showList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+	showList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget { return widgets[e] }))
 
 	for i := 1; i < 4; i++ {
@@ -106,11 +95,7 @@ func TestList_EntryWidgetsOfTheirHeightsInViewOnly(t *testing.T) {
 // A wheel notch over rows as tall as their entries' widgets moves three
 // rows of their mean height.
 func TestList_AWheelNotchOverEntryWidgets(t *testing.T) {
-	entries := make([]any, 100)
-	for i := range entries {
-		entries[i] = i
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+	l := newList(t, widget.ListOpts.Entries(ints(100)), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			return &counted{widget: widget.NewWidget(), h: 20 + 20*(entryOf[int](e)%2)} // 20 and 40 pixels, in turn: 30 a row
 		}))

@@ -1,26 +1,21 @@
 package widget_test
 
 import (
-	"bytes"
 	"image"
 	"image/color"
 	"testing"
 
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
-	"golang.org/x/image/font/gofont/goregular"
 )
 
 // Any label lays out and draws, never panics, whether its BBCode is
 // processed, stripped or wrapped at a width, and measures no smaller than
 // nothing.
 func FuzzTextBBCode(f *testing.F) {
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(goregular.TTF))
-	if err != nil {
-		f.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 12}
+	var face text.Face = uitest.Face(12)
 	screen := ebiten.NewImage(120, 80)
 	for _, s := range []string{
 		"[color=#ff0000]red[/color] plain",

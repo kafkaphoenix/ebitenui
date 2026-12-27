@@ -77,7 +77,7 @@ The examples can also be tested as WASM by running the following commands in the
 
 Testing
 ------
-Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen, the window's focus and a cursor updater (`Pointer`), and runs the interface frame by frame, so a test presses where a player would. Each interface's input is its own, so a new one starts as a new window does, nothing held, hovered or just let go; give it `KeyFocus` for it to take the keys and the gamepads.
+Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen, the window's focus and a cursor updater (`Pointer`), and runs the interface frame by frame, so a test presses where a player would. Each interface's input is its own, so a new one starts as a new window does, nothing held, hovered or just let go; give it `KeyFocus` for it to take the keys and the gamepads. `Face` gives tests Go Regular, the themes' font, at any size, its source parsed once.
 
 The library's own tests are external packages (`package widget_test`); what they reach inside a package is in its `export_test.go`. Tests that read drawn pixels back need Ebitengine's game loop and a display: they sit in `internal/gputest`, which runs them inside the loop, built with the `gpu` tag (`go test -tags gpu ./internal/gputest/`). Among them, every widget has a case in `widget_cases_test.go`, idle and in use, whose frames allocate nothing unless the case allows some, saying why; an allowance is the most its frames allocate, the text cache on or off, so one left too high fails too. A widget without a case fails the table's coverage test.
 
@@ -86,6 +86,8 @@ ui := &ebitenui.UI{Container: root, KeyFocus: true}
 drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 drv.Frames(1)                        // laid out
 drv.ClickIn(button.GetWidget().Rect) // pressed and released over two frames
+drv.DoubleClick(image.Pt(40, 20))
+drv.Wheel(0, -1)                     // a notch down, for a frame
 drv.Type("hello")
 drv.Key(ebiten.KeyEnter)
 drv.Resize(320, 240)                 // a smaller window from the next frame

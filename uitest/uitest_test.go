@@ -179,6 +179,49 @@ func TestDriverClick(t *testing.T) {
 	is.True(!drv.Mouse[ebiten.MouseButtonLeft]) // let go
 }
 
+// A double click is two clicks of the button under it and a double click
+// of it.
+func TestDriverDoubleClick(t *testing.T) {
+	is := is.New(t)
+
+	drv, button, _, clicks := newUI(t)
+	doubles := 0
+	button.GetWidget().MouseButtonDoubleClickedEvent.AddHandler(func(any) { doubles++ })
+	r := button.GetWidget().Rect
+	drv.DoubleClick(r.Min.Add(image.Pt(5, 5)))
+	is.Equal(*clicks, 2)
+	is.Equal(doubles, 1)
+}
+
+// The wheel turns for a frame, read in notches and in pixels as Ebitengine
+// reports a mouse wheel, 100 a notch; the next frame reads none.
+func TestDriverWheel(t *testing.T) {
+	is := is.New(t)
+
+	u := newInput()
+	var read [][4]float64
+	drv := uitest.New(t, 10, 10, func() {
+		u.update()
+		wx, wy := u.Wheel()
+		sx, sy := u.ScrollDelta()
+		read = append(read, [4]float64{wx, wy, sx, sy})
+		u.AfterUpdate()
+	}, func(*ebiten.Image) {})
+	drv.Wheel(1, -0.5)
+	drv.Frames(1)
+	is.Equal(read, [][4]float64{{1, -0.5, 100, -50}, {}})
+}
+
+// Faces are Go Regular at the sizes asked, sharing one source.
+func TestFace(t *testing.T) {
+	is := is.New(t)
+
+	small, large := uitest.Face(12), uitest.Face(20)
+	is.Equal([]float64{small.Size, large.Size}, []float64{12, 20})
+	is.True(small.Source == large.Source)
+	is.Equal(small.Source.Metadata().Family, "Go")
+}
+
 // A tap on a touch screen clicks the button under it.
 func TestDriverTap(t *testing.T) {
 	is := is.New(t)

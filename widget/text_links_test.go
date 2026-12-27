@@ -184,7 +184,7 @@ func TestText_FocusGoesWithItsLink(t *testing.T) {
 				txt.GetFocusers()
 			}
 			c.after(ui, drv, gone)
-			render(txt, t)
+			render(txt)
 			ui.ActivateFocused()
 			drv.Frames(1)
 			is.Equal(ui.GetFocusedWidget(), nil) // gone with its link

@@ -72,8 +72,8 @@ func TestList_WidensUndrawn(t *testing.T) {
 	short, long := []any{"Alpha Centauri", "Barnard"}, []any{"Alpha Centauri", "Barnard", "Proxima Centauri b and c"}
 
 	l := widget.NewList(widget.ListOpts.Entries(short), label,
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
+		widget.ListOpts.SliderParams(emptySlider()),
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 		widget.ListOpts.EntryColor(clearColors()),
 	)

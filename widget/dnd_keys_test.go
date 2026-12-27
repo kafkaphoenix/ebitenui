@@ -313,24 +313,24 @@ func sourceOf(w widget.PreferredSizeLocateableWidget) (*widget.Container, func(u
 func TestDragAndDrop_ActivatePicksUpTheFocusedSourceOrItsHolder(t *testing.T) {
 	for _, c := range []struct {
 		name          string
-		make          func(t *testing.T, clicks *int) (root widget.PreferredSizeLocateableWidget, focus widget.Focuser, shown func(*ebitenui.UI) bool)
+		make          func(clicks *int) (root widget.PreferredSizeLocateableWidget, focus widget.Focuser, shown func(*ebitenui.UI) bool)
 		clicks        int
 		dragged, held bool
 	}{
-		{name: "a button that is a source", dragged: true, make: func(t *testing.T, clicks *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
+		{name: "a button that is a source", dragged: true, make: func(clicks *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
 			var window *widget.Window
-			b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(
+			b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(
 				widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{})))))
 			b.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window }))
 			return b, b, func(ui *ebitenui.UI) bool { return window != nil && ui.IsWindowOpen(window) }
 		}},
-		{name: "a slider in a source", dragged: true, make: func(t *testing.T, _ *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
-			s := newSlider(t, widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(80, 20)))
+		{name: "a slider in a source", dragged: true, make: func(*int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
+			s := newSlider(widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(80, 20)))
 			c, shown := sourceOf(s)
 			return c, s, shown
 		}},
-		{name: "a button in a source", clicks: 1, make: func(t *testing.T, clicks *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
-			b := newButton(t, widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 20)))
+		{name: "a button in a source", clicks: 1, make: func(clicks *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
+			b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 20)))
 			c, shown := sourceOf(b)
 			return c, b, shown
 		}},
@@ -338,7 +338,7 @@ func TestDragAndDrop_ActivatePicksUpTheFocusedSourceOrItsHolder(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
 			clicks := 0
-			source, focus, shown := c.make(t, &clicks)
+			source, focus, shown := c.make(&clicks)
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			root.AddChild(source)
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: textTheme(t), KeyFocus: true, GamepadFocus: true}
@@ -369,7 +369,7 @@ func TestDragAndDrop_ASourceHoldingNothingFocusableIsAFocusStop(t *testing.T) {
 	}{
 		{name: "holding nothing", stop: true},
 		{name: "holding a text", hold: text, stop: true},
-		{name: "holding a button", hold: func(t *testing.T) widget.PreferredSizeLocateableWidget { return newButton(t) }},
+		{name: "holding a button", hold: func(*testing.T) widget.PreferredSizeLocateableWidget { return newButton() }},
 		{name: "hidden", set: func(w *widget.Widget) { w.SetVisibility(widget.VisibilityHide) }},
 		{name: "disabled", set: func(w *widget.Widget) { w.Disabled = true }},
 	} {

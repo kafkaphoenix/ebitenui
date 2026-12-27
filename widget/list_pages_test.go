@@ -13,8 +13,8 @@ import (
 	"github.com/matryer/is"
 )
 
-// pagedList returns a paged list of n entries whose widgets are 30 and 50
-// pixels tall in turn, unpadded, in pagedUI drawn three frames, with opts;
+// pagedList returns a paged list of n entries whose widgets are height
+// tall, unpadded, in listUI's dark theme drawn three frames, with opts;
 // made tells how many entry widgets were made.
 func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui *ebitenui.UI, drv *uitest.Driver, made *int) {
 	t.Helper()
@@ -23,29 +23,15 @@ func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui 
 		widget.ListOpts.Entries(ints(n)),
 		widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			*made++
-			return newSimpleWidget(100, 30+20*(entryOf[int](e)%2), nil)
+			return newSimpleWidget(100, height(e), nil)
 		}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}),
 		widget.ListOpts.Pages(),
 	}, opts...)...)
-	ui, drv = pagedUI(t, l)
+	ui, drv = listUI(t, themes.GetBasicDarkTheme(), l)
 	drv.Frames(3)
 	return l, ui, drv, made
 }
-
-// pagedUI returns the dark theme's UI with the key focus over l, laid out
-// 200 by 140, and its driver, no frame run yet.
-func pagedUI(t *testing.T, l *widget.List) (*ebitenui.UI, *uitest.Driver) {
-	t.Helper()
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
-		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
-	root.AddChild(l)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	return ui, uitest.New(t, 640, 480, ui.Update, ui.Draw)
-}
-
-// height is entry e's widget's height in pagedList.
-func height(e any) int { return 30 + 20*(entryOf[int](e)%2) }
 
 // pages returns every page's entries, turning through them by Next from
 // the first, and the labels read on the way.
@@ -120,24 +106,19 @@ func TestList_PagesTurnByTheWheelAndKeys(t *testing.T) {
 	l, ui, drv, _ := pagedList(t, 10)
 	first := l.ShownEntries()
 	r := l.ScrollContainer().ViewRect()
-	drv.Cursor = image.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2)
-	drv.WheelY = -1
-	drv.Frames(1)
+	drv.Cursor = center(r)
+	drv.Wheel(0, -1)
 	second := l.ShownEntries()
 	is.True(entryOf[int](second[0]) == len(first)) // the next page
-	drv.WheelY = 1
-	drv.Frames(1)
+	drv.Wheel(0, 1)
 	is.Equal(l.ShownEntries(), first)
-	drv.WheelY = 1 // at the first page
-	drv.Frames(1)
+	drv.Wheel(0, 1) // at the first page
 	is.Equal(l.ShownEntries(), first)
 	for range 2 { // a touchpad's half notches
-		drv.WheelY = -0.5
-		drv.Frames(1)
+		drv.Wheel(0, -0.5)
 	}
 	is.Equal(l.ShownEntries(), second)
-	drv.WheelY = 1
-	drv.Frames(1)
+	drv.Wheel(0, 1)
 
 	press := func(k ebiten.Key, mods ...ebiten.Key) {
 		for _, m := range mods {
@@ -266,7 +247,7 @@ func TestList_PagesSplitOnceAsTheBarShows(t *testing.T) {
 			return newSimpleWidget(100, height(e), nil)
 		}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages(), widget.ListOpts.ArrowHeight(4))
-	_, drv := pagedUI(t, l)
+	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
 	var first []any
 	for range 6 {
 		drv.Frames(1)
@@ -296,7 +277,7 @@ func TestList_PagedRowsAsWideAsThePage(t *testing.T) {
 				entryOf[*simpleWidget](row).preferredWidth = w
 			}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages())
-	_, drv := pagedUI(t, l)
+	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
 	drv.Frames(3)
 	width := func() int {
 		w, _ := l.Rows().PreferredSize()

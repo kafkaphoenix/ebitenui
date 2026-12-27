@@ -166,8 +166,7 @@ func TestUI_DoubleClickSettings(t *testing.T) {
 		ui := &ebitenui.UI{Container: root, DoubleClick: settings}
 		drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
 		drv.Frames(1)
-		drv.Click(img.Pt(50, 50))
-		drv.Click(img.Pt(50, 50))
+		drv.DoubleClick(img.Pt(50, 50))
 		drv.Frames(1)
 		return n
 	}

@@ -14,8 +14,8 @@ import (
 func TestGraphic_PreferredSize(t *testing.T) {
 	is := is.New(t)
 
-	i := newImageEmptySize(47, 11, t)
-	g := newGraphic(t, widget.GraphicOpts.Image(i))
+	i := ebiten.NewImage(47, 11)
+	g := newGraphic(widget.GraphicOpts.Image(i))
 	w, h := g.PreferredSize()
 	is.Equal(w, i.Bounds().Dx())
 	is.Equal(h, i.Bounds().Dy())
@@ -25,8 +25,8 @@ func TestGraphic_PreferredSize(t *testing.T) {
 func TestGraphic_PreferredSizeOfImages(t *testing.T) {
 	is := is.New(t)
 
-	g := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{
-		Idle: newImageEmptySize(47, 11, t), Hover: newImageEmptySize(60, 60, t)}))
+	g := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{
+		Idle: ebiten.NewImage(47, 11), Hover: ebiten.NewImage(60, 60)}))
 	w, h := g.PreferredSize()
 	is.Equal([]int{w, h}, []int{47, 11})
 }
@@ -36,8 +36,8 @@ func TestGraphic_PreferredSizeOfImages(t *testing.T) {
 func TestGraphic_DrawsItsImage(t *testing.T) {
 	is := is.New(t)
 
-	idle, disabled, single := newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(3, 3, t)
-	g := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Disabled: disabled}))
+	idle, disabled, single := ebiten.NewImage(2, 2), ebiten.NewImage(2, 2), ebiten.NewImage(3, 3)
+	g := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Disabled: disabled}))
 	is.Equal(g.ImageForTest(), idle)
 	g.GetWidget().Disabled = true
 	is.Equal(g.ImageForTest(), disabled)
@@ -45,7 +45,7 @@ func TestGraphic_DrawsItsImage(t *testing.T) {
 	g.Image = single
 	is.Equal(g.ImageForTest(), single)
 	is.Equal(testing.AllocsPerRun(10, func() { g.ImageForTest() }), 0.0)
-	render(g, t)
+	render(g)
 	g.Image = nil
 	is.Equal(g.ImageForTest(), disabled) // its images again
 }
@@ -56,14 +56,14 @@ func TestGraphic_DrawsItsImage(t *testing.T) {
 func TestGraphic_HoverAndPressed(t *testing.T) {
 	is := is.New(t)
 
-	idle, hover, pressed, disabled := newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t)
+	idle, hover, pressed, disabled := ebiten.NewImage(2, 2), ebiten.NewImage(2, 2), ebiten.NewImage(2, 2), ebiten.NewImage(2, 2)
 	d := uitest.Use(t)
 	shown := func(g *widget.Graphic, x int, down bool) *ebiten.Image {
 		pointAt(g, d, img.Pt(x, 10), down)
 		return g.ImageForTest()
 	}
 
-	g := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Hover: hover, Pressed: pressed, Disabled: disabled}))
+	g := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Hover: hover, Pressed: pressed, Disabled: disabled}))
 	g.SetLocation(img.Rect(0, 0, 20, 20))
 	is.Equal(shown(g, 50, false), idle)   // away
 	is.Equal(shown(g, 10, false), hover)  // over it
@@ -88,12 +88,12 @@ func TestGraphic_HoverAndPressed(t *testing.T) {
 	is.Equal(shown(g, 10, false), disabled) // over it, disabled
 	is.Equal(shown(g, 10, true), disabled)
 
-	plain := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle}))
+	plain := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle}))
 	plain.SetLocation(img.Rect(0, 0, 20, 20))
 	is.Equal(shown(plain, 10, false), idle) // no Hover
 	is.Equal(shown(plain, 10, true), idle)  // no Pressed
 
-	noDisabled := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Hover: hover}))
+	noDisabled := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Hover: hover}))
 	noDisabled.SetLocation(img.Rect(0, 0, 20, 20))
 	noDisabled.GetWidget().Disabled = true
 	is.Equal(shown(noDisabled, 10, false), idle) // disabled without Disabled: Idle, not Hover
@@ -104,8 +104,8 @@ func TestGraphic_HoverAndPressed(t *testing.T) {
 func TestGraphic_PressedByATouch(t *testing.T) {
 	is := is.New(t)
 
-	idle, pressed := newImageEmptySize(2, 2, t), newImageEmptySize(2, 2, t)
-	g := newGraphic(t, widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Pressed: pressed}))
+	idle, pressed := ebiten.NewImage(2, 2), ebiten.NewImage(2, 2)
+	g := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Pressed: pressed}))
 	g.SetLocation(img.Rect(0, 0, 20, 20))
 	d := uitest.Use(t)
 	touch := func(on bool) *ebiten.Image {
@@ -121,11 +121,9 @@ func TestGraphic_PressedByATouch(t *testing.T) {
 	is.Equal(touch(false), idle)
 }
 
-func newGraphic(t *testing.T, opts ...widget.GraphicOpt) *widget.Graphic {
-	t.Helper()
-
+func newGraphic(opts ...widget.GraphicOpt) *widget.Graphic {
 	g := widget.NewGraphic(opts...)
 	g.GetWidget().Queue().Run()
-	render(g, t)
+	render(g)
 	return g
 }

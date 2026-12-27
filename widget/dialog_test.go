@@ -17,7 +17,7 @@ func newDialog(t *testing.T, opts ...widget.DialogOpt) (*widget.Dialog, *[]widge
 	t.Helper()
 
 	var choices []widget.DialogChoiceEventArgs
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	d := widget.NewDialog(append([]widget.DialogOpt{
 		widget.DialogOpts.Title("Dust storm"),
 		widget.DialogOpts.Message("A storm is coming over the landing site. Recall the rover?"),
@@ -42,7 +42,7 @@ func TestDialog_Contents(t *testing.T) {
 	is := is.New(t)
 
 	d, _ := newDialog(t)
-	render(d.Contents(), t)
+	render(d.Contents())
 
 	kids := d.Contents().ChildrenForTest()
 	is.Equal(len(kids), 4)
@@ -132,8 +132,8 @@ func TestDialog_CenterIn(t *testing.T) {
 func TestDialog_ThemeBackground(t *testing.T) {
 	is := is.New(t)
 
-	dark := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty(t)}}
-	light := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty(t)}}
+	dark := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty()}}
+	light := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty()}}
 	background := func(d *widget.Dialog, theme *widget.Theme) any { // validated through its window, as the UI does
 		w := d.Window().GetContainer()
 		w.GetWidget().SetTheme(theme)
@@ -145,7 +145,7 @@ func TestDialog_ThemeBackground(t *testing.T) {
 	is.True(background(d, dark) == dark.PanelTheme.BackgroundImage)
 	is.True(background(d, light) == light.PanelTheme.BackgroundImage)
 
-	own := newNineSliceEmpty(t)
+	own := newNineSliceEmpty()
 	d, _ = newDialog(t, widget.DialogOpts.BackgroundImage(own))
 	is.True(background(d, dark) == own)
 }
@@ -224,7 +224,7 @@ func TestDialog_FocusChoice(t *testing.T) {
 			is := is.New(t)
 
 			d, choices := newDialog(t, widget.DialogOpts.FocusChoice(c.focus))
-			ns := newNineSliceEmpty(t)
+			ns := newNineSliceEmpty()
 			before := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: ns, Pressed: ns}))
 			ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout())), KeyFocus: true}
 			ui.Container.AddChild(before)
@@ -255,7 +255,7 @@ func TestDialog_PaddingSpacingAndButtonLook(t *testing.T) {
 	is := is.New(t)
 
 	pad := &widget.Insets{Left: 30, Top: 20, Right: 5, Bottom: 5}
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	d, _ := newDialog(t, widget.DialogOpts.Padding(pad), widget.DialogOpts.Spacing(25),
 		widget.DialogOpts.ButtonParams(&widget.ButtonParams{
 			Image: &widget.ButtonImage{Idle: ns, Pressed: ns}, TextFace: loadFont(t),

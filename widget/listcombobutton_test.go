@@ -208,28 +208,6 @@ func TestListComboButton_FocusedEntry(t *testing.T) {
 	is.Equal(combo.FocusedEntry(), nil)
 }
 
-// The game, or a click on the button, opens a list combo button's list and
-// closes it again.
-func TestListComboButton_OpenAndClose(t *testing.T) {
-	for name, toggle := range map[string]func(drv *uitest.Driver, l *widget.ListComboButton){
-		"by the game": func(_ *uitest.Driver, l *widget.ListComboButton) { l.SetContentVisible(!l.ContentVisible()) },
-		"by a click":  func(drv *uitest.Driver, l *widget.ListComboButton) { drv.ClickIn(l.Button().GetWidget().Rect) },
-	} {
-		t.Run(name, func(t *testing.T) {
-			is := is.New(t)
-
-			l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
-				widget.ListComboButtonOpts.EntryLabelFunc(label, label))
-			_, drv := column(t, l)
-
-			toggle(drv, l)
-			is.True(l.ContentVisible())
-			toggle(drv, l)
-			is.True(!l.ContentVisible())
-		})
-	}
-}
-
 // Enter in the open list chooses the entry the keys are on and closes the
 // list: the combo's button, holding the focus, takes it as no click.
 func TestListComboButton_EnterChoosesAndCloses(t *testing.T) {
@@ -255,19 +233,19 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 	l := widget.NewListComboButton(append(opts, []widget.ListComboButtonOpt{
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
 			Image: &widget.ButtonImage{
-				Idle:    newNineSliceEmpty(t),
-				Pressed: newNineSliceEmpty(t),
+				Idle:    newNineSliceEmpty(),
+				Pressed: newNineSliceEmpty(),
 			}},
 		),
 		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: emptyView(t),
-			Slider:               emptySlider(t),
+			ScrollContainerImage: emptyView(),
+			Slider:               emptySlider(),
 			EntryColor:           clearColors(),
 			EntryFace:            loadFont(t),
 		}),
 		widget.ListComboButtonOpts.Text(loadFont(t), &widget.GraphicImage{
-			Idle:     newImageEmpty(t),
-			Disabled: newImageEmpty(t),
+			Idle:     ebiten.NewImage(1, 1),
+			Disabled: ebiten.NewImage(1, 1),
 		}, &widget.ButtonTextColor{
 			Idle:     color.Transparent,
 			Disabled: color.Transparent,
@@ -275,7 +253,7 @@ func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget
 	}...)...)
 
 	l.GetWidget().Queue().Run()
-	render(l, t)
+	render(l)
 	return l
 }
 

@@ -37,14 +37,9 @@ func (b *boundRow) Render(*ebiten.Image)        { b.renders++ }
 
 // rowsList returns a list of n entries, 0 to n-1, shown in recycled rows of
 // 60 by 20 pixels, on a 200 by 300 screen, and the rows it made.
-func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*boundRow, *ebiten.Image) {
-	t.Helper()
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = i
-	}
+func rowsList(n int, opts ...widget.ListOpt) (*widget.List, *[]*boundRow, *ebiten.Image) {
 	rows := new([]*boundRow)
-	l := widget.NewList(append(opts, widget.ListOpts.Entries(entries),
+	l := widget.NewList(append(opts, widget.ListOpts.Entries(ints(n)),
 		widget.ListOpts.EntryRows(
 			func() widget.PreferredSizeLocateableWidget {
 				r := &boundRow{simpleWidget: *newSimpleWidget(60, 20, nil)}
@@ -53,8 +48,8 @@ func rowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *[]*bo
 			},
 			func(row widget.PreferredSizeLocateableWidget, e any) { entryOf[*boundRow](row).entry = e },
 		),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
+		widget.ListOpts.SliderParams(emptySlider()),
 		widget.ListOpts.EntryColor(clearColors()),
 	)...)
 	l.SetLocation(img.Rect(0, 0, 200, 300))
@@ -81,7 +76,7 @@ func shownIn(rows []*boundRow) map[int]any {
 // A list's rows in view are placed once a frame, as its view draws them.
 func TestList_RowsPlacedOnceAFrame(t *testing.T) {
 	is := is.New(t)
-	l, rows, screen := rowsList(t, 3)
+	l, rows, screen := rowsList(3)
 	is.Equal(len(*rows), 3)
 	for _, r := range *rows {
 		r.places = 0
@@ -101,7 +96,7 @@ func TestList_EntryRows(t *testing.T) {
 	is := is.New(t)
 	d := uitest.Use(t)
 
-	l, rows, screen := rowsList(t, 10_000)
+	l, rows, screen := rowsList(10_000)
 	is.True(len(*rows) <= 300/20+2) // a screenful
 	top, bottom := l.Rows().RowSpan(1)
 	is.Equal([]int{top, bottom}, []int{20, 40}) // the first row's height
@@ -131,7 +126,7 @@ func TestList_EntryRows(t *testing.T) {
 func TestList_EntryRowHeight(t *testing.T) {
 	is := is.New(t)
 
-	l, _, _ := rowsList(t, 100, widget.ListOpts.EntryRowHeight(32))
+	l, _, _ := rowsList(100, widget.ListOpts.EntryRowHeight(32))
 	top, bottom := l.Rows().RowSpan(2)
 	is.Equal([]int{top, bottom}, []int{64, 96})
 }
@@ -140,7 +135,7 @@ func TestList_EntryRowHeight(t *testing.T) {
 func TestList_EntryRowsPadding(t *testing.T) {
 	is := is.New(t)
 
-	l, rows, _ := rowsList(t, 100, widget.ListOpts.EntryTextPadding(&widget.Insets{Left: 4, Top: 3, Bottom: 7}))
+	l, rows, _ := rowsList(100, widget.ListOpts.EntryTextPadding(&widget.Insets{Left: 4, Top: 3, Bottom: 7}))
 	top, bottom := l.Rows().RowSpan(1)
 	is.Equal([]int{top, bottom}, []int{30, 60})
 	for _, r := range *rows {
@@ -162,8 +157,8 @@ func TestList_EntryRowsUpdateEntry(t *testing.T) {
 			func() widget.PreferredSizeLocateableWidget { return newSimpleWidget(60, 20, nil) },
 			func(widget.PreferredSizeLocateableWidget, any) { binds++ },
 		),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
+		widget.ListOpts.SliderParams(emptySlider()),
 		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 200, 300))

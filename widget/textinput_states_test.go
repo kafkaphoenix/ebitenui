@@ -23,15 +23,14 @@ func statesInput(t *testing.T, images *widget.TextInputImage, colors *widget.Tex
 	ti.SetText("text")
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 20)
 	ti.GetWidget().Queue().Run()
-	render(ti, t)
+	render(ti)
 	return ti, d
 }
 
 // at moves the pointer to x with the left button down or not, runs an
 // update of ti and draws it, and returns the image and the text color it
 // drew with.
-func at(t *testing.T, ti *widget.TextInput, d *uitest.Devices, x int, down bool) (*eimage.NineSlice, color.Color) {
-	t.Helper()
+func at(ti *widget.TextInput, d *uitest.Devices, x int, down bool) (*eimage.NineSlice, color.Color) {
 	pointAt(ti, d, image.Pt(x, 10), down)
 	ti.Render(ebiten.NewImage(200, 20))
 	return ti.StateImage(), ti.Text().ComputedParams().Color
@@ -58,22 +57,22 @@ func TestTextInput_HoverAndPressedImages(t *testing.T) {
 	colors := &widget.TextInputColor{Idle: idleC, Caret: idleC, Hover: hoverC, Pressed: pressedC}
 	ti, d := statesInput(t, images, colors)
 
-	img, c := at(t, ti, d, 300, false)
+	img, c := at(ti, d, 300, false)
 	is.Equal([]any{img, c}, []any{i[0], idleC}) // away
-	img, c = at(t, ti, d, 50, false)
+	img, c = at(ti, d, 50, false)
 	is.Equal([]any{img, c}, []any{i[2], hoverC}) // over it
-	img, c = at(t, ti, d, 50, true)
+	img, c = at(ti, d, 50, true)
 	is.Equal([]any{img, c}, []any{i[4], pressedC}) // pressed on it
-	img, c = at(t, ti, d, 50, false)
+	img, c = at(ti, d, 50, false)
 	is.Equal([]any{img, c}, []any{i[2], hoverC}) // let go: focused and over it
-	img, c = at(t, ti, d, 300, false)
+	img, c = at(ti, d, 300, false)
 	is.Equal([]any{img, c}, []any{i[2], idleC}) // away, still focused
 
 	ti.Focus(false)
-	img, _ = at(t, ti, d, 300, false)
+	img, _ = at(ti, d, 300, false)
 	is.Equal(img, i[0])
 	ti.GetWidget().Disabled = true
-	img, _ = at(t, ti, d, 50, false)
+	img, _ = at(ti, d, 50, false)
 	is.Equal(img, i[1]) // disabled, over it
 }
 
@@ -86,14 +85,14 @@ func TestTextInput_PressedImages(t *testing.T) {
 	images := &widget.TextInputImage{Idle: i[0], Disabled: i[1], Pressed: i[2], PressedDisabled: i[3]}
 	ti, d := statesInput(t, images, &widget.TextInputColor{Idle: color.White, Caret: color.White})
 
-	img, _ := at(t, ti, d, 50, false)
+	img, _ := at(ti, d, 50, false)
 	is.Equal(img, i[0]) // over it, no Hover
-	img, _ = at(t, ti, d, 50, true)
+	img, _ = at(ti, d, 50, true)
 	is.Equal(img, i[2])
 	ti.GetWidget().Disabled = true
-	img, _ = at(t, ti, d, 50, true)
+	img, _ = at(ti, d, 50, true)
 	is.Equal(img, i[3]) // held, now disabled
-	img, _ = at(t, ti, d, 50, false)
+	img, _ = at(ti, d, 50, false)
 	is.Equal(img, i[1])
 }
 
@@ -138,34 +137,34 @@ func TestTextInput_PointerEvents(t *testing.T) {
 		}),
 		widget.TextInputOpts.ClickedHandler(func(*widget.TextInputClickedEventArgs) { got = append(got, "clicked") }),
 	)
-	at(t, ti, d, 300, false)
-	at(t, ti, d, 50, false)
-	at(t, ti, d, 70, false)
-	at(t, ti, d, 70, true)
-	at(t, ti, d, 70, false)
-	at(t, ti, d, 300, false)
+	at(ti, d, 300, false)
+	at(ti, d, 50, false)
+	at(ti, d, 70, false)
+	at(ti, d, 70, true)
+	at(ti, d, 70, false)
+	at(ti, d, 300, false)
 	is.Equal(got, []string{"entered", "50", "moved", "20", "pressed", "70", "released", "in", "clicked", "exited"}) // entering is no move
 
 	got = nil
-	at(t, ti, d, 70, false)
-	at(t, ti, d, 70, true)
-	at(t, ti, d, 300, true)
-	at(t, ti, d, 300, false)
+	at(ti, d, 70, false)
+	at(ti, d, 70, true)
+	at(ti, d, 300, true)
+	at(ti, d, 300, false)
 	is.Equal(got, []string{"entered", "70", "pressed", "70", "exited", "released", "out"}) // let go off it, the exit first
 
 	got = nil
-	at(t, ti, d, 70, false)
+	at(ti, d, 70, false)
 	d.Mouse[ebiten.MouseButtonRight] = true
-	at(t, ti, d, 70, false)
+	at(ti, d, 70, false)
 	d.Mouse[ebiten.MouseButtonRight] = false
-	at(t, ti, d, 70, false)
-	at(t, ti, d, 300, false)
+	at(ti, d, 70, false)
+	at(ti, d, 300, false)
 	is.Equal(got, []string{"entered", "70", "exited"}) // the right button: no press, release or click
 
 	got = nil
 	ti.GetWidget().Disabled = true
-	at(t, ti, d, 50, false)
-	at(t, ti, d, 50, true)
-	at(t, ti, d, 50, false)
+	at(ti, d, 50, false)
+	at(ti, d, 50, true)
+	at(ti, d, 50, false)
 	is.Equal(got, []string(nil)) // disabled
 }

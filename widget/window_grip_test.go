@@ -122,7 +122,7 @@ func filledBy(child widget.PreferredSizeLocateableWidget) widget.WindowOpt {
 func TestWindow_ResizesOverWhatItHolds(t *testing.T) {
 	is := is.New(t)
 	resized := 0
-	w, ui, drv := gripWindow(t, filledBy(scrollView(t, widget.Opts.MinSize(200, 120))),
+	w, ui, drv := gripWindow(t, filledBy(scrollView(widget.Opts.MinSize(200, 120))),
 		widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
 	for _, c := range []struct {
 		at     func(r image.Rectangle) image.Point
@@ -165,8 +165,7 @@ func TestWindow_EdgeTakesThePressAlone(t *testing.T) {
 	edge := image.Pt(r.Max.X-2, r.Min.Y+50)
 	drv.Click(edge)
 	is.Equal(clicks, 1)
-	drv.WheelY = -1
-	drv.Frames(1)
+	drv.Wheel(0, -1)
 	is.Equal(wheeled, 1)
 	is.Equal(rectOf(w), r)
 	is.Equal(resized, 0)

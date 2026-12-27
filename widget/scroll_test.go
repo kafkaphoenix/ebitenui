@@ -2,7 +2,6 @@ package widget_test
 
 import (
 	img "image"
-	"strconv"
 	"strings"
 	"testing"
 
@@ -14,11 +13,7 @@ import (
 // longList is a list of n entries, laid out on a 200 by 300 screen.
 func longList(t *testing.T, n int) (*widget.List, *ebiten.Image) {
 	t.Helper()
-	entries := make([]any, n)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l, screen := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
+	l, screen := newList(t, widget.ListOpts.Entries(numbers(n)), widget.ListOpts.EntryLabelFunc(label)), ebiten.NewImage(200, 300)
 	for range 2 {
 		l.Render(screen)
 	}
@@ -90,8 +85,8 @@ func TestSlider_HalfNotchesAddUp(t *testing.T) {
 	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
 	r := s.GetWidget().Rect
 	scroll := func(notches float64) {
-		drv.Cursor, drv.WheelY = img.Pt(r.Min.X+2, center(r).Y), notches // on the track, off the handle
-		drv.Frames(1)
+		drv.Cursor = img.Pt(r.Min.X+2, center(r).Y) // on the track, off the handle
+		drv.Wheel(0, notches)
 	}
 	scroll(-0.5)
 	if s.Current != 50 {
@@ -110,7 +105,7 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 		widget.TextAreaOpts.Text(strings.Repeat("a line\n", 40)),
 	)
 	a.GetWidget().Rect = img.Rect(0, 0, 200, 60)
-	render(a, t)
+	render(a)
 	view := a.ScrollContainer().ViewRect().Dy()
 	span := a.ScrollContainer().ContentRect().Dy() - view
 	if span <= 0 {
@@ -118,7 +113,7 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	}
 	from := scrolled(a.ScrollContainer())
 	wheel(uitest.Use(t), a, -1, -float64(span)/4)
-	render(a, t)
+	render(a)
 	if got, want := scrolled(a.ScrollContainer())-from, span/4; got != want {
 		t.Errorf("a quarter of the span scrolled %d pixels, want %d", got, want)
 	}

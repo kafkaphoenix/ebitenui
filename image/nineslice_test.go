@@ -14,7 +14,7 @@ import (
 func TestNineSlice_MinSize(t *testing.T) {
 	is := is.New(t)
 
-	n := eimage.NewNineSlice(newImageEmptySize(20, 20, t), [3]int{3, 10, 7}, [3]int{2, 16, 2})
+	n := eimage.NewNineSlice(ebiten.NewImage(20, 20), [3]int{3, 10, 7}, [3]int{2, 16, 2})
 	w, h := n.MinSize()
 	is.Equal(w, 10)
 	is.Equal(h, 4)
@@ -28,11 +28,6 @@ func TestNineSlice_MinSize(t *testing.T) {
 	w, h = n.MinSize()
 	is.Equal(w, 0)
 	is.Equal(h, 0)
-}
-
-func newImageEmptySize(width int, height int, t *testing.T) *ebiten.Image {
-	t.Helper()
-	return ebiten.NewImage(width, height)
 }
 
 func Test_NewNineSliceColor(t *testing.T) {
@@ -74,7 +69,7 @@ func TestNewAdvancedNineSliceColor_SizedBySlices(t *testing.T) {
 func Test_NewNineSliceBorder(t *testing.T) {
 	is := is.New(t)
 
-	img := newImageEmptySize(20, 20, t)
+	img := ebiten.NewImage(20, 20)
 	n := eimage.NewNineSliceBorder(img, 3)
 
 	is.Equal(n.Widths()[0], 3)

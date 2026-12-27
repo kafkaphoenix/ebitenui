@@ -123,7 +123,7 @@ func newEntryList(t *testing.T, opts ...widget.ListOpt) *entryList {
 	}
 	e.list = widget.NewList(append([]widget.ListOpt{widget.ListOpts.Entries(entries),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)), widget.ListOpts.SliderParams(emptySlider(t)), widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
+		widget.ListOpts.ScrollContainerImage(emptyView()), widget.ListOpts.SliderParams(emptySlider()), widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.ScrollContainerPadding(widget.NewInsetsSimple(0)), widget.ListOpts.EntryTextPadding(widget.NewInsetsSimple(0)),
 		widget.ListOpts.EntryWidgetFunc(func(en any) widget.PreferredSizeLocateableWidget {
 			row := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))

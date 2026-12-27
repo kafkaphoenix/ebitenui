@@ -1,7 +1,6 @@
 package widget_test
 
 import (
-	"strconv"
 	"strings"
 	"testing"
 
@@ -10,15 +9,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
-
-// numbers returns the entries "0" to n-1.
-func numbers(n int) []any {
-	e := make([]any, n)
-	for i := range e {
-		e[i] = strconv.Itoa(i)
-	}
-	return e
-}
 
 func containing(s string) func(any) bool {
 	return func(e any) bool { return strings.Contains(label(e), s) }
@@ -32,7 +22,7 @@ func TestList_Filter(t *testing.T) {
 
 	l := newList(t, widget.ListOpts.Entries(numbers(100)), widget.ListOpts.EntryLabelFunc(label))
 	l.SetFilter(containing("1"))
-	render(l, t)
+	render(l)
 	l.Render(ebiten.NewImage(200, 300))
 	is.Equal(len(l.ShownEntries()), 19) // 1, 10 to 19, 21, 31 ... 91
 	is.Equal(len(l.Entries()), 100)

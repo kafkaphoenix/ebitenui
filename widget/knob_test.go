@@ -110,11 +110,9 @@ func TestKnob_WheelAndKeys(t *testing.T) {
 	var told []int
 	k, _, drv := knobUI(t, &told, widget.KnobOpts.Step(5))
 	drv.Cursor = center(k.GetWidget().Rect)
-	drv.WheelY = 1
-	drv.Frames(1)
+	drv.Wheel(0, 1)
 	is.Equal(k.Current, 55)
-	drv.WheelY = -2
-	drv.Frames(1)
+	drv.Wheel(0, -2)
 	is.Equal(k.Current, 45)
 
 	a := given(widget.ActionRight)
@@ -146,8 +144,8 @@ func TestKnob_Disabled(t *testing.T) {
 	drv.Cursor = at.Add(image.Pt(0, -40))
 	drv.Frames(1)
 	drv.Mouse[ebiten.MouseButtonLeft] = false
-	drv.Cursor, drv.WheelY = at, 1
-	drv.Frames(1)
+	drv.Cursor = at
+	drv.Wheel(0, 1)
 	k.Focus(true)
 	k.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
 	is.Equal(k.Current, 50)

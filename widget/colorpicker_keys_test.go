@@ -28,7 +28,7 @@ func TestColorPicker_TakesTheFocus(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
-			p, _ := makeColorPicker(t, append(opts, widget.ColorPickerOpts.Swatches(20, color.Black, color.White))...)
+			p, _ := makeColorPicker(append(opts, widget.ColorPickerOpts.Swatches(20, color.Black, color.White))...)
 			var told []widget.Focuser
 			p.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *widget.FocusEventArgs) {
 				if a.Focused {
@@ -45,7 +45,7 @@ func TestColorPicker_TakesTheFocus(t *testing.T) {
 			}
 			is.Equal(told, parts)
 
-			none, _ := makeColorPicker(t, append(opts, widget.ColorPickerOpts.Swatches(20, color.Black), widget.ColorPickerOpts.TabOrder(-1))...)
+			none, _ := makeColorPicker(append(opts, widget.ColorPickerOpts.Swatches(20, color.Black), widget.ColorPickerOpts.TabOrder(-1))...)
 			v = around(t, none, nil, widget.DirectionVertical)
 			v.ui.SetFocusedWidget(v.before)
 			v.drv.Key(ebiten.KeyTab)
@@ -62,7 +62,7 @@ func TestColorPicker_TakesTheFocus(t *testing.T) {
 // the keys' moves no focus.
 func TestColorPicker_DirectionsMoveTheWheelsMarker(t *testing.T) {
 	is := is.New(t)
-	p, changes := makeColorPicker(t) // white: the marker in the middle
+	p, changes := makeColorPicker() // white: the marker in the middle
 	v := around(t, p, nil, widget.DirectionVertical)
 	v.ui.SetFocusedWidget(v.before)
 	v.drv.Key(ebiten.KeyArrowRight)
@@ -108,7 +108,7 @@ func TestColorPicker_DirectionsMoveTheWheelsMarker(t *testing.T) {
 // kept in the square.
 func TestColorPicker_DirectionsMoveTheSquaresMarker(t *testing.T) {
 	is := is.New(t)
-	p, changes := makeColorPicker(t, widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.InitialColor(color.NRGBA{0, 0, 255, 255}))
+	p, changes := makeColorPicker(widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.InitialColor(color.NRGBA{0, 0, 255, 255}))
 	v := around(t, p, nil, widget.DirectionVertical)
 	v.ui.SetFocusedWidget(p.Square())
 
@@ -133,7 +133,7 @@ func TestColorPicker_DirectionsMoveTheSquaresMarker(t *testing.T) {
 func TestColorPicker_SwatchesByKeys(t *testing.T) {
 	is := is.New(t)
 	red, green := color.NRGBA{255, 0, 0, 255}, color.NRGBA{0, 255, 0, 255}
-	p, changes := makeColorPicker(t, widget.ColorPickerOpts.InitialColor(red), widget.ColorPickerOpts.Swatches(20, red, green))
+	p, changes := makeColorPicker(widget.ColorPickerOpts.InitialColor(red), widget.ColorPickerOpts.Swatches(20, red, green))
 	v := around(t, p, nil, widget.DirectionVertical)
 	sw := swatchesOf(p)
 

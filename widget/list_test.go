@@ -41,7 +41,7 @@ func TestList_NoSliderOpts(t *testing.T) {
 
 		widget.ListOpts.EntrySelectedHandler(func(_ *widget.ListEntrySelectedEventArgs) {
 		}),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
 
 		widget.ListOpts.HorizontalScrollbar(widget.ScrollbarNever),
 		widget.ListOpts.VerticalScrollbar(widget.ScrollbarNever),
@@ -218,19 +218,34 @@ func TestList_AddEntry_Resorts(t *testing.T) {
 	)
 
 	list.AddEntry(3)
-	render(list, t)
+	render(list)
 
 	is.Equal(list.Entries(), []any{2, 3, 4})
 	is.Equal([]string{shownLabel(list, 0), shownLabel(list, 1), shownLabel(list, 2)}, []string{"2", "3", "4"})
 }
 
+// listUI returns theme's UI with the key focus over l, laid out 200 by
+// 140 on a 640 by 480 screen, and its driver, no frame run yet.
+func listUI(t *testing.T, theme *widget.Theme, l *widget.List) (*ebitenui.UI, *uitest.Driver) {
+	t.Helper()
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewGridLayout(widget.GridLayoutOpts.Columns(1),
+		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
+	root.AddChild(l)
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
+	return ui, uitest.New(t, 640, 480, ui.Update, ui.Draw)
+}
+
+// height is entry e's widget's height in pagedList and arrowsList: 30 and
+// 50 pixels in turn.
+func height(e any) int { return 30 + 20*(entryOf[int](e)%2) }
+
 func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	t.Helper()
 
 	l := widget.NewList(append(opts, []widget.ListOpt{
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
 
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.SliderParams(emptySlider()),
 
 		widget.ListOpts.EntryFontFace(loadFont(t)),
 
@@ -239,8 +254,8 @@ func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 
 	l.SetLocation(img.Rect(0, 0, 200, 300))
 	l.GetWidget().Queue().Run()
-	render(l, t)
-	render(l, t) // the rows in view, laid out
+	render(l)
+	render(l) // the rows in view, laid out
 	return l
 }
 
@@ -307,13 +322,13 @@ func TestList_EntryWidgets(t *testing.T) {
 			return widgets[e]
 		}),
 		widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) { selected = args.Entry }),
-		widget.ListOpts.ScrollContainerImage(emptyView(t)),
-		widget.ListOpts.SliderParams(emptySlider(t)),
+		widget.ListOpts.ScrollContainerImage(emptyView()),
+		widget.ListOpts.SliderParams(emptySlider()),
 		widget.ListOpts.EntryColor(clearColors()),
 	)
 	l.SetLocation(img.Rect(0, 0, 100, 100))
 	l.GetWidget().Queue().Run()
-	render(l, t)
+	render(l)
 
 	is.Equal(len(built), 2)
 	is.True(!widgets["b"].GetWidget().Rect.Empty() && widgets["b"].GetWidget().Rect.In(l.Rows().RowRect(1))) // inside its row
@@ -328,13 +343,12 @@ func TestList_EntryWidgets(t *testing.T) {
 }
 
 // newEntryImages returns entry images, each its own.
-func newEntryImages(t *testing.T) *widget.ListEntryImage {
-	t.Helper()
+func newEntryImages() *widget.ListEntryImage {
 	return &widget.ListEntryImage{
-		Unselected: newNineSliceEmpty(t), DisabledUnselected: newNineSliceEmpty(t),
-		Focused: newNineSliceEmpty(t), Selecting: newNineSliceEmpty(t),
-		Selected: newNineSliceEmpty(t), DisabledSelected: newNineSliceEmpty(t),
-		SelectedFocused: newNineSliceEmpty(t), SelectingFocused: newNineSliceEmpty(t),
+		Unselected: newNineSliceEmpty(), DisabledUnselected: newNineSliceEmpty(),
+		Focused: newNineSliceEmpty(), Selecting: newNineSliceEmpty(),
+		Selected: newNineSliceEmpty(), DisabledSelected: newNineSliceEmpty(),
+		SelectedFocused: newNineSliceEmpty(), SelectingFocused: newNineSliceEmpty(),
 	}
 }
 
@@ -360,7 +374,7 @@ func isEntryImages(is *is.I, l *widget.List, images *widget.ListEntryImage) {
 func TestList_EntryImages(t *testing.T) {
 	is := is.New(t)
 
-	images := newEntryImages(t)
+	images := newEntryImages()
 	l := newList(t, widget.ListOpts.EntryImage(images), widget.ListOpts.Entries([]any{"a", "b"}),
 		widget.ListOpts.EntryLabelFunc(label))
 	isEntryImages(is, l, images)
@@ -392,7 +406,7 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	colors := *l.DefinedParams().EntryColor // the theme's, none given
 	l.DefinedParams().EntryColor, c.DefinedParams().List.EntryColor = nil, nil
 
-	themed, comboThemed := newEntryImages(t), newEntryImages(t)
+	themed, comboThemed := newEntryImages(), newEntryImages()
 	theme := &widget.Theme{
 		ListTheme:            &widget.ListParams{EntryColor: &colors, EntryImage: themed},
 		ListComboButtonTheme: &widget.ListComboButtonParams{List: &widget.ListParams{EntryColor: &colors, EntryImage: comboThemed}},
@@ -404,7 +418,7 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	c.Validate()
 	isEntryImages(is, c.List(), comboThemed) // a combo's list takes the combo's
 
-	given := newEntryImages(t)
+	given := newEntryImages()
 	l.DefinedParams().EntryImage, c.DefinedParams().List.EntryImage = given, given
 	l.Validate()
 	c.Validate()
@@ -503,11 +517,7 @@ func TestList_WideEntriesScroll(t *testing.T) {
 func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 	is := is.New(t)
 
-	entries := make([]any, 20)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.SelectFocus())
+	l := newList(t, widget.ListOpts.Entries(numbers(20)), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.SelectFocus())
 	l.SetLocation(img.Rect(0, 0, 200, 100))
 	l.RequestRelayout()
 	screen := ebiten.NewImage(200, 100)
@@ -635,11 +645,7 @@ func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 // first frame.
 func TestList_ScrollToIndexBeforeItIsLaidOut(t *testing.T) {
 	is := is.New(t)
-	entries := make([]any, 40)
-	for i := range entries {
-		entries[i] = strconv.Itoa(i)
-	}
-	l := widget.NewList(widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
+	l := widget.NewList(widget.ListOpts.Entries(numbers(40)), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 100),
 			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100}))))
 	l.ScrollToIndex(30)

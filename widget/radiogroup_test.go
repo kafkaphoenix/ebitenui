@@ -24,7 +24,7 @@ func TestRadioGroup_Active_Initial(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
-			cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
+			cbs := []*widget.Checkbox{newCheckbox(), newCheckbox(), newCheckbox()}
 			told := 0
 			r := widget.NewRadioGroup(append(tc.opts(cbs), widget.RadioGroupOpts.Elements(cbs[0], cbs[1], cbs[2]),
 				widget.RadioGroupOpts.ChangedHandler(func(*widget.RadioGroupChangedEventArgs) { told++ }))...)
@@ -53,8 +53,8 @@ func TestRadioGroup_Activate(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 
-			cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
-			r := newRadioGroup(t, cbs)
+			cbs := []*widget.Checkbox{newCheckbox(), newCheckbox(), newCheckbox()}
+			r := newRadioGroup(cbs)
 			var told []widget.RadioGroupElement
 			r.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.RadioGroupChangedEventArgs) { told = append(told, a.Active) }))
 			_, drv := column(t, cbs[0], cbs[1], cbs[2])
@@ -77,8 +77,8 @@ func TestRadioGroup_Activate(t *testing.T) {
 // active one, checked again, and tells nothing.
 func TestRadioGroup_ClickOnTheActive(t *testing.T) {
 	is := is.New(t)
-	cbs := []*widget.Checkbox{newCheckbox(t), newCheckbox(t), newCheckbox(t)}
-	r := newRadioGroup(t, cbs)
+	cbs := []*widget.Checkbox{newCheckbox(), newCheckbox(), newCheckbox()}
+	r := newRadioGroup(cbs)
 	told := 0
 	r.ChangedEvent.AddHandler(func(any) { told++ })
 	_, drv := column(t, cbs[0], cbs[1], cbs[2])
@@ -89,9 +89,7 @@ func TestRadioGroup_ClickOnTheActive(t *testing.T) {
 	is.Equal(told, 0)
 }
 
-func newRadioGroup(t *testing.T, cbs []*widget.Checkbox, opts ...widget.RadioGroupOpt) *widget.RadioGroup {
-	t.Helper()
-
+func newRadioGroup(cbs []*widget.Checkbox, opts ...widget.RadioGroupOpt) *widget.RadioGroup {
 	elements := make([]widget.RadioGroupElement, 0, len(cbs))
 
 	for _, cb := range cbs {
@@ -99,7 +97,7 @@ func newRadioGroup(t *testing.T, cbs []*widget.Checkbox, opts ...widget.RadioGro
 	}
 	r := widget.NewRadioGroup(append(opts, widget.RadioGroupOpts.Elements(elements...))...)
 	for _, c := range cbs {
-		render(c, t)
+		render(c)
 	}
 	return r
 }

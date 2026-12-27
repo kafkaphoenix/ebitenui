@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	img "image"
 	"image/color"
 	"testing"
 
@@ -161,6 +162,79 @@ func TestSetters_TellOnlyOfAChange(t *testing.T) {
 			set(b)
 			drv.Frames(1)
 			is.Equal(*told, 2) // changed again
+		})
+	}
+}
+
+// A text set after the UI's update, as a handler or the game's own update
+// sets it, is laid out for its widget's size as that frame draws: the
+// label of a button, a combo button, a select combo button, a label and a
+// text, as bytes too; a prompt's text and the key it shows; a checklist's
+// title, an item added to it and an item's detail.
+func TestSetters_TextLaidOutInItsFrame(t *testing.T) {
+	type built = func() (widget.PreferredSizeLocateableWidget, func())
+	for _, c := range []struct {
+		name string
+		make built
+	}{
+		{"a button's text", func() (widget.PreferredSizeLocateableWidget, func()) {
+			b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"))
+			return b, func() { b.SetText("Go much further than before") }
+		}},
+		{"a combo button's label", func() (widget.PreferredSizeLocateableWidget, func()) {
+			b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
+				widget.ComboButtonOpts.Content(widget.NewContainer()))
+			return b, func() { b.SetLabel("Filters for the bodies shown") }
+		}},
+		{"a select combo button's label", func() (widget.PreferredSizeLocateableWidget, func()) {
+			b := widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(label),
+				widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick")),
+					widget.ComboButtonOpts.Content(widget.NewContainer())))
+			return b, func() { b.SetLabel("Pick one of the bodies shown") }
+		}},
+		{"a label's", func() (widget.PreferredSizeLocateableWidget, func()) {
+			l := widget.NewLabel(widget.LabelOpts.LabelText("short"))
+			return l, func() { l.SetLabel("a label far longer than it was") }
+		}},
+		{"a text's", func() (widget.PreferredSizeLocateableWidget, func()) {
+			txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+			return txt, func() { txt.SetLabel("a label far longer than it was") }
+		}},
+		{"a text's, as bytes", func() (widget.PreferredSizeLocateableWidget, func()) {
+			txt := widget.NewText(widget.TextOpts.TextLabel("a label far longer than it will be"))
+			return txt, func() { txt.SetLabelBytes([]byte("short again")) }
+		}},
+		{"a prompt's text", func() (widget.PreferredSizeLocateableWidget, func()) {
+			p := widget.NewPrompt(widget.PromptOpts.Text("Go"), widget.PromptOpts.Key(ebiten.KeyF, ""))
+			return p, func() { p.SetText("Pay respects to the fallen") }
+		}},
+		{"a prompt's key", func() (widget.PreferredSizeLocateableWidget, func()) {
+			p := widget.NewPrompt(widget.PromptOpts.Text("Go"), widget.PromptOpts.Key(ebiten.KeyF, ""))
+			return p, func() { p.SetKey(ebiten.KeySpace, "") } // a wider cap
+		}},
+		{"a checklist's title", func() (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewChecklist(widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Dock"}), widget.ChecklistOpts.Title("Log"))
+			return c, func() { c.SetTitle("The log of the voyage so far") }
+		}},
+		{"a checklist's item added", func() (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewChecklist(widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Dock"}))
+			return c, func() { c.AddItem(widget.ChecklistItem{Label: "Refuel"}) } // a row taller
+		}},
+		{"a checklist item's detail", func() (widget.PreferredSizeLocateableWidget, func()) {
+			c := widget.NewChecklist(widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Ore", Detail: "1/9"}))
+			return c, func() { c.SetDetail(0, "1 of 9 tonnes delivered") }
+		}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			is := is.New(t)
+			w, set := c.make()
+			ui, _ := column(t, w)
+			_, change := changer(t, ui)
+			was := w.GetWidget().Rect.Size()
+			change(set)
+			pw, ph := w.PreferredSize()
+			is.True(img.Pt(pw, ph) != was) // the text set takes another size
+			is.Equal(w.GetWidget().Rect.Size(), img.Pt(pw, ph))
 		})
 	}
 }

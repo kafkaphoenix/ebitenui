@@ -18,13 +18,13 @@ type ownContainer struct{ *widget.Container }
 func TestContainer_GetFocusersSearchesEveryContainer(t *testing.T) {
 	is := is.New(t)
 
-	panel := widget.NewPanel(widget.ContainerOpts.BackgroundImage(newNineSliceEmpty(t)))
+	panel := widget.NewPanel(widget.ContainerOpts.BackgroundImage(newNineSliceEmpty()))
 	own := ownContainer{widget.NewContainer()}
 	for _, c := range []struct {
 		inner widget.PreferredSizeLocateableWidget
 		add   func(...widget.PreferredSizeLocateableWidget) widget.RemoveChildFunc
 	}{{panel, panel.AddChild}, {own, own.AddChild}} {
-		b := newButton(t)
+		b := newButton()
 		c.add(b)
 		outer := widget.NewContainer()
 		outer.AddChild(c.inner)
@@ -33,7 +33,7 @@ func TestContainer_GetFocusersSearchesEveryContainer(t *testing.T) {
 		is.True(found[0] == widget.Focuser(b))
 	}
 
-	b := newButton(t)
+	b := newButton()
 	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label("Tab"))
 	tab.AddChild(b)
 	outer := widget.NewContainer()

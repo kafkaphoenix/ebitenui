@@ -23,7 +23,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	frame := func() *img.Paletted {
 		return img.NewPaletted(img.Rect(0, 0, 2, 2), color.Palette{color.Black, color.White})
 	}
-	g := newGraphic(t, widget.GraphicOpts.GIF(&gif.GIF{Image: []*img.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
+	g := newGraphic(widget.GraphicOpts.GIF(&gif.GIF{Image: []*img.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
 	g.GetWidget().SetVisibility(widget.VisibilityNone)
 	gifChanges := changesOf(g)
 	from := gifChanges()
@@ -46,7 +46,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 
 	d := uitest.Use(t)
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't pause it
-	c, _ := newCarousel(t, 2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
+	c, _ := newCarousel(2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
 	c.GetWidget().SetVisibility(widget.VisibilityNone)
 	carouselChanges := changesOf(c)
 	from = carouselChanges()

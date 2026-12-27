@@ -15,7 +15,7 @@ import (
 // face of their own, with opts, laid out.
 func newKeyboard(t *testing.T, opts ...widget.OnScreenKeyboardOpt) *widget.OnScreenKeyboard {
 	t.Helper()
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	k := widget.NewOnScreenKeyboard(append([]widget.OnScreenKeyboardOpt{
 		widget.OnScreenKeyboardOpts.KeyOpts(
 			widget.ButtonOpts.Image(&widget.ButtonImage{Idle: ns, Pressed: ns}),
@@ -24,7 +24,7 @@ func newKeyboard(t *testing.T, opts ...widget.OnScreenKeyboardOpt) *widget.OnScr
 		),
 		widget.OnScreenKeyboardOpts.PreviewOpts(widget.TextOpts.Text("", loadFont(t), color.White)),
 	}, opts...)...)
-	render(k.GetContainer(), t)
+	render(k.GetContainer())
 	return k
 }
 
@@ -134,8 +134,8 @@ func TestOnScreenKeyboard_DoneAndClose(t *testing.T) {
 func TestOnScreenKeyboard_ThemeBackground(t *testing.T) {
 	is := is.New(t)
 
-	dark := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty(t)}}
-	light := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty(t)}}
+	dark := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty()}}
+	light := &widget.Theme{PanelTheme: &widget.PanelParams{BackgroundImage: newNineSliceEmpty()}}
 	background := func(k *widget.OnScreenKeyboard) any {
 		k.GetContainer().Validate()
 		return k.Container().ComputedParams().BackgroundImage
@@ -147,7 +147,7 @@ func TestOnScreenKeyboard_ThemeBackground(t *testing.T) {
 	k.GetContainer().GetWidget().SetTheme(light)
 	is.True(background(k) == light.PanelTheme.BackgroundImage)
 
-	own := newNineSliceEmpty(t)
+	own := newNineSliceEmpty()
 	k = newKeyboard(t, widget.OnScreenKeyboardOpts.ContainerOpts(widget.ContainerOpts.BackgroundImage(own)))
 	k.GetContainer().GetWidget().SetTheme(dark)
 	is.True(background(k) == own)
@@ -175,7 +175,7 @@ func TestOnScreenKeyboard_Rows(t *testing.T) {
 	c := k.GetContainer()
 	c.SetLocation(img.Rect(0, 0, 300, 200))
 	c.RequestRelayout()
-	render(c, t)
+	render(c)
 	rect := func(label string) img.Rectangle { return key(t, k, label).GetWidget().Rect }
 	is.Equal([]int{rect("Ñ").Min.X, rect("Ñ").Dx()}, []int{rect("¿").Min.X, rect("¿").Dx()}) // in the first column
 	is.Equal(rect("Á").Min.X, rect("B").Min.X)                                               // in the second

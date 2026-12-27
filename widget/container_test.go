@@ -63,7 +63,7 @@ func TestContainer_PassesOnToItsChildren(t *testing.T) {
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	c.AddChild(m)
 
-	render(c, t)
+	render(c)
 	var layers input.Layers
 	c.SetupInputLayer(&layers)
 

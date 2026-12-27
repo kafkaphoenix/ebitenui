@@ -4,37 +4,67 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
 	"github.com/matryer/is"
 )
 
-func TestComboButton_ContentVisible_Click(t *testing.T) {
-	is := is.New(t)
-
-	b := newComboButton(t)
-	_, drv := column(t, b)
-
-	drv.ClickIn(b.GetWidget().Rect)
-	is.True(b.ContentVisible())
-
-	drv.ClickIn(b.GetWidget().Rect)
-	is.True(!b.ContentVisible())
+// A click on a combo button of each kind opens its content and another
+// closes it, as the game opens and closes it: a combo button, a select
+// combo button and a list combo button.
+func TestComboButtons_OpenAndClose(t *testing.T) {
+	type combo interface {
+		widget.PreferredSizeLocateableWidget
+		ContentVisible() bool
+		SetContentVisible(visible bool)
+	}
+	for _, kind := range []struct {
+		name string
+		make func(t *testing.T) (c combo, button *widget.Widget)
+	}{
+		{"a combo button", func(*testing.T) (combo, *widget.Widget) {
+			b := newComboButton()
+			return b, b.GetWidget()
+		}},
+		{"a select combo button", func(t *testing.T) (combo, *widget.Widget) {
+			b := newSelectComboButton(t)
+			return b, b.GetWidget()
+		}},
+		{"a list combo button", func(t *testing.T) (combo, *widget.Widget) {
+			l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
+				widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+			return l, l.Button().GetWidget()
+		}},
+	} {
+		for way, toggle := range map[string]func(drv *uitest.Driver, c combo, button *widget.Widget){
+			"by a click":  func(drv *uitest.Driver, _ combo, button *widget.Widget) { drv.ClickIn(button.Rect) },
+			"by the game": func(_ *uitest.Driver, c combo, _ *widget.Widget) { c.SetContentVisible(!c.ContentVisible()) },
+		} {
+			t.Run(kind.name+", "+way, func(t *testing.T) {
+				is := is.New(t)
+				c, button := kind.make(t)
+				_, drv := column(t, c)
+				toggle(drv, c, button)
+				is.True(c.ContentVisible())
+				toggle(drv, c, button)
+				is.True(!c.ContentVisible())
+			})
+		}
+	}
 }
 
-func newComboButton(t *testing.T, opts ...widget.ComboButtonOpt) *widget.ComboButton {
-	t.Helper()
-
+func newComboButton(opts ...widget.ComboButtonOpt) *widget.ComboButton {
 	b := widget.NewComboButton(append([]widget.ComboButtonOpt{
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{
-			Idle:    newNineSliceEmpty(t),
-			Pressed: newNineSliceEmpty(t),
+			Idle:    newNineSliceEmpty(),
+			Pressed: newNineSliceEmpty(),
 		})),
-		widget.ComboButtonOpts.Content(newButton(t)),
+		widget.ComboButtonOpts.Content(newButton()),
 	}, opts...)...) // opts over the defaults
 	b.GetWidget().Queue().Run()
-	render(b, t)
+	render(b)
 	return b
 }
 
@@ -44,12 +74,12 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	is := is.New(t)
 	content := newRecordingWidget(nil)
 	b := widget.NewComboButton(
-		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)})),
+		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()})),
 		widget.ComboButtonOpts.Content(content),
 	)
 	b.SetContentVisible(true)
 	content.drawnOn = nil
-	render(b, t)
+	render(b)
 	is.True(content.drawnOn != nil) // in no UI: at once
 
 	var order []string
@@ -95,19 +125,6 @@ func TestComboButton_ContentInItsUI(t *testing.T) {
 	is.True(b.ContentVisible()) // a click in the content leaves it open
 }
 
-// A combo button's label set with SetLabel after the UI's update is laid
-// out for its size as that frame draws.
-func TestComboButton_SetLabelLaidOutInItsFrame(t *testing.T) {
-	is := is.New(t)
-	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
-		widget.ComboButtonOpts.Content(widget.NewContainer()))
-	ui, _ := column(t, b)
-	_, change := changer(t, ui)
-	change(func() { b.SetLabel("Filters for the bodies shown") })
-	w, _ := b.PreferredSize()
-	is.Equal(b.GetWidget().Rect.Dx(), w)
-}
-
 // bareContent is a combo button's content that is only a widget: nothing
 // to place or draw.
 type bareContent struct{ w *widget.Widget }
@@ -119,12 +136,12 @@ func (b bareContent) GetWidget() *widget.Widget { return b.w }
 func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
 	is := is.New(t)
 	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 300)))
-	b := newComboButton(t, widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
+	b := newComboButton(widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
 	b.SetContentVisible(true)
-	render(b, t)
+	render(b)
 	is.Equal(tall.GetWidget().Rect.Dy(), 90)
 
-	bare := newComboButton(t, widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
+	bare := newComboButton(widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
 	bare.SetContentVisible(true)
-	render(bare, t)
+	render(bare)
 }

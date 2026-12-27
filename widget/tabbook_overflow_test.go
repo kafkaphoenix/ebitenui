@@ -54,10 +54,9 @@ func TestTabBook_TabsOverflow(t *testing.T) {
 	is.Equal(view.ScrollLeft, 0.0)
 
 	drv.Cursor = center(view.ViewRect())
-	drv.WheelY = -1 // down: the tabs further on
-	drv.Frames(2)
+	drv.Wheel(0, -1) // down: the tabs further on
+	drv.Frames(1)
 	is.True(view.ScrollLeft > 0)
-	drv.WheelY = 0
 	tb.SetTab(tabs[0])
 	drv.Frames(2)
 	ui.SetFocusedWidget(tb.GetTabButton(tabs[6])) // Tab to a button out of view

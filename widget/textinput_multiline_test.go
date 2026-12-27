@@ -16,15 +16,14 @@ import (
 // linesInput is a focused multiline text input of a 7 by 13 pixel
 // monospace face holding s, at 0,0 to w,h, drawn once: index i of a line
 // lies at x = 7i, and line n at y = 13n.
-func linesInput(t *testing.T, s string, w, h int, opts ...widget.TextInputOpt) *widget.TextInput {
-	t.Helper()
+func linesInput(s string, w, h int, opts ...widget.TextInputOpt) *widget.TextInput {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	ti := widget.NewTextInput(append(opts, widget.TextInputOpts.Face(&face), widget.TextInputOpts.Multiline(true),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))...)
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, w, h)
 	ti.GetWidget().Queue().Run()
-	render(ti, t)
+	render(ti)
 	ti.Focus(true)
 	return ti
 }
@@ -34,7 +33,7 @@ func linesInput(t *testing.T, s string, w, h int, opts ...widget.TextInputOpt) *
 func TestTextInput_MultilineWraps(t *testing.T) {
 	is := is.New(t)
 
-	ti := linesInput(t, "hello brave world\n\nabcdefghijklmn", 70, 100) // 10 letters a line
+	ti := linesInput("hello brave world\n\nabcdefghijklmn", 70, 100) // 10 letters a line
 	is.Equal(ti.WrappedLines(), []string{"hello ", "brave ", "world", "", "abcdefghij", "klmn"})
 	ti.SetText("")
 	is.Equal(ti.WrappedLines(), []string{""})
@@ -53,13 +52,13 @@ func TestTextInput_MultilineEnter(t *testing.T) {
 
 	d := uitest.Use(t)
 	submits := 0
-	ti := linesInput(t, "ab", 200, 100, widget.TextInputOpts.SubmitHandler(func(*widget.TextInputChangedEventArgs) { submits++ }))
+	ti := linesInput("ab", 200, 100, widget.TextInputOpts.SubmitHandler(func(*widget.TextInputChangedEventArgs) { submits++ }))
 	ti.SetCursorPosition(2)
 	holdKey(ti, d, ebiten.KeyEnter, 1)
 	is.Equal(ti.GetText(), "ab\n")
 	is.Equal(submits, 0)
 
-	single := monoInput(t, "ab")
+	single := monoInput("ab")
 	single.SubmitEvent.AddHandler(func(any) { submits++ })
 	holdKey(single, d, ebiten.KeyEnter, 1)
 	single.GetWidget().Queue().Run()
@@ -73,7 +72,7 @@ func TestTextInput_MultilineCaretMoves(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := linesInput(t, "one\ntwo\nthree\nab", 200, 100)
+	ti := linesInput("one\ntwo\nthree\nab", 200, 100)
 	ti.SetCursorPosition(2) // on|e
 	for _, s := range []struct {
 		key ebiten.Key
@@ -94,7 +93,7 @@ func TestTextInput_MultilineCaretMoves(t *testing.T) {
 		is.Equal(ti.CursorPosition(), s.at)
 	}
 
-	single := monoInput(t, "hello")
+	single := monoInput("hello")
 	single.SetCursorPosition(2)
 	holdKey(single, d, ebiten.KeyArrowDown, 1)
 	is.Equal(single.CursorPosition(), 5)
@@ -107,7 +106,7 @@ func TestTextInput_MultilineShiftSelects(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := linesInput(t, "one\ntwo", 200, 100)
+	ti := linesInput("one\ntwo", 200, 100)
 	ti.SetCursorPosition(1)
 	d.Keys[ebiten.KeyShift] = true
 	holdKey(ti, d, ebiten.KeyArrowDown, 1)
@@ -121,7 +120,7 @@ func TestTextInput_MultilineClick(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	ti := linesInput(t, "one\ntwo\nthree", 200, 100)
+	ti := linesInput("one\ntwo\nthree", 200, 100)
 	for _, s := range []struct {
 		x, y, at int
 	}{
@@ -148,7 +147,7 @@ func TestTextInput_MultilineClick(t *testing.T) {
 func TestTextInput_MultilineScrollsToTheCaret(t *testing.T) {
 	is := is.New(t)
 
-	ti := linesInput(t, "1\n2\n3\n4\n5", 100, 26) // two lines in view
+	ti := linesInput("1\n2\n3\n4\n5", 100, 26) // two lines in view
 	ti.SetCursorPosition(9)
 	ti.Render(ebiten.NewImage(100, 26))
 	is.Equal(ti.CaretRect().Min.Y, 13) // the last line, at the bottom of the view
@@ -164,7 +163,7 @@ func TestTextInput_MultilineScrollsToTheCaret(t *testing.T) {
 func TestTextInput_MultilineClearOnSubmit(t *testing.T) {
 	is := is.New(t)
 
-	ti := linesInput(t, "one\ntwo", 200, 100, widget.TextInputOpts.ClearOnSubmit(true))
+	ti := linesInput("one\ntwo", 200, 100, widget.TextInputOpts.ClearOnSubmit(true))
 	ti.SetCursorPosition(6)
 	ti.Submit()
 	is.Equal(ti.GetText(), "")
@@ -189,7 +188,7 @@ func TestTextInput_MultilineFromTheTheme(t *testing.T) {
 func TestTextInput_MultilineWrapsOnce(t *testing.T) {
 	is := is.New(t)
 
-	ti := linesInput(t, "hello brave world\nand more", 70, 100)
+	ti := linesInput("hello brave world\nand more", 70, 100)
 	ti.Wrap()
 	is.Equal(testing.AllocsPerRun(10, ti.Wrap), 0.0)
 }
@@ -198,7 +197,7 @@ func TestTextInput_MultilineWrapsOnce(t *testing.T) {
 // caret on any line.
 func TestTextInput_MultilineSelectAll(t *testing.T) {
 	is := is.New(t)
-	ti := linesInput(t, "first\nsecond\nthird", 70, 100)
+	ti := linesInput("first\nsecond\nthird", 70, 100)
 	ti.CursorMoveUp()
 	ti.CursorMoveUp() // on the first line
 	ti.SelectAll()

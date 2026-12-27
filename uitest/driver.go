@@ -52,6 +52,27 @@ func (d *Driver) ClickIn(r image.Rectangle) {
 	d.Click(image.Pt((r.Min.X+r.Max.X)/2, (r.Min.Y+r.Max.Y)/2))
 }
 
+// DoubleClick clicks at at twice in a row, a double click unless the UI's
+// settings make none (widget.DoubleClickSettings).
+func (d *Driver) DoubleClick(at image.Point) {
+	d.Click(at)
+	d.Click(at)
+}
+
+// notchPixels is how far Ebitengine reckons a notch of a typical mouse
+// wheel scrolls: Chromium's 100 pixels, Windows' default.
+const notchPixels = 100
+
+// Wheel turns the mouse wheel dx, dy notches where the pointer is, for a
+// frame, reported as Ebitengine reports a mouse wheel: the notches
+// (WheelX, WheelY) and 100 pixels a notch (ScrollX, ScrollY). A negative dy
+// turns it down. For another platform's pixels, or none, set the fields.
+func (d *Driver) Wheel(dx, dy float64) {
+	d.WheelX, d.WheelY = dx, dy
+	d.ScrollX, d.ScrollY = dx*notchPixels, dy*notchPixels
+	d.Frames(1)
+}
+
 // Press moves the pointer to at and presses the left button for a frame,
 // keeping it down: a click's first half.
 func (d *Driver) Press(at image.Point) {

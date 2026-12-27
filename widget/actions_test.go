@@ -74,7 +74,7 @@ func TestSlider_TakesActions(t *testing.T) {
 		{widget.DirectionHorizontal, widget.ActionLeft, widget.ActionRight, widget.ActionUp},
 		{widget.DirectionVertical, widget.ActionUp, widget.ActionDown, widget.ActionRight},
 	} {
-		s := newSlider(t, widget.SliderOpts.Orientation(c.dir), widget.SliderOpts.MinMax(0, 20), widget.SliderOpts.InitialCurrent(0),
+		s := newSlider(widget.SliderOpts.Orientation(c.dir), widget.SliderOpts.MinMax(0, 20), widget.SliderOpts.InitialCurrent(0),
 			widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
 		a := given(c.more)
 		s.Update(&widget.UpdateObject{Actions: a})
@@ -98,7 +98,7 @@ func TestSlider_TakesActions(t *testing.T) {
 		}
 	}
 
-	off := newSlider(t, widget.SliderOpts.DisableDefaultKeys(true))
+	off := newSlider(widget.SliderOpts.DisableDefaultKeys(true))
 	off.Focus(true)
 	a := given(widget.ActionRight)
 	off.Update(&widget.UpdateObject{Actions: a})

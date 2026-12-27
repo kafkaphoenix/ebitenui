@@ -31,7 +31,7 @@ func TestMaskedRenderBuffer_Draw(t *testing.T) {
 	is := is.New(t)
 
 	b := eimage.NewMaskedRenderBuffer()
-	screen := newImageEmptySize(100, 100, t)
+	screen := ebiten.NewImage(100, 100)
 
 	draw := false
 	drawMask := false

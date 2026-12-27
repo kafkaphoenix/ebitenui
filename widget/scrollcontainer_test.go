@@ -21,10 +21,10 @@ func TestScrollContainer_ScrollVisible(t *testing.T) {
 		rows = append(rows, r)
 		content.AddChild(r)
 	}
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 	s.SetLocation(img.Rect(0, 0, 50, 50)) // a view of 2.5 rows over 10
-	render(s, t)
+	render(s)
 
 	for _, c := range []struct {
 		row    int
@@ -38,12 +38,12 @@ func TestScrollContainer_ScrollVisible(t *testing.T) {
 	} {
 		s.ScrollVisible(rows[c.row], c.p)
 		is.True(s.ScrollTop >= 0 && s.ScrollTop <= 1) // a fraction of the scroll
-		render(s, t)
+		render(s)
 		is.Equal(rows[c.row].GetWidget().Rect.Min.Y, c.wantAt) // where the row shows
 	}
 
 	s.ScrollVisible(rows[0], 0)
-	render(s, t)
+	render(s)
 	outside := newSimpleWidget(50, 20, nil)
 	outside.SetLocation(img.Rect(0, 120, 50, 140))
 	s.ScrollVisible(outside, 0) // not in the content
@@ -59,15 +59,15 @@ func TestScrollContainer_ScrollVisibleAfterAChange(t *testing.T) {
 	for range 10 {
 		content.AddChild(newSimpleWidget(50, 20, nil))
 	}
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 	s.SetLocation(img.Rect(0, 0, 50, 50))
-	render(s, t)
+	render(s)
 
 	added := newSimpleWidget(50, 20, nil)
 	content.AddChild(added)
 	s.ScrollVisible(added, 1)
-	render(s, t)
+	render(s)
 	is.Equal(added.GetWidget().Rect.Max.Y, 50) // at the view's bottom
 }
 
@@ -78,7 +78,7 @@ func TestScrollContainer_ScrollVisibleAfterAChange(t *testing.T) {
 func TestScrollContainer_ThemeImages(t *testing.T) {
 	is := is.New(t)
 
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	dark := &widget.Theme{ListTheme: &widget.ListParams{ScrollContainerImage: &widget.ScrollContainerImage{Idle: ns, Mask: ns}}}
 	light := &widget.Theme{ListTheme: &widget.ListParams{ScrollContainerImage: &widget.ScrollContainerImage{Idle: ns, Mask: ns}}}
 	images := func(s *widget.ScrollContainer, theme *widget.Theme) *widget.ScrollContainerImage {
@@ -106,7 +106,7 @@ func TestScrollContainer_ThemeImages(t *testing.T) {
 func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 	is := is.New(t)
 
-	ns := newNineSliceEmpty(t)
+	ns := newNineSliceEmpty()
 	content := widget.NewContainer()
 	s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 	forwarded := 0
@@ -123,10 +123,10 @@ func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 func TestScrollContainer_FittingContentAtItsStart(t *testing.T) {
 	content := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)))
 	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.Image(emptyView(t)))
+		widget.ScrollContainerOpts.Image(emptyView()))
 	sc.SetLocation(img.Rect(0, 0, 200, 150))
 	sc.ScrollTop, sc.ScrollLeft = 0.5, 0.5
-	render(sc, t)
+	render(sc)
 	if got := content.GetWidget().Rect.Min; got != img.Pt(0, 0) {
 		t.Errorf("fitting content is at %v, want the view's start", got)
 	}

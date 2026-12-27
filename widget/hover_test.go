@@ -30,7 +30,7 @@ func bare(t *testing.T, w widget.PreferredSizeLocateableWidget) *uitest.Driver {
 // disabled look of its own, it shows its idle one under the pointer; then
 // enabled there, its hover look, without the pointer moving.
 func TestWidgets_HoverLookOnlyWhileEnabled(t *testing.T) {
-	idle, hover := newNineSliceEmpty(t), newNineSliceEmpty(t)
+	idle, hover := newNineSliceEmpty(), newNineSliceEmpty()
 	idleFace, hoverFace := ebiten.NewImage(40, 40), ebiten.NewImage(40, 40)
 	size := widget.Opts.MinSize(60, 40)
 	for _, c := range []struct {
@@ -49,7 +49,7 @@ func TestWidgets_HoverLookOnlyWhileEnabled(t *testing.T) {
 		}, idle, hover},
 		{"slider", func() (widget.PreferredSizeLocateableWidget, func() any) {
 			s := widget.NewSlider(widget.SliderOpts.Images(&widget.SliderTrackImage{Idle: idle, Hover: hover},
-				&widget.ButtonImage{Idle: newNineSliceEmpty(t), Pressed: newNineSliceEmpty(t)}), widget.SliderOpts.WidgetOpts(size))
+				&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}), widget.SliderOpts.WidgetOpts(size))
 			return s, func() any { return s.TrackShown() }
 		}, idle, hover},
 		{"knob", func() (widget.PreferredSizeLocateableWidget, func() any) {
@@ -104,7 +104,7 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 		make func(tell func(string)) widget.PreferredSizeLocateableWidget
 	}{
 		{"button", func(tell func(string)) widget.PreferredSizeLocateableWidget {
-			n := newNineSliceEmpty(t)
+			n := newNineSliceEmpty()
 			on := func(what string) widget.ButtonCursorHoverHandlerFunc {
 				return func(*widget.ButtonHoverEventArgs) { tell(what) }
 			}

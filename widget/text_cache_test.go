@@ -1,7 +1,6 @@
 package widget_test
 
 import (
-	"bytes"
 	img "image"
 	"image/color"
 	"runtime"
@@ -12,7 +11,6 @@ import (
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
 
@@ -180,7 +178,7 @@ func TestText_CacheOff(t *testing.T) {
 	txt := widget.NewText(widget.TextOpts.Text("Hello", loadFont(t), color.White))
 	txt.GetWidget().SetUIState(&widget.UIState{})
 	txt.SetLocation(img.Rect(0, 0, 200, 100))
-	render(txt, t)
+	render(txt)
 	is.True(txt.Cache() == nil)
 }
 
@@ -200,11 +198,7 @@ func TestText_CacheDrawsWithoutAllocating(t *testing.T) {
 }
 
 func BenchmarkText_Draw(b *testing.B) {
-	src, err := text.NewGoTextFaceSource(bytes.NewReader(data))
-	if err != nil {
-		b.Fatal(err)
-	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: 20}
+	face := loadFont(b)
 	label := strings.Repeat(strings.Repeat("Lorem ipsum dolor sit amet. ", 2)+"\n", 20) // 1 100 glyphs
 	for _, cache := range []bool{false, true} {
 		name := "glyphs"
@@ -214,7 +208,7 @@ func BenchmarkText_Draw(b *testing.B) {
 		b.Run(name, func(b *testing.B) {
 			ui := &widget.UIState{}
 			ui.SetTextCache(cache)
-			txt := widget.NewText(widget.TextOpts.Text(label, &face, color.White))
+			txt := widget.NewText(widget.TextOpts.Text(label, face, color.White))
 			txt.GetWidget().SetUIState(ui)
 			txt.SetLocation(img.Rect(0, 0, 800, 600))
 			txt.Validate()

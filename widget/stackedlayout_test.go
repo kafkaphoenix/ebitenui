@@ -30,7 +30,7 @@ func TestStackedLayout_StacksInsideItsPadding(t *testing.T) {
 	is.Equal([]int{w, h}, []int{40 + 12, 30 + 14})
 
 	c.SetLocation(img.Rect(100, 50, 200, 120))
-	render(c, t)
+	render(c)
 	inside := img.Rect(105, 56, 193, 112)
 	is.Equal(wide.GetWidget().Rect, inside)
 	is.Equal(tall.GetWidget().Rect, inside)
@@ -40,5 +40,5 @@ func TestStackedLayout_StacksInsideItsPadding(t *testing.T) {
 	w, h = empty.PreferredSize()
 	is.Equal([]int{w, h}, []int{12, 14})
 	empty.SetLocation(img.Rect(0, 0, 50, 50))
-	render(empty, t) // nothing to place
+	render(empty) // nothing to place
 }

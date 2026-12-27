@@ -22,7 +22,7 @@ func TestSlider_Current_Initial(t *testing.T) {
 		{widget.SliderOpts.MinMax(0, 10), widget.SliderOpts.InitialCurrent(4)},
 	} {
 		told := 0
-		s := newSlider(t, append(opts, widget.SliderOpts.ChangedHandler(func(*widget.SliderChangedEventArgs) { told++ }))...)
+		s := newSlider(append(opts, widget.SliderOpts.ChangedHandler(func(*widget.SliderChangedEventArgs) { told++ }))...)
 		start := s.Current
 		s.Update(&widget.UpdateObject{})
 		s.GetWidget().Queue().Run()
@@ -36,21 +36,21 @@ func TestSlider_Current_Initial(t *testing.T) {
 func TestSlider_StartsAtItsMin(t *testing.T) {
 	is := is.New(t)
 
-	is.Equal(newSlider(t, widget.SliderOpts.MinMax(0, 10)).Current, 0)
-	is.Equal(newSlider(t, widget.SliderOpts.MinMax(-5, 10)).Current, -5)
-	is.Equal(newSlider(t, widget.SliderOpts.InitialCurrent(4), widget.SliderOpts.MinMax(0, 10)).Current, 4)
-	is.Equal(newSlider(t, widget.SliderOpts.MinMax(0, 10), widget.SliderOpts.InitialCurrent(4)).Current, 4)
+	is.Equal(newSlider(widget.SliderOpts.MinMax(0, 10)).Current, 0)
+	is.Equal(newSlider(widget.SliderOpts.MinMax(-5, 10)).Current, -5)
+	is.Equal(newSlider(widget.SliderOpts.InitialCurrent(4), widget.SliderOpts.MinMax(0, 10)).Current, 4)
+	is.Equal(newSlider(widget.SliderOpts.MinMax(0, 10), widget.SliderOpts.InitialCurrent(4)).Current, 4)
 }
 
-func newSlider(t *testing.T, opts ...widget.SliderOpt) *widget.Slider {
+func newSlider(opts ...widget.SliderOpt) *widget.Slider {
 	s := widget.NewSlider(append(opts, widget.SliderOpts.Images(&widget.SliderTrackImage{
-		Idle: newNineSliceEmpty(t),
+		Idle: newNineSliceEmpty(),
 	}, &widget.ButtonImage{
-		Idle:    newNineSliceEmpty(t),
-		Pressed: newNineSliceEmpty(t),
+		Idle:    newNineSliceEmpty(),
+		Pressed: newNineSliceEmpty(),
 	}))...)
 	s.GetWidget().Queue().Run()
-	render(s, t)
+	render(s)
 	return s
 }
 
@@ -58,7 +58,7 @@ func newSlider(t *testing.T, opts ...widget.SliderOpt) *widget.Slider {
 // one, a volume control, its largest values at the top. Up raises it, and
 // a click on the track above the handle does too.
 func TestSlider_Inverted(t *testing.T) {
-	s := newSlider(t, widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.MinMax(0, 100),
+	s := newSlider(widget.SliderOpts.Orientation(widget.DirectionVertical), widget.SliderOpts.MinMax(0, 100),
 		widget.SliderOpts.InitialCurrent(100), widget.SliderOpts.Inverted(), widget.SliderOpts.PageSizeFunc(func() int { return 10 }))
 	s.SetLocation(img.Rect(0, 0, 20, 200))
 	screen := ebiten.NewImage(20, 200)
@@ -92,9 +92,9 @@ func TestSlider_Inverted(t *testing.T) {
 // at the track's start and keeps its value.
 func TestSlider_WithoutARange(t *testing.T) {
 	is := is.New(t)
-	s := newSlider(t, widget.SliderOpts.MinMax(5, 5), widget.SliderOpts.FixedHandleSize(16))
+	s := newSlider(widget.SliderOpts.MinMax(5, 5), widget.SliderOpts.FixedHandleSize(16))
 	s.SetLocation(img.Rect(0, 0, 200, 20))
-	render(s, t)
+	render(s)
 	is.Equal(s.Handle().GetWidget().Rect, img.Rect(0, 0, 16, 20))
 	s.Focus(true)
 	s.Update(&widget.UpdateObject{Actions: given(widget.ActionRight)})
@@ -129,9 +129,8 @@ func TestSlider_WheelUpMovesItsHandle(t *testing.T) {
 	} {
 		s, drv := wheeledSlider(t, append(c.opts, widget.SliderOpts.InitialCurrent(50))...)
 		from := center(s.Handle().GetWidget().Rect)
-		drv.Cursor, drv.WheelY = from, 1
-		drv.Frames(1)
-		drv.WheelY = 0
+		drv.Cursor = from
+		drv.Wheel(0, 1)
 		drv.Frames(1)
 		is.Equal(s.Current, c.want)
 		is.True(c.moved(from, center(s.Handle().GetWidget().Rect)))
@@ -144,14 +143,14 @@ func TestSlider_WheelOnItsHandle(t *testing.T) {
 	is := is.New(t)
 	s, drv := wheeledSlider(t, widget.SliderOpts.InitialCurrent(50))
 	drv.Cursor = center(s.Handle().GetWidget().Rect)
-	drv.WheelY = 1
-	drv.Frames(2)
+	drv.Wheel(0, 1)
+	drv.Frames(1)
 	is.Equal(s.Current, 60)
 	s.Current = 0
 	drv.Frames(1)
 	drv.Cursor = center(s.Handle().GetWidget().Rect)
-	drv.WheelY = -1
-	drv.Frames(2)
+	drv.Wheel(0, -1)
+	drv.Frames(1)
 	is.Equal(s.Current, 0)
 }
 
