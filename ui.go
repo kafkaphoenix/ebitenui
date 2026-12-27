@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/utilities/sliceutil"
 	"github.com/ebitenui/ebitenui/widget"
 
 	"github.com/hajimehoshi/ebiten/v2"
@@ -186,13 +185,12 @@ type UI struct {
 	colorMode             func() ebiten.ColorMode // the system's, or a test's
 	modeIn                int                     // updates until the mode is read again
 
-	focusedWidget      widget.Focuser
-	focusedWindow      *widget.Window
-	focusedWindowIndex int
-	inputLayerers      []input.Layerer
-	over               overWindows // the container's input over the windows drawn under it
-	windows            []*widget.Window
-	opened             map[*widget.Window]openWindow // what the UI keeps of each window AddWindow added, while it is in it
+	focusedWidget widget.Focuser
+	inputLayerers []input.Layerer
+	over          overWindows // the container's input over the windows drawn under it
+	windows       []*widget.Window
+	updating      []*widget.Window              // the windows open as the update began (Update)
+	opened        map[*widget.Window]openWindow // what the UI keeps of each window AddWindow added, while it is in it
 
 	previousContainer          widget.Containerer
 	previousRemoveHandlerFuncs []event.RemoveHandlerFunc
@@ -310,11 +308,14 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 		u.ChangeFocus(widget.FocusNext)
 	}
 	u.state.BeginUpdate(u.focusedWidget)
-	resortFocusedWindow := false
-	index := 0
-	for ; index < len(u.windows) && u.windows[index].DrawLayer < 0; index++ { // the windows under the container
-		resortFocusedWindow = u.updateWindow(index) || resortFocusedWindow
-	}
+	// Each window open as the update begins updates once, in draw order,
+	// though one closes in the update, moving those after it in u.windows:
+	// a window closes in its own update on a click out of it, ephemeral ones
+	// with it and as the container's child goes. One closed reads nothing
+	// as pressed, out of the UI.
+	u.updating = append(u.updating[:0], u.windows...)
+	under := u.windowsUnder()
+	clicked := u.updateWindows(u.updating[:under], nil)
 
 	u.resetUpdateObject()
 	u.Container.Update(u.updObj)
@@ -324,23 +325,42 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.updObj.CloseEphemeralWindows {
 		u.closeEphemeralWindows(0)
 	}
-	for ; index < len(u.windows); index++ {
-		resortFocusedWindow = u.updateWindow(index) || resortFocusedWindow
-	}
-
-	if !u.DisableWindowRelayering && resortFocusedWindow {
-		u.windows = sliceutil.ShiftEnd(u.windows, u.focusedWindowIndex)
-		u.SortWindows() // on top of its draw layer only
-	}
+	clicked = u.updateWindows(u.updating[under:], clicked)
+	clear(u.updating) // holding no window closed
+	u.raise(clicked)
 
 	u.actOnActionsLeft()
 	u.state.Queue().Run()
 }
 
-// updateWindow updates the window at index, reporting whether it took the
-// focus, to be drawn above the others.
-func (u *UI) updateWindow(index int) bool {
-	w := u.windows[index]
+// updateWindows updates windows in turn and returns the last of them
+// clicked, or clicked if none was.
+func (u *UI) updateWindows(windows []*widget.Window, clicked *widget.Window) *widget.Window {
+	for _, w := range windows {
+		if u.updateWindow(w) {
+			clicked = w
+		}
+	}
+	return clicked
+}
+
+// raise moves w, clicked, over the other windows of its draw layer, unless
+// the UI keeps their order, w is nil or w closed.
+func (u *UI) raise(w *widget.Window) {
+	if w == nil || u.DisableWindowRelayering {
+		return
+	}
+	if i := slices.Index(u.windows, w); i >= 0 {
+		// Last, the others keeping their order: on top of its draw layer
+		// once sorted, under any window of a higher one.
+		u.windows = append(slices.Delete(u.windows, i, i+1), w)
+		u.SortWindows()
+	}
+}
+
+// updateWindow updates w, reporting whether it was clicked, to be drawn
+// above the others.
+func (u *UI) updateWindow(w *widget.Window) bool {
 	u.resetUpdateObject()
 	w.Update(u.updObj)
 	if u.updObj.RelayoutRequested {
@@ -350,7 +370,6 @@ func (u *UI) updateWindow(index int) bool {
 		return false
 	}
 	w.FocusedWindow = false
-	u.focusedWindow, u.focusedWindowIndex = w, index
 	return true
 }
 
