@@ -144,10 +144,10 @@ func (c *Canvas) Validate() { c.init.Do() }
 // or 64 by 64.
 func (c *Canvas) PreferredSize() (int, int) {
 	c.init.Do()
-	w, h := c.widget.MinWidth, c.widget.MinHeight
+	m := c.widget.minSize()
 	switch {
-	case w != 0 || h != 0:
-		return w, h
+	case m != img.Point{}:
+		return m.X, m.Y
 	case c.size != img.Point{}:
 		return c.size.X, c.size.Y
 	}

@@ -82,7 +82,7 @@ ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
 - To follow the system's light or dark mode, give the UI both themes: `ui.DarkTheme` and `ui.LightTheme`. It switches its `PrimaryTheme` between them as the mode changes, checking twice a second.
 - A theme can also be written from nothing, as a `&widget.Theme{...}` with the parts your interface uses.
 
-Change a theme before building the interface. To switch themes later, such as from a settings menu, set `UI.PrimaryTheme` to a different theme; the interface takes it on its next update. Windows take the interface's theme unless given their own; a window is given it as it is added, or before, with `ui.ThemeWindow(w)`, to measure it and place it before adding it. Each interface has its own theme: two interfaces side by side can look different. One widget can have a theme of its own with `GetWidget().SetTheme(theme)`.
+Change a theme before building the interface. To switch themes later, such as from a settings menu, set `UI.PrimaryTheme` to a different theme; the interface takes it as it next updates or draws, laid out for it in that frame. Windows take the interface's theme unless given their own; a window is given it as it is added, or before, with `ui.ThemeWindow(w)`, to measure it and place it before adding it. Each interface has its own theme: two interfaces side by side can look different. One widget can have a theme of its own with `GetWidget().SetTheme(theme)`; a widget already shown takes it at once, with what it holds.
 
 Demo: `theming`.
 

@@ -205,6 +205,7 @@ type UI struct {
 	state   widget.UIState     // what its widgets share: their changes, the presses taken over
 	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
 	themed  widget.Containerer // the container last given the UI's theme
+	retheme bool               // a theme given since the UI last laid out: every tree laid out again, sizes changed with it
 	snap    input.Snapshot     // the devices, read each update
 	device  input.Device       // the device last told of (DeviceHandler)
 }
@@ -398,7 +399,7 @@ func (u *UI) Draw(screen *ebiten.Image) {
 	rect := image.Rect(0, 0, x, y)
 	u.state.SetScreen(rect)
 	u.setupInputLayers()
-	if changed := len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
+	if changed := u.retheme || len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
 		u.relayout()
 		u.Container.SetLocation(rect)
 		u.settle()
@@ -430,6 +431,7 @@ func (u *UI) Layout(width, height int) {
 // width, taller or shorter there, as a window is resized. What asks again
 // is laid out as the next frame draws.
 func (u *UI) settle() {
+	u.retheme = false
 	u.placeChildren()
 	if len(u.state.Relayouts()) > 0 {
 		u.relayout()
@@ -584,21 +586,23 @@ func (u *UI) followColorMode() {
 	u.PrimaryTheme = th
 }
 
+// setTheme gives the container and the open windows a theme set since,
+// or the container one set since, validating them with it: they are laid
+// out again before they next draw, their sizes changed with it.
 func (u *UI) setTheme() {
-	// Handle the user setting a new theme.
-	if u.Container != nil {
-		if u.PrimaryTheme != u.previousTheme || u.Container != u.themed {
-			u.Container.GetWidget().SetUITheme(u.PrimaryTheme)
-			u.previousTheme, u.themed = u.PrimaryTheme, u.Container
-
-			// Validate the main container and the open windows with the new theme.
-			u.Container.Validate()
-			for _, w := range u.windows {
-				w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
-				w.GetContainer().Validate()
-			}
-		}
+	if u.Container == nil || u.PrimaryTheme == u.previousTheme && u.Container == u.themed {
+		return
 	}
+	u.Container.GetWidget().SetUITheme(u.PrimaryTheme)
+	u.previousTheme, u.themed = u.PrimaryTheme, u.Container
+	u.Container.Validate()
+	u.Container.RequestRelayout()
+	for _, w := range u.windows {
+		w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
+		w.GetContainer().Validate()
+		w.RequestRelayout()
+	}
+	u.retheme = true
 }
 func (u *UI) handleFocusEvent(a *widget.FocusEventArgs) {
 	switch {

@@ -124,6 +124,24 @@ func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
 	runtime.KeepAlive(child)
 }
 
+// A child's LayoutData set in place takes effect as its container is laid
+// out again, which the container's RequestRelayout has in the frame it
+// comes.
+func TestContainer_LayoutDataSetInPlace(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{})))
+	holder := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))),
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 0)))
+	holder.AddChild(txt)
+	ui, _ := column(t, holder)
+	_, change := changer(t, ui)
+	change(func() {
+		txt.GetWidget().LayoutData = widget.RowLayoutData{Stretch: true}
+		holder.RequestRelayout()
+	})
+	is.Equal(txt.GetWidget().Rect.Dx(), 300) // stretched across it
+}
+
 // A child a handler adds, as a click's, is laid out with its parents in
 // the frame it comes: the column centered on the screen grows around it,
 // both where they will stay.

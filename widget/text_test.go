@@ -195,6 +195,22 @@ func TestText_LaysOutOnlyLinesDrawn(t *testing.T) {
 	is.Equal(tw.Measurements().ProcessedLineGlyphs()[1], nil) // the line below the screen
 }
 
+// A label set in place that the game measures before the text's next
+// update is laid out as that frame draws: the measure takes nothing from
+// its layout.
+func TestText_LabelSetInPlaceAndMeasured(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+	ui, _ := column(t, txt)
+	_, change := changer(t, ui)
+	change(func() {
+		txt.Label = "a label far longer than it was"
+		txt.PreferredSize() // the game's measure
+	})
+	w, _ := txt.PreferredSize()
+	is.Equal(txt.GetWidget().Rect.Dx(), w)
+}
+
 func TestText_FaceChangedInPlace(t *testing.T) {
 	is := is.New(t)
 
