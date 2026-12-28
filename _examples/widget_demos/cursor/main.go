@@ -6,7 +6,6 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"fmt"
 	"image"
@@ -200,11 +199,7 @@ func loadButtonImage() *widget.ButtonImage {
 
 // cursorSheet is the demo's sheet of cursors, decoded once.
 var cursorSheet = sync.OnceValue(func() *ebiten.Image {
-	b, err := embeddedAssets.ReadFile("assets/cursor.png")
-	if err != nil {
-		log.Fatal(err)
-	}
-	i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
+	i, _, err := ebitenutil.NewImageFromFileSystem(embeddedAssets, "assets/cursor.png")
 	if err != nil {
 		log.Fatal(err)
 	}

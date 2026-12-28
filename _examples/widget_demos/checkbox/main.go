@@ -4,7 +4,6 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"fmt"
 	"image/color"
@@ -155,13 +154,9 @@ func (g *game) Draw(screen *ebiten.Image) {
 
 func loadCheckboxImage() (*widget.CheckboxImage, error) {
 	load := func(name string) (*image.NineSlice, error) {
-		b, err := embeddedAssets.ReadFile("assets/" + name + ".png")
+		i, _, err := ebitenutil.NewImageFromFileSystem(embeddedAssets, "assets/"+name+".png")
 		if err != nil {
-			return nil, fmt.Errorf("reading %s: %w", name, err)
-		}
-		i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
-		if err != nil {
-			return nil, fmt.Errorf("decoding %s: %w", name, err)
+			return nil, fmt.Errorf("loading %s: %w", name, err)
 		}
 		return image.NewFixedNineSlice(i), nil
 	}
