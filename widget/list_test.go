@@ -239,6 +239,14 @@ func listUI(t *testing.T, theme *widget.Theme, l *widget.List) (*ebitenui.UI, *u
 // 50 pixels in turn.
 func height(e any) int { return 30 + 20*(entryOf[int](e)%2) }
 
+// seenEntries makes entry widgets height tall that call seen with their
+// entry as they draw.
+func seenEntries(seen func(e any)) widget.ListOpt {
+	return widget.ListOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
+		return &recordingWidget{simpleWidget: newSimpleWidget(100, height(e), nil), drew: func() { seen(e) }}
+	})
+}
+
 func newList(t *testing.T, opts ...widget.ListOpt) *widget.List {
 	t.Helper()
 
@@ -714,6 +722,6 @@ func TestList_ScrollbarsInTheThemesSliderLook(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(l)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(2)
+	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
 	is.True(l.VSlider().ComputedParams().HandleImage.Idle == theme.SliderTheme.HandleImage.Idle)
 }

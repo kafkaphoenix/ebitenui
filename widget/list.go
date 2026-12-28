@@ -581,11 +581,13 @@ func (l *List) SetupInputLayer(layers *input.Layers) {
 	l.container.SetupInputLayer(layers)
 }
 
-// Render draws the list, scrolling first to show the entry focused, if the
+// Render draws the list, its arrows or pages fitted to the view first, as a
+// scroll asks for no layout, and scrolled to show the entry focused, if the
 // focus moved, or the entry ScrollToIndex was given before the list was
 // laid out.
 func (l *List) Render(screen *ebiten.Image) {
 	l.init.Do()
+	l.fitView()
 	l.scrollAsLaidOut()
 
 	if l.focusIndex != l.prevFocusIndex && l.focusIndex >= 0 && l.focusIndex < len(l.entries) {
@@ -612,8 +614,6 @@ func (l *List) Update(updObj *UpdateObject) {
 	if f := l.computedParams.SelectFocus; f != nil && *f {
 		l.SelectFocused()
 	}
-	l.fitArrows()
-	l.fitPages()
 	l.container.Update(updObj)
 	l.turnByKeys(updObj.Actions) // after what it holds, as a tab book turns
 }
@@ -751,6 +751,14 @@ func (l *List) createWidget() {
 
 // view returns the scroll container the rows show in.
 func (l *List) view() *ScrollContainer { return l.pane.view }
+
+// fitView fits the arrows (Arrows) or the pages (Pages) to the view as laid
+// out; what they show or hide the UI lays out in its second pass, before
+// the frame draws (UI.Draw).
+func (l *List) fitView() {
+	l.fitArrows()
+	l.fitPages()
+}
 
 func (l *List) initWidget() {
 	l.container.RemoveChildren()
@@ -920,7 +928,7 @@ func (l *List) setOrder(entries []any) {
 }
 
 // refilter makes the entries shown those of all the filter keeps, or of
-// them the page shown (Pages), split again as the list next updates.
+// them the page shown (Pages), split again as the list is next placed.
 func (l *List) refilter() {
 	shown := l.all
 	if l.filter != nil {

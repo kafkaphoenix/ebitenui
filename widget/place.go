@@ -68,10 +68,11 @@ func (t *TextArea) PlaceChildren() {
 }
 
 // PlaceChildren places the list's scroll pane and rows, and the rows in
-// view's entries.
+// view's entries, then fits the arrows or the pages to the view as placed.
 func (l *List) PlaceChildren() {
 	l.init.Do()
 	l.container.PlaceChildren()
+	l.fitView()
 }
 
 func (r *listRows) PlaceChildren() {

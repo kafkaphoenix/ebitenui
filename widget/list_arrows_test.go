@@ -15,7 +15,7 @@ import (
 )
 
 // arrowsList returns a list with arrows of n entries whose widgets are
-// height tall, unpadded, in listUI's dark theme drawn three frames, with
+// height tall, unpadded, in listUI's dark theme drawn a frame, with
 // opts.
 func arrowsList(t *testing.T, n int, opts ...widget.ListOpt) (*widget.List, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
@@ -34,8 +34,46 @@ func themedArrowsList(t *testing.T, theme *widget.Theme, n int, opts ...widget.L
 		widget.ListOpts.Arrows(),
 	}, opts...)...)
 	ui, drv := listUI(t, theme, l)
-	drv.Frames(3)
+	drv.Frames(1)
 	return l, ui, drv
+}
+
+// A list's arrows show around the view from its first frame while the
+// entries overflow it, the up one faded, and the down one fades in the
+// frame the view comes to the end: fitted as the list is placed, before
+// it draws, not a frame later.
+func TestList_ArrowsFromTheFirstFrame(t *testing.T) {
+	is := is.New(t)
+	var (
+		l                  *widget.List
+		up                 img.Rectangle // the up arrow's, shown, as the entries drew
+		upFaded, downFaded bool
+	)
+	l = widget.NewList(widget.ListOpts.Entries(ints(10)), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+		widget.ListOpts.Arrows(), seenEntries(func(any) {
+			a, b := l.ArrowButtons()[0].GetWidget(), l.ArrowButtons()[1].GetWidget()
+			up = img.Rectangle{}
+			if a.IsVisible() {
+				up = a.Rect
+			}
+			upFaded, downFaded = a.Disabled, b.Disabled
+		}))
+	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
+	drv.Frames(1)
+	view := l.ScrollContainer().ViewRect()
+	is.True(!up.Empty() && up.Max.Y <= view.Min.Y) // laid out over the view
+	is.True(upFaded && !downFaded)
+	is.True(!relayoutAsked(l)()) // for good: the next frame lays nothing out
+
+	drv.Cursor = view.Min.Add(view.Size().Div(2))
+	for range 20 {
+		drv.Wheel(0, -1)
+		if l.ScrollContainer().ScrollTop >= 1 {
+			break
+		}
+		is.True(!downFaded)
+	}
+	is.True(downFaded) // in the frame the view came to the end
 }
 
 // top returns the entry at the top of the list's view and the pixels the
@@ -69,11 +107,10 @@ func TestList_ArrowsWhileTheEntriesOverflow(t *testing.T) {
 	is.Equal(few.Pane().GetWidget().Rect, few.GetWidget().Rect)
 
 	few.SetEntries(l.Entries())
-	fewDrv.Frames(2)
+	fewDrv.Frames(1)
 	is.True(a[0].GetWidget().IsVisible() && a[1].GetWidget().IsVisible())
 	is.Equal(few.ScrollContainer().ViewRect(), view)
 	l.SetEntries([]any{0, 1})
-	drv.Frames(1) // laid out as it draws: the next update hides them
 	for range 3 {
 		drv.Frames(1)
 		is.True(!up.IsVisible() && !down.IsVisible())
@@ -179,7 +216,7 @@ func TestList_ArrowsTakeNoFocus(t *testing.T) {
 		widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 140}))))
 	after := widget.NewButton(widget.ButtonOpts.TextLabel("after"))
 	ui, drv := column(t, l, after)
-	drv.Frames(2)
+	drv.Frames(1)
 	ui.SetFocusedWidget(l)
 	drv.Key(ebiten.KeyTab)
 	is.True(after.IsFocused())
@@ -218,7 +255,7 @@ func TestList_ArrowsFollowTheTheme(t *testing.T) {
 	l, ui, drv := arrowsList(t, 10)
 	dark := l.ArrowButtons()[1].ComputedParams().GraphicImage.Idle
 	ui.PrimaryTheme = themes.GetBasicLightTheme()
-	drv.Frames(2)
+	drv.Frames(1)
 	light := l.ArrowButtons()[1].ComputedParams().GraphicImage.Idle
 	is.True(light != dark)
 	is.True(l.ArrowButtons()[1].GetWidget().IsVisible())

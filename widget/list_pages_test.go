@@ -14,7 +14,7 @@ import (
 )
 
 // pagedList returns a paged list of n entries whose widgets are height
-// tall, unpadded, in listUI's dark theme drawn three frames, with opts;
+// tall, unpadded, in listUI's dark theme drawn a frame, with opts;
 // made tells how many entry widgets were made.
 func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui *ebitenui.UI, drv *uitest.Driver, made *int) {
 	t.Helper()
@@ -29,7 +29,7 @@ func pagedList(t *testing.T, n int, opts ...widget.ListOpt) (l *widget.List, ui 
 		widget.ListOpts.Pages(),
 	}, opts...)...)
 	ui, drv = listUI(t, themes.GetBasicDarkTheme(), l)
-	drv.Frames(3)
+	drv.Frames(1)
 	return l, ui, drv, made
 }
 
@@ -81,6 +81,35 @@ func TestList_PagesHoldWholeEntries(t *testing.T) {
 	drv.ClickIn(l.PageButtons()[0].GetWidget().Rect)
 	drv.Frames(1)
 	is.Equal(l.ShownEntries(), got[len(got)-2]) // Back
+}
+
+// A paged list draws its first page and the bar under it from its first
+// frame: split as it is first placed, not every entry a frame before.
+func TestList_PagesFromTheFirstFrame(t *testing.T) {
+	is := is.New(t)
+	var (
+		l     *widget.List
+		drawn []any
+		bar   image.Rectangle // the bar's, shown, as the entries drew
+	)
+	l = widget.NewList(widget.ListOpts.Entries(ints(10)), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+		widget.ListOpts.Pages(), seenEntries(func(e any) {
+			drawn = append(drawn, e)
+			if w := l.PageBar().GetWidget(); w.IsVisible() {
+				bar = w.Rect
+			}
+		}))
+	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
+	drv.Frames(1)
+	view := l.ScrollContainer().ViewRect()
+	fit, sum := 0, 0
+	for sum+height(fit) <= view.Dy() {
+		sum += height(fit)
+		fit++
+	}
+	is.Equal(drawn, ints(fit))                       // as many as fit the view under the bar
+	is.True(!bar.Empty() && bar.Min.Y >= view.Max.Y) // laid out under the view
+	is.True(!relayoutAsked(l)())                     // for good: the next frame lays nothing out
 }
 
 // One entry taller than the view, first, has a page of its own, never an
@@ -159,13 +188,13 @@ func TestList_PageStaysAsEntriesChange(t *testing.T) {
 	is.Equal(*made, before) // every page's widgets kept
 	page := l.PageLabel()[0]
 	l.SetEntries(append([]any{-2}, l.Entries()...)) // one more, at the front: 30 px
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(l.PageLabel()[0], page) // the same page
 	is.Equal(*made, before+1)        // the new entry's widget alone made
 
 	l.SetFilter(func(e any) bool { return entryOf[int](e) < 4 }) // two pages at most
 	is.True(len(l.ShownEntries()) < 4)                           // a page at once, not every entry kept
-	drv.Frames(2)
+	drv.Frames(1)
 	label := l.PageLabel()
 	is.Equal(label[0], label[len(label)-1]) // the last, "2 / 2"
 	is.True(l.PageButtons()[1].GetWidget().Disabled)
@@ -185,12 +214,11 @@ func TestList_OnePageHasNoBar(t *testing.T) {
 	is.Equal(l.Pane().GetWidget().Rect, l.GetWidget().Rect)
 
 	l.SetEntries([]any{0, 1, 2, 3, 4, 5})
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(bar.IsVisible())
 	drv.ClickIn(l.PageButtons()[1].GetWidget().Rect) // the second page
 	drv.Frames(1)
 	l.SetEntries([]any{0, 1})
-	drv.Frames(1) // laid out as it draws: the next update hides it
 	for range 3 {
 		drv.Frames(1)
 		is.True(!bar.IsVisible())
@@ -213,13 +241,14 @@ func TestList_PageBarLook(t *testing.T) {
 }
 
 // The bar goes once the entries fit with its room back, even if they
-// don't fit the view while it shows, for good.
+// don't fit the view while it shows, for good; filling the view to the
+// pixel, they fit.
 func TestList_BarGoesWithItsRoomBack(t *testing.T) {
 	is := is.New(t)
-	room := 0
+	room, whole := 0, 0 // the view's height with the bar, and without
 	heights := func(e int) int {
 		if e >= 10 {
-			return [2]int{room - 10, 20}[e-10] // 10 px more than the view with the bar
+			return [4]int{room - 10, 20, whole - 20, 20}[e-10] // 10 px more than the view with the bar, and the whole view
 		}
 		return 60
 	}
@@ -228,8 +257,17 @@ func TestList_BarGoesWithItsRoomBack(t *testing.T) {
 	}))
 	is.True(l.PageBar().GetWidget().IsVisible())
 	room = l.ScrollContainer().ViewRect().Dy()
-	l.SetEntries([]any{10, 11})
+	whole = room + l.PageBar().GetWidget().Rect.Dy()
+	l.SetEntries([]any{12, 13})
+	for range 3 {
+		drv.Frames(1)
+		is.True(!l.PageBar().GetWidget().IsVisible())
+	}
+	is.Equal(l.ScrollContainer().ViewRect().Dy(), whole)
+	l.SetEntries(ints(6))
 	drv.Frames(1)
+	is.True(l.PageBar().GetWidget().IsVisible())
+	l.SetEntries([]any{10, 11})
 	for range 3 {
 		drv.Frames(1)
 		is.True(!l.PageBar().GetWidget().IsVisible())
@@ -248,17 +286,13 @@ func TestList_PagesSplitOnceAsTheBarShows(t *testing.T) {
 		}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages(), widget.ListOpts.ArrowHeight(4))
 	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
-	var first []any
-	for range 6 {
+	drv.Frames(1)
+	first := l.ShownEntries()
+	is.True(l.PageBar().GetWidget().IsVisible())
+	for range 3 {
 		drv.Frames(1)
-		if l.PageBar().GetWidget().IsVisible() {
-			if first == nil {
-				first = l.ShownEntries()
-			}
-			is.Equal(l.ShownEntries(), first) // the same page every frame
-		}
+		is.Equal(l.ShownEntries(), first) // the same page every frame
 	}
-	is.True(first != nil)
 	is.True(l.PageBar().GetWidget().Rect.Dy() > 4) // its number taller than its buttons
 }
 
@@ -278,7 +312,7 @@ func TestList_PagedRowsAsWideAsThePage(t *testing.T) {
 			}),
 		widget.ListOpts.EntryTextPadding(&widget.Insets{}), widget.ListOpts.Pages())
 	_, drv := listUI(t, themes.GetBasicDarkTheme(), l)
-	drv.Frames(3)
+	drv.Frames(1)
 	width := func() int {
 		w, _ := l.Rows().PreferredSize()
 		return w
