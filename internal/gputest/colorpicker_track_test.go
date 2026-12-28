@@ -26,7 +26,6 @@ func shownPicker(opts ...widget.ColorPickerOpt) (p *widget.ColorPicker, track fu
 	return p, func() (start, middle color.RGBA) {
 		for range 2 {
 			gputest.Frame(func(screen *ebiten.Image) {
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				r := p.GetFocusers()[1].GetWidget().Rect

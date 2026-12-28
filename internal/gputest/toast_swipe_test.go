@@ -35,7 +35,6 @@ func TestToast_DrawsWhereSwiped(t *testing.T) {
 	for i, x := range []int{100, 100, 130, 160, 160} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = image.Pt(x, 20), i > 0
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			left, right = gputest.RGBA(screen, 30, 20), gputest.RGBA(screen, 230, 20)

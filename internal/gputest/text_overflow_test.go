@@ -30,7 +30,6 @@ func overflowDrawn(overflow widget.TextOverflow, h widget.TextPosition, cached b
 	txt.SetLocation(image.Rect(10, 10, 110, 40))
 	for i := range frames {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			if i >= frames-10 {

@@ -45,7 +45,6 @@ func TestButton_SweepRests(t *testing.T) {
 	for i := 1; i <= 84; i++ {
 		var same bool
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			same = alike(screen)

@@ -27,7 +27,6 @@ func TestWindow_GripOverContents(t *testing.T) {
 	var line, between color.Color
 	for range 2 {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			at := image.Pt(250-12, 170-12) // the theme's grip, 12 pixels square
