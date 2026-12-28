@@ -469,7 +469,7 @@ func (t *Text) SetPadding(padding *Insets) {
 	was := t.computedParams.Padding
 	setTextParam(t, &t.definedParams.Padding, &t.computedParams.Padding, padding)
 	if p := t.computedParams.Padding; was == nil || p == nil || *p != *was {
-		t.widget.relayoutTree() // its size is its text's and its padding's
+		t.widget.RelayoutTree() // its size is its text's and its padding's
 	}
 }
 
@@ -495,7 +495,7 @@ func (t *Text) SetLocation(rect image.Rectangle) {
 	}
 	if t.measure(); t.measurements.boundingBoxHeight != t.told[1] {
 		t.told[1] = t.measurements.boundingBoxHeight
-		t.widget.relayoutTree()
+		t.widget.RelayoutTree()
 	}
 }
 
@@ -513,7 +513,7 @@ func (t *Text) PreferredSize() (int, int) {
 		t.measure()
 		size := [2]float64{t.measurements.boundingBoxWidth, t.measurements.boundingBoxHeight}
 		if t.toldOnce && size != t.told {
-			t.widget.relayoutTree() // measured anew by the game, as a Label set in place: the layout that placed it is told too
+			t.widget.RelayoutTree() // measured anew by the game, as a Label set in place: the layout that placed it is told too
 		}
 		t.told, t.toldOnce = size, true
 		tw, th = size[0], size[1]
@@ -564,9 +564,9 @@ func (t *Text) relayoutIfResized() {
 	switch {
 	case t.toldOnce && size != t.told:
 		t.told = size
-		t.widget.relayoutTree()
+		t.widget.RelayoutTree()
 	case !t.toldOnce && size != before:
-		t.widget.relayoutTree()
+		t.widget.RelayoutTree()
 	}
 }
 

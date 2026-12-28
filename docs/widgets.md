@@ -38,7 +38,7 @@ The game calls `ui.Update()` from its `Update` and `ui.Draw(screen)` from its `D
 
 A widget works as soon as it is made: what the game sets before its first frame, such as a tab book's tab, a list scrolled to an entry or a table's column widths, shows from that frame, with the look its options give until its interface's theme reaches it.
 
-A widget of your own reads its interface's input through its widget, `GetWidget().Input()`: the pointer, the keys, the fingers, as its interface saw them this frame, in its `Update`. The widgets it is made of go into a container of its own, which puts them in its tree, so they read the same interface. To take input above other widgets, it adds its own input layer as its interface sets them up, in `SetupInputLayer(layers *input.Layers)`, with `layers.Add`.
+A widget of your own reads its interface's input through its widget, `GetWidget().Input()`: the pointer, the keys, the fingers, as its interface saw them this frame, in its `Update`. The widgets it is made of go into a container of its own, which puts them in its tree, so they read the same interface. As its preferred size changes, it asks for its interface to be laid out again before the next draw, `GetWidget().RelayoutTree()`; the library's widgets ask by themselves. To take input above other widgets, it adds its own input layer as its interface sets them up, in `SetupInputLayer(layers *input.Layers)`, with `layers.Add`.
 
 ## Giving widgets your own look
 

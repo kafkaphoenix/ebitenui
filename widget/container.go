@@ -252,7 +252,7 @@ func (c *Container) RemoveChildren() {
 // windows open, a tooltip or a drag that may be the child's.
 func (c *Container) childrenChanged(takenOut bool) {
 	c.RequestRelayout()
-	c.widget.relayoutTree()
+	c.widget.RelayoutTree()
 	if takenOut {
 		c.closeEphemeralWindows = true
 	}

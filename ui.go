@@ -320,9 +320,6 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 
 	u.resetUpdateObject()
 	u.Container.Update(u.updObj)
-	if u.updObj.RelayoutRequested {
-		u.Container.RequestRelayout()
-	}
 	if u.updObj.CloseEphemeralWindows {
 		u.closeEphemeralWindows(0)
 	}
@@ -364,9 +361,6 @@ func (u *UI) raise(w *widget.Window) {
 func (u *UI) updateWindow(w *widget.Window) bool {
 	u.resetUpdateObject()
 	w.Update(u.updObj)
-	if u.updObj.RelayoutRequested {
-		w.RequestRelayout()
-	}
 	if !w.FocusedWindow {
 		return false
 	}
@@ -380,7 +374,6 @@ func (u *UI) resetUpdateObject() {
 		u.updObj = &widget.UpdateObject{}
 	}
 
-	u.updObj.RelayoutRequested = false
 	u.updObj.CloseEphemeralWindows = false
 	u.updObj.DebugMode = u.debugMode
 	u.updObj.Actions = &u.navigation.actions

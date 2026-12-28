@@ -387,7 +387,7 @@ func (s *ScrollContainer) placeContent() {
 	cw, ch := s.content.PreferredSize()
 	if s.told != img.Pt(cw, ch) {
 		s.told = img.Pt(cw, ch)
-		s.widget.relayoutTree()
+		s.widget.RelayoutTree()
 	}
 
 	vrect := s.ViewRect()

@@ -186,7 +186,7 @@ func (p *ScrollPane) SetMaxHeight(h int) {
 	p.maxHeight = h
 	p.view.GetWidget().LayoutData = GridLayoutData{MaxHeight: h}
 	p.container.RequestRelayout()
-	p.container.GetWidget().relayoutTree() // its preferred height changed
+	p.container.GetWidget().RelayoutTree() // its preferred height changed
 }
 
 // GetWidget implements HasWidget.
