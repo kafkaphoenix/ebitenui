@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"math"
+	"slices"
 )
 
 // GridLayout layouts widgets in a grid fashion, with columns or rows optionally being stretched or weighted.
@@ -128,8 +129,8 @@ func (o GridLayoutOptions) Spacing(c int, r int) GridLayoutOpt {
 // doesn't.
 func (o GridLayoutOptions) Stretch(c []bool, r []bool) GridLayoutOpt {
 	return func(g *GridLayout) {
-		g.columnStretch = c
-		g.rowStretch = r
+		g.columnStretch = slices.Clone(c)
+		g.rowStretch = slices.Clone(r)
 	}
 }
 
@@ -147,8 +148,8 @@ func (o GridLayoutOptions) Stretch(c []bool, r []bool) GridLayoutOpt {
 // settings. PreferredSize is unaffected.
 func (o GridLayoutOptions) Weights(c []float64, r []float64) GridLayoutOpt {
 	return func(g *GridLayout) {
-		g.columnWeights = append([]float64(nil), c...)
-		g.rowWeights = append([]float64(nil), r...)
+		g.columnWeights = slices.Clone(c)
+		g.rowWeights = slices.Clone(r)
 	}
 }
 
