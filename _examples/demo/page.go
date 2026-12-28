@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 )
@@ -27,7 +28,7 @@ func scrollPage(res *uiResources) *page {
 			StretchVertical:   true,
 		})),
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an grid layout to layout its ScrollableContainer and Slider
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
@@ -65,7 +66,7 @@ func scrollPage(res *uiResources) *page {
 
 			// specify the button's text, the font face, and the color
 			widget.ButtonOpts.Text(fmt.Sprintf("Hello, World! - %d", x), res.button.face, &widget.ButtonTextColor{
-				Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+				Idle: look.Text,
 			}),
 
 			// specify that the button's text needs some padding for correct display
@@ -94,8 +95,8 @@ func scrollPage(res *uiResources) *page {
 		widget.ScrollContainerOpts.StretchContentWidth(),
 		// Set the background images for the scrollable container
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
-			Idle: eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff}),
-			Mask: eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff}),
+			Idle: eimage.NewNineSliceColor(look.Backdrop),
+			Mask: eimage.NewNineSliceColor(look.Backdrop),
 		}),
 	)
 	// Add the scrollable container to the left side of the window

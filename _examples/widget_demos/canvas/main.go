@@ -19,6 +19,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -28,7 +29,7 @@ import (
 
 func main() {
 	theme := themes.GetBasicDarkTheme()
-	root := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})))
+	root := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)))
 	ui := &ebitenui.UI{KeyFocus: true, ManageCursor: true, Container: root, PrimaryTheme: theme}
 	ui.AddWindow(window("Drawn at its size", smoothMap(), image.Rect(40, 40, 280, 300)))
 	ui.AddWindow(window("A picture, whole scale", pixelMap(), image.Rect(320, 40, 600, 300)))

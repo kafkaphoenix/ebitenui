@@ -3,10 +3,10 @@
 package main
 
 import (
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -26,7 +26,7 @@ func main() {
 		}))),
 	)
 	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 	root.AddChild(book)

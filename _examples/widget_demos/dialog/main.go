@@ -10,6 +10,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
@@ -35,7 +36,7 @@ func main() {
 
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 	ui := &ebitenui.UI{KeyFocus: true, GamepadFocus: true, ManageCursor: true, Container: rootContainer}

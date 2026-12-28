@@ -15,6 +15,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -89,7 +90,7 @@ func main() {
 	left.AddChild(loading, widget.NewLoading(widget.LoadingOpts.BarSize(320, 6)))
 	right.AddChild(tutorial, progress)
 	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(30)), widget.RowLayoutOpts.Spacing(30))))
 	root.AddChild(left, right)

@@ -3,10 +3,10 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -26,8 +26,8 @@ This is currently implemented for Buttons and Checkboxes.
 */
 
 func main() {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -35,7 +35,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use a row layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -60,7 +60,7 @@ func main() {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Button Group - 1", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -95,7 +95,7 @@ func main() {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Button Group - 2", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -130,7 +130,7 @@ func main() {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Button Group - 3", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -204,18 +204,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

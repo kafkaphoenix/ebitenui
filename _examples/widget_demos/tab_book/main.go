@@ -12,6 +12,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
@@ -40,8 +41,8 @@ func main() {
 	}[*tabs]
 	g := game{}
 
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load text font
 	face := fonts.Regular(16)
@@ -49,7 +50,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
@@ -209,24 +210,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.UI.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := e_image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	pressedHover := e_image.NewNineSliceColor(color.NRGBA{R: 110, G: 110, B: 110, A: 255})
-
-	disabled := e_image.NewNineSliceColor(color.NRGBA{R: 80, G: 80, B: 140, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:         idle,
-		Hover:        hover,
-		Pressed:      pressed,
-		PressedHover: pressedHover,
-		Disabled:     disabled,
-	}
 }

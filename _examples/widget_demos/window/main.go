@@ -12,6 +12,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
@@ -38,7 +39,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
@@ -79,7 +80,7 @@ func main() {
 
 	// The keys' hints, shown while they move a window (UI.MovingWindow).
 	hintFace := fonts.Regular(14)
-	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), &hintFace, color.NRGBA{0xdf, 0xf4, 0xff, 0xff}),
+	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), &hintFace, look.Text),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 	centerContainer.AddChild(hint)
 
@@ -105,8 +106,8 @@ func main() {
 }
 
 func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos image.Point) *widget.Button {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage() // load button text font
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 	face := fonts.Regular(20)
 	var btn *widget.Button
 
@@ -124,7 +125,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Open "+label, &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -170,7 +171,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 	// load the font for the window title
 	titleFace := fonts.Regular(12)
 	face := fonts.Regular(20)
-	buttonImage := loadButtonImage() // load button text font
+	buttonImage := look.Button(look.Gray)
 
 	// Create the contents of the window
 	windowContainer := widget.NewContainer(
@@ -195,7 +196,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Open 1", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -212,7 +213,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Open 2222222222", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -230,7 +231,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Open "+label, &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -399,18 +400,4 @@ func keysHint(moving bool) string {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := e_image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

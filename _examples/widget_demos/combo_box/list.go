@@ -5,7 +5,7 @@ import (
 	i "image"
 	"image/color"
 
-	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
@@ -80,34 +80,7 @@ func newComboBox(entries []any, buttonImage *widget.ButtonImage, face *text.Face
 			TextFace: face,
 			MinSize:  &i.Point{260, 0},
 		}),
-		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			ScrollContainerImage: &widget.ScrollContainerImage{
-				Idle:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Disabled: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Mask:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-			},
-			Slider: &widget.SliderParams{
-				TrackImage: &widget.SliderTrackImage{
-					Idle:  image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-					Hover: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				},
-				HandleImage:   buttonImage,
-				MinHandleSize: new(5),
-				TrackPadding:  widget.NewInsetsSimple(2),
-			},
-			EntryFace: face,
-			EntryColor: &widget.ListEntryColor{
-				Selected:                   color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused selected entry
-				Unselected:                 color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused unselected entry
-				SelectedBackground:         color.NRGBA{R: 130, G: 130, B: 200, A: 255}, // Background color for the unfocused selected entry
-				SelectedFocusedBackground:  color.NRGBA{R: 130, G: 130, B: 170, A: 255}, // Background color for the focused selected entry
-				FocusedBackground:          color.NRGBA{R: 170, G: 170, B: 180, A: 255}, // Background color for the focused unselected entry
-				DisabledUnselected:         color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled unselected entry
-				DisabledSelected:           color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled selected entry
-				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             // Background color for the disabled selected entry
-			},
-			EntryTextPadding: widget.NewInsetsSimple(5),
-		}),
+		widget.ListComboButtonOpts.ListParams(look.List(face)),
 
 		// Define how the entry is displayed
 		widget.ListComboButtonOpts.EntryLabelFunc(
