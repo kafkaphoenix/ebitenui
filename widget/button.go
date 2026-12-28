@@ -828,12 +828,11 @@ func (b *Button) SetText(text string) {
 	}
 }
 
-// GraphicImage returns the button's graphic images, its own over its
-// theme's, or nil. Changes to them show on the button until it is validated
-// again.
+// GraphicImage returns a copy of the button's graphic images, its own over
+// its theme's, or nil; SetGraphicImage changes them.
 func (b *Button) GraphicImage() *GraphicImage {
 	b.init.Do()
-	return b.computedParams.GraphicImage
+	return copied(b.computedParams.GraphicImage)
 }
 
 // SetGraphicImage sets the button's graphic, the images it leaves nil its
@@ -858,11 +857,11 @@ func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 	}
 }
 
-// Image returns the button's images, its own over its theme's. Changes to
-// them show on the button until it is validated again.
+// Image returns a copy of the button's images, its own over its theme's, or
+// nil before it has any; SetImage changes them.
 func (b *Button) Image() *ButtonImage {
 	b.init.Do()
-	return b.computedParams.Image
+	return copied(b.computedParams.Image)
 }
 
 // SetImage sets the button's images, those it leaves nil its theme's, as

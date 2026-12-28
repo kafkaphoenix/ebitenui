@@ -248,10 +248,13 @@ func (c *Container) childrenChanged(takenOut bool) {
 	}
 }
 
-// Children returns the container's children, in order; the slice is the
-// container's own.
+// Children returns a copy of the container's children, in order.
 func (c *Container) Children() []PreferredSizeLocateableWidget {
-	return c.children
+	return slices.Clone(c.children)
+}
+
+func (c *Container) takesPointerAt(x, y int) bool {
+	return slices.ContainsFunc(c.children, func(ch PreferredSizeLocateableWidget) bool { return takesPointer(ch, x, y) })
 }
 
 // RequestRelayout marks the container and its children to be laid out again

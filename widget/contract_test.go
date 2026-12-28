@@ -285,9 +285,32 @@ func call(x any, m string) {
 	f.Call(in)
 }
 
-// testOnly returns the methods export_test.go gives each type, by type:
+// testMethods is the methods export_test.go gives each type, by type:
 // reached by the tests only.
-func testOnly(t *testing.T) map[string]map[string]bool {
+type testMethods map[string]map[string]bool
+
+// on reports whether method is one of them on typ, a widget's type or a
+// pointer to it, or on a type it embeds.
+func (m testMethods) on(typ reflect.Type, method string) bool {
+	if typ.Kind() == reflect.Pointer {
+		typ = typ.Elem()
+	}
+	if m[typ.Name()][method] {
+		return true
+	}
+	if typ.Kind() != reflect.Struct {
+		return false
+	}
+	for f := range typ.Fields() {
+		if f.Anonymous && m.on(f.Type, method) {
+			return true
+		}
+	}
+	return false
+}
+
+// testOnly returns them, read from export_test.go.
+func testOnly(t *testing.T) testMethods {
 	t.Helper()
 	f, err := parser.ParseFile(token.NewFileSet(), "export_test.go", nil, 0)
 	if err != nil {
@@ -325,7 +348,7 @@ func TestContract_CallableBeforeTheFirstFrame(t *testing.T) {
 		t.Run(e.String(), func(t *testing.T) {
 			typ := reflect.TypeOf(e.Make().Made)
 			for method := range typ.Methods() {
-				if m := method.Name; !only[typ.Elem().Name()][m] {
+				if m := method.Name; !only.on(typ, m) {
 					for _, p := range panicsEarly(t, e, m) {
 						t.Error(p)
 					}
@@ -606,6 +629,53 @@ func TestContract_OneClickFiresEachEventOnce(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// handsOutCopy reports whether get, a getter of a slice, returns a copy:
+// written over, the next it returns is as the first was, of n elements.
+func handsOutCopy(get reflect.Value) (n int, copied bool) {
+	got := get.Call(nil)[0]
+	was := reflect.AppendSlice(reflect.Zero(got.Type()), got)
+	got.Clear()
+	now := get.Call(nil)[0]
+	if now.Len() != was.Len() {
+		return was.Len(), false
+	}
+	for i := range was.Len() {
+		if !now.Index(i).Equal(was.Index(i)) {
+			return was.Len(), false
+		}
+	}
+	return was.Len(), true
+}
+
+// What a widget hands out of its own is a copy: each slice its methods
+// return, written over, leaves what they return next as it was.
+func TestContract_HandsOutCopies(t *testing.T) {
+	only, handed := testOnly(t), map[string]bool{}
+	for _, e := range widgetcatalog.Entries() {
+		t.Run(e.String(), func(t *testing.T) {
+			b := e.Make()
+			show(t, b, inColumn, nil)
+			v := reflect.ValueOf(b.Made)
+			name := v.Type().Elem().Name()
+			for m, get := range v.Methods() {
+				if typ := get.Type(); only.on(v.Type(), m.Name) || typ.NumIn() > 0 || typ.NumOut() != 1 || typ.Out(0).Kind() != reflect.Slice {
+					continue
+				}
+				n, copied := handsOutCopy(get)
+				handed[name+"."+m.Name] = n > 0
+				if !copied {
+					t.Errorf("%s returns the widget's own slice", m.Name)
+				}
+			}
+		})
+	}
+	for _, m := range []string{"Container.Children", "Checklist.Items", "List.Entries", "List.ShownEntries", "Table.Rows", "Table.ShownRows", "Text.GetFocusers"} {
+		if !handed[m] {
+			t.Errorf("%s returned nothing to write over", m)
+		}
 	}
 }
 

@@ -888,18 +888,18 @@ func (l *List) AddEntry(entry any) {
 	l.resetFocusIndex()
 }
 
-// Entries returns every entry in the list, those a filter hides too.
+// Entries returns a copy of the list's entries, those a filter hides too.
 func (l *List) Entries() []any {
 	l.init.Do()
-	return l.all
+	return slices.Clone(l.all)
 }
 
-// ShownEntries returns the entries the list shows: all of them, or those
-// its filter keeps, in order; with Pages, those of the page shown. Indexes,
-// as ScrollToIndex takes, are into them.
+// ShownEntries returns a copy of the entries the list shows: all of them,
+// or those its filter keeps, in order; with Pages, those of the page shown.
+// Indexes, as ScrollToIndex takes, are into them.
 func (l *List) ShownEntries() []any {
 	l.init.Do()
-	return l.entries
+	return slices.Clone(l.entries)
 }
 
 // SetFilter shows only the entries f keeps, as a search does; nil shows

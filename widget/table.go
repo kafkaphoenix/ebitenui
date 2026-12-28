@@ -237,11 +237,11 @@ func (o TableOptions) HighlightImage(i *image.NineSlice) TableOpt {
 	return func(t *Table) { t.definedParams.HighlightImage = i }
 }
 
-// Rows returns every row, as given.
-func (t *Table) Rows() []any { return t.rows }
+// Rows returns a copy of the table's rows, every one, as given.
+func (t *Table) Rows() []any { return slices.Clone(t.rows) }
 
-// ShownRows returns the rows shown, in their order: sorted, and those the
-// filter keeps.
+// ShownRows returns a copy of the rows shown, in their order: sorted, and
+// those the filter keeps.
 func (t *Table) ShownRows() []any {
 	t.init.Do()
 	return t.list.ShownEntries()
@@ -291,8 +291,8 @@ func (t *Table) SortBy(keys ...TableSort) {
 	t.reorder()
 }
 
-// SortedBy returns the sort's keys, the first first.
-func (t *Table) SortedBy() []TableSort { return t.sorts }
+// SortedBy returns a copy of the sort's keys, the first first.
+func (t *Table) SortedBy() []TableSort { return slices.Clone(t.sorts) }
 
 // HeaderFocus returns the column whose header cell holds the keys, or -1
 // while the rows hold them or the table isn't the focus: for showing the
@@ -328,7 +328,7 @@ func (t *Table) SetSelectedRow(row any) {
 // or not the table's, scrolls nothing.
 func (t *Table) ScrollToRow(row any) {
 	t.init.Do()
-	if i := slices.Index(t.list.ShownEntries(), row); i >= 0 {
+	if i := slices.Index(t.list.entries, row); i >= 0 {
 		t.list.ScrollToIndex(i)
 	}
 }

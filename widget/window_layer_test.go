@@ -164,22 +164,26 @@ func TestWindow_UnderTheContainer(t *testing.T) {
 	is.Equal(clicks[len(clicks)-1], "window")
 }
 
-// walkedRoot is a UI's container counting the walks through its children.
-type walkedRoot struct {
-	*widget.Container
-	walks int
+// ownHolder is a holder of a game's own, made of no container: it holds
+// held and counts how often it is asked for it.
+type ownHolder struct {
+	*simpleWidget
+	held  widget.PreferredSizeLocateableWidget
+	asked int
 }
 
-func (r *walkedRoot) Children() []widget.PreferredSizeLocateableWidget {
-	r.walks++
-	return r.Container.Children()
+func (h *ownHolder) Children() []widget.PreferredSizeLocateableWidget {
+	h.asked++
+	return []widget.PreferredSizeLocateableWidget{h.held}
 }
 
 // Whether the container is over a window drawn under it is worked out once
 // a frame at the pointer, not for each widget asking.
 func TestWindow_UnderTheContainerWorkedOutOnce(t *testing.T) {
 	is := is.New(t)
-	root := &walkedRoot{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
+	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	holder := &ownHolder{simpleWidget: newSimpleWidget(10, 10, nil), held: newSimpleWidget(10, 10, nil)}
+	root.AddChild(holder)
 	for range 20 {
 		root.AddChild(widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(20, 8))))
 	}
@@ -189,7 +193,7 @@ func TestWindow_UnderTheContainerWorkedOutOnce(t *testing.T) {
 	ui.AddWindow(clickedWindow(&clicks, "window", img.Rect(0, 0, 600, 470), nil, widget.WindowOpts.DrawLayer(-1)))
 	drv.Cursor = img.Pt(500, 460) // on the window, off every button
 	drv.Frames(2)
-	root.walks = 0
+	holder.asked = 0
 	drv.Frames(10)
-	is.Equal(root.walks, 10)
+	is.Equal(holder.asked, 10)
 }

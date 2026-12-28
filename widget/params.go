@@ -18,6 +18,15 @@ func first[T comparable](vs ...T) T {
 	return zero
 }
 
+// copied returns a copy of what p points to, nil for nil: a widget's look
+// can be the very struct the game gave, which other widgets may show too.
+func copied[T any](p *T) *T {
+	if p == nil {
+		return nil
+	}
+	return new(*p)
+}
+
 // overlay returns a copy of base with fields setting what given sets over
 // it; given itself with no base, nil with neither.
 func overlay[T any](given, base *T, fields func(m, given *T)) *T {

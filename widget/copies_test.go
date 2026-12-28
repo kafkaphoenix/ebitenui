@@ -5,8 +5,10 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
 
@@ -73,4 +75,45 @@ func TestText_CutTipLeavesTheGamesSlice(t *testing.T) {
 		is.Equal(txt.GetWidget().ToolTips, []*widget.ToolTip{txt.CutTip()})
 		is.True(tips[:1][0] == nil) // the game's as it was
 	}
+}
+
+// The images a button returns are a copy: changed, they change neither what
+// it shows nor the ones the game gave it, which other buttons may show.
+func TestButton_ReturnsCopiesOfItsImages(t *testing.T) {
+	is := is.New(t)
+	given := &widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}
+	graphic := &widget.GraphicImage{Idle: ebiten.NewImage(8, 8)}
+	face, icon := *given, *graphic
+	b := widget.NewButton(widget.ButtonOpts.Image(given), widget.ButtonOpts.Graphic(graphic))
+	is.True(b.Image() == nil && b.GraphicImage() == nil) // none yet
+	b.Validate()
+	b.Image().Idle, b.GraphicImage().Idle = nil, nil
+	is.Equal([]widget.ButtonImage{*b.Image(), *given}, []widget.ButtonImage{face, face})
+	is.Equal([]widget.GraphicImage{*b.GraphicImage(), *graphic}, []widget.GraphicImage{icon, icon})
+}
+
+// The keys a table says it is sorted by are a copy.
+func TestTable_SortedByIsACopy(t *testing.T) {
+	is := is.New(t)
+	tb := newTable(t, 500, bodies(), widget.TableOpts.SortBy(widget.TableSort{Column: 1}))
+	clear(tb.SortedBy())
+	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 1}})
+}
+
+// The arguments a link's event tells are a copy: a handler that changes them
+// changes nothing in what the next event tells.
+func TestText_LinkArgsAreACopy(t *testing.T) {
+	is := is.New(t)
+	var told []string
+	txt := widget.NewText(widget.TextOpts.ProcessBBCode(true), widget.TextOpts.TextLabel("[link=home to=door]there[/link]"),
+		widget.TextOpts.LinkClickedHandler(func(a *widget.LinkEventArgs) {
+			told = append(told, a.Args["to"])
+			a.Args["to"] = "window"
+		}))
+	_, drv := column(t, txt)
+	there, _ := text.Measure("there", *themes.GetBasicDarkTheme().DefaultFace, 0)
+	at := txt.GetWidget().Rect.Min.Add(image.Pt(int(there/2), txt.GetWidget().Rect.Dy()/2))
+	drv.Click(at)
+	drv.Click(at)
+	is.Equal(told, []string{"door", "door"})
 }

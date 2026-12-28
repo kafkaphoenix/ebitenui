@@ -484,12 +484,12 @@ func (st *State) WheelLayer(l *Layer) (float64, float64) {
 	return st.Wheel()
 }
 
-// Chars returns the text typed this frame, with the key focus.
+// Chars returns a copy of the text typed this frame, with the key focus.
 func (st *State) Chars() []rune {
 	if !st.keysRead() {
 		return nil
 	}
-	return st.chars
+	return slices.Clone(st.chars)
 }
 
 // keysRead reports whether the keys and gamepads read as they are: with a

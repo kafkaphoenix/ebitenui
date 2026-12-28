@@ -1159,7 +1159,7 @@ func takesPointer(w HasWidget, x, y int) bool {
 	switch h := w.(type) {
 	case pointerTaker:
 		return h.takesPointerAt(x, y)
-	case interface {
+	case interface { // a holder of a game's own, made of no container
 		Children() []PreferredSizeLocateableWidget
 	}:
 		return slices.ContainsFunc(h.Children(), func(c PreferredSizeLocateableWidget) bool { return takesPointer(c, x, y) })
