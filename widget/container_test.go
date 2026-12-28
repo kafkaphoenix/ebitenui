@@ -57,6 +57,22 @@ func TestContainer_ValidatesItsChildren(t *testing.T) {
 	is.Equal(after.validates, 1)
 }
 
+// A container keeps no child taken out of it, the last one too.
+func TestContainer_KeepsNoChildTakenOut(t *testing.T) {
+	is := is.New(t)
+	c := widget.NewContainer()
+	c.AddChild(newControl())
+	gone := func() weak.Pointer[control] {
+		last := newControl()
+		c.AddChild(last)
+		c.RemoveChild(last)
+		return weak.Make(last)
+	}()
+	runtime.GC()
+	is.True(gone.Value() == nil)
+	runtime.KeepAlive(c)
+}
+
 // A container passes its draw and its input layers' setup on to each
 // child, once.
 func TestContainer_PassesOnToItsChildren(t *testing.T) {

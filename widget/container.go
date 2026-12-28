@@ -145,15 +145,14 @@ func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveCh
 // children, taking remove out as RemoveChild does; a remove the container
 // doesn't hold changes nothing.
 func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add PreferredSizeLocateableWidget) {
-	for i, ch := range c.children {
-		if ch == remove {
-			c.addChildInit(add)
-			c.children[i] = add
-			closeWidget(remove)
-			c.childrenChanged(true)
-			return
-		}
+	i := slices.Index(c.children, remove)
+	if i < 0 {
+		return
 	}
+	c.addChildInit(add)
+	c.children[i] = add
+	closeWidget(remove)
+	c.childrenChanged(true)
 }
 
 // closeWidget detaches child, taken out of the widget holding it: its
@@ -219,20 +218,11 @@ func (w *Widget) unforward() {
 // RemoveChild takes child out of the container, closing the ephemeral
 // windows open, as its tooltips; a child it doesn't hold changes nothing.
 func (c *Container) RemoveChild(child PreferredSizeLocateableWidget) {
-	index := -1
-	for i, ch := range c.children {
-		if ch == child {
-			index = i
-			break
-		}
-	}
-
-	if index < 0 {
+	i := slices.Index(c.children, child)
+	if i < 0 {
 		return
 	}
-
-	c.children = append(c.children[:index], c.children[index+1:]...)
-
+	c.children = slices.Delete(c.children, i, i+1)
 	closeWidget(child)
 	c.childrenChanged(true)
 }
