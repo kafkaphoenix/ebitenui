@@ -161,7 +161,8 @@ func (o TableOptions) Rows(rows []any) TableOpt {
 	return func(t *Table) { t.rows = slices.Clone(rows) }
 }
 
-// SortBy sorts the rows by these keys from the start, the first first.
+// SortBy sorts the rows by these keys from the start, the first first; a key
+// on an unsortable column sorts nothing.
 func (o TableOptions) SortBy(keys ...TableSort) TableOpt {
 	return func(t *Table) { t.sorts = append(t.sorts[:0], keys...) }
 }
@@ -283,7 +284,7 @@ func (t *Table) SetFilter(f func(row any) bool) {
 }
 
 // SortBy sorts the rows by these keys, the first first; none keeps them
-// as given.
+// as given, and a key on an unsortable column sorts nothing.
 func (t *Table) SortBy(keys ...TableSort) {
 	t.init.Do()
 	t.sorts = append(t.sorts[:0], keys...)
@@ -373,6 +374,8 @@ func (t *Table) sortClick(i int, more bool) {
 // reorder sorts the rows by the keys, stably, and gives them to the body,
 // keeping its selection; ranks follow the order.
 func (t *Table) reorder() {
+	// An unsortable column's key sorts nothing.
+	t.sorts = slices.DeleteFunc(t.sorts, func(k TableSort) bool { return t.columns[k.Column].Compare == nil })
 	clear(t.order) // holds no row taken away
 	t.order = append(t.order[:0], t.rows...)
 	if len(t.sorts) > 0 {

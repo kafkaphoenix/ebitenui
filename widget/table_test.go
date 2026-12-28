@@ -141,6 +141,19 @@ func TestTable_Sorts(t *testing.T) {
 	is.Equal(tb.SortedBy(), []widget.TableSort{{Column: 2}, {Column: 1, Descending: true}}) // unsortable: unchanged
 }
 
+// A sort key on an unsortable column sorts nothing, given to the table or
+// among its options: the other keys sort, and it shows no mark.
+func TestTable_SortByAnUnsortableColumn(t *testing.T) {
+	is := is.New(t)
+	keys := []widget.TableSort{{Column: 3}, {Column: 1}}
+	tb, set := newTable(t, 500, bodies(), widget.TableOpts.SortBy(keys...)), newTable(t, 500, bodies())
+	set.SortBy(keys...)
+	for _, tb := range []*widget.Table{tb, set} {
+		is.Equal(names(tb.ShownRows()), []string{"Europa", "Io", "Mars", "Earth"}) // by mass
+		is.Equal(tb.SortedBy(), keys[1:])
+	}
+}
+
 // A row changed in place and updated (UpdateRow) is sorted again among the
 // others and shows its new text, in its place or a new one.
 func TestTable_UpdateRow(t *testing.T) {
