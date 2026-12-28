@@ -47,10 +47,11 @@ func (f *FlipBook) PlaceChildren() {
 }
 
 // PlaceChildren places the tab buttons and the tab shown, and their
-// children.
+// children, then fits the strip to the buttons as placed.
 func (t *TabBook) PlaceChildren() {
 	t.init.Do()
 	t.container.PlaceChildren()
+	t.fitStrip()
 }
 
 // PlaceChildren places the view and the scrollbars, and the content, then

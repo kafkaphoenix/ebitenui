@@ -255,7 +255,7 @@ func TestTabBook_SetBeforeTheFirstFrameAndThemeSwitch(t *testing.T) {
 	b.Focus(true)
 	light := themes.GetBasicLightTheme()
 	ui.PrimaryTheme = light
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(tb.Tab(), tab2)
 	is.True(tb.GetTabButton(tab2) == b) // the same button
 	is.True(b.IsFocused())
@@ -273,7 +273,7 @@ func TestTabBook_StripShowsTheFirstTab(t *testing.T) {
 	tb := widget.NewTabBook(widget.TabBookOpts.Tabs(tabs...), widget.TabBookOpts.InitialTab(tabs[7]), widget.TabBookOpts.ContainerOpts(
 		widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true, MaxWidth: 300}))))
 	_, drv := column(t, tb)
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(tb.GetTabButton(tabs[7]).GetWidget().Rect.In(tb.TabView().ViewRect())) // scrolled into view
 }
 
