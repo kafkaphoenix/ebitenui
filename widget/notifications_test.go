@@ -80,6 +80,21 @@ func TestNotifications_Stacked(t *testing.T) {
 	is.Equal(shown(n), []string{"Second", "Third"}) // the first gone, the third below
 }
 
+// Notices that go in one update all leave the column in it, each giving its
+// place to one waiting.
+func TestNotifications_GoTogether(t *testing.T) {
+	is := is.New(t)
+	n, _, drv := showNotifications(t, widget.NotificationsOpts.Limit(3))
+	for _, s := range []string{"First", "Second", "Third", "Fourth", "Fifth", "Sixth"} {
+		n.PushText(s)
+	}
+	is.Equal(shown(n), []string{"First", "Second", "Third"})
+	drv.Frames(6)
+	is.Equal(shown(n), []string{"Fourth", "Fifth", "Sixth"})
+	drv.Frames(6)
+	is.Equal(len(shown(n)), 0)
+}
+
 // A notice gone, those left take their places in the frame it goes: in
 // notifications centered on the screen, the one left at its middle.
 func TestNotifications_ThoseLeftPlacedAsOneGoes(t *testing.T) {
