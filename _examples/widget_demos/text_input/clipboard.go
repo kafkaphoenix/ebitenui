@@ -31,7 +31,7 @@ func clipboardPage(g *game) *widget.Container {
 	)
 
 	// the standard input, its text cut, copied and pasted
-	g.clipboardInput = standardInput(face)
+	g.clipboardInput = newInput(&face, widget.TextInputOpts.Placeholder("Standard Textbox"))
 
 	rootContainer.AddChild(g.clipboardInput)
 	return rootContainer
