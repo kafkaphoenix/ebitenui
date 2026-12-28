@@ -271,9 +271,11 @@ func TestScrollPane_FollowsTheFocusSideways(t *testing.T) {
 	}
 	pane, drv := sizedPane(t, row)
 	last.Focus(true)
-	drv.Frames(2)
+	drv.Frames(1)
 	view, r := pane.View().ViewRect(), last.GetWidget().Rect
 	is.Equal(r.Max.X, view.Max.X) // its end at the view's
+	bar := pane.HorizontalScrollbar()
+	is.Equal(bar.Current, bar.Max) // the bar with it
 }
 
 // A list without a vertical scrollbar still scrolls with the wheel, and a

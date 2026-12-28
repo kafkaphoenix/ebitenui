@@ -49,12 +49,12 @@ const (
 // stretched to its width; content that comes to fit is scrolled back to
 // its start. List and TextArea scroll in one.
 //
-// The view's scroll and the scrollbars are kept together once an update,
-// after the pane's widgets have updated: a scrollbar moved since, by a
-// drag or by the game, scrolls the view; otherwise it follows the view.
-// The pane works from its last layout, so a change of the content's size
-// shows on the scrollbars a frame after the content is laid out anew; the
-// view keeps the pixels scrolled as it is (ScrollContainer).
+// The view's scroll and the scrollbars are kept together as the pane
+// updates, after its widgets, and again as it draws: a scrollbar moved
+// since, by a drag or by the game, scrolls the view; otherwise it follows
+// the view. The scrollbars are fitted to the content as the pane is placed,
+// so a change of the content's size shows on them in the frame that lays
+// it out; the view keeps the pixels scrolled as it is (ScrollContainer).
 type ScrollPane struct {
 	content       PreferredSizeLocateableWidget
 	maxHeight     int
@@ -229,9 +229,13 @@ func (p *ScrollPane) SetupInputLayer(layers *input.Layers) {
 	p.container.SetupInputLayer(layers)
 }
 
-// Render implements Renderer.
+// Render draws the view and the scrollbars, moved first to where the view
+// was scrolled after the update: by the wheel, or to a widget given the
+// focus.
 func (p *ScrollPane) Render(screen *ebiten.Image) {
 	p.init.Do()
+	p.follow(axisY, &p.view.ScrollTop)
+	p.follow(axisX, &p.view.ScrollLeft)
 	p.container.Render(screen)
 }
 
@@ -263,9 +267,9 @@ func (p *ScrollPane) GetDropTargets() []HasWidget {
 	return p.container.appendChildDropTargets(appendDropTarget(nil, p))
 }
 
-// fit fits each scrollbar to the content as last laid out, reporting
-// whether a ScrollbarAutoReflow one showed or hid; before the view is first
-// laid out it leaves the scroll as it is, as given before.
+// fit fits each scrollbar to the content as last laid out: as the pane is
+// placed, for its first frame to show them, and as it updates; before the
+// view is first laid out it leaves the scroll as it is, as given before.
 func (p *ScrollPane) fit() {
 	if p.view.GetWidget().Rect.Empty() {
 		return
@@ -290,13 +294,15 @@ func (p *ScrollPane) spanOf(a int) int {
 // fitAxis fits the scrollbar along axis a to span, the pixels of content
 // past the view that way, showing it, with ScrollbarAuto or
 // ScrollbarAutoReflow, while the content overflows, and keeps it and
-// scroll, the view's that way, together: a scrollbar moved since the last
-// fit, dragged or set by the game, scrolls the view; otherwise it follows
-// the view. Content that comes to fit is scrolled back to its start.
+// scroll, the view's that way, together (follow). Content that comes to fit
+// is scrolled back to its start.
 func (p *ScrollPane) fitAxis(a, span int, scroll *float64) {
 	bar := p.bars[a]
-	if span == 0 {
-		*scroll = 0 // fitting, at its start
+	if span == 0 { // fitting, at its start
+		*scroll = 0
+		if bar != nil {
+			bar.Current, p.barAt[a] = 0, 0
+		}
 	}
 	if span != p.span[a] {
 		p.span[a] = span
@@ -311,10 +317,19 @@ func (p *ScrollPane) fitAxis(a, span int, scroll *float64) {
 			}
 		}
 	}
-	if bar == nil {
+	p.follow(a, scroll)
+}
+
+// follow keeps the scrollbar along axis a and scroll, the view's that way,
+// together, while the content last fitted overflows the view: a scrollbar
+// moved since, dragged or set by the game, scrolls the view; otherwise it
+// follows the view.
+func (p *ScrollPane) follow(a int, scroll *float64) {
+	bar, span := p.bars[a], p.span[a]
+	if bar == nil || span == 0 {
 		return
 	}
-	if bar.Current != p.barAt[a] && span > 0 { // moved by hand or by the game
+	if bar.Current != p.barAt[a] { // moved by hand or by the game
 		*scroll = min(1, max(0, float64(bar.Current)/float64(span)))
 	}
 	p.barAt[a] = int(math.Round(*scroll * float64(span)))

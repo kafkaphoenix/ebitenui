@@ -53,10 +53,12 @@ func (t *TabBook) PlaceChildren() {
 	t.container.PlaceChildren()
 }
 
-// PlaceChildren places the view and the scrollbars, and the content.
+// PlaceChildren places the view and the scrollbars, and the content, then
+// fits the scrollbars to the content as placed.
 func (p *ScrollPane) PlaceChildren() {
 	p.init.Do()
 	p.container.PlaceChildren()
+	p.fit()
 }
 
 // PlaceChildren places the text area's scroll pane and its text.
