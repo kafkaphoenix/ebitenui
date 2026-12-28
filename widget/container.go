@@ -320,9 +320,9 @@ func (c *Container) SetLocation(rect img.Rectangle) {
 	}
 }
 
-// IsValidated reports whether the container was validated, as a UI does
-// with its widgets.
-func (c *Container) IsValidated() bool {
+// isValidated reports whether the container was validated, as a UI does
+// with its widgets. A type embedding a container has it too.
+func (c *Container) isValidated() bool {
 	return c.validated
 }
 
