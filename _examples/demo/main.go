@@ -269,7 +269,6 @@ func newPageContainer(res *uiResources) *pageContainer {
 func (p *pageContainer) setPage(page *page) {
 	p.titleText.SetLabel(page.title)
 	p.flipBook.SetPage(page.content)
-	p.flipBook.RequestRelayout()
 }
 
 func newCheckbox(label string, changedHandler widget.CheckboxChangedHandlerFunc, res *uiResources) *widget.Checkbox {
@@ -296,7 +295,7 @@ func newPageContentContainer() *widget.Container {
 }
 
 func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntryLabelFunc, entryLabel widget.ListEntryLabelFunc,
-	entrySelectedHandler widget.ListComboButtonEntrySelectedHandlerFunc, res *uiResources) *widget.ListComboButton {
+	res *uiResources) *widget.ListComboButton {
 	return widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
@@ -316,8 +315,7 @@ func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntry
 			EntryColor:       res.list.entry,
 			EntryTextPadding: res.list.entryPadding,
 		}),
-		widget.ListComboButtonOpts.EntryLabelFunc(buttonLabel, entryLabel),
-		widget.ListComboButtonOpts.EntrySelectedHandler(entrySelectedHandler))
+		widget.ListComboButtonOpts.EntryLabelFunc(buttonLabel, entryLabel))
 }
 
 func newList(entries []any, res *uiResources, widgetOpts ...widget.Opt) *widget.List {
