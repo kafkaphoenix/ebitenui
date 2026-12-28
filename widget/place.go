@@ -76,6 +76,41 @@ func (l *List) PlaceChildren() {
 	l.fitView()
 }
 
+// PlaceChildren places the open content under the button, and its children.
+func (c *ComboButton) PlaceChildren() {
+	c.init.Do()
+	if c.content != nil && c.contentVisible {
+		c.relayoutContent()
+		PlaceChildren(c.content)
+	}
+}
+
+// PlaceChildren places the open content, as its combo button does.
+func (s *SelectComboButton) PlaceChildren() {
+	s.init.Do()
+	s.button.PlaceChildren()
+}
+
+// PlaceChildren places the open list, as its combo button does.
+func (l *ListComboButton) PlaceChildren() {
+	l.init.Do()
+	l.button.PlaceChildren()
+}
+
+// PlaceChildren places a multiline input's lines and their scrollbar, and
+// once more as the scrollbar shows or hides, the lines wrapping beside it.
+func (t *TextInput) PlaceChildren() {
+	t.init.Do()
+	if t.pane == nil {
+		return
+	}
+	t.placePane()
+	t.pane.PlaceChildren()
+	if t.pane.container.layoutDirty {
+		t.pane.PlaceChildren()
+	}
+}
+
 func (r *listRows) PlaceChildren() {
 	r.layOut()
 	for i := r.first; i < min(r.last, len(r.list.entries)); i++ {

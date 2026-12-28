@@ -484,7 +484,7 @@ func (t *TextInput) Render(screen *ebiten.Image) {
 
 	t.renderImage(screen)
 	if t.pane != nil {
-		t.placePane()
+		t.PlaceChildren() // a change of its lines asks the UI for no layout
 		t.followCaret()
 		t.pane.Render(screen)
 		return

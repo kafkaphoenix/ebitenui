@@ -309,7 +309,7 @@ func TestListComboButton_EntryWidgetsShowTheirToolTips(t *testing.T) {
 	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
 	drv.Frames(1)
 	l.SetContentVisible(true)
-	drv.Frames(2)
+	drv.Frames(1)
 	drv.Cursor = center(entry.GetWidget().Rect)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))
@@ -350,7 +350,7 @@ func TestListComboButton_ThemeSwitchKeepsItsState(t *testing.T) {
 
 	light := themes.GetBasicLightTheme()
 	ui.PrimaryTheme = light
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(l.Button() == button) // the same button
 	is.True(l.ContentVisible() && l.IsFocused())
 	is.Equal(l.SelectedEntry(), "second")
