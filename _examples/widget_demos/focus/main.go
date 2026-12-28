@@ -15,6 +15,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -188,26 +189,11 @@ func (g *game) Layout(w, h int) (int, int) { return w, h }
 // tabsFor puts the gamepad page and the manual links page in tabs, telling
 // g which shows.
 func tabsFor(g *game, gamepad widget.PreferredSizeLocateableWidget) *widget.Container {
-	manual := page("Manual links", manualPage())
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Gamepad", gamepad), manual),
+	manual := page.New("Manual links", manualPage())
+	return page.Book(
+		widget.TabBookOpts.Tabs(page.New("Gamepad", gamepad), manual),
 		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
 			g.manualShown = args.Tab == manual
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	root.AddChild(book)
-	return root
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents widget.PreferredSizeLocateableWidget) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }

@@ -13,6 +13,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -348,17 +349,9 @@ func main() {
 	rootContainer.AddChild(button)
 
 	// The inputs as a tab, the clipboard's another, in the theme's look.
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Inputs", rootContainer), page("Cut, copy, paste", clipboardPage(&g))),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
+	root := page.Book(
+		widget.TabBookOpts.Tabs(page.New("Inputs", rootContainer), page.New("Cut, copy, paste", clipboardPage(&g))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(book)
 
 	// construct the UI
 	ui := ebitenui.UI{
@@ -418,15 +411,6 @@ func (g *game) Update() error {
 
 	g.ui.Update()
 	return nil
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // Draw implements Ebiten's Draw method.

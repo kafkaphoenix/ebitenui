@@ -11,6 +11,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -34,17 +35,12 @@ func main() {
 		PrimaryTheme: theme,
 	}
 
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(
-			page("Context menu", contextMenuPage(), widget.AnchorCenter),
-			page("Menu bar", menuBarPage(g.ui, theme, func() { g.quit = true }), widget.AnchorStart),
-		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
-	)
-	g.ui.Container = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	g.ui.Container.AddChild(book)
+	g.ui.Container = page.Book(widget.TabBookOpts.Tabs(
+		page.At("Context menu", contextMenuPage(), widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter, VerticalPosition: widget.AnchorCenter,
+		}),
+		page.At("Menu bar", menuBarPage(g.ui, theme, func() { g.quit = true }), widget.AnchorLayoutData{StretchHorizontal: true}),
+	))
 
 	// Ebiten setup
 	ebiten.SetWindowSize(480, 400)
@@ -54,20 +50,6 @@ func main() {
 	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents across its width, at its
-// top or in its middle.
-func page(label string, contents *widget.Container, v widget.Anchor) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{
-		HorizontalPosition: widget.AnchorCenter,
-		VerticalPosition:   v,
-		StretchHorizontal:  v == widget.AnchorStart,
-	}
-	tab.AddChild(contents)
-	return tab
 }
 
 // contextMenuPage is a button with a context menu of five options.

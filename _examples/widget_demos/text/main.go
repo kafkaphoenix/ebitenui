@@ -14,7 +14,7 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
-	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -37,17 +37,9 @@ func main() {
 	g := &game{}
 	face := fonts.Regular(20)
 
-	tabs := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Labels", labelsPage(&face)), page("Text cache", cachePage(g))),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
+	root := page.Book(
+		widget.TabBookOpts.Tabs(page.New("Labels", labelsPage(&face)), page.New("Text cache", cachePage(g))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(tabs)
 
 	// construct the UI, its tabs and the cache tab's texts in the theme's look
 	g.ui = &ebitenui.UI{
@@ -66,15 +58,6 @@ func main() {
 	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // labelsPage shows texts and labels in face.

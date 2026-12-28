@@ -15,6 +15,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
@@ -120,21 +121,16 @@ func main() {
 	// construct the UI
 	// The shapes as a tab, the updater's another, in the theme's look: the
 	// updater gives the pointer only while its tab shows.
-	updater, updated := CreateUpdater(), page("Updater", updaterPage())
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Shapes", rootContainer), updated),
+	updater, updated := CreateUpdater(), page.New("Updater", updaterPage())
+	tabs := page.Book(
+		widget.TabBookOpts.Tabs(page.New("Shapes", rootContainer), updated),
 		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
 			ui.CursorUpdater = nil
 			if args.Tab == updated {
 				ui.CursorUpdater = updater
 			}
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	tabs := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	tabs.AddChild(book)
 	ui.Container = tabs
 	ui.PrimaryTheme = themes.GetBasicDarkTheme()
 
@@ -202,12 +198,3 @@ func loadNormalCursorImage() *ebiten.Image  { return cursorAt(image.Rect(0, 0, 1
 func loadNSCursorImage() *ebiten.Image      { return cursorAt(image.Rect(0, 16, 16, 32)) }
 func loadHoverCursorImage() *ebiten.Image   { return cursorAt(image.Rect(16, 0, 32, 16)) }
 func loadPressedCursorImage() *ebiten.Image { return cursorAt(image.Rect(32, 0, 48, 16)) }
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
-}

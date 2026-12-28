@@ -18,6 +18,7 @@ import (
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
 	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -41,23 +42,15 @@ type game struct {
 
 func main() {
 	g := game{}
-	tabs := widget.NewTabBook(
+	root := page.Book(
 		widget.TabBookOpts.Tabs(
-			page("Editable", editablePage(&g)),
-			page("Long", longPage()),
-			page("Inventory", inventoryPage()),
-			page("Notices", noticesPage()),
-			page("Quests", questsPage()),
+			page.New("Editable", editablePage(&g)),
+			page.New("Long", longPage()),
+			page.New("Inventory", inventoryPage()),
+			page.New("Notices", noticesPage()),
+			page.New("Quests", questsPage()),
 		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(tabs)
 
 	// construct the UI, its tabs in the theme's look
 	g.ui = &ebitenui.UI{
@@ -76,15 +69,6 @@ func main() {
 	if err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // longPage is a list of a hundred thousand entries. A click selects an
