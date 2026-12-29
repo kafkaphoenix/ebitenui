@@ -80,9 +80,10 @@ type ToolTipUpdater func(Containerer)
 
 // NewToolTip makes a tool tip from opts, its content and every aspect of
 // how it shows.
-func NewToolTip(opts ...ToolTipOpt) *ToolTip {
+func NewToolTip(content Containerer, opts ...ToolTipOpt) *ToolTip {
 	t := &ToolTip{
-		Offset: image.Point{10, 10},
+		content: content,
+		Offset:  image.Point{10, 10},
 	}
 	t.state = t.idleState()
 	t.AnchorOriginHorizontal = AnchorEnd
@@ -95,10 +96,7 @@ func NewToolTip(opts ...ToolTipOpt) *ToolTip {
 
 	t.Validate()
 
-	t.window = NewWindow(
-		WindowOpts.CloseMode(WindowCloseNone),
-		WindowOpts.Contents(t.content),
-	)
+	t.window = NewWindow(t.content, WindowOpts.CloseMode(WindowCloseNone))
 
 	return t
 }
@@ -148,20 +146,12 @@ func newTextToolTip(label string, face text.Face, color color.Color, background 
 	txt := NewText(textOpts...)
 	c.AddChild(txt)
 
-	return NewToolTip(
-		ToolTipOpts.Content(c),
+	return NewToolTip(c,
 		ToolTipOpts.Delay(800*time.Millisecond),
 		ToolTipOpts.Offset(image.Point{0, 20}),
 		ToolTipOpts.ContentOriginHorizontal(AnchorStart),
 		ToolTipOpts.ContentOriginVertical(AnchorStart),
 	), txt
-}
-
-// Content sets the container the tooltip shows; it is required.
-func (o ToolTipOptions) Content(c Containerer) ToolTipOpt {
-	return func(t *ToolTip) {
-		t.content = c
-	}
 }
 
 // Offset sets how far from its anchor point the tooltip shows; 10, 10 by

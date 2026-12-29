@@ -68,8 +68,7 @@ func newKeyWindow(t *testing.T, opts ...widget.WindowOpt) *keyWindow {
 func newStopWindow(t *testing.T, opts ...widget.WindowOpt) *keyWindow {
 	t.Helper()
 	k := keyUI(t)
-	k.w = widget.NewWindow(append(k.windowOpts(opts), widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Location(keyPlace))...)
+	k.w = widget.NewWindow(widget.NewContainer(), append(k.windowOpts(opts), widget.WindowOpts.Location(keyPlace))...)
 	k.ui.AddWindow(k.w)
 	k.drv.Frames(1)
 	return k
@@ -246,7 +245,7 @@ func TestUI_WhatTheKeysMove(t *testing.T) {
 	k.drv.Key(ebiten.KeyContextMenu)
 	is.True(k.ui.MovingWindow() == nil)
 	is.True(!k.ui.MoveWindowByKeys(k.w))
-	closed := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Draggable())
+	closed := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Draggable())
 	is.True(!k.ui.MoveWindowByKeys(closed))
 	is.True(!k.ui.MoveWindowByKeys(nil))
 }

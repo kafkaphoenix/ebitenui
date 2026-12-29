@@ -20,7 +20,7 @@ import (
 func TestWindow_GripOverContents(t *testing.T) {
 	red := color.RGBA{255, 0, 0, 255}
 	contents := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(red)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+	w := widget.NewWindow(contents, widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 		widget.WindowOpts.Location(image.Rect(50, 50, 250, 170)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(w)

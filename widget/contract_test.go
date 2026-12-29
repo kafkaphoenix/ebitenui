@@ -99,15 +99,13 @@ var holders = []holder{
 		return widget.NewTabBook(widget.TabBookOpts.Tabs(tab)), nil
 	}},
 	{"scroll view", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
-		return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widgetcatalog.Column(w)),
-			widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(400, 300))), nil
+		return widget.NewScrollContainer(widgetcatalog.Column(w), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(400, 300))), nil
 	}},
 	{"scroll pane", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
-		return widget.NewScrollPane(widget.ScrollPaneOpts.Content(widgetcatalog.Column(w)), widget.ScrollPaneOpts.MaxHeight(300)), nil
+		return widget.NewScrollPane(widgetcatalog.Column(w), widget.ScrollPaneOpts.MaxHeight(300)), nil
 	}},
 	{"combo button's content", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
-		c := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open")),
-			widget.ComboButtonOpts.Content(widgetcatalog.Column(w)))
+		c := widget.NewComboButton(widgetcatalog.Column(w), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open")))
 		return c, func() { c.SetContentVisible(true) }
 	}},
 	{"carousel's page", func(w widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
@@ -128,7 +126,7 @@ func show(t *testing.T, b widgetcatalog.Built, h holder, attach func(c *contract
 		c.ui.AddWindow(b.Window)
 		c.shown, c.window = b.Window.GetContainer().GetWidget(), b.Window
 	case h.hold == nil: // a window holding the widget
-		w := widget.NewWindow(widget.WindowOpts.Contents(widgetcatalog.Column(b.Shown)), widget.WindowOpts.Location(img.Rect(20, 20, 520, 420)))
+		w := widget.NewWindow(widgetcatalog.Column(b.Shown), widget.WindowOpts.Location(img.Rect(20, 20, 520, 420)))
 		c.ui.AddWindow(w)
 		c.shown, c.window = b.Shown.GetWidget(), w
 	default:
@@ -497,7 +495,7 @@ func TestContract_EmptyWidgetsWork(t *testing.T) {
 			return widget.NewList(widget.ListOpts.EntryLabelFunc(label))
 		}},
 		{"list combo button", func() widget.PreferredSizeLocateableWidget {
-			return widget.NewListComboButton(widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+			return widget.NewListComboButton(label)
 		}},
 		{"search bar", func() widget.PreferredSizeLocateableWidget { return widget.NewSearchBar() }},
 		{"table", func() widget.PreferredSizeLocateableWidget {

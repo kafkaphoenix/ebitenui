@@ -27,7 +27,7 @@ func (u *UI) handleContextMenu(a *widget.ContextMenuEventArgs) {
 // measured with the UI's theme.
 func (u *UI) openContextMenu(owner *widget.Widget, location image.Point) *widget.Window {
 	owner.ContextMenuWindow = widget.NewWindow(
-		widget.WindowOpts.Contents(owner.ContextMenu),
+		owner.ContextMenu,
 		widget.WindowOpts.CloseMode(owner.ContextMenuCloseMode),
 		widget.WindowOpts.Modal(),
 	)

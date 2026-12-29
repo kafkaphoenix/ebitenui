@@ -13,12 +13,12 @@ import (
 	"github.com/matryer/is"
 )
 
-// placedWindow opens a window over contents of size, at at, in the dark
+// placedWindow opens a window of contents, of size, at at, in the dark
 // theme's UI on a 640 by 480 screen, and draws two frames.
-func placedWindow(t *testing.T, at, size image.Point, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
+func placedWindow(t *testing.T, contents *widget.Container, at, size image.Point, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(size.X, size.Y)))
-	w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(contents)}, opts...)...)
+	contents.GetWidget().MinWidth, contents.GetWidget().MinHeight = size.X, size.Y
+	w := widget.NewWindow(contents, opts...)
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(w)
 	_, h := w.GetContainer().PreferredSize()
@@ -43,7 +43,7 @@ func openWindow(t *testing.T, w *widget.Window) (*ebitenui.UI, *uitest.Driver) {
 func TestWindow_Centered(t *testing.T) {
 	is := is.New(t)
 	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.NewContainer(),
 		widget.WindowOpts.Size(200, 100),
 		widget.WindowOpts.Centered(),
 	)
@@ -64,14 +64,14 @@ func TestWindow_Centered(t *testing.T) {
 func TestWindow_CenteredAtItsContentsSize(t *testing.T) {
 	is := is.New(t)
 	fixed := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80)))),
+		widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80))),
 		widget.WindowOpts.Centered(),
 	)
 	openWindow(t, fixed)
 	is.Equal(rectOf(fixed), image.Rect(260, 200, 380, 280)) // its contents' size
 
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(120, 80)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
+	w := widget.NewWindow(contents, widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
 	_, drv := openWindow(t, w)
 	is.Equal(rectOf(w), image.Rect(260, 200, 380, 280))
 
@@ -104,7 +104,7 @@ func TestWindow_Anchored(t *testing.T) {
 			image.Rect(410, 10, 610, 440), image.Rect(570, 10, 770, 560)},
 	} {
 		w := widget.NewWindow(
-			widget.WindowOpts.Contents(widget.NewContainer()),
+			widget.NewContainer(),
 			widget.WindowOpts.Location(image.Rect(0, 0, 200, 100)),
 			tc.anchor,
 		)
@@ -126,7 +126,7 @@ func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
 	label := widget.NewText(widget.TextOpts.TextLabel("Hello"))
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	contents.AddChild(label)
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(image.Rect(0, 0, 100, 40)))
+	w := widget.NewWindow(contents, widget.WindowOpts.Location(image.Rect(0, 0, 100, 40)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: first}
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 	closeWindow := ui.AddWindow(w)
@@ -185,7 +185,7 @@ func TestWindow_PlacedByItsOptions(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			is := is.New(t)
-			w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(widget.NewContainer())}, tc.opts...)...)
+			w := widget.NewWindow(widget.NewContainer(), tc.opts...)
 			_, drv := openWindow(t, w)
 			is.Equal(rectOf(w), tc.want)
 			drv.Frames(1)
@@ -200,7 +200,7 @@ func TestWindow_DynamicResizeableFitsItsContents(t *testing.T) {
 	is := is.New(t)
 	inner := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	inner.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80))))
-	w := widget.NewWindow(widget.WindowOpts.Contents(inner), widget.WindowOpts.Dynamic(), widget.WindowOpts.Resizeable(),
+	w := widget.NewWindow(inner, widget.WindowOpts.Dynamic(), widget.WindowOpts.Resizeable(),
 		widget.WindowOpts.Location(image.Rect(10, 10, 310, 210)))
 	_, drv := openWindow(t, w)
 	is.Equal(rectOf(w), image.Rect(10, 10, 310, 210)) // the size given, larger than its contents

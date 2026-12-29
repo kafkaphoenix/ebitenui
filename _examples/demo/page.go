@@ -90,7 +90,7 @@ func scrollPage(res *uiResources) *page {
 	// Create the new ScrollContainer object
 	scrollContainer := widget.NewScrollContainer(
 		// Set the content that will be scrolled
-		widget.ScrollContainerOpts.Content(content),
+		content,
 		// Tell the container to stretch the content width to match available space
 		widget.ScrollContainerOpts.StretchContentWidth(),
 		// Set the background images for the scrollable container
@@ -431,12 +431,12 @@ func comboButtonPage(res *uiResources) *page {
 		}, res))
 	}
 	filters = widget.NewComboButton(
+		panel,
 		widget.ComboButtonOpts.ButtonOpts(
 			widget.ButtonOpts.Image(res.comboButton.image),
 			widget.ButtonOpts.TextAndImage("Filters: 0 on", res.comboButton.face, res.comboButton.graphic, res.comboButton.text),
 			widget.ButtonOpts.TextPadding(res.comboButton.padding),
 		),
-		widget.ComboButtonOpts.Content(panel),
 	)
 	c.AddChild(filters)
 
@@ -460,16 +460,14 @@ func comboButtonPage(res *uiResources) *page {
 			}),
 		))
 	}
-	size = widget.NewSelectComboButton(
+	size = widget.NewSelectComboButton(sizes, func(e any) string { return "Size: " + e.(string) },
 		widget.SelectComboButtonOpts.ComboButtonOpts(
 			widget.ComboButtonOpts.ButtonOpts(
 				widget.ButtonOpts.Image(res.comboButton.image),
 				widget.ButtonOpts.TextAndImage("", res.comboButton.face, res.comboButton.graphic, res.comboButton.text),
 				widget.ButtonOpts.TextPadding(res.comboButton.padding),
 			),
-			widget.ComboButtonOpts.Content(sizes),
 		),
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Size: " + e.(string) }),
 	)
 	size.SetSelectedEntry("Medium")
 	c.AddChild(size)
@@ -839,7 +837,7 @@ func toolTipPage(res *uiResources) *page {
 		tt.AddChild(timeTxt)
 		b := widget.NewButton(
 			widget.ButtonOpts.WidgetOpts(widget.Opts.ToolTip(widget.NewToolTip(
-				widget.ToolTipOpts.Content(tt),
+				tt,
 				widget.ToolTipOpts.ToolTipUpdater(func(c widget.Containerer) {
 					if showTimeCheckbox.State() == widget.Checked {
 						c.Children()[1].(*widget.Text).SetLabel(time.Now().Local().Format("2006-01-02 15:04:05"))
@@ -888,9 +886,9 @@ func dragAndDropPage(res *uiResources) *page {
 	c := newPageContentContainer()
 
 	dnd := widget.NewDragAndDrop(
-		widget.DragAndDropOpts.ContentsCreator(&dragContents{
+		&dragContents{
 			res: res,
-		}),
+		},
 	)
 
 	dndContainer := widget.NewContainer(
@@ -1164,8 +1162,8 @@ func openWindow(res *uiResources, ui func() *ebitenui.UI) {
 	bc.AddChild(cb)
 
 	window = widget.NewWindow(
+		c,
 		widget.WindowOpts.Modal(),
-		widget.WindowOpts.Contents(c),
 		widget.WindowOpts.TitleBar(titleBar, 30),
 		widget.WindowOpts.Draggable(),
 		widget.WindowOpts.Resizeable(),
@@ -1215,8 +1213,8 @@ func openWindow2(res *uiResources, ui func() *ebitenui.UI) {
 	// Half the screen's size, kept in its middle.
 	screen := ui().Input().Size()
 	w := widget.NewWindow(
+		c,
 		widget.WindowOpts.Modal(),
-		widget.WindowOpts.Contents(c),
 		widget.WindowOpts.CloseMode(widget.WindowCloseClickOut),
 		widget.WindowOpts.Size(screen.X/2, screen.Y/2),
 		widget.WindowOpts.Centered(),

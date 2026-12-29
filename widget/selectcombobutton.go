@@ -15,7 +15,8 @@ type SelectComboButton struct {
 	EntrySelectedEvent event.Event[SelectComboButtonEntrySelectedEventArgs]
 
 	buttonOpts     []ComboButtonOpt
-	entryLabelFunc SelectComboButtonEntryLabelFunc
+	entryLabelFunc func(e any) string
+	content        HasWidget
 
 	button        *ComboButton
 	selectedEntry any
@@ -24,10 +25,6 @@ type SelectComboButton struct {
 // SelectComboButtonOpt is an option of NewSelectComboButton: it configures
 // the combo button.
 type SelectComboButtonOpt func(s *SelectComboButton)
-
-// SelectComboButtonEntryLabelFunc returns the label the button shows for an
-// entry (SelectComboButtonOpts.EntryLabelFunc).
-type SelectComboButtonEntryLabelFunc func(e any) string
 
 // SelectComboButtonEntrySelectedEventArgs are the arguments of a select
 // combo button's EntrySelectedEvent: the combo button, the entry selected
@@ -46,11 +43,15 @@ type SelectComboButtonOptions struct {
 // SelectComboButtonOpts holds the options of NewSelectComboButton.
 var SelectComboButtonOpts SelectComboButtonOptions
 
-// NewSelectComboButton makes a select combo button with the given options;
-// EntryLabelFunc is required. Its content is 200 pixels high at most unless
-// its combo button's options say otherwise.
-func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
-	s := &SelectComboButton{}
+// NewSelectComboButton makes a select combo button that opens content, a
+// list as a rule, and shows label of the entry selected, given nil while
+// none is, with the given options. Its content is 200 pixels high at most
+// unless its combo button's options say otherwise.
+func NewSelectComboButton(content HasWidget, label func(e any) string, opts ...SelectComboButtonOpt) *SelectComboButton {
+	if label == nil {
+		panic("SelectComboButton: label is required.")
+	}
+	s := &SelectComboButton{content: content, entryLabelFunc: label}
 
 	s.buttonOpts = append(s.buttonOpts, ComboButtonOpts.MaxContentHeight(200))
 
@@ -64,9 +65,6 @@ func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
 
 // Validate validates the combo button; it panics without EntryLabelFunc.
 func (s *SelectComboButton) Validate() {
-	if s.entryLabelFunc == nil {
-		panic("SelectComboButton: EntryLabelFunc is required.")
-	}
 	s.button.Validate()
 }
 
@@ -83,14 +81,6 @@ func (o SelectComboButtonOptions) ComboButtonOpts(opts ...ComboButtonOpt) Select
 func (o SelectComboButtonOptions) EntrySelectedHandler(f func(args *SelectComboButtonEntrySelectedEventArgs)) SelectComboButtonOpt {
 	return func(s *SelectComboButton) {
 		s.EntrySelectedEvent.AddHandler(f)
-	}
-}
-
-// EntryLabelFunc sets the function giving the label the button shows for an
-// entry; it is required.
-func (o SelectComboButtonOptions) EntryLabelFunc(f SelectComboButtonEntryLabelFunc) SelectComboButtonOpt {
-	return func(s *SelectComboButton) {
-		s.entryLabelFunc = f
 	}
 }
 
@@ -144,7 +134,7 @@ func (s *SelectComboButton) GetDropTargets() []HasWidget {
 }
 
 func (s *SelectComboButton) createWidget() {
-	s.button = NewComboButton(s.buttonOpts...)
+	s.button = NewComboButton(s.content, s.buttonOpts...)
 }
 
 // SetSelectedEntry selects e and shows its label on the button, telling of

@@ -18,7 +18,6 @@ func TestListComboButton_SelectedEntry_Initial(t *testing.T) {
 	is := is.New(t)
 
 	entries := []any{"first", "second", "third"}
-	labels := widget.ListComboButtonOpts.EntryLabelFunc(func(e any) string { return "label " + label(e) }, label)
 	for _, c := range []struct {
 		opts []widget.ListComboButtonOpt
 		want string
@@ -27,7 +26,8 @@ func TestListComboButton_SelectedEntry_Initial(t *testing.T) {
 		{[]widget.ListComboButtonOpt{widget.ListComboButtonOpts.InitialEntry("second")}, "second"},
 	} {
 		told := 0
-		l := newListComboButton(t, append(c.opts, widget.ListComboButtonOpts.Entries(entries), labels,
+		l := newListComboButton(t, func(e any) string { return "label " + label(e) }, append(c.opts, widget.ListComboButtonOpts.Entries(entries),
+			widget.ListComboButtonOpts.ListEntryLabelFunc(label),
 			widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))...)
 		is.Equal(l.SelectedEntry(), c.want)
 		is.Equal(l.Label(), "label "+c.want)
@@ -44,19 +44,16 @@ func TestListComboButton_SetSelectedEntry(t *testing.T) {
 	var eventArgs *widget.ListComboButtonEntrySelectedEventArgs
 	numEvents := 0
 
-	l := newListComboButton(t,
+	l := newListComboButton(t, func(e any) string {
+		result, _ := e.(string)
+		return "label " + result
+	},
 		widget.ListComboButtonOpts.Entries(entries),
 
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			eventArgs = args
 			numEvents++
-		}),
-
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				result, _ := e.(string)
-				return "label " + result
-			}, label))
+		}), widget.ListComboButtonOpts.ListEntryLabelFunc(label))
 
 	l.SetSelectedEntry(entries[1])
 	l.GetWidget().Queue().Run()
@@ -77,8 +74,7 @@ func TestListComboButton_SelectedFromCode(t *testing.T) {
 	is := is.New(t)
 	var told []any
 	name := func(e any) string { s, _ := e.(string); return s }
-	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
-		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	combo := newListComboButton(t, name, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
 	combo.SetContentVisible(true)
 	combo.SetSelectedEntry("b")
 	combo.SetSelectedEntry("c")
@@ -96,19 +92,16 @@ func TestListComboButton_EntrySelectedEvent_User(t *testing.T) {
 	var eventArgs *widget.ListComboButtonEntrySelectedEventArgs
 	numEvents := 0
 
-	l := newListComboButton(t,
+	l := newListComboButton(t, func(e any) string {
+		result, _ := e.(string)
+		return "label " + result
+	},
 		widget.ListComboButtonOpts.Entries(entries),
 
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			eventArgs = args
 			numEvents++
-		}),
-
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				result, _ := e.(string)
-				return "label " + result
-			}, label))
+		}), widget.ListComboButtonOpts.ListEntryLabelFunc(label))
 
 	_, drv := column(t, l)
 	choose := func(i int) { // opens the list and clicks entry i
@@ -142,8 +135,8 @@ func TestListComboButton_SetEntries(t *testing.T) {
 	tell := widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) {
 		told = append(told, a.Entry)
 	})
-	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	combo := newListComboButton(t, name, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
+		tell)
 	_, drv := column(t, combo)
 	combo.SetSelectedEntry("b")
 	combo.SetContentVisible(true)
@@ -165,7 +158,7 @@ func TestListComboButton_SetEntries(t *testing.T) {
 	is.Equal(told, []any{"b", "e", nil})
 
 	told = nil
-	empty := newListComboButton(t, widget.ListComboButtonOpts.EntryLabelFunc(name, name), tell)
+	empty := newListComboButton(t, name, tell)
 	empty.SetEntries([]any{"g", "h"})
 	empty.GetWidget().Queue().Run()
 	is.Equal([]any{empty.SelectedEntry(), empty.Label(), told}, []any{"g", "g", []any{"g"}})
@@ -178,8 +171,7 @@ func TestListComboButton_SelectFocused(t *testing.T) {
 	is := is.New(t)
 	var told []any
 	name := func(e any) string { s, _ := e.(string); return s }
-	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
-		widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
+	combo := newListComboButton(t, name, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntrySelectedHandler(func(a *widget.ListComboButtonEntrySelectedEventArgs) { told = append(told, a.Entry) }))
 	_, drv := column(t, combo)
 	combo.FocusNext()
 	drv.Frames(1)
@@ -188,8 +180,7 @@ func TestListComboButton_SelectFocused(t *testing.T) {
 	drv.Frames(1)
 	is.Equal([]any{combo.SelectedEntry(), combo.Label(), combo.ContentVisible(), told}, []any{"b", "b", false, []any{"b"}})
 
-	focusing := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
-		widget.ListComboButtonOpts.ListParams(&widget.ListParams{SelectFocus: new(true)})) // in the theme's look
+	focusing := widget.NewListComboButton(name, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.ListParams(&widget.ListParams{SelectFocus: new(true)})) // in the theme's look
 	_, fdrv := column(t, focusing)
 	focusing.FocusNext()
 	fdrv.Frames(1)
@@ -200,7 +191,7 @@ func TestListComboButton_SelectFocused(t *testing.T) {
 // none.
 func TestListComboButton_FocusedEntry(t *testing.T) {
 	is := is.New(t)
-	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	combo := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}))
 	is.Equal(combo.FocusedEntry(), nil)
 	combo.FocusNext()
 	is.Equal(combo.FocusedEntry(), "b")
@@ -212,8 +203,7 @@ func TestListComboButton_FocusedEntry(t *testing.T) {
 // list: the combo's button, holding the focus, takes it as no click.
 func TestListComboButton_EnterChoosesAndCloses(t *testing.T) {
 	is := is.New(t)
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}))
 	ui, drv := column(t, l)
 	ui.SetFocusedWidget(l)
 	drv.Key(ebiten.KeyArrowDown)
@@ -227,10 +217,10 @@ func TestListComboButton_EnterChoosesAndCloses(t *testing.T) {
 	is.True(l.ContentVisible()) // closed, Enter opens it
 }
 
-func newListComboButton(t *testing.T, opts ...widget.ListComboButtonOpt) *widget.ListComboButton {
+func newListComboButton(t *testing.T, label func(e any) string, opts ...widget.ListComboButtonOpt) *widget.ListComboButton {
 	t.Helper()
 
-	l := widget.NewListComboButton(append(opts, []widget.ListComboButtonOpt{
+	l := widget.NewListComboButton(label, append(opts, []widget.ListComboButtonOpt{
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
 			Image: &widget.ButtonImage{
 				Idle:    newNineSliceEmpty(),
@@ -268,9 +258,8 @@ func TestListComboButton_EntryWidgets(t *testing.T) {
 	is := is.New(t)
 
 	var built []any
-	l := newListComboButton(t,
+	l := newListComboButton(t, label,
 		widget.ListComboButtonOpts.Entries([]any{"a", "b"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, nil),
 		widget.ListComboButtonOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 			built = append(built, e)
 			return newSimpleWidget(30, 15, nil)
@@ -286,7 +275,7 @@ func TestListComboButton_EntryWidgets(t *testing.T) {
 func TestListComboButton_EntriesLeftAsGiven(t *testing.T) {
 	is := is.New(t)
 	entries := []any{"a", "a", "b", "a"}
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries(entries), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries(entries))
 	is.Equal(entries, []any{"a", "a", "b", "a"})
 	is.Equal(l.List().Entries(), []any{"a", "b"})
 }
@@ -297,8 +286,7 @@ func TestListComboButton_EntryWidgetsShowTheirToolTips(t *testing.T) {
 	is := is.New(t)
 	tip := textTip("tip")
 	var entry *widget.Container
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, nil),
+	l := newListComboButton(t, func(any) string { return "a" }, widget.ListComboButtonOpts.Entries([]any{"a"}),
 		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget {
 			entry = widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 30), widget.Opts.ToolTip(tip)))
 			return entry
@@ -322,8 +310,7 @@ func TestListComboButton_MeasureLabels(t *testing.T) {
 	is := is.New(t)
 
 	width := func(opts ...widget.ListComboButtonOpt) int {
-		l := newListComboButton(t, append(opts, widget.ListComboButtonOpts.Entries(entriesNamed(100, 90)),
-			widget.ListComboButtonOpts.EntryLabelFunc(nameOf, nameOf))...)
+		l := newListComboButton(t, nameOf, append(opts, widget.ListComboButtonOpts.Entries(entriesNamed(100, 90)))...)
 		w, _ := l.List().PreferredSize()
 		return w
 	}
@@ -336,8 +323,7 @@ func TestListComboButton_MeasureLabels(t *testing.T) {
 func TestListComboButton_ThemeSwitchKeepsItsState(t *testing.T) {
 	is := is.New(t)
 	told := 0
-	l := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
+	l := widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
 	l.SetSelectedEntry("second")
 	ui, drv := column(t, l)

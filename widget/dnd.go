@@ -80,8 +80,9 @@ type dragAndDropState func(parent HasWidget, actions *Actions) dragAndDropState
 
 // NewDragAndDrop makes a drag and drop with the given options;
 // ContentsCreator is required.
-func NewDragAndDrop(opts ...DragAndDropOpt) *DragAndDrop {
+func NewDragAndDrop(creator DragContentsCreator, opts ...DragAndDropOpt) *DragAndDrop {
 	d := &DragAndDrop{
+		contentsCreator:          creator,
 		minDragStartDistance:     15,
 		ContentsOriginVertical:   AnchorCenter,
 		ContentsOriginHorizontal: AnchorCenter,
@@ -102,14 +103,6 @@ func NewDragAndDrop(opts ...DragAndDropOpt) *DragAndDrop {
 func (d *DragAndDrop) Validate() {
 	if d.contentsCreator == nil {
 		panic("DragAndDrop: ContentsCreator is required.")
-	}
-}
-
-// ContentsCreator sets what makes a drag's contents and data; it is
-// required.
-func (o DragAndDropOptions) ContentsCreator(c DragContentsCreator) DragAndDropOpt {
-	return func(d *DragAndDrop) {
-		d.contentsCreator = c
 	}
 }
 
@@ -391,9 +384,8 @@ func (d *DragAndDrop) show(parent HasWidget) (starting, shown bool) {
 		return true, false
 	}
 	d.dragWidget, d.dragData = contents, data
-	d.window = NewWindow(
+	d.window = NewWindow(contents,
 		WindowOpts.CloseMode(WindowCloseNone),
-		WindowOpts.Contents(contents),
 		WindowOpts.BlockLower(false),
 	)
 	// Measured as placed, before the UI adds the window: with the theme of

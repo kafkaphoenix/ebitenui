@@ -42,7 +42,7 @@ type ListComboButton struct {
 
 	button          *SelectComboButton
 	list            *List
-	buttonLabelFunc SelectComboButtonEntryLabelFunc
+	buttonLabelFunc func(e any) string
 	listLabelFunc   ListEntryLabelFunc
 	listWidgetFunc  ListEntryWidgetFunc
 	measureLabels   bool
@@ -75,10 +75,12 @@ type ListComboButtonOptions struct {
 var ListComboButtonOpts ListComboButtonOptions
 
 // NewListComboButton makes a list combo button with the given options; its
-// look comes from its options, then its UI's theme. Without InitialEntry it
-// shows the first entry, selected.
-func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
-	l := &ListComboButton{}
+// look comes from its options, then its UI's theme. label gives an entry's
+// label, on the button and in the open list (ListEntryLabelFunc); the button
+// gives it nil while no entry is selected. Without InitialEntry it shows the
+// first entry, selected.
+func NewListComboButton(label func(e any) string, opts ...ListComboButtonOpt) *ListComboButton {
+	l := &ListComboButton{buttonLabelFunc: label}
 
 	for _, o := range opts {
 		o(l)
@@ -171,13 +173,11 @@ func (o ListComboButtonOptions) InitialEntry(e any) ListComboButtonOpt {
 	}
 }
 
-// EntryLabelFunc sets the functions giving an entry's label on the button
-// and in the open list; the button's is given nil while no entry is
-// selected.
-func (o ListComboButtonOptions) EntryLabelFunc(button SelectComboButtonEntryLabelFunc, list ListEntryLabelFunc) ListComboButtonOpt {
+// ListEntryLabelFunc sets the function giving an entry's label in the open
+// list, where it isn't the button's.
+func (o ListComboButtonOptions) ListEntryLabelFunc(f func(e any) string) ListComboButtonOpt {
 	return func(l *ListComboButton) {
-		l.buttonLabelFunc = button
-		l.listLabelFunc = list
+		l.listLabelFunc = f
 	}
 }
 
@@ -378,6 +378,9 @@ func (l *ListComboButton) handleActions(actions *Actions) {
 func (l *ListComboButton) createWidget() {
 	l.widget = NewWidget(l.widgetOpts...)
 	l.widgetOpts = nil
+	if l.listLabelFunc == nil && l.listWidgetFunc == nil {
+		l.listLabelFunc = l.buttonLabelFunc
+	}
 	// Its rows fill the open list while they fit, no room kept for the scrollbar.
 	listOpts := []ListOpt{ListOpts.VerticalScrollbar(ScrollbarAutoReflow), ListOpts.HorizontalScrollbar(ScrollbarNever), ListOpts.Entries(l.entries), ListOpts.EntryLabelFunc(l.listLabelFunc), ListOpts.EntryWidgetFunc(l.listWidgetFunc)}
 	if l.measureLabels {
@@ -385,13 +388,9 @@ func (l *ListComboButton) createWidget() {
 	}
 	l.list = NewList(listOpts...)
 	l.entries = nil // the list's now
-	l.button = NewSelectComboButton(
-		SelectComboButtonOpts.ComboButtonOpts(
-			ComboButtonOpts.Content(l.list),
-			ComboButtonOpts.ButtonOpts(ButtonOpts.Graphic(nil), ButtonOpts.Text("", nil, nil)),
-		),
-		SelectComboButtonOpts.EntryLabelFunc(l.buttonLabelFunc),
-	)
+	l.button = NewSelectComboButton(l.list, l.buttonLabelFunc, SelectComboButtonOpts.ComboButtonOpts(
+		ComboButtonOpts.ButtonOpts(ButtonOpts.Graphic(nil), ButtonOpts.Text("", nil, nil)),
+	))
 	// Its parts pass on the menus, tooltips and drags of the widgets in its
 	// list (EntryWidgetFunc), not their focus: it is the focuser, telling
 	// its own.

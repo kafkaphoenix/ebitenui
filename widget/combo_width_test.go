@@ -25,9 +25,8 @@ func TestComboButton_ContentWidth(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
 			content := newRecordingWidget(nil) // 10 by 10
-			b := widget.NewComboButton(append(c.width,
+			b := widget.NewComboButton(content, append(c.width,
 				widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()})),
-				widget.ComboButtonOpts.Content(content),
 			)...)
 			b.SetLocation(image.Rect(0, 0, 120, 30))
 			b.SetContentVisible(true)
@@ -45,9 +44,8 @@ func TestComboButton_ContentWidth(t *testing.T) {
 func TestListComboButton_ContentWidth(t *testing.T) {
 	is := is.New(t)
 	open := func(opts ...widget.ListComboButtonOpt) (*widget.ListComboButton, *widget.List) {
-		l := newListComboButton(t, append(opts,
+		l := newListComboButton(t, label, append(opts,
 			widget.ListComboButtonOpts.Entries([]any{"Alpha Centauri", "Barnard"}),
-			widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 		)...)
 		openAt300(l)
 		return l, listComboButtonContentList(l)

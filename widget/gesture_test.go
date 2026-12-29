@@ -77,7 +77,7 @@ func TestWidget_AGestureEndsWithAnUpdateItsWidgetMissed(t *testing.T) {
 			for range 10 {
 				content.AddChild(newSimpleWidget(50, 20, nil))
 			}
-			s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(emptyView()),
+			s := widget.NewScrollContainer(content, widget.ScrollContainerOpts.Image(emptyView()),
 				widget.ScrollContainerOpts.DragToScroll(), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50),
 					widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 50})))
 			ui, drv := column(t, s)

@@ -41,8 +41,7 @@ func showPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts .
 // paneUI returns showPane's pane and its driver, no frame drawn yet.
 func paneUI(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollPaneOpt) (*widget.ScrollPane, *uitest.Driver) {
 	t.Helper()
-	pane := widget.NewScrollPane(append([]widget.ScrollPaneOpt{
-		widget.ScrollPaneOpts.Content(content),
+	pane := widget.NewScrollPane(content, append([]widget.ScrollPaneOpt{
 		widget.ScrollPaneOpts.MaxHeight(200),
 		widget.ScrollPaneOpts.Spacing(6),
 		widget.ScrollPaneOpts.ScrollContainerOpts(widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{

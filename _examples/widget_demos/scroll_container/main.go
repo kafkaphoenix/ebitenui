@@ -102,7 +102,7 @@ func main() {
 	// Create the new ScrollContainer object
 	scrollContainer := widget.NewScrollContainer(
 		// Set the content that will be scrolled
-		widget.ScrollContainerOpts.Content(content),
+		content,
 		// Tell the container to stretch the content width to match available space
 		widget.ScrollContainerOpts.StretchContentWidth(),
 		// Set the background images for the scrollable container
@@ -176,7 +176,7 @@ func main() {
 		},
 	)}
 	pane := widget.NewScrollPane(
-		widget.ScrollPaneOpts.Content(grid),
+		grid,
 		widget.ScrollPaneOpts.Spacing(2),
 		widget.ScrollPaneOpts.ScrollContainerOpts(
 			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{

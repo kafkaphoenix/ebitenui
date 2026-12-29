@@ -410,7 +410,7 @@ func TestList_EntryImagesFromTheTheme(t *testing.T) {
 	is := is.New(t)
 
 	l := newList(t, widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label))
-	c := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	c := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}))
 	colors := *l.DefinedParams().EntryColor // the theme's, none given
 	l.DefinedParams().EntryColor, c.DefinedParams().List.EntryColor = nil, nil
 
@@ -702,8 +702,7 @@ func TestList_SelectsOnlyItsEntries(t *testing.T) {
 	is.Equal([]any{l.SelectedEntry(), told}, []any{"a", 1})
 
 	name := func(e any) string { s, _ := e.(string); return s } // "" for none
-	combo := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b"}), widget.ListComboButtonOpts.EntryLabelFunc(name, name),
-		widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
+	combo := newListComboButton(t, name, widget.ListComboButtonOpts.Entries([]any{"a", "b"}), widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { told++ }))
 	combo.SetSelectedEntry("z")
 	combo.GetWidget().Queue().Run()
 	is.Equal([]any{combo.SelectedEntry(), combo.List().SelectedEntry(), told}, []any{"a", "a", 1})

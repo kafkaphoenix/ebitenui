@@ -230,8 +230,8 @@ func TestUI_Back(t *testing.T) {
 		return s
 	}
 	combo := widget.NewListComboButton(
+		label,
 		widget.ListComboButtonOpts.Entries([]any{"a", "b"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 	)
 	combo.GetWidget().Rect = image.Rect(0, 0, 100, 20)
 	ui := focusUI(combo)
@@ -454,7 +454,7 @@ func TestUI_ScrollsByItsBindings(t *testing.T) {
 		}
 		column.AddChild(b)
 	}
-	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(column), widget.ScrollPaneOpts.MaxHeight(100),
+	pane := widget.NewScrollPane(column, widget.ScrollPaneOpts.MaxHeight(100),
 		widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200}))))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(pane)
@@ -607,7 +607,7 @@ func paneUI(t *testing.T, gamepad bool) (*ebitenui.UI, *widget.ScrollPane, *widg
 		}
 		column.AddChild(b)
 	}
-	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(column), widget.ScrollPaneOpts.MaxHeight(100))
+	pane := widget.NewScrollPane(column, widget.ScrollPaneOpts.MaxHeight(100))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(pane)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: gamepad}

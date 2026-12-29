@@ -176,7 +176,7 @@ func openTitledWindow(res *uiResources, ui func() *ebitenui.UI) {
 	contents.AddChild(widget.NewText(widget.TextOpts.Text("Drag me by the title, resize me by the corner.", res.text.face, res.text.idleColor),
 		widget.TextOpts.MaxWidth(260)))
 	w := widget.NewWindow(
-		widget.WindowOpts.Contents(contents),
+		contents,
 		widget.WindowOpts.Title("Titled Window"),
 		widget.WindowOpts.MinimizeButton(), widget.WindowOpts.CloseButton(),
 		widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),

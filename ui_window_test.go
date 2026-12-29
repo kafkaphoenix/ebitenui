@@ -19,7 +19,7 @@ func TestUI_WindowTransition(t *testing.T) {
 
 	ui := newThemedUI(textTheme(color.White))
 	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer()),
+		widget.NewContainer(),
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}),
 	)
 	w.SetLocation(image.Rect(0, 0, 100, 50))
@@ -62,7 +62,7 @@ func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
 	drv.Click(image.Pt(50, 25))
 	is.Equal(clicks, 1) // clickable
 
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Modal(),
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Modal(),
 		widget.WindowOpts.Location(image.Rect(150, 0, 200, 50)))
 	ui.AddWindow(w)
 	drv.Frames(1)

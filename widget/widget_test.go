@@ -106,8 +106,7 @@ func emptyView() *widget.ScrollContainerImage {
 // scrollView returns a scroll container of an empty content, its looks
 // empty.
 func scrollView(opts ...widget.Opt) *widget.ScrollContainer {
-	return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()),
-		widget.ScrollContainerOpts.Image(emptyView()), widget.ScrollContainerOpts.WidgetOpts(opts...))
+	return widget.NewScrollContainer(widget.NewContainer(), widget.ScrollContainerOpts.Image(emptyView()), widget.ScrollContainerOpts.WidgetOpts(opts...))
 }
 
 // emptySlider returns a scroll bar's images, all empty.

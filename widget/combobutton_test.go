@@ -26,7 +26,7 @@ func TestComboButtons_OpenAndClose(t *testing.T) {
 		make func(t *testing.T) (c combo, button *widget.Widget)
 	}{
 		{"a combo button", func(*testing.T) (combo, *widget.Widget) {
-			b := newComboButton()
+			b := newComboButton(newButton())
 			return b, b.GetWidget()
 		}},
 		{"a select combo button", func(t *testing.T) (combo, *widget.Widget) {
@@ -34,8 +34,7 @@ func TestComboButtons_OpenAndClose(t *testing.T) {
 			return b, b.GetWidget()
 		}},
 		{"a list combo button", func(t *testing.T) (combo, *widget.Widget) {
-			l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}),
-				widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+			l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"first", "second", "third"}))
 			return l, l.Button().GetWidget()
 		}},
 	} {
@@ -56,13 +55,12 @@ func TestComboButtons_OpenAndClose(t *testing.T) {
 	}
 }
 
-func newComboButton(opts ...widget.ComboButtonOpt) *widget.ComboButton {
-	b := widget.NewComboButton(append([]widget.ComboButtonOpt{
+func newComboButton(content widget.HasWidget, opts ...widget.ComboButtonOpt) *widget.ComboButton {
+	b := widget.NewComboButton(content, append([]widget.ComboButtonOpt{
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{
 			Idle:    newNineSliceEmpty(),
 			Pressed: newNineSliceEmpty(),
 		})),
-		widget.ComboButtonOpts.Content(newButton()),
 	}, opts...)...) // opts over the defaults
 	b.GetWidget().Queue().Run()
 	render(b)
@@ -75,8 +73,8 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	is := is.New(t)
 	content := newRecordingWidget(nil)
 	b := widget.NewComboButton(
+		content,
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()})),
-		widget.ComboButtonOpts.Content(content),
 	)
 	b.SetContentVisible(true)
 	content.drawnOn = nil
@@ -119,8 +117,8 @@ func TestComboButton_ContentFitsAsItOpens(t *testing.T) {
 		widget.ListOpts.Pages(), seenEntries(func(e any) {
 			drawn, bar = append(drawn, e), l.PageBar().GetWidget().IsVisible()
 		}))
-	c := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20))),
-		widget.ComboButtonOpts.Content(l), widget.ComboButtonOpts.MaxContentHeight(140))
+	c := widget.NewComboButton(l, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20))),
+		widget.ComboButtonOpts.MaxContentHeight(140))
 	_, drv := column(t, c)
 
 	c.SetContentVisible(true)
@@ -140,9 +138,8 @@ func TestComboButton_ContentFitsAsItOpens(t *testing.T) {
 // its button, where Draw puts it.
 func TestComboButtons_LayoutPlacesTheOpenContent(t *testing.T) {
 	is := is.New(t)
-	own, picks := newComboButton(), newSelectComboButton(t)
-	list := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	own, picks := newComboButton(newButton()), newSelectComboButton(t)
+	list := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"first", "second"}))
 	ui, drv := column(t, own, picks, list)
 	own.SetContentVisible(true)
 	picks.SetContentVisible(true)
@@ -169,8 +166,7 @@ func TestComboButton_ContentInItsUI(t *testing.T) {
 	var told []widget.CheckState
 	c := widget.NewCheckbox(widget.CheckboxOpts.TextLabel("In stock"),
 		widget.CheckboxOpts.StateChangedHandler(func(args *widget.CheckboxChangedEventArgs) { told = append(told, args.State) }))
-	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
-		widget.ComboButtonOpts.Content(c))
+	b := widget.NewComboButton(c, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")))
 	_, drv := column(t, b)
 
 	drv.ClickIn(b.GetWidget().Rect)
@@ -193,12 +189,12 @@ func (b bareContent) GetWidget() *widget.Widget { return b.w }
 func TestComboButton_ContentHeightAndBareContent(t *testing.T) {
 	is := is.New(t)
 	tall := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 300)))
-	b := newComboButton(widget.ComboButtonOpts.Content(tall), widget.ComboButtonOpts.MaxContentHeight(90))
+	b := newComboButton(tall, widget.ComboButtonOpts.MaxContentHeight(90))
 	b.SetContentVisible(true)
 	render(b)
 	is.Equal(tall.GetWidget().Rect.Dy(), 90)
 
-	bare := newComboButton(widget.ComboButtonOpts.Content(bareContent{widget.NewWidget()}))
+	bare := newComboButton(bareContent{widget.NewWidget()})
 	bare.SetContentVisible(true)
 	render(bare)
 }

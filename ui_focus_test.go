@@ -218,7 +218,7 @@ func TestUI_FocusLeavesAWidgetThatCannotTakeIt(t *testing.T) {
 			if name == "in a window closed" {
 				contents := widget.NewContainer()
 				contents.AddChild(b)
-				w = widget.NewWindow(widget.WindowOpts.Contents(contents))
+				w = widget.NewWindow(contents)
 				ui.AddWindow(w)
 				w.SetLocation(image.Rect(100, 100, 200, 200))
 				b.GetWidget().Rect = image.Rect(110, 110, 160, 130)
@@ -273,7 +273,7 @@ func TestUI_HasFocusAndClearFocus(t *testing.T) {
 	is.True(!ui.HasFocus() && !b.IsFocused())
 	is.True(ui.GetFocusedWidget() == nil)
 
-	ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Modal(),
+	ui.AddWindow(widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Modal(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 140, 140))))
 	is.True(ui.HasFocus()) // a modal window open
 }
@@ -284,7 +284,7 @@ func newFocusWindow(rect image.Rectangle, opts ...widget.WindowOpt) (*widget.Win
 	b := focusButton(image.Rect(rect.Min.X+5, rect.Min.Y+5, rect.Min.X+45, rect.Min.Y+25))
 	contents := widget.NewContainer()
 	contents.AddChild(b)
-	return widget.NewWindow(append(opts, widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(rect))...), b
+	return widget.NewWindow(contents, append(opts, widget.WindowOpts.Location(rect))...), b
 }
 
 // focusWindow opens newFocusWindow's window in ui.

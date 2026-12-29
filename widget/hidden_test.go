@@ -90,7 +90,7 @@ func TestHiddenWidgets_TakeNoPointer(t *testing.T) {
 			for i := range 20 {
 				content.AddChild(widget.NewText(widget.TextOpts.Text(fmt.Sprint("Row ", i), nil, nil)))
 			}
-			sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.DragToScroll(),
+			sc := widget.NewScrollContainer(content, widget.ScrollContainerOpts.DragToScroll(),
 				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100),
 					widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
 			return sc, func(_ *ebitenui.UI, drv *uitest.Driver) bool {
@@ -122,7 +122,7 @@ func TestScrollContainer_HiddenStopsGliding(t *testing.T) {
 	for i := range 40 {
 		content.AddChild(widget.NewText(widget.TextOpts.Text(fmt.Sprint("Row ", i), nil, nil)))
 	}
-	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.DragToScroll(),
+	sc := widget.NewScrollContainer(content, widget.ScrollContainerOpts.DragToScroll(),
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100),
 			widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})))
 	ui, drv, hide := inBox(t, sc)

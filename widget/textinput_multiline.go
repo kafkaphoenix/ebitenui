@@ -152,7 +152,7 @@ func (t *TextInput) makePane() {
 	t.lines = &textInputLines{input: t, widget: NewWidget()}
 	none := image.NewNineSliceColor(color.Transparent)
 	t.pane = NewScrollPane(
-		ScrollPaneOpts.Content(t.lines),
+		t.lines,
 		ScrollPaneOpts.VerticalScrollbar(ScrollbarAutoReflow), // the lines take its room while they fit
 		ScrollPaneOpts.HorizontalScrollbar(ScrollbarNever),
 		ScrollPaneOpts.Spacing(textInputBarSpacing),

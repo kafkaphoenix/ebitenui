@@ -210,7 +210,7 @@ func (u *UI) openKeyboard() bool {
 		return false
 	}
 	if u.keyboardWindow == nil || u.keyboardWindow.Contents != k.GetContainer() {
-		u.keyboardWindow = widget.NewWindow(widget.WindowOpts.Contents(k.GetContainer()), widget.WindowOpts.Modal(),
+		u.keyboardWindow = widget.NewWindow(k.GetContainer(), widget.WindowOpts.Modal(),
 			// Across the bottom of the screen, as tall as its keys.
 			widget.WindowOpts.AnchorAt(widget.WindowAnchor{Vertical: widget.AnchorEnd, StretchHorizontal: true}))
 	}

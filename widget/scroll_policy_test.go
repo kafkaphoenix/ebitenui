@@ -30,7 +30,7 @@ func (b block) resize(w, h int) {
 // on a 640 by 480 screen, and draws two frames of it.
 func sizedPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollPaneOpt) (*widget.ScrollPane, *uitest.Driver) {
 	t.Helper()
-	pane := widget.NewScrollPane(append([]widget.ScrollPaneOpt{widget.ScrollPaneOpts.Content(content)}, opts...)...)
+	pane := widget.NewScrollPane(content, opts...)
 	root := widget.NewContainer() // no layout: the pane stays where it is placed
 	root.AddChild(pane)
 	pane.SetLocation(image.Rect(0, 0, 200, 150))

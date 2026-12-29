@@ -22,7 +22,7 @@ import (
 // placedWindow does.
 func titledWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	return placedWindow(t, image.Pt(50, 50), image.Pt(240, 160), append([]widget.WindowOpt{
+	return placedWindow(t, widget.NewContainer(), image.Pt(50, 50), image.Pt(240, 160), append([]widget.WindowOpt{
 		widget.WindowOpts.Title("Settings"), widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(),
 		widget.WindowOpts.Draggable(),
 	}, opts...)...)
@@ -137,7 +137,7 @@ func TestWindow_TitleButtonsDragNothing(t *testing.T) {
 func TestWindow_TitleInAPlainTheme(t *testing.T) {
 	is := is.New(t)
 	face := themes.GetBasicDarkTheme().DefaultFace
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Log"),
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Title("Log"),
 		widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton())
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{DefaultFace: face, DefaultTextColor: color.White}}
 	ui.AddWindow(w)
@@ -160,7 +160,7 @@ func TestWindow_SetTitle(t *testing.T) {
 	own := widget.NewText(widget.TextOpts.TextLabel("Mine"))
 	bar := widget.NewContainer()
 	bar.AddChild(own)
-	plain := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.TitleBar(bar, 20))
+	plain := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.TitleBar(bar, 20))
 	plain.SetTitle("Rover")
 	is.Equal(own.Label, "Mine")
 }
@@ -189,7 +189,7 @@ func TestWindow_TitleCutBeforeItsButtons(t *testing.T) {
 func TestWindow_PreferredSize(t *testing.T) {
 	is := is.New(t)
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Settings"))
+	w := widget.NewWindow(contents, widget.WindowOpts.Title("Settings"))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.ThemeWindow(w)
 	pw, ph := w.PreferredSize()
@@ -199,8 +199,7 @@ func TestWindow_PreferredSize(t *testing.T) {
 	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
 	is.Equal(contents.GetWidget().Rect.Size(), image.Pt(pw, 50))
 
-	bounded := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))),
-		widget.WindowOpts.MinSize(300, 20), widget.WindowOpts.MaxSize(400, 30))
+	bounded := widget.NewWindow(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50))), widget.WindowOpts.MinSize(300, 20), widget.WindowOpts.MaxSize(400, 30))
 	bw, bh := bounded.PreferredSize()
 	is.Equal(image.Pt(bw, bh), image.Pt(300, 30))
 }
@@ -209,8 +208,7 @@ func TestWindow_PreferredSize(t *testing.T) {
 func TestWindow_MinimizeWithoutTitleBar(t *testing.T) {
 	is := is.New(t)
 	told := 0
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.MinimizedHandler(func(*widget.WindowMinimizedEventArgs) { told++ }))
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.MinimizedHandler(func(*widget.WindowMinimizedEventArgs) { told++ }))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(w)
 	w.SetLocation(image.Rect(10, 10, 110, 70))
@@ -232,7 +230,7 @@ func TestWindow_TitleParams(t *testing.T) {
 	is.True(iconOf(closeButton) == ui.PrimaryTheme.WindowTheme.CloseIcon.Idle) // the rest the theme's
 
 	ui.PrimaryTheme.WindowTheme.CloseIcon = nil
-	plain := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Log"), widget.WindowOpts.CloseButton())
+	plain := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Title("Log"), widget.WindowOpts.CloseButton())
 	ui.AddWindow(plain)
 	drv.Frames(2)
 	drawn, _ := plain.TitleButtons()
@@ -261,7 +259,7 @@ func TestWindow_TitleClickTellsOfNoMove(t *testing.T) {
 func TestWindow_MinimizedWithoutItsButton(t *testing.T) {
 	is := is.New(t)
 	told := 0
-	w, _, drv := placedWindow(t, image.Pt(50, 50), image.Pt(240, 160), widget.WindowOpts.Title("Settings"),
+	w, _, drv := placedWindow(t, widget.NewContainer(), image.Pt(50, 50), image.Pt(240, 160), widget.WindowOpts.Title("Settings"),
 		widget.WindowOpts.MinimizedHandler(func(*widget.WindowMinimizedEventArgs) { told++ }))
 	w.SetMinimized(true)
 	drv.Frames(1)

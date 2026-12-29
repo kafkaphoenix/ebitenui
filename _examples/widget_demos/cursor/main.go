@@ -76,7 +76,7 @@ func main() {
 		))
 	}
 
-	win := widget.NewWindow(widget.WindowOpts.CloseMode(widget.WindowCloseClickOut), widget.WindowOpts.Contents(winContainer), widget.WindowOpts.Resizeable())
+	win := widget.NewWindow(winContainer, widget.WindowOpts.CloseMode(widget.WindowCloseClickOut), widget.WindowOpts.Resizeable())
 
 	// construct a button
 	button := widget.NewButton(

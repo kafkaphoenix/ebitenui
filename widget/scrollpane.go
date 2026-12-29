@@ -84,19 +84,17 @@ type ScrollPaneOptions struct{}
 // ScrollPaneOpts holds the options of NewScrollPane.
 var ScrollPaneOpts ScrollPaneOptions
 
-// NewScrollPane returns a scroll pane; its content is required.
-func NewScrollPane(opts ...ScrollPaneOpt) *ScrollPane {
-	p := &ScrollPane{focusAt: 0.5}
+// NewScrollPane makes a scroll pane showing content, with the given options.
+func NewScrollPane(content PreferredSizeLocateableWidget, opts ...ScrollPaneOpt) *ScrollPane {
+	if content == nil {
+		panic("ScrollPane: Content is required.")
+	}
+	p := &ScrollPane{content: content, focusAt: 0.5}
 	for _, o := range opts {
 		o(p)
 	}
 	p.createWidget()
 	return p
-}
-
-// Content sets what the pane shows.
-func (o ScrollPaneOptions) Content(c PreferredSizeLocateableWidget) ScrollPaneOpt {
-	return func(p *ScrollPane) { p.content = c }
 }
 
 // MaxHeight caps the view's height, in pixels; 0 leaves it uncapped.
@@ -199,11 +197,8 @@ func (p *ScrollPane) SetLocation(rect img.Rectangle) {
 }
 
 // Validate validates the view, the scrollbars and the content in the UI's
-// theme. It panics without Content.
+// theme.
 func (p *ScrollPane) Validate() {
-	if p.content == nil {
-		panic("ScrollPane: Content is required.")
-	}
 	p.container.Validate()
 }
 
@@ -408,8 +403,7 @@ func (p *ScrollPane) wheel(a *ScrolledEventArgs) {
 }
 
 func (p *ScrollPane) createWidget() {
-	p.view = NewScrollContainer(append(p.viewOpts,
-		ScrollContainerOpts.Content(p.content),
+	p.view = NewScrollContainer(p.content, append(p.viewOpts,
 		ScrollContainerOpts.StretchContentWidth(),
 		ScrollContainerOpts.WidgetOpts(Opts.LayoutData(GridLayoutData{MaxHeight: p.maxHeight})),
 	)...)

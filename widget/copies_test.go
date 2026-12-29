@@ -28,7 +28,7 @@ func TestOptions_KeepTheirOwnCopies(t *testing.T) {
 	t.Run("a list combo button's entries", func(t *testing.T) {
 		is := is.New(t)
 		entries := []any{"first", "second"}
-		l := widget.NewListComboButton(widget.ListComboButtonOpts.Entries(entries), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+		l := widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries(entries))
 		clear(entries)
 		l.GetWidget() // made as it is first used
 		is.Equal(l.List().Entries(), []any{"first", "second"})

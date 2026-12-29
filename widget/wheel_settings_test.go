@@ -17,7 +17,7 @@ import (
 // pane taking a third of its view.
 func paneScrolled(t *testing.T, settings *widget.WheelSettings, pixels bool) image.Point {
 	t.Helper()
-	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(newBlock(500, 500)))
+	pane := widget.NewScrollPane(newBlock(500, 500))
 	root := widget.NewContainer() // no layout: the pane stays where it is placed
 	root.AddChild(pane)
 	pane.SetLocation(image.Rect(0, 0, 200, 150))

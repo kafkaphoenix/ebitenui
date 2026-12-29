@@ -139,10 +139,11 @@ type WindowOptions struct {
 // WindowOpts holds the options of NewWindow.
 var WindowOpts WindowOptions
 
-// NewWindow makes a window with the given options; Contents is required.
+// NewWindow makes a window of contents, its body, with the given options.
 // UI.AddWindow opens it.
-func NewWindow(opts ...WindowOpt) *Window {
+func NewWindow(contents Containerer, opts ...WindowOpt) *Window {
 	w := &Window{
+		Contents:   contents,
 		blockLower: true,
 	}
 	for _, o := range opts {
@@ -187,13 +188,6 @@ func (w *Window) closeOnClick() {
 	w.pressSeen = false
 	if x, y := in.CursorPosition(); (w.closeMode == WindowCloseClick || !cw.In(x, y)) && w.closeFunc != nil {
 		w.closeFunc()
-	}
-}
-
-// Contents sets the container of the window's body; it is required.
-func (o WindowOptions) Contents(c Containerer) WindowOpt {
-	return func(w *Window) {
-		w.Contents = c
 	}
 }
 

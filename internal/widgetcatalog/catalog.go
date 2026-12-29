@@ -73,8 +73,7 @@ func Entries() []Entry {
 			return shown(widget.NewColorPicker(widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.Swatches(24, color.Black, color.White)))
 		}},
 		{Widget: "ComboButton", Make: func() Built {
-			return shown(widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open")),
-				widget.ComboButtonOpts.Content(Column(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("In stock"))))))
+			return shown(widget.NewComboButton(Column(widget.NewCheckbox(widget.CheckboxOpts.TextLabel("In stock"))), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"))))
 		}},
 		{Widget: "Container", Make: func() Built { return shown(Column(Lines("Line", 2)...)) }},
 		{Widget: "FlipBook", Make: func() Built {
@@ -94,8 +93,7 @@ func Entries() []Entry {
 				widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 100)))))
 		}},
 		{Widget: "ListComboButton", Make: func() Built {
-			return shown(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(Strings("Entry", 5)),
-				widget.ListComboButtonOpts.EntryLabelFunc(Label, Label)))
+			return shown(widget.NewListComboButton(Label, widget.ListComboButtonOpts.Entries(Strings("Entry", 5))))
 		}},
 		{Widget: "Loading", Make: func() Built {
 			return shown(widget.NewLoading(widget.LoadingOpts.WidgetOpts(widget.Opts.MinSize(150, 8))))
@@ -116,17 +114,14 @@ func Entries() []Entry {
 				widget.PromptOpts.Hold(time.Second)))
 		}},
 		{Widget: "ScrollContainer", Make: func() Built {
-			return shown(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(Column(Lines("Line", 20)...)),
-				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80))))
+			return shown(widget.NewScrollContainer(Column(Lines("Line", 20)...), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(150, 80))))
 		}},
 		{Widget: "ScrollPane", Make: func() Built {
-			return shown(widget.NewScrollPane(widget.ScrollPaneOpts.Content(Column(Lines("Line", 20)...)), widget.ScrollPaneOpts.MaxHeight(80)))
+			return shown(widget.NewScrollPane(Column(Lines("Line", 20)...), widget.ScrollPaneOpts.MaxHeight(80)))
 		}},
 		{Widget: "SearchBar", Make: func() Built { return shown(widget.NewSearchBar()) }},
 		{Widget: "SelectComboButton", Make: func() Built {
-			return shown(widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(Label),
-				widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick")),
-					widget.ComboButtonOpts.Content(Column(widget.NewButton(widget.ButtonOpts.TextLabel("Small")))))))
+			return shown(widget.NewSelectComboButton(Column(widget.NewButton(widget.ButtonOpts.TextLabel("Small"))), Label, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick")))))
 		}},
 		{Widget: "Slider", Make: func() Built {
 			return shown(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50),
@@ -162,12 +157,11 @@ func Entries() []Entry {
 		}},
 		{Widget: "Toast", Make: func() Built { return shown(widget.NewToast(widget.ToastOpts.Dismissible())) }},
 		{Widget: "ToolTip", Make: func() Built {
-			tip := widget.NewToolTip(widget.ToolTipOpts.Content(Column(Line("A tip"))))
+			tip := widget.NewToolTip(Column(Line("A tip")))
 			return Built{Made: tip, Shown: widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))}
 		}},
 		{Widget: "Window", Make: func() Built {
-			w := widget.NewWindow(widget.WindowOpts.Contents(Column(widget.NewButton(widget.ButtonOpts.TextLabel("Inside")))),
-				widget.WindowOpts.Title("Inventory"), widget.WindowOpts.CloseButton(), widget.WindowOpts.Draggable(),
+			w := widget.NewWindow(Column(widget.NewButton(widget.ButtonOpts.TextLabel("Inside"))), widget.WindowOpts.Title("Inventory"), widget.WindowOpts.CloseButton(), widget.WindowOpts.Draggable(),
 				widget.WindowOpts.Location(image.Rect(300, 20, 500, 160)))
 			return Built{Made: w, Window: w}
 		}},
@@ -185,7 +179,7 @@ func Entries() []Entry {
 			return Built{Made: widget.NewRadioGroup(widget.RadioGroupOpts.Elements(a, b)), Shown: Column(a, b)}
 		}},
 		{Widget: "DragAndDrop", Make: func() Built {
-			d := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(contents{Column(Line("Dragged"))}))
+			d := widget.NewDragAndDrop(contents{Column(Line("Dragged"))})
 			return Built{Made: d, Shown: widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
 				widget.Opts.EnableDragAndDrop(d)))}
 		}},

@@ -53,9 +53,8 @@ func TestListComboButton_ToolTip(t *testing.T) {
 	is := is.New(t)
 
 	d := uitest.Use(t)
-	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer()))
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
+	tip := widget.NewToolTip(widget.NewContainer())
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
 	l.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) {
@@ -78,9 +77,8 @@ func TestListComboButton_ToolTip(t *testing.T) {
 // off starts it over.
 func TestToolTip_DelayInUpdates(t *testing.T) {
 	d := uitest.Use(t)
-	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer()), widget.ToolTipOpts.Delay(500*time.Millisecond))
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
+	tip := widget.NewToolTip(widget.NewContainer(), widget.ToolTipOpts.Delay(500*time.Millisecond))
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
 	l.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) {
@@ -205,7 +203,7 @@ func TestToolTip_Placed(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 			box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(40, 20)))
-			tip := widget.NewToolTip(widget.ToolTipOpts.Content(box), widget.ToolTipOpts.Delay(0),
+			tip := widget.NewToolTip(box, widget.ToolTipOpts.Delay(0),
 				widget.ToolTipOpts.Position(tc.position), widget.ToolTipOpts.Offset(tc.offset),
 				widget.ToolTipOpts.AnchorOriginHorizontal(tc.anchor.h), widget.ToolTipOpts.AnchorOriginVertical(tc.anchor.v),
 				widget.ToolTipOpts.ContentOriginHorizontal(tc.content.h), widget.ToolTipOpts.ContentOriginVertical(tc.content.v))

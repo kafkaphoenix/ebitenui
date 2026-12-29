@@ -63,7 +63,7 @@ func setterCases() []setterCase {
 			return widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label))
 		}),
 		focusCase("ListComboButton.Focus", func() focusable {
-			return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+			return widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}))
 		}),
 		focusCase("Slider.Focus", func() focusable { return widget.NewSlider() }),
 		focusCase("TextInput.Focus", func() focusable { return widget.NewTextInput() }),
@@ -87,8 +87,7 @@ func setterCases() []setterCase {
 		}},
 		{"ListComboButton.SetSelectedEntry", func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 			n := new(int)
-			l := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
-				widget.ListComboButtonOpts.EntryLabelFunc(label, label),
+			l := widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}),
 				widget.ListComboButtonOpts.EntrySelectedHandler(func(*widget.ListComboButtonEntrySelectedEventArgs) { *n++ }))
 			return l, l.SetSelectedEntry, "b", "c", n
 		}},
@@ -191,14 +190,11 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 			return b, func() { b.SetText("Go much further than before") }
 		}},
 		{"a combo button's label", func() (widget.PreferredSizeLocateableWidget, func()) {
-			b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
-				widget.ComboButtonOpts.Content(widget.NewContainer()))
+			b := widget.NewComboButton(widget.NewContainer(), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")))
 			return b, func() { b.SetLabel("Filters for the bodies shown") }
 		}},
 		{"a select combo button's label", func() (widget.PreferredSizeLocateableWidget, func()) {
-			b := widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(label),
-				widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick")),
-					widget.ComboButtonOpts.Content(widget.NewContainer())))
+			b := widget.NewSelectComboButton(widget.NewContainer(), label, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick"))))
 			return b, func() { b.SetLabel("Pick one of the bodies shown") }
 		}},
 		{"a label's", func() (widget.PreferredSizeLocateableWidget, func()) {
@@ -344,8 +340,8 @@ func TestFocus_TabOrderOfEachWidget(t *testing.T) {
 			return widget.NewList(widget.ListOpts.Entries([]any{"a"}), widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.TabOrder(o))
 		},
 		"list combo": func(o int) widget.PreferredSizeLocateableWidget {
-			return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),
-				widget.ListComboButtonOpts.EntryLabelFunc(label, label), widget.ListComboButtonOpts.TabOrder(o))
+			return widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}),
+				widget.ListComboButtonOpts.TabOrder(o))
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

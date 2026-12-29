@@ -62,9 +62,9 @@ func main() {
 		}),
 	)
 	combo := widget.NewListComboButton(
+		label,
 		widget.ListComboButtonOpts.WidgetOpts(stretch),
 		widget.ListComboButtonOpts.Entries([]any{"Easy", "Normal", "Hard"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label),
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			status.SetLabel("Difficulty " + label(args.Entry))
 		}),

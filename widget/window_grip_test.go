@@ -15,9 +15,9 @@ import (
 
 // gripWindow opens a resizeable window with a grip over contents 200 by
 // 120 at 100, 100, as placedWindow does.
-func gripWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
+func gripWindow(t *testing.T, contents *widget.Container, opts ...widget.WindowOpt) (*widget.Window, *ebitenui.UI, *uitest.Driver) {
 	t.Helper()
-	return placedWindow(t, image.Pt(100, 100), image.Pt(200, 120), append([]widget.WindowOpt{
+	return placedWindow(t, contents, image.Pt(100, 100), image.Pt(200, 120), append([]widget.WindowOpt{
 		widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 	}, opts...)...)
 }
@@ -30,7 +30,7 @@ func gripWindow(t *testing.T, opts ...widget.WindowOpt) (*widget.Window, *ebiten
 func TestWindow_ResizeGrip(t *testing.T) {
 	is := is.New(t)
 	resized := 0
-	w, ui, drv := gripWindow(t, widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
+	w, ui, drv := gripWindow(t, widget.NewContainer(), widget.WindowOpts.ResizeHandler(func(*widget.WindowChangedEventArgs) { resized++ }))
 	icon := ui.PrimaryTheme.WindowTheme.GripIcon
 	is.True(w.GripIcon() == icon)
 	r := rectOf(w)
@@ -54,7 +54,7 @@ func TestWindow_ResizeGrip(t *testing.T) {
 // crosses an edge, nor asks for a resize cursor there.
 func TestWindow_DragInsideResizesNothing(t *testing.T) {
 	is := is.New(t)
-	w, ui, drv := gripWindow(t)
+	w, ui, drv := gripWindow(t, widget.NewContainer())
 	r := rectOf(w)
 	from := r.Min.Add(image.Pt(100, 60))
 	drv.Cursor = from
@@ -75,7 +75,7 @@ func TestWindow_DragInsideResizesNothing(t *testing.T) {
 // corner.
 func TestWindow_GripWhileMinimized(t *testing.T) {
 	is := is.New(t)
-	w, _, drv := gripWindow(t, widget.WindowOpts.Title("Map"), widget.WindowOpts.MinimizeButton())
+	w, _, drv := gripWindow(t, widget.NewContainer(), widget.WindowOpts.Title("Map"), widget.WindowOpts.MinimizeButton())
 	w.SetMinimized(true)
 	drv.Frames(2)
 	is.True(!w.Grip().IsVisible())
@@ -91,7 +91,7 @@ func TestWindow_GripDrawn(t *testing.T) {
 	is := is.New(t)
 	theme := themes.GetBasicDarkTheme()
 	theme.WindowTheme.GripIcon = nil
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip())
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip())
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: theme}
 	ui.AddWindow(w)
 	drawn := w.GripIcon()
@@ -103,16 +103,16 @@ func TestWindow_GripDrawn(t *testing.T) {
 // A window that can't be resized shows no grip.
 func TestWindow_GripOnlyResizeable(t *testing.T) {
 	is := is.New(t)
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.ResizeGrip())
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.ResizeGrip())
 	is.True(w.Grip() == nil)
 }
 
-// filledBy returns the option of contents child fills, stretched over them.
-func filledBy(child widget.PreferredSizeLocateableWidget) widget.WindowOpt {
+// filledBy returns contents child fills, stretched over them.
+func filledBy(child widget.PreferredSizeLocateableWidget) *widget.Container {
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	child.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
 	c.AddChild(child)
-	return widget.WindowOpts.Contents(c)
+	return c
 }
 
 // Filled by a scroll view, whose content takes the presses over the view,
@@ -175,7 +175,7 @@ func TestWindow_EdgeTakesThePressAlone(t *testing.T) {
 // bar takes a press to its very corner, and drags the window.
 func TestWindow_MinimizedHasNoEdges(t *testing.T) {
 	is := is.New(t)
-	w, ui, drv := gripWindow(t, widget.WindowOpts.Title("Map"), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Draggable())
+	w, ui, drv := gripWindow(t, widget.NewContainer(), widget.WindowOpts.Title("Map"), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Draggable())
 	w.SetMinimized(true)
 	drv.Frames(2)
 	r := rectOf(w)
@@ -191,7 +191,7 @@ func TestWindow_MinimizedHasNoEdges(t *testing.T) {
 // it was.
 func TestWindow_ResizesWithinItsMinAndMaxSize(t *testing.T) {
 	is := is.New(t)
-	w, _, drv := gripWindow(t, widget.WindowOpts.MinSize(150, 100), widget.WindowOpts.MaxSize(260, 180))
+	w, _, drv := gripWindow(t, widget.NewContainer(), widget.WindowOpts.MinSize(150, 100), widget.WindowOpts.MaxSize(260, 180))
 	at := rectOf(w).Min
 	grip := func() image.Point { return w.Grip().Rect.Min.Add(image.Pt(1, 1)) }
 	drv.Drag(grip(), grip().Add(image.Pt(200, 200)), 2)
@@ -205,7 +205,7 @@ func TestWindow_ResizesWithinItsMinAndMaxSize(t *testing.T) {
 func TestWindow_GripWithoutALook(t *testing.T) {
 	is := is.New(t)
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
+	w := widget.NewWindow(contents, widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{}}
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)

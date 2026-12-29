@@ -44,8 +44,7 @@ func around(t *testing.T, middle widget.PreferredSizeLocateableWidget, view *wid
 // over content, with more options, between two buttons in a column.
 func newViewUI(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollContainerOpt) *viewUI {
 	t.Helper()
-	view := widget.NewScrollContainer(append([]widget.ScrollContainerOpt{widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100}))},
+	view := widget.NewScrollContainer(content, append([]widget.ScrollContainerOpt{widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100}))},
 		opts...)...)
 	return around(t, view, view, widget.DirectionVertical)
 }
@@ -203,8 +202,7 @@ func TestScrollContainer_GamepadMovesOnAtTheEnds(t *testing.T) {
 // button beside it at its start and its end.
 func TestScrollContainer_GamepadMovesOnAtTheSides(t *testing.T) {
 	is := is.New(t)
-	view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(newBlock(300, 50)), // 100 pixels to scroll across
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200})))
+	view := widget.NewScrollContainer(newBlock(300, 50), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200})))
 	v := around(t, view, view, widget.DirectionHorizontal)
 	v.view.Focus(true)
 	v.drv.Frames(1)
@@ -262,7 +260,7 @@ func TestScrollPane_ViewTakesTheFocusForItsScrollbars(t *testing.T) {
 	is.True(fs[0] == widget.Focuser(buttons[0]))
 	is.True(fs[len(fs)-1] == widget.Focuser(held.VerticalScrollbar()))
 
-	stepped := widget.NewScrollPane(widget.ScrollPaneOpts.Content(newBlock(100, 500)), widget.ScrollPaneOpts.MaxHeight(100),
+	stepped := widget.NewScrollPane(newBlock(100, 500), widget.ScrollPaneOpts.MaxHeight(100),
 		widget.ScrollPaneOpts.WheelStep(func() int { return 7 }))
 	v := around(t, stepped, stepped.View(), widget.DirectionVertical)
 	v.ui.SetFocusedWidget(v.before)

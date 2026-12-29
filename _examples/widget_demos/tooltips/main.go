@@ -71,7 +71,7 @@ func main() {
 				Position: widget.RowLayoutPositionCenter,
 			}),
 			widget.Opts.ToolTip(widget.NewToolTip(
-				widget.ToolTipOpts.Content(tooltipContainer),
+				tooltipContainer,
 				// Shown once the pointer rests on the button half a second.
 				widget.ToolTipOpts.Delay(500*time.Millisecond),
 				widget.ToolTipOpts.Offset(img.Point{-5, 5}),

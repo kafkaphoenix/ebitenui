@@ -24,7 +24,7 @@ func TestWidget_DisabledWithWhatHoldsIt(t *testing.T) {
 		widget.TextAreaOpts.HorizontalScrollbar(widget.ScrollbarAlways))
 	b := widget.NewButton(widget.ButtonOpts.Text("OK", nil, nil))
 	inside := widget.NewContainer()
-	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(inside))
+	sc := widget.NewScrollContainer(inside)
 	ui, _ := column(t, c, l, ta, b, sc)
 	for _, p := range []struct {
 		name         string

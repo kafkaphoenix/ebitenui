@@ -86,8 +86,7 @@ func TestWidget_APressAMotionTookLongPressesNothing(t *testing.T) {
 		{name: "a view scrolled", way: img.Pt(0, -12), hold: func(held widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
 			content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 			content.AddChild(held, newSimpleWidget(100, 200, nil))
-			return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80})))
+			return widget.NewScrollContainer(content, widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80})))
 		}},
 		{name: "a carousel's page swiped", way: img.Pt(-12, 0), hold: func(held widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
 			return widget.NewCarousel(widget.CarouselOpts.Pages(held, newSimpleWidget(100, 40, nil)), widget.CarouselOpts.NoArrows(),
@@ -131,8 +130,7 @@ func TestScrollContainer_ALongPressTakesTheFinger(t *testing.T) {
 	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	held := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40)))
 	content.AddChild(held, newSimpleWidget(100, 200, nil))
-	view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80})))
+	view := widget.NewScrollContainer(content, widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80})))
 	_, drv := column(t, view)
 	from := middle(held)
 	drv.Hold(from, held.GetWidget().LongPressDuration())

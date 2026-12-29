@@ -29,9 +29,8 @@ func BenchmarkScrollViews(b *testing.B) {
 				eimage.NewNineSliceColor(color.NRGBA{40 + 15*k, 120, 200, 255})),
 				widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(280, 40))))
 		}
-		root.AddChild(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
-				Idle: eimage.NewNineSliceColor(color.NRGBA{20, 20, 30, 255}), Mask: eimage.NewNineSliceColor(color.White)}),
+		root.AddChild(widget.NewScrollContainer(content, widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
+			Idle: eimage.NewNineSliceColor(color.NRGBA{20, 20, 30, 255}), Mask: eimage.NewNineSliceColor(color.White)}),
 			widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 200), widget.Opts.LayoutData(widget.GridLayoutData{MaxHeight: 200}))))
 	}
 	for range 4 {

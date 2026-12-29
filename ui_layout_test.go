@@ -50,7 +50,7 @@ func TestUI_Layout(t *testing.T) {
 
 	inScroll := box(50, 30)
 	scroll := widget.NewScrollContainer(
-		widget.ScrollContainerOpts.Content(column(box(50, 30), inScroll)),
+		column(box(50, 30), inScroll),
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Black), Mask: eimage.NewNineSliceColor(color.White)}),
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 40)),
 	)
@@ -72,7 +72,7 @@ func TestUI_Layout(t *testing.T) {
 
 	ui := &ebitenui.UI{KeyFocus: true, Container: column(box(60, 20), scroll, tabs, flip, list, area, own), PrimaryTheme: themes.GetBasicDarkTheme()}
 	inWindow := box(25, 25)
-	window := widget.NewWindow(widget.WindowOpts.Contents(column(inWindow)), widget.WindowOpts.Location(image.Rect(300, 200, 360, 260)))
+	window := widget.NewWindow(column(inWindow), widget.WindowOpts.Location(image.Rect(300, 200, 360, 260)))
 	ui.AddWindow(window)
 
 	ui.Layout(400, 600)
@@ -101,7 +101,7 @@ func TestUI_LayoutPlacesAnchoredWindows(t *testing.T) {
 	is := is.New(t)
 
 	inside := box(60, 40)
-	window := widget.NewWindow(widget.WindowOpts.Contents(column(inside)), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
+	window := widget.NewWindow(column(inside), widget.WindowOpts.Centered(), widget.WindowOpts.Dynamic())
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
 	ui.AddWindow(window)
 
@@ -354,8 +354,7 @@ func TestUI_AViewsContentGrown(t *testing.T) {
 			is := is.New(t)
 			layout := &countedLayout{Layouter: c.layout}
 			content := column(box(40, 20))
-			view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-				widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Black), Mask: eimage.NewNineSliceColor(color.White)}))
+			view := widget.NewScrollContainer(content, widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Black), Mask: eimage.NewNineSliceColor(color.White)}))
 			root := widget.NewContainer(widget.ContainerOpts.Layout(layout))
 			root.AddChild(view, widget.NewText(widget.TextOpts.TextLabel("two\nlines")))
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
@@ -371,7 +370,7 @@ func TestUI_AViewsContentGrown(t *testing.T) {
 
 // windowOf returns a window of contents at 10, 10, 100 by 180 pixels.
 func windowOf(contents *widget.Container) *widget.Window {
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents))
+	w := widget.NewWindow(contents)
 	w.SetLocation(image.Rect(10, 10, 110, 190))
 	return w
 }

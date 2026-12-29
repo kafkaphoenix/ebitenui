@@ -23,7 +23,7 @@ func newMaskedScroll() *widget.ScrollContainer {
 // see-through, it draws through its images (an opaque color's needs none).
 func newScrollIn(content widget.PreferredSizeLocateableWidget) *widget.ScrollContainer {
 	return widget.NewScrollContainer(
-		widget.ScrollContainerOpts.Content(content),
+		content,
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{
 			Idle: eimage.NewNineSliceColor(color.Transparent),
 			Mask: eimage.NewNineSliceColor(color.NRGBA{255, 255, 255, 128}),
@@ -88,7 +88,7 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 		return c
 	}
 	inWindow, inTitle := newMaskedScroll(), newMaskedScroll()
-	window := widget.NewWindow(widget.WindowOpts.Contents(holding(inWindow)), widget.WindowOpts.TitleBar(holding(inTitle), 60),
+	window := widget.NewWindow(holding(inWindow), widget.WindowOpts.TitleBar(holding(inTitle), 60),
 		widget.WindowOpts.Location(image.Rect(0, 0, 200, 200)))
 	ui.AddWindow(window)
 	frame()
@@ -121,8 +121,7 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 // back the images it drew through: it clips from then on.
 func TestBuffers_GivenBackForAnOpaqueMask(t *testing.T) {
 	is := is.New(t)
-	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200)))),
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50))) // its theme's lists' look
+	sc := widget.NewScrollContainer(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 200))), widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50))) // its theme's lists' look
 	themed := func(mask color.Color) *widget.Theme {
 		th := themes.GetBasicDarkTheme()
 		th.ListTheme.ScrollContainerImage = &widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.Transparent), Mask: eimage.NewNineSliceColor(mask)}
@@ -197,12 +196,10 @@ func TestBuffers_HoldersOfOtherWidgetsPassItOn(t *testing.T) {
 	}
 	button := widget.NewButton(widget.ButtonOpts.Content(in[0]))
 	labeled := widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("open"))
-	combo := widget.NewComboButton(labeled, widget.ComboButtonOpts.Content(in[1]))
-	comboButton := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(in[2])), widget.ComboButtonOpts.Content(widget.NewContainer()))
-	selectCombo := widget.NewSelectComboButton(widget.SelectComboButtonOpts.ComboButtonOpts(labeled, widget.ComboButtonOpts.Content(in[3])),
-		widget.SelectComboButtonOpts.EntryLabelFunc(label))
-	listCombo := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[4] }))
+	combo := widget.NewComboButton(in[1], labeled)
+	comboButton := widget.NewComboButton(widget.NewContainer(), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(in[2])))
+	selectCombo := widget.NewSelectComboButton(in[3], label, widget.SelectComboButtonOpts.ComboButtonOpts(labeled))
+	listCombo := widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[4] }))
 	size := widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 60)))
 	entries := widget.NewList(widget.ListOpts.Entries([]any{"a"}), size,
 		widget.ListOpts.EntryWidgetFunc(func(any) widget.PreferredSizeLocateableWidget { return in[5] }))

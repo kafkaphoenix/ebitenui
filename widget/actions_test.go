@@ -117,7 +117,7 @@ func TestSlider_TakesActions(t *testing.T) {
 func TestListComboButton_TakesActions(t *testing.T) {
 	is := is.New(t)
 
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a", "b", "c"}))
 	update := func(acts ...widget.Action) *widget.Actions { // drawn without validating, which closes it
 		a := given(acts...)
 		l.Update(&widget.UpdateObject{Actions: a})
@@ -165,8 +165,7 @@ func TestListComboButton_TakesActions(t *testing.T) {
 		l.SetContentVisible(false)
 	}
 
-	off := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-		widget.ListComboButtonOpts.DisableDefaultKeys(true))
+	off := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.DisableDefaultKeys(true))
 	off.Focus(true)
 	a = given(widget.ActionActivate)
 	off.Update(&widget.UpdateObject{Actions: a})

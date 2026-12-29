@@ -405,8 +405,7 @@ func TestPrompt_HeldInAViewScrolled(t *testing.T) {
 		widget.PromptOpts.ActivatedHandler(func(*widget.PromptActivatedEventArgs) { told++ }))
 	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	content.AddChild(p, newSimpleWidget(100, 200, nil))
-	_, drv := column(t, widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80}))))
+	_, drv := column(t, widget.NewScrollContainer(content, widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 80}))))
 	at := middle(p)
 	drv.Hold(at, 2)
 	is.True(p.HoldProgress() > 0)

@@ -125,7 +125,7 @@ func TestWindow_TransitionStill(t *testing.T) {
 // newTransitionWindow returns a window with transition tr, placed at
 // transitionPlace.
 func newTransitionWindow(tr widget.WindowTransition) *widget.Window {
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Transition(tr))
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Transition(tr))
 	w.SetLocation(transitionPlace)
 	return w
 }

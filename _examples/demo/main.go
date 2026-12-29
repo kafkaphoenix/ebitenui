@@ -294,9 +294,9 @@ func newPageContentContainer() *widget.Container {
 		)))
 }
 
-func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntryLabelFunc, entryLabel widget.ListEntryLabelFunc,
+func newListComboButton(entries []any, buttonLabel, entryLabel func(e any) string,
 	res *uiResources) *widget.ListComboButton {
-	return widget.NewListComboButton(
+	return widget.NewListComboButton(buttonLabel,
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{
 			Image:       res.comboButton.image,
@@ -314,8 +314,7 @@ func newListComboButton(entries []any, buttonLabel widget.SelectComboButtonEntry
 			EntryFace:        res.list.face,
 			EntryColor:       res.list.entry,
 			EntryTextPadding: res.list.entryPadding,
-		}),
-		widget.ListComboButtonOpts.EntryLabelFunc(buttonLabel, entryLabel))
+		}), widget.ListComboButtonOpts.ListEntryLabelFunc(entryLabel))
 }
 
 func newList(entries []any, res *uiResources, widgetOpts ...widget.Opt) *widget.List {

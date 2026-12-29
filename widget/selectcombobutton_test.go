@@ -61,7 +61,10 @@ func TestSelectComboButton_ContentVisible_Programmatic(t *testing.T) {
 func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *widget.SelectComboButton {
 	t.Helper()
 
-	b := widget.NewSelectComboButton(append(opts,
+	b := widget.NewSelectComboButton(newButton(), func(e any) string {
+		result, _ := e.(string)
+		return "label " + result
+	}, append(opts,
 		widget.SelectComboButtonOpts.ComboButtonOpts(
 			widget.ComboButtonOpts.ButtonOpts(
 				widget.ButtonOpts.Image(&widget.ButtonImage{
@@ -76,12 +79,7 @@ func newSelectComboButton(t *testing.T, opts ...widget.SelectComboButtonOpt) *wi
 					Disabled: color.Transparent,
 				}),
 			),
-			widget.ComboButtonOpts.Content(newButton()),
 		),
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string {
-			result, _ := e.(string)
-			return "label " + result
-		}),
 	)...)
 
 	b.GetWidget().Queue().Run()
@@ -107,10 +105,8 @@ func TestSelectComboButton_SetLabel(t *testing.T) {
 func TestSelectComboButton_EntryLabelKept(t *testing.T) {
 	is := is.New(t)
 
-	b := widget.NewSelectComboButton(
-		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Choose")),
-			widget.ComboButtonOpts.Content(widget.NewContainer())),
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Color: " + label(e) }))
+	b := widget.NewSelectComboButton(widget.NewContainer(), func(e any) string { return "Color: " + label(e) },
+		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Choose"))))
 	b.SetSelectedEntry("Teal") // before its first frame
 	is.Equal(b.Label(), "Color: Teal")
 	ui, drv := column(t, b)
