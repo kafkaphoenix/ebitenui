@@ -324,6 +324,9 @@ func (x *GlyphCache) Glyphs(s string, face text.Face, layout text.LayoutOptions)
 // Len returns how many texts the cache holds laid out.
 func (x *GlyphCache) Len() int { return len(x.texts) }
 
+// HexColor is the color a [color] tag's value writes.
+var HexColor = hexColor
+
 // UIState is what a UI's widgets share, for tests of widgets in no
 // ebitenui.UI.
 type UIState = uiState
