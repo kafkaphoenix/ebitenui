@@ -127,7 +127,6 @@ type Window struct {
 	blockLower     bool
 	pressRect      image.Rectangle // where the window was placed as the press dragging or resizing it began
 	edges          [3]input.Layer  // a resizeable window's right and bottom edges and its corner, over its contents
-	init           *multiOnce
 
 	// The transition in and out, if any (see window_transition.go).
 	transition      *WindowTransition
@@ -138,6 +137,8 @@ type Window struct {
 	pressSeen       bool        // a press seen shown, by a window closing on a click
 	open            bool        // opened by its UI and not closed since: closed, it tells it once
 	remove          func()      // removes the window from its UI, once out
+
+	placing []func() // Location's and Size's, run once the window is built, after MinSize's and MaxSize's
 }
 
 // WindowOpt is an option of NewWindow: it configures the window.
@@ -160,17 +161,19 @@ func NewWindow(opts ...WindowOpt) *Window {
 		ResizeEvent:    &event.Event{},
 		ClosedEvent:    &event.Event{},
 		MinimizedEvent: &event.Event{},
-		init:           &multiOnce{},
 		blockLower:     true,
 	}
-	w.init.Append(w.createWidget)
 	for _, o := range opts {
 		o(w)
 	}
 
 	w.Validate()
 
-	w.init.Do()
+	w.createWidget()
+	for _, place := range w.placing {
+		place()
+	}
+	w.placing = nil
 	return w
 }
 
@@ -383,7 +386,7 @@ func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
 // MinSize and MaxSize.
 func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 	return func(w *Window) {
-		w.init.Append(func() { w.SetLocation(rect) })
+		w.placing = append(w.placing, func() { w.SetLocation(rect) })
 	}
 }
 
@@ -392,7 +395,7 @@ func (o WindowOptions) Location(rect image.Rectangle) WindowOpt {
 // its size alone.
 func (o WindowOptions) Size(width, height int) WindowOpt {
 	return func(w *Window) {
-		w.init.Append(func() {
+		w.placing = append(w.placing, func() {
 			at := w.placeRect().Min
 			w.SetLocation(image.Rectangle{Min: at, Max: at.Add(image.Pt(width, height))})
 		})
@@ -431,7 +434,6 @@ func (w *Window) SetLocation(rect image.Rectangle) {
 // theme, in a UI or after UI.ThemeWindow, the window placed at that size
 // shows its contents whole.
 func (w *Window) PreferredSize() (int, int) {
-	w.init.Do()
 	s := w.bounded(image.Pt(w.container.PreferredSize()))
 	return s.X, s.Y
 }
@@ -478,7 +480,6 @@ func (w *Window) inUI() bool {
 // SetOpacity sets the opacity the window, its title bar and contents, is
 // drawn at, from 0, invisible, to 1, opaque.
 func (w *Window) SetOpacity(opacity float32) {
-	w.init.Do()
 	if c, ok := w.container.(*Container); ok {
 		c.SetOpacity(opacity)
 	}
@@ -487,7 +488,6 @@ func (w *Window) SetOpacity(opacity float32) {
 // SetShader sets the shader the window, its title bar and contents, is drawn
 // through; nil draws it directly.
 func (w *Window) SetShader(shader *ContainerShader) {
-	w.init.Do()
 	if c, ok := w.container.(*Container); ok {
 		c.SetShader(shader)
 	}
@@ -758,7 +758,6 @@ func (w *Window) fitContents() {
 // Update updates the window's contents, moves or resizes it as dragged,
 // closes it on a click as its CloseMode says, and runs its transition.
 func (w *Window) Update(updObj *UpdateObject) {
-	w.init.Do()
 	w.container.Update(updObj)
 	w.closeOnClick()
 	w.followPointer()

@@ -36,7 +36,6 @@ type Checkbox struct {
 	definedParams  CheckboxParams
 	computedParams CheckboxParams
 
-	init              *multiOnce
 	widget            *Widget
 	widgetOpts        []Opt
 	triState          bool
@@ -104,7 +103,6 @@ func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 		StateChangedEvent: &event.Event{},
 		spacing:           8,
 		order:             CheckboxFirst,
-		init:              &multiOnce{},
 	}
 
 	for _, o := range opts {
@@ -120,7 +118,6 @@ func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 // defaults. It panics without an Unchecked or Checked image, or a Greyed
 // one for a tri-state checkbox, or if a checkbox not tri-state is greyed.
 func (c *Checkbox) Validate() {
-	c.init.Do()
 	c.populateComputedParams()
 
 	if c.computedParams.Image.Checked == nil {
@@ -311,14 +308,12 @@ func (c *Checkbox) getStateChangedEvent() *event.Event {
 
 // GetWidget returns the checkbox's widget.
 func (c *Checkbox) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // PreferredSize is the size of the box, and with a label the label's beside
 // it, Spacing apart: at least its widget's minimum size.
 func (c *Checkbox) PreferredSize() (int, int) {
-	c.init.Do()
 	if c.computedParams.Image == nil { // not validated yet, as before it joins a UI
 		c.populateComputedParams()
 	}
@@ -346,7 +341,6 @@ func (c *Checkbox) boxSize() (int, int) {
 // it; with one, the box keeps its size, centered on the height, the label
 // beside it, Spacing apart, before it with LabelFirst.
 func (c *Checkbox) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	c.widget.Rect = rect
 	c.place()
 }
@@ -373,19 +367,15 @@ func (c *Checkbox) place() {
 
 // SetupInputLayer adds no input layer: the checkbox has none of its own.
 func (c *Checkbox) SetupInputLayer(_ *input.Layers) {
-	c.init.Do()
 }
 
 // RequestRelayout does nothing: the checkbox places its box and label as it
 // is placed (SetLocation).
 func (c *Checkbox) RequestRelayout() {
-	c.init.Do()
 }
 
 // Render draws the checkbox's image for its state, and its label.
 func (c *Checkbox) Render(screen *ebiten.Image) {
-	c.init.Do()
-
 	c.widget.Render(screen)
 	box := c.widget.Rect
 	if c.label != nil {
@@ -400,8 +390,6 @@ func (c *Checkbox) Render(screen *ebiten.Image) {
 // Update updates the checkbox's widget, and clicks it by the Press command
 // while it has the focus.
 func (c *Checkbox) Update(updObj *UpdateObject) {
-	c.init.Do()
-
 	c.widget.Update(updObj)
 	c.handleDefaultInput()
 }
@@ -417,7 +405,6 @@ func (c *Checkbox) handleDefaultInput() {
 
 // Focus gives the checkbox the focus, or takes it away.
 func (c *Checkbox) Focus(focused bool) {
-	c.init.Do()
 	if focused != c.focused { // a change of the focus only
 		c.GetWidget().FireFocusEvent(c, focused, img.Point{-1, -1})
 	}
@@ -440,7 +427,6 @@ func (c *Checkbox) TabOrder() int {
 // to checked, then to greyed if tri-state, then to unchecked. A disabled
 // checkbox doesn't change.
 func (c *Checkbox) Click() {
-	c.init.Do()
 	if !c.widget.IsDisabled() {
 		c.SetState(c.state.Advance(c.triState))
 	}

@@ -129,7 +129,6 @@ type Checklist struct {
 	drawOpts ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *multiOnce
 	widget     *Widget
 }
 
@@ -182,14 +181,13 @@ func NewChecklist(opts ...ChecklistOpt) *Checklist {
 		hover:            -1,
 		pressed:          -1,
 		focused:          -1,
-		init:             &multiOnce{},
 	}
-	c.init.Append(c.createWidget)
 	for _, o := range opts {
 		o(c)
 	}
 	c.current, c.complete = c.findCurrent(), c.findComplete()
 	c.tickable = c.countTickable()
+	c.createWidget()
 	return c
 }
 
@@ -316,7 +314,6 @@ func (c *Checklist) Items() []ChecklistItem { return slices.Clone(c.items) }
 
 // SetItems replaces the items.
 func (c *Checklist) SetItems(items []ChecklistItem) {
-	c.init.Do()
 	clear(c.items)
 	c.items = append(c.items[:0], items...)
 	c.hover, c.pressed = -1, -1
@@ -325,14 +322,12 @@ func (c *Checklist) SetItems(items []ChecklistItem) {
 
 // AddItem adds item at the end.
 func (c *Checklist) AddItem(item ChecklistItem) {
-	c.init.Do()
 	c.items = append(c.items, item)
 	c.refresh()
 }
 
 // RemoveItem removes item i.
 func (c *Checklist) RemoveItem(i int) {
-	c.init.Do()
 	if i < 0 || i >= len(c.items) {
 		return
 	}
@@ -346,7 +341,6 @@ func (c *Checklist) RemoveItem(i int) {
 
 // SetItem replaces item i, telling of a change of its state.
 func (c *Checklist) SetItem(i int, item ChecklistItem) {
-	c.init.Do()
 	if i < 0 || i >= len(c.items) || c.items[i] == item {
 		return
 	}
@@ -380,7 +374,6 @@ func (c *Checklist) SetDetail(i int, detail string) {
 // Toggle ticks item i if it isn't done, else unticks it, as the player
 // does a tickable item.
 func (c *Checklist) Toggle(i int) {
-	c.init.Do()
 	if i < 0 || i >= len(c.items) {
 		return
 	}
@@ -394,7 +387,6 @@ func (c *Checklist) Toggle(i int) {
 // SetTitle sets the title shown above the items; "" shows none, unless
 // the progress shows.
 func (c *Checklist) SetTitle(title string) {
-	c.init.Do()
 	if title != c.title {
 		c.title = title
 		c.refresh()
@@ -543,20 +535,17 @@ func (c *Checklist) shown(i int) bool {
 
 // GetWidget returns the checklist's widget.
 func (c *Checklist) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // SetLocation places the checklist in rect.
 func (c *Checklist) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	c.widget.Rect = rect
 }
 
 // Validate takes the look from the options, then the theme, then the
 // theme's face and text color, and draws the marks not given.
 func (c *Checklist) Validate() {
-	c.init.Do()
 	c.computedParams = c.computeParams()
 	p := c.computedParams
 	m := (*p.Face).Metrics()
@@ -744,7 +733,6 @@ func (c *Checklist) layout() {
 // PreferredSize is the title's line and the rows shown, as wide as the
 // widest, or MaxWidth.
 func (c *Checklist) PreferredSize() (int, int) {
-	c.init.Do()
 	c.layout()
 	return c.widget.atLeastMin(c.prefW, c.prefH)
 }
@@ -787,7 +775,6 @@ func (c *Checklist) nextFocusable(from, dir int) int {
 // and moves through and ticks the tickable items by the keys and a gamepad
 // while it has the focus.
 func (c *Checklist) Update(updObj *UpdateObject) {
-	c.init.Do()
 	c.layout()
 	c.widget.Update(updObj)
 	hover := -1
@@ -827,7 +814,6 @@ func (c *Checklist) handleKeys(actions *Actions) {
 // current, its mark on its first line, its label, struck through when
 // done with StrikeDone, and its detail at its end.
 func (c *Checklist) Render(screen *ebiten.Image) {
-	c.init.Do()
 	c.layout()
 	c.widget.Render(screen)
 	p := c.computedParams
@@ -930,7 +916,6 @@ func (c *Checklist) background(i int) *image.NineSlice {
 // Focus focuses the checklist, on its first tickable item shown unless
 // the focus was on one.
 func (c *Checklist) Focus(focused bool) {
-	c.init.Do()
 	if focused != c.hasFocus { // a change of the focus only
 		c.widget.FireFocusEvent(c, focused, img.Point{-1, -1})
 	}

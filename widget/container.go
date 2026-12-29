@@ -27,7 +27,6 @@ type Container struct {
 
 	closeEphemeralWindows bool
 
-	init     *multiOnce
 	widget   *Widget
 	children []PreferredSizeLocateableWidget
 
@@ -71,16 +70,13 @@ type PreferredSizeLocateableWidget interface {
 
 // NewContainer makes a container with the given options.
 func NewContainer(opts ...ContainerOpt) *Container {
-	c := &Container{
-		init: &multiOnce{},
-	}
-
-	c.init.Append(c.createWidget)
+	c := &Container{}
 
 	for _, o := range opts {
 		o(c)
 	}
 
+	c.createWidget()
 	return c
 }
 
@@ -123,8 +119,6 @@ func (c *Container) addChildInit(child PreferredSizeLocateableWidget) {
 // them if it is validated, and asks for a layout; it panics on a nil child.
 // It returns a function taking them out again.
 func (c *Container) AddChild(children ...PreferredSizeLocateableWidget) RemoveChildFunc {
-	c.init.Do()
-
 	for _, child := range children {
 		if child == nil {
 			panic("Container: cannot add a nil child.")
@@ -260,8 +254,6 @@ func (c *Container) takesPointerAt(x, y int) bool {
 // RequestRelayout marks the container and its children to be laid out again
 // before they are next drawn.
 func (c *Container) RequestRelayout() {
-	c.init.Do()
-
 	c.layoutDirty = true
 
 	for _, ch := range c.children {
@@ -273,14 +265,12 @@ func (c *Container) RequestRelayout() {
 
 // GetWidget returns the container's widget.
 func (c *Container) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // PreferredSize is its layout's preferred size for its children, at least
 // its background's least size and its widget's minimum size.
 func (c *Container) PreferredSize() (int, int) {
-	c.init.Do()
 	w, h := 0, 0
 
 	// Start with the background image min size if one is set
@@ -306,7 +296,6 @@ func (c *Container) PreferredSize() (int, int) {
 // SetLocation places the container in rect, laying it out again as its
 // place changes.
 func (c *Container) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	if c.widget.Rect != rect {
 		c.widget.Rect = rect
 		c.RequestRelayout()
@@ -322,7 +311,6 @@ func (c *Container) isValidated() bool {
 // Validate takes the container's background, its own or its theme's, and
 // validates its children.
 func (c *Container) Validate() {
-	c.init.Do()
 	c.takeBackground()
 
 	for idx := range c.children {
@@ -334,7 +322,6 @@ func (c *Container) Validate() {
 // SetBackgroundImage sets the image drawn behind the container's children;
 // nil takes a panel's or a tab's theme's, as Validate does.
 func (c *Container) SetBackgroundImage(image *image.NineSlice) {
-	c.init.Do()
 	c.definedParams.BackgroundImage = image
 	c.takeBackground()
 	c.widget.markChanged()
@@ -370,8 +357,6 @@ func tabBackground(t *Theme) *image.NineSlice {
 // Render draws the container's background and its children shown, laid out
 // first if asked; a hidden container draws nothing.
 func (c *Container) Render(screen *ebiten.Image) {
-	c.init.Do()
-
 	if !c.widget.IsVisible() {
 		return
 	}
@@ -407,8 +392,6 @@ func (c *Container) renderContent(screen *ebiten.Image) {
 // Update updates the container's widget and its children, and passes on to
 // the UI the ephemeral windows to close as a child is taken out.
 func (c *Container) Update(updObj *UpdateObject) {
-	c.init.Do()
-
 	c.widget.Update(updObj)
 
 	for _, ch := range c.children {
@@ -434,8 +417,6 @@ func (c *Container) doLayout() {
 // layer of its own for a focusable child that raises it
 // (Widget.ElevateLayer).
 func (c *Container) SetupInputLayer(layers *input.Layers) {
-	c.init.Do()
-
 	for idx, ch := range c.children {
 		if v, ok := ch.(Focuser); ok {
 			if w := v.GetWidget(); w.ElevateLayer {
@@ -543,7 +524,6 @@ func appendDropTarget(to []HasWidget, w HasWidget) []HasWidget {
 // shown there, as deep as they hold widgets, or the container itself; nil
 // off it.
 func (c *Container) WidgetAt(x int, y int) HasWidget {
-	c.init.Do()
 	if !c.widget.In(x, y) {
 		return nil
 	}

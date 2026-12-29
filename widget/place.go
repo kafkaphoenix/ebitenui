@@ -25,7 +25,6 @@ func PlaceChildren(w any) {
 // PlaceChildren lays the container's children out, and theirs, as it
 // does before it draws them.
 func (c *Container) PlaceChildren() {
-	c.init.Do()
 	c.doLayout()
 	for _, ch := range c.children {
 		PlaceChildren(ch)
@@ -35,21 +34,18 @@ func (c *Container) PlaceChildren() {
 // PlaceChildren places the content where it is scrolled to, and its
 // children.
 func (s *ScrollContainer) PlaceChildren() {
-	s.init.Do()
 	s.placeContent()
 	PlaceChildren(s.content)
 }
 
 // PlaceChildren places the page shown, and its children.
 func (f *FlipBook) PlaceChildren() {
-	f.init.Do()
 	f.container.PlaceChildren()
 }
 
 // PlaceChildren places the tab buttons and the tab shown, and their
 // children, then fits the strip to the buttons as placed.
 func (t *TabBook) PlaceChildren() {
-	t.init.Do()
 	t.container.PlaceChildren()
 	t.fitStrip()
 }
@@ -57,28 +53,24 @@ func (t *TabBook) PlaceChildren() {
 // PlaceChildren places the view and the scrollbars, and the content, then
 // fits the scrollbars to the content as placed.
 func (p *ScrollPane) PlaceChildren() {
-	p.init.Do()
 	p.container.PlaceChildren()
 	p.fit()
 }
 
 // PlaceChildren places the text area's scroll pane and its text.
 func (t *TextArea) PlaceChildren() {
-	t.init.Do()
 	t.container.PlaceChildren()
 }
 
 // PlaceChildren places the list's scroll pane and rows, and the rows in
 // view's entries, then fits the arrows or the pages to the view as placed.
 func (l *List) PlaceChildren() {
-	l.init.Do()
 	l.container.PlaceChildren()
 	l.fitView()
 }
 
 // PlaceChildren places the open content under the button, and its children.
 func (c *ComboButton) PlaceChildren() {
-	c.init.Do()
 	if c.content != nil && c.contentVisible {
 		c.relayoutContent()
 		PlaceChildren(c.content)
@@ -87,20 +79,17 @@ func (c *ComboButton) PlaceChildren() {
 
 // PlaceChildren places the open content, as its combo button does.
 func (s *SelectComboButton) PlaceChildren() {
-	s.init.Do()
 	s.button.PlaceChildren()
 }
 
 // PlaceChildren places the open list, as its combo button does.
 func (l *ListComboButton) PlaceChildren() {
-	l.init.Do()
 	l.button.PlaceChildren()
 }
 
 // PlaceChildren places a multiline input's lines and their scrollbar, and
 // once more as the scrollbar shows or hides, the lines wrapping beside it.
 func (t *TextInput) PlaceChildren() {
-	t.init.Do()
 	if t.pane == nil {
 		return
 	}
@@ -122,7 +111,6 @@ func (r *listRows) PlaceChildren() {
 // one at its anchor on the screen its UI lays out on, and places its
 // contents.
 func (w *Window) PlaceChildren() {
-	w.init.Do()
 	w.fitContents()
 	if s := w.container.GetWidget().uiStateOf(); s != nil {
 		w.anchor(s.screen)

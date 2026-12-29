@@ -62,7 +62,6 @@ type Loading struct {
 	dotOpts ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *multiOnce
 	widget     *Widget
 }
 
@@ -96,13 +95,12 @@ func NewLoading(opts ...LoadingOpt) *Loading {
 		position: TextPositionStart,
 		period:   time.Second,
 		tipEvery: 5 * time.Second,
-		init:     &multiOnce{},
 	}
 	l.place = func(opts *ebiten.DrawImageOptions) { opts.GeoM.Translate(float64(l.at.X), float64(l.at.Y)) }
-	l.init.Append(l.createWidget)
 	for _, o := range opts {
 		o(l)
 	}
+	l.createWidget()
 	return l
 }
 
@@ -184,20 +182,17 @@ func (o LoadingOptions) TipColor(c color.Color) LoadingOpt {
 
 // GetWidget returns the loading indicator's widget.
 func (l *Loading) GetWidget() *Widget {
-	l.init.Do()
 	return l.widget
 }
 
 // SetLocation places the loading indicator in rect.
 func (l *Loading) SetLocation(rect img.Rectangle) {
-	l.init.Do()
 	l.widget.Rect = rect
 }
 
 // Validate takes the look from the options, then the theme, and else
 // defaults: a translucent white track, a white band and dots.
 func (l *Loading) Validate() {
-	l.init.Do()
 	p := LoadingParams{}
 	if theme := l.widget.GetTheme(); theme != nil {
 		if t := theme.LoadingTheme; t != nil {
@@ -251,7 +246,6 @@ func (l *Loading) makeDot() {
 
 // PreferredSize is the indicator's size, and its tips' under it.
 func (l *Loading) PreferredSize() (int, int) {
-	l.init.Do()
 	w, h := l.indicatorSize(0)
 	if l.tip != nil {
 		tw, th := l.tip.PreferredSize()
@@ -316,7 +310,6 @@ func (l *Loading) tipIndex() int {
 // Update moves the animation an update on, telling UI.Changed as what it
 // draws changes; hidden, it moves nothing.
 func (l *Loading) Update(updObj *UpdateObject) {
-	l.init.Do()
 	l.widget.Update(updObj)
 	if !l.widget.IsVisible() { // paused while hidden
 		return
@@ -344,7 +337,6 @@ func (l *Loading) Update(updObj *UpdateObject) {
 // Render draws the bar or the spinner where it has got to, and the tip
 // shown under it.
 func (l *Loading) Render(screen *ebiten.Image) {
-	l.init.Do()
 	l.widget.Render(screen)
 	ir := l.indicatorRect()
 	if l.spinner {

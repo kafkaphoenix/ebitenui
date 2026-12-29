@@ -43,7 +43,6 @@ type ScrollContainer struct {
 	wheelStep           func() int  // the pixels a notch of the wheel scrolls; nil for a third of the view
 	focusAt             float64     // where a widget the focus moves to goes down the view, as ScrollVisible's p; below 0, as little a scroll as shows it
 
-	init      *multiOnce
 	widget    *Widget
 	renderBuf *image.MaskedRenderBuffer
 }
@@ -118,13 +117,9 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 		ScrollMovedEvent: &event.Event{},
 		focusAt:          -1,
 
-		init: &multiOnce{},
-
 		renderBuf: image.NewMaskedRenderBuffer(),
 	}
 	s.focus.s = s
-
-	s.init.Append(s.createWidget)
 
 	for _, o := range opts {
 		o(s)
@@ -134,6 +129,7 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 		s.padding = &Insets{}
 	}
 
+	s.createWidget()
 	return s
 }
 
@@ -144,7 +140,6 @@ func (s *ScrollContainer) Validate() {
 	if s.content == nil {
 		panic("ScrollContainer: Content is required.")
 	}
-	s.init.Do()
 	// Without images of its own, a scroll container looks like its
 	// theme's lists.
 	s.image = s.definedImage
@@ -230,20 +225,17 @@ func (o ScrollContainerOptions) StretchContentWidth() ScrollContainerOpt {
 
 // GetWidget returns the scroll container's widget.
 func (s *ScrollContainer) GetWidget() *Widget {
-	s.init.Do()
 	return s.widget
 }
 
 // SetLocation places the scroll container in rect.
 func (s *ScrollContainer) SetLocation(rect img.Rectangle) {
-	s.init.Do()
 	s.widget.Rect = rect
 }
 
 // PreferredSize is the content's preferred size with the padding, at least
 // its widget's minimum size.
 func (s *ScrollContainer) PreferredSize() (int, int) {
-	s.init.Do()
 	w, h := s.content.PreferredSize()
 	s.told = img.Pt(w, h)
 	return s.widget.atLeastMin(w+s.padding.Dx(), h+s.padding.Dy())
@@ -252,8 +244,6 @@ func (s *ScrollContainer) PreferredSize() (int, int) {
 // SetupInputLayer adds an input layer over the view for the content, and
 // the content's own; a hidden scroll container adds none.
 func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
-	s.init.Do()
-
 	if s.widget.IsVisible() {
 		if s.contentLayer.RectFunc == nil { // made once, kept from frame to frame
 			s.contentLayer = input.Layer{
@@ -275,8 +265,6 @@ func (s *ScrollContainer) SetupInputLayer(layers *input.Layers) {
 // Render draws the scroll container's image and its content, scrolled,
 // within the view.
 func (s *ScrollContainer) Render(screen *ebiten.Image) {
-	s.init.Do()
-
 	s.clampScroll()
 
 	s.widget.Render(screen)
@@ -289,8 +277,6 @@ func (s *ScrollContainer) Render(screen *ebiten.Image) {
 // Update updates the scroll container's drag and its content, and scrolls
 // by the keys and a gamepad while the view holds the focus.
 func (s *ScrollContainer) Update(updObj *UpdateObject) {
-	s.init.Do()
-
 	s.widget.Update(updObj)
 
 	s.updateDrag()
@@ -308,7 +294,6 @@ func (s *ScrollContainer) Update(updObj *UpdateObject) {
 // GetFocusers returns the widgets in the content that take the focus; with
 // none, the view itself while the content overflows it (Focus).
 func (s *ScrollContainer) GetFocusers() []Focuser {
-	s.init.Do()
 	result := appendFocusers(nil, s.content)
 	if len(result) == 0 && s.overflows() {
 		result = appendFocusers(result, &s.focus) // as any focuser: shown, enabled, in the focus order
@@ -417,7 +402,6 @@ func (s *ScrollContainer) placeContent() {
 // ViewRect returns the view's rectangle on the screen: the scroll
 // container's, less its padding.
 func (s *ScrollContainer) ViewRect() img.Rectangle {
-	s.init.Do()
 	return s.padding.Apply(s.widget.Rect)
 }
 
@@ -434,7 +418,6 @@ func (s *ScrollContainer) ContentRect() img.Rectangle {
 // stops at them. It lays the content out first, changed just before too;
 // a w outside the content changes nothing.
 func (s *ScrollContainer) ScrollVisible(w HasWidget, p float64) {
-	s.init.Do()
 	if !s.contains(w.GetWidget()) {
 		return
 	}
@@ -466,7 +449,6 @@ func (s *ScrollContainer) scrollFor(rect img.Rectangle, p float64) (left, top fl
 // top wins where they don't both fit. Not laid out yet, it scrolls nothing
 // and reports so.
 func (s *ScrollContainer) showRows(top, bottom int) bool {
-	s.init.Do()
 	view := s.ViewRect().Dy()
 	if view <= 0 {
 		return false
@@ -581,7 +563,6 @@ func (s *ScrollContainer) fling(spanX, spanY int) {
 // ScrollBy scrolls the view dx pixels right and dy down, within the
 // content, as a page key or a gamepad's stick does.
 func (s *ScrollContainer) ScrollBy(dx, dy float64) {
-	s.init.Do()
 	spanX, spanY := s.scrollSpan()
 	if s.scrollTo(s.ScrollLeft*float64(spanX)+dx, s.ScrollTop*float64(spanY)+dy, spanX, spanY) {
 		s.widget.markChanged()
@@ -631,7 +612,6 @@ func ScrollIntoView(w HasWidget) {
 // returns where rect shows within the view once the content is laid out
 // again.
 func (s *ScrollContainer) show(rect img.Rectangle) img.Rectangle {
-	s.init.Do()
 	spanX, spanY := s.scrollSpan()
 	left, top := s.ScrollLeft, s.ScrollTop
 	toLeft, toTop := s.scrollFor(rect, s.focusAt)

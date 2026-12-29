@@ -52,7 +52,6 @@ type Slider struct {
 
 	ChangedEvent *event.Event
 
-	init      *multiOnce
 	widget    *Widget
 	handle    *Button
 	trackTint ebiten.ColorScale // the track drawn tinted, as a color picker's brightness track: the identity by default
@@ -131,11 +130,7 @@ func NewSlider(opts ...SliderOpt) *Slider {
 		Current: notGiven,
 
 		ChangedEvent: &event.Event{},
-
-		init: &multiOnce{},
 	}
-
-	s.init.Append(s.createWidget)
 
 	for _, o := range opts {
 		o(s)
@@ -145,13 +140,13 @@ func NewSlider(opts ...SliderOpt) *Slider {
 	}
 	s.lastCurrent = s.Current // where it starts: no change to tell
 
+	s.createWidget()
 	return s
 }
 
 // Validate takes the slider's look from its options, its theme and the
 // defaults, and gives it to its handle and its marks' labels.
 func (s *Slider) Validate() {
-	s.init.Do()
 	s.populateComputedParams()
 
 	s.setChildComputedParams()
@@ -318,7 +313,6 @@ func (o SliderOptions) DisableDefaultKeys(val bool) SliderOpt {
 
 // Focus gives the slider the focus, or takes it away.
 func (s *Slider) Focus(focused bool) {
-	s.init.Do()
 	if focused != s.handle.focused { // a change of the focus only
 		s.GetWidget().FireFocusEvent(s, focused, img.Point{-1, -1})
 	}
@@ -327,7 +321,6 @@ func (s *Slider) Focus(focused bool) {
 
 // IsFocused reports whether the slider has the focus.
 func (s *Slider) IsFocused() bool {
-	s.init.Do()
 	return s.handle.focused
 }
 
@@ -340,7 +333,6 @@ func (s *Slider) TabOrder() int {
 
 // GetWidget returns the slider's widget.
 func (s *Slider) GetWidget() *Widget {
-	s.init.Do()
 	return s.widget
 }
 
@@ -348,7 +340,6 @@ func (s *Slider) GetWidget() *Widget {
 // and nothing along it, with its mark labels' room: at least its widget's
 // minimum size.
 func (s *Slider) PreferredSize() (int, int) {
-	s.init.Do()
 	if s.computedParams.Orientation == nil { // not validated yet, as before it joins a UI
 		s.populateComputedParams()
 	}
@@ -370,7 +361,6 @@ func (s *Slider) PreferredSize() (int, int) {
 
 // SetLocation places the slider in rect.
 func (s *Slider) SetLocation(rect img.Rectangle) {
-	s.init.Do()
 	s.widget.Rect = rect
 }
 
@@ -396,8 +386,6 @@ func (s *Slider) SetupInputLayer(layers *input.Layers) {
 // Render draws the slider's track, its marks and their labels, and its
 // handle where its value puts it.
 func (s *Slider) Render(screen *ebiten.Image) {
-	s.init.Do()
-
 	s.widget.Render(screen)
 
 	s.drawTrack(screen)
@@ -414,8 +402,6 @@ func (s *Slider) Render(screen *ebiten.Image) {
 // track, the handle dragged. It clamps Current to the range and tells of
 // a change, made by the player or by the game, as it is seen.
 func (s *Slider) Update(updObj *UpdateObject) {
-	s.init.Do()
-
 	s.widget.Update(updObj)
 	s.handle.Update(updObj)
 	s.handleActions(updObj.Actions)

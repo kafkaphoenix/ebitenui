@@ -87,7 +87,6 @@ type List struct {
 	entryRowHeight  int
 	entrySortFunc   ListEntrySortFunc
 
-	init          *multiOnce
 	container     *Container
 	rows          *listRows
 	pane          *ScrollPane // the rows' view and scrollbars
@@ -189,12 +188,9 @@ func NewList(opts ...ListOpt) *List {
 	l := &List{
 		EntrySelectedEvent: &event.Event{},
 
-		init:           &multiOnce{},
 		focusIndex:     0,
 		prevFocusIndex: -1,
 	}
-
-	l.init.Append(l.createWidget)
 
 	for _, o := range opts {
 		o(l)
@@ -202,6 +198,7 @@ func NewList(opts ...ListOpt) *List {
 	l.refilter()
 	l.checkMeasuredLabels()
 
+	l.createWidget()
 	return l
 }
 
@@ -209,7 +206,6 @@ func NewList(opts ...ListOpt) *List {
 // defaults, and builds its view and entries. A list of labels panics
 // without an entry face, entry colors or EntryLabelFunc.
 func (l *List) Validate() {
-	l.init.Do()
 	l.populateComputedParams()
 
 	if l.labeled() && l.computedParams.EntryFace == nil {
@@ -545,39 +541,33 @@ func (o ListOptions) TabOrder(tabOrder int) ListOpt {
 
 // GetWidget returns the widget of the list's container.
 func (l *List) GetWidget() *Widget {
-	l.init.Do()
 	return l.container.GetWidget()
 }
 
 // GetDropTargets returns the drop targets the list is and the widgets of
 // its entries in view hold: entry widgets or rows of EntryRows.
 func (l *List) GetDropTargets() []HasWidget {
-	l.init.Do()
 	return l.container.appendChildDropTargets(appendDropTarget(nil, l))
 }
 
 // PreferredSize is the preferred size of the list's container: its view of
 // the entries and its scrollbars.
 func (l *List) PreferredSize() (int, int) {
-	l.init.Do()
 	return l.container.PreferredSize()
 }
 
 // SetLocation places the list in rect.
 func (l *List) SetLocation(rect img.Rectangle) {
-	l.init.Do()
 	l.container.SetLocation(rect)
 }
 
 // RequestRelayout marks the list to be laid out again.
 func (l *List) RequestRelayout() {
-	l.init.Do()
 	l.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the list's view and scrollbars.
 func (l *List) SetupInputLayer(layers *input.Layers) {
-	l.init.Do()
 	l.container.SetupInputLayer(layers)
 }
 
@@ -586,7 +576,6 @@ func (l *List) SetupInputLayer(layers *input.Layers) {
 // focus moved, or the entry ScrollToIndex was given before the list was
 // laid out.
 func (l *List) Render(screen *ebiten.Image) {
-	l.init.Do()
 	l.fitView()
 	l.scrollAsLaidOut()
 
@@ -608,8 +597,6 @@ func (l *List) Render(screen *ebiten.Image) {
 // gamepad while the list has the focus, selects the entry focused with
 // SelectFocus, and updates the view.
 func (l *List) Update(updObj *UpdateObject) {
-	l.init.Do()
-
 	l.handleInput(updObj.Actions)
 	if f := l.computedParams.SelectFocus; f != nil && *f {
 		l.SelectFocused()
@@ -622,7 +609,6 @@ func (l *List) Update(updObj *UpdateObject) {
 
 // Focus gives the list the focus, or takes it away.
 func (l *List) Focus(focused bool) {
-	l.init.Do()
 	if focused != l.focused { // a change of the focus only
 		l.GetWidget().FireFocusEvent(l, focused, img.Point{-1, -1})
 	}
@@ -648,7 +634,6 @@ func (l *List) TabOrder() int {
 // widgets, of labels or of EntryRows' rows, is itself the focus stop, and
 // moves through its entries with Up and Down.
 func (l *List) GetFocusers() []Focuser {
-	l.init.Do()
 	if l.rows != nil && l.tabOrder >= 0 {
 		if fs := l.rows.GetFocusers(); len(fs) > 0 {
 			return fs
@@ -697,7 +682,6 @@ func (l *List) moveFocus(by int) {
 // Activate chooses: nil while the list hasn't the focus, the keys are on a
 // table's header, or the list has no entries.
 func (l *List) FocusedEntry() any {
-	l.init.Do()
 	if i := l.keysOn(); i >= 0 {
 		return l.entries[i]
 	}
@@ -833,7 +817,6 @@ func (l *List) SetEntries(newEntries []any) {
 // UpdateEntry shows the entry again, as it changed: its label, or a widget
 // made for it again.
 func (l *List) UpdateEntry(entry any) {
-	l.init.Do()
 	if l.validated {
 		l.rows.remake(entry)
 	}
@@ -844,7 +827,6 @@ func (l *List) UpdateEntry(entry any) {
 // as it was, unless entry was selected: then it clears, told as
 // SetSelectedEntry tells.
 func (l *List) RemoveEntry(entry any) {
-	l.init.Do()
 	if entry == nil {
 		return
 	}
@@ -872,7 +854,6 @@ func (l *List) dropGoneSelection() {
 // AddEntry adds entry to the list, unless it is there already: at the end,
 // or where it sorts in a sorted list.
 func (l *List) AddEntry(entry any) {
-	l.init.Do()
 	if !l.holds(entry) {
 		if l.entrySortFunc != nil {
 			index, _ := slices.BinarySearchFunc(l.all, entry, l.entrySortFunc)
@@ -890,7 +871,6 @@ func (l *List) AddEntry(entry any) {
 
 // Entries returns a copy of the list's entries, those a filter hides too.
 func (l *List) Entries() []any {
-	l.init.Do()
 	return slices.Clone(l.all)
 }
 
@@ -898,7 +878,6 @@ func (l *List) Entries() []any {
 // or those its filter keeps, in order; with Pages, those of the page shown.
 // Indexes, as ScrollToIndex takes, are into them.
 func (l *List) ShownEntries() []any {
-	l.init.Do()
 	return slices.Clone(l.entries)
 }
 
@@ -906,7 +885,6 @@ func (l *List) ShownEntries() []any {
 // every entry. Entries added, removed or set later are filtered too. The
 // entry selected stays selected while hidden.
 func (l *List) SetFilter(f func(entry any) bool) {
-	l.init.Do()
 	l.filter = f
 	l.refilter()
 	if l.validated {
@@ -948,7 +926,6 @@ func (l *List) refilter() {
 
 // SelectedEntry returns the entry selected, or nil.
 func (l *List) SelectedEntry() any {
-	l.init.Do()
 	return l.selectedEntry
 }
 
@@ -958,7 +935,6 @@ func (l *List) SelectedEntry() any {
 // stays, and an index out of range scrolls nothing. The list is laid out
 // for its entries as they are first, set or filtered just before too.
 func (l *List) ScrollToIndex(i int) {
-	l.init.Do()
 	l.scrollTo = 0
 	if i < 0 || i >= len(l.entries) {
 		return
@@ -1001,8 +977,6 @@ func (l *List) setSelectedEntry(e any, user bool) {
 		return
 	}
 	if e != l.selectedEntry || (user && *l.computedParams.AllowReselect) {
-		l.init.Do()
-
 		prev := l.selectedEntry
 		l.selectedEntry = e
 		l.resetFocusIndex()
@@ -1042,7 +1016,6 @@ func (l *List) normalizeEntries(entries []any) []any {
 // setScrollTop scrolls the rows to t, from 0 at their top to 1 at their
 // end; the scrollbar follows.
 func (l *List) setScrollTop(t float64) {
-	l.init.Do()
 	l.view().ScrollTop = t
 }
 

@@ -26,7 +26,6 @@ func (f *scrollFocus) TabOrder() int { return f.s.tabOrder }
 // focus (GetFocusers): focused, the directions scroll it a notch, until
 // its end that way, and it shows its Focused image.
 func (s *ScrollContainer) Focus(focused bool) {
-	s.init.Do()
 	s.focus.Focus(focused)
 }
 

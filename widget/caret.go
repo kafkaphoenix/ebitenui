@@ -16,7 +16,6 @@ type Caret struct {
 	Color         color.Color
 	blinkInterval time.Duration
 
-	init   *multiOnce
 	widget *Widget
 
 	// The color's image, made again only as the color changes, and how it
@@ -47,23 +46,19 @@ var CaretOpts CaretOptions
 func NewCaret(opts ...CaretOpt) *Caret {
 	c := &Caret{
 		blinkInterval: 450 * time.Millisecond,
-
-		init: &multiOnce{},
 	}
 	c.resetBlinking()
-
-	c.init.Append(c.createWidget)
 
 	for _, o := range opts {
 		o(c)
 	}
 
+	c.createWidget()
 	return c
 }
 
 // Validate does nothing: a caret needs nothing of a theme.
 func (c *Caret) Validate() {
-
 }
 
 // Color sets the caret's color.
@@ -83,26 +78,21 @@ func (o CaretOptions) Size(height int, width int) CaretOpt {
 
 // GetWidget returns the caret's widget.
 func (c *Caret) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // SetLocation places the caret in rect.
 func (c *Caret) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	c.widget.Rect = rect
 }
 
 // PreferredSize is the caret's width and height.
 func (c *Caret) PreferredSize() (int, int) {
-	c.init.Do()
 	return c.Width, c.Height
 }
 
 // Render draws the caret while it shows.
 func (c *Caret) Render(screen *ebiten.Image) {
-	c.init.Do()
-
 	c.widget.Render(screen)
 
 	if !c.visible {
@@ -118,8 +108,6 @@ func (c *Caret) Render(screen *ebiten.Image) {
 // Update blinks the caret: it shows for blinkInterval's updates, then
 // hides as long.
 func (c *Caret) Update(updObj *UpdateObject) {
-	c.init.Do()
-
 	c.updates++
 	if visible := c.updates/updatesIn(c.blinkInterval)%2 == 0; visible != c.visible {
 		c.visible = visible
@@ -131,7 +119,6 @@ func (c *Caret) Update(updObj *UpdateObject) {
 
 // ResetBlinking shows the caret and starts its blink over.
 func (c *Caret) ResetBlinking() {
-	c.init.Do()
 	c.resetBlinking()
 }
 

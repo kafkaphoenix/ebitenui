@@ -69,7 +69,6 @@ type TextInput struct {
 	mobileInputMode InputMode
 
 	widgetOpts     []Opt
-	init           *multiOnce
 	commandToFunc  map[textInputControlCommand]textInputCommandFunc
 	widget         *Widget
 	caret          *Caret
@@ -216,7 +215,6 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 		CursorMovedEvent:   &event.Event{},
 		CursorExitedEvent:  &event.Event{},
 
-		init:          &multiOnce{},
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
 
 		mobileInputMode: InputModeText,
@@ -234,8 +232,6 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 	t.commandToFunc[textInputGoUp] = t.selectingMove(t.moveUp, true)
 	t.commandToFunc[textInputGoDown] = t.selectingMove(t.moveDown, false)
 
-	t.init.Append(t.createWidget)
-
 	for _, o := range opts {
 		o(t)
 	}
@@ -243,6 +239,7 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 		t.initIME()
 	}
 
+	t.createWidget()
 	return t
 }
 
@@ -250,7 +247,6 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 // and the defaults, and builds it; it panics if it has no face or idle text
 // color.
 func (t *TextInput) Validate() {
-	t.init.Do()
 	t.populateComputedParams()
 
 	if t.computedParams.Face == nil {
@@ -454,20 +450,17 @@ func (o TextInputOptions) ScrollSensitivity(scrollSensitivity int) TextInputOpt 
 
 // GetWidget returns the input's widget.
 func (t *TextInput) GetWidget() *Widget {
-	t.init.Do()
 	return t.widget
 }
 
 // SetLocation places the input in rect.
 func (t *TextInput) SetLocation(rect img.Rectangle) {
-	t.init.Do()
 	t.widget.Rect = rect
 }
 
 // PreferredSize is 50 pixels wide and as tall as a line and the padding, at
 // least its widget's minimum size.
 func (t *TextInput) PreferredSize() (int, int) {
-	t.init.Do()
 	t.earlyParams()
 	_, h := t.caret.PreferredSize()
 	h = h + t.computedParams.Padding.Top + t.computedParams.Padding.Bottom
@@ -477,8 +470,6 @@ func (t *TextInput) PreferredSize() (int, int) {
 // Render draws the input's image for its state, its text, selection and
 // placeholder, and its caret while it has the focus.
 func (t *TextInput) Render(screen *ebiten.Image) {
-	t.init.Do()
-
 	t.widget.Render(screen)
 
 	t.renderImage(screen)
@@ -495,7 +486,6 @@ func (t *TextInput) Render(screen *ebiten.Image) {
 // input has the focus, selects by the pointer, and tells of the text
 // changed (ChangedEvent).
 func (t *TextInput) Update(updObj *UpdateObject) {
-	t.init.Do()
 	t.handleInput()
 
 	defer func() {
@@ -766,7 +756,6 @@ func (t *TextInput) pointerIndex() (x, idx int) {
 // Insert puts c in at the caret, in place of the selection, as the
 // validation function has it (see edit).
 func (t *TextInput) Insert(c string) {
-	t.init.Do()
 	runes, at := []rune(t.inputText), t.cursorPosition
 	if t.dragStartIndex != -1 {
 		start, end := t.selection()
@@ -809,7 +798,6 @@ func (t *TextInput) selection() (start, end int) {
 
 // CursorMoveLeft moves the caret a character to the left.
 func (t *TextInput) CursorMoveLeft() {
-	t.init.Do()
 	if t.cursorPosition > 0 {
 		t.cursorPosition--
 	}
@@ -818,7 +806,6 @@ func (t *TextInput) CursorMoveLeft() {
 
 // CursorMoveRight moves the caret a character to the right.
 func (t *TextInput) CursorMoveRight() {
-	t.init.Do()
 	if t.cursorPosition < len([]rune(t.inputText)) {
 		t.cursorPosition++
 	}
@@ -828,7 +815,6 @@ func (t *TextInput) CursorMoveRight() {
 // CursorMoveStart moves the caret to the start of the text, or of its
 // line in a multiline input.
 func (t *TextInput) CursorMoveStart() {
-	t.init.Do()
 	if t.multiline() {
 		t.cursorPosition, _ = t.lineEnds()
 	} else {
@@ -840,7 +826,6 @@ func (t *TextInput) CursorMoveStart() {
 // CursorMoveEnd moves the caret to the end of the text, or of its line in
 // a multiline input.
 func (t *TextInput) CursorMoveEnd() {
-	t.init.Do()
 	if t.multiline() {
 		_, t.cursorPosition = t.lineEnds()
 	} else {
@@ -852,7 +837,6 @@ func (t *TextInput) CursorMoveEnd() {
 // CursorPosition returns where the caret is: before which character of the
 // text, counted from 0.
 func (t *TextInput) CursorPosition() int {
-	t.init.Do()
 	return t.cursorPosition
 }
 
@@ -868,7 +852,6 @@ func (t *TextInput) SetCursorPosition(i int) {
 // does: the IME's composition committed first. With start equal to end it
 // selects nothing and puts the caret there.
 func (t *TextInput) Select(start, end int) {
-	t.init.Do()
 	t.endIME(true)
 	n := utf8.RuneCountInString(t.inputText)
 	t.selectRunes(min(max(start, 0), n), min(max(end, 0), n))
@@ -889,7 +872,6 @@ func (t *TextInput) selectRunes(start, end int) {
 // Backspace deletes the selection, or else the character before the caret;
 // a disabled input changes nothing.
 func (t *TextInput) Backspace() {
-	t.init.Do()
 	if !t.widget.IsDisabled() {
 		if t.dragStartIndex != -1 {
 			t.DeleteSelectedText()
@@ -904,7 +886,6 @@ func (t *TextInput) Backspace() {
 // Delete deletes the selection, or else the character after the caret; a
 // disabled input changes nothing.
 func (t *TextInput) Delete() {
-	t.init.Do()
 	if !t.widget.IsDisabled() {
 		if t.dragStartIndex != -1 {
 			t.DeleteSelectedText()
@@ -933,7 +914,6 @@ func (t *TextInput) submitWithEnter() {
 // AllowDuplicateSubmit; then empties the input with ClearOnSubmit, and
 // deselects.
 func (t *TextInput) Submit() {
-	t.init.Do()
 	t.earlyParams()
 	if !*t.computedParams.IgnoreEmptySubmit || len(t.inputText) > 0 {
 		if *t.computedParams.AllowDuplicateSubmit || t.previousSubmittedText == nil || t.inputText != *t.previousSubmittedText {
@@ -956,7 +936,6 @@ func (t *TextInput) Submit() {
 
 // SelectedText returns the text selected, or "".
 func (t *TextInput) SelectedText() string {
-	t.init.Do()
 	if t.dragStartIndex != -1 {
 		start := min(t.dragStartIndex, t.cursorPosition)
 		end := max(t.dragStartIndex, t.cursorPosition)
@@ -975,7 +954,6 @@ func (t *TextInput) DeselectText() {
 // SelectAll selects the whole text, the caret at its end, past every line,
 // as Select does: the IME's composition committed first.
 func (t *TextInput) SelectAll() {
-	t.init.Do()
 	t.endIME(true)
 	t.selectRunes(0, utf8.RuneCountInString(t.inputText))
 }
@@ -1137,7 +1115,6 @@ func (t *TextInput) setJSText(text string) string {
 }
 
 func (t *TextInput) setText(text string, isJS bool) {
-	t.init.Do()
 	t.endIME(false)
 	t.DeselectText()
 	cursor := t.cursorPosition
@@ -1165,7 +1142,6 @@ func (t *TextInput) setText(text string, isJS bool) {
 // Focus gives the input the focus, or takes it away, ending a selection and
 // the IME's composition.
 func (t *TextInput) Focus(focused bool) {
-	t.init.Do()
 	if focused != t.focused { // a change of the focus only
 		t.GetWidget().FireFocusEvent(t, focused, img.Point{-1, -1})
 	}

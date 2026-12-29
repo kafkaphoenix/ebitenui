@@ -17,7 +17,6 @@ type SelectComboButton struct {
 	buttonOpts     []ComboButtonOpt
 	entryLabelFunc SelectComboButtonEntryLabelFunc
 
-	init          *multiOnce
 	button        *ComboButton
 	selectedEntry any
 }
@@ -58,24 +57,20 @@ var SelectComboButtonOpts SelectComboButtonOptions
 func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
 	s := &SelectComboButton{
 		EntrySelectedEvent: &event.Event{},
-
-		init: &multiOnce{},
 	}
 
 	s.buttonOpts = append(s.buttonOpts, ComboButtonOpts.MaxContentHeight(200))
-
-	s.init.Append(s.createWidget)
 
 	for _, o := range opts {
 		o(s)
 	}
 
+	s.createWidget()
 	return s
 }
 
 // Validate validates the combo button; it panics without EntryLabelFunc.
 func (s *SelectComboButton) Validate() {
-	s.init.Do()
 	if s.entryLabelFunc == nil {
 		panic("SelectComboButton: EntryLabelFunc is required.")
 	}
@@ -108,59 +103,50 @@ func (o SelectComboButtonOptions) EntryLabelFunc(f SelectComboButtonEntryLabelFu
 
 // GetWidget returns the combo button's widget.
 func (s *SelectComboButton) GetWidget() *Widget {
-	s.init.Do()
 	return s.button.GetWidget()
 }
 
 // SetLocation places the combo button in rect.
 func (s *SelectComboButton) SetLocation(rect image.Rectangle) {
-	s.init.Do()
 	s.button.SetLocation(rect)
 }
 
 // SetupInputLayer adds the input layers of the combo button and its open
 // content.
 func (s *SelectComboButton) SetupInputLayer(layers *input.Layers) {
-	s.init.Do()
 	s.button.SetupInputLayer(layers)
 }
 
 // PreferredSize is the combo button's preferred size.
 func (s *SelectComboButton) PreferredSize() (int, int) {
-	s.init.Do()
 	return s.button.PreferredSize()
 }
 
 // SetLabel sets the label the button shows, leaving the entry selected.
 func (s *SelectComboButton) SetLabel(l string) {
-	s.init.Do()
 	s.button.SetLabel(l)
 }
 
 // Render draws the combo button and, while open, its content, over the UI's
 // other widgets.
 func (s *SelectComboButton) Render(screen *ebiten.Image) {
-	s.init.Do()
 	s.button.Render(screen)
 }
 
 // Update updates the combo button and its open content.
 func (s *SelectComboButton) Update(updObj *UpdateObject) {
-	s.init.Do()
 	s.button.Update(updObj)
 }
 
 // GetFocusers returns its combo button's: the button, and what the content
 // holds that takes the focus while it shows.
 func (s *SelectComboButton) GetFocusers() []Focuser {
-	s.init.Do()
 	return s.button.GetFocusers()
 }
 
 // GetDropTargets returns the drop targets the button is and its combo
 // button holds: the content while it shows.
 func (s *SelectComboButton) GetDropTargets() []HasWidget {
-	s.init.Do()
 	return s.button.appendHeldDropTargets(appendDropTarget(nil, s))
 }
 
@@ -184,7 +170,6 @@ func (s *SelectComboButton) SetSelectedEntry(e any) {
 
 // showEntry selects e and shows it on the button, untold.
 func (s *SelectComboButton) showEntry(e any) {
-	s.init.Do()
 	s.selectedEntry = e
 	if s.entryLabelFunc != nil {
 		s.button.SetLabel(s.entryLabelFunc(e))
@@ -198,18 +183,15 @@ func (s *SelectComboButton) SelectedEntry() any {
 
 // SetContentVisible opens or closes the content.
 func (s *SelectComboButton) SetContentVisible(v bool) {
-	s.init.Do()
 	s.button.SetContentVisible(v)
 }
 
 // ContentVisible reports whether the content is open.
 func (s *SelectComboButton) ContentVisible() bool {
-	s.init.Do()
 	return s.button.ContentVisible()
 }
 
 // Label returns the label the button shows.
 func (s *SelectComboButton) Label() string {
-	s.init.Do()
 	return s.button.Label()
 }

@@ -67,8 +67,6 @@ type SearchBar struct {
 	clear       *Button
 	caseToggle  *Button // nil without
 	regexToggle *Button // nil without
-
-	init *multiOnce
 }
 
 // SearchBarChangedEventArgs tell the search typed and how it matches: of
@@ -144,12 +142,11 @@ func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 		ChangedEvent: &event.Event{},
 		delay:        250 * time.Millisecond,
 		matcher:      newSearchMatcher("", false, false),
-		init:         &multiOnce{},
 	}
 	for _, o := range opts {
 		o(s)
 	}
-	s.init.Append(s.createWidget)
+	s.createWidget()
 	return s
 }
 
@@ -233,19 +230,16 @@ func (o SearchBarOptions) IconColor(c color.Color) SearchBarOpt {
 
 // TextInput returns the text input inside.
 func (s *SearchBar) TextInput() *TextInput {
-	s.init.Do()
 	return s.input
 }
 
 // Query returns the text typed.
 func (s *SearchBar) Query() string {
-	s.init.Do()
 	return s.input.GetText()
 }
 
 // SetQuery sets the text and tells of the search at once.
 func (s *SearchBar) SetQuery(q string) {
-	s.init.Do()
 	s.input.SetText(q)
 	s.fire(q)
 }
@@ -259,7 +253,6 @@ func (s *SearchBar) MatchCase() bool { return s.matchCase }
 // SetMatchCase sets whether the search matches the case of the text, its
 // toggle too, and tells of the search again at once.
 func (s *SearchBar) SetMatchCase(on bool) {
-	s.init.Do()
 	s.matchCase = on
 	setToggle(s.caseToggle, on)
 	s.fire(s.input.GetText())
@@ -272,7 +265,6 @@ func (s *SearchBar) Regex() bool { return s.regex }
 // Go's syntax (regexp), its toggle too, and tells of the search again at
 // once.
 func (s *SearchBar) SetRegex(on bool) {
-	s.init.Do()
 	s.regex = on
 	setToggle(s.regexToggle, on)
 	s.fire(s.input.GetText())
@@ -315,54 +307,46 @@ func visibleIf(shown bool) Visibility {
 
 // GetWidget returns the widget of the search bar's container.
 func (s *SearchBar) GetWidget() *Widget {
-	s.init.Do()
 	return s.container.GetWidget()
 }
 
 // SetLocation places the search bar in rect.
 func (s *SearchBar) SetLocation(rect img.Rectangle) {
-	s.init.Do()
 	s.container.SetLocation(rect)
 }
 
 // PreferredSize is the preferred size of the search bar's icon, input,
 // clear button and toggles in a row.
 func (s *SearchBar) PreferredSize() (int, int) {
-	s.init.Do()
 	return s.container.PreferredSize()
 }
 
 // RequestRelayout marks the search bar to be laid out again.
 func (s *SearchBar) RequestRelayout() {
-	s.init.Do()
 	s.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the search bar's input, clear
 // button and toggles.
 func (s *SearchBar) SetupInputLayer(layers *input.Layers) {
-	s.init.Do()
 	s.container.SetupInputLayer(layers)
 }
 
 // GetFocusers returns the text input, the clear button while shown, and
 // the toggles.
 func (s *SearchBar) GetFocusers() []Focuser {
-	s.init.Do()
 	return s.container.GetFocusers()
 }
 
 // PlaceChildren places the icon, the input, the clear button and the
 // toggles.
 func (s *SearchBar) PlaceChildren() {
-	s.init.Do()
 	s.container.PlaceChildren()
 }
 
 // Validate takes the look, from the options, the theme or defaults, and
 // gives it to the field, the icon and the clear button.
 func (s *SearchBar) Validate() {
-	s.init.Do()
 	s.computeParams(s.container.GetWidget().GetTheme())
 	p := s.computedParams
 	s.icon.images = p.Icon
@@ -384,14 +368,12 @@ func (s *SearchBar) Validate() {
 // Render draws the search bar's background, icon, input, clear button and
 // toggles.
 func (s *SearchBar) Render(screen *ebiten.Image) {
-	s.init.Do()
 	s.container.Render(screen)
 }
 
 // Update updates the input, tells of the search once the text has stood
 // for Delay, and clears it on a Back its input is focused for.
 func (s *SearchBar) Update(updObj *UpdateObject) {
-	s.init.Do()
 	s.container.Update(updObj)
 	q := s.input.GetText()
 	if s.input.IsFocused() && q != "" && updObj.Actions.Take(ActionBack) {

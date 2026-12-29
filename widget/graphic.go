@@ -33,7 +33,6 @@ type Graphic struct {
 
 	widgetOpts []Opt
 
-	init   *multiOnce
 	widget *Widget
 }
 
@@ -63,11 +62,7 @@ var GraphicOpts GraphicOptions
 // NewGraphic makes a graphic with the given options; it panics unless they
 // give it exactly one of Image, Images, GIF and ImageNineSlice.
 func NewGraphic(opts ...GraphicOpt) *Graphic {
-	g := &Graphic{
-		init: &multiOnce{},
-	}
-
-	g.init.Append(g.createWidget)
+	g := &Graphic{}
 
 	for _, o := range opts {
 		o(g)
@@ -75,6 +70,7 @@ func NewGraphic(opts ...GraphicOpt) *Graphic {
 
 	g.validate()
 
+	g.createWidget()
 	return g
 }
 
@@ -168,13 +164,11 @@ func (o GraphicOptions) ImageNineSlice(i *image.NineSlice) GraphicOpt {
 
 // GetWidget returns the graphic's widget.
 func (g *Graphic) GetWidget() *Widget {
-	g.init.Do()
 	return g.widget
 }
 
 // SetLocation places the graphic in rect.
 func (g *Graphic) SetLocation(rect img.Rectangle) {
-	g.init.Do()
 	g.widget.Rect = rect
 }
 
@@ -183,7 +177,6 @@ func (g *Graphic) SetLocation(rect img.Rectangle) {
 // 50 by 50. A size other than the one it last told has its parents laid
 // out for it, as an Image set in place and measured before its update.
 func (g *Graphic) PreferredSize() (int, int) {
-	g.init.Do()
 	s := g.size()
 	if g.toldOnce && s != g.told {
 		g.widget.RelayoutTree()
@@ -208,12 +201,10 @@ func (g *Graphic) size() img.Point {
 
 // Validate does nothing: NewGraphic checks the graphic's options.
 func (g *Graphic) Validate() {
-
 }
 
 // Render draws the graphic.
 func (g *Graphic) Render(screen *ebiten.Image) {
-	g.init.Do()
 	g.widget.Render(screen)
 	g.draw(screen)
 }
@@ -222,8 +213,6 @@ func (g *Graphic) Render(screen *ebiten.Image) {
 // while hidden, and asks for a layout when an Image set in place has
 // another size.
 func (g *Graphic) Update(updObj *UpdateObject) {
-	g.init.Do()
-
 	// A GIF's frame shows for its delay, in hundredths of a second, counted
 	// in updates.
 	if g.gif != nil && g.widget.IsVisible() { // paused while hidden

@@ -45,7 +45,6 @@ type ColorPicker struct {
 	focusFrame   *eimage.NineSlice    // the game's frame of a part holding the focus
 	tabOrder     int
 
-	init      *multiOnce
 	container *Container
 	wheel     *colorWheel
 	square    *colorSquare  // in the wheel's place, with Square
@@ -100,15 +99,14 @@ const hueSteps = 360
 func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 	p := &ColorPicker{
 		ChangedEvent: &event.Event{},
-		init:         &multiOnce{},
 		wheelSize:    160,
 		spacing:      8,
 		v:            1,
 	}
-	p.init.Append(p.createWidget)
 	for _, o := range opts {
 		o(p)
 	}
+	p.createWidget()
 	return p
 }
 
@@ -232,7 +230,6 @@ func (p *ColorPicker) Color() color.NRGBA {
 // SetColor sets the color picked, telling of it (ChangedEvent) when it
 // differs from the color picked before. Its alpha is ignored.
 func (p *ColorPicker) SetColor(c color.Color) {
-	p.init.Do()
 	before := p.Color()
 	p.take(toNRGBA(c))
 	p.updateTrack()
@@ -254,57 +251,48 @@ func (p *ColorPicker) take(c color.NRGBA) {
 
 // GetFocusers returns the picker's parts that take the focus.
 func (p *ColorPicker) GetFocusers() []Focuser {
-	p.init.Do()
 	return p.container.GetFocusers()
 }
 
 // GetWidget returns the widget of the color picker's container.
 func (p *ColorPicker) GetWidget() *Widget {
-	p.init.Do()
 	return p.container.GetWidget()
 }
 
 // PreferredSize is the preferred size of the color picker's parts, one
 // under another.
 func (p *ColorPicker) PreferredSize() (int, int) {
-	p.init.Do()
 	return p.container.PreferredSize()
 }
 
 // SetLocation places the color picker in rect.
 func (p *ColorPicker) SetLocation(rect image.Rectangle) {
-	p.init.Do()
 	p.container.SetLocation(rect)
 }
 
 // RequestRelayout marks the color picker to be laid out again.
 func (p *ColorPicker) RequestRelayout() {
-	p.init.Do()
 	p.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the color picker's parts.
 func (p *ColorPicker) SetupInputLayer(layers *input.Layers) {
-	p.init.Do()
 	p.container.SetupInputLayer(layers)
 }
 
 // Validate validates the color picker's parts.
 func (p *ColorPicker) Validate() {
-	p.init.Do()
 	p.container.Validate()
 }
 
 // Render draws the color picker's parts.
 func (p *ColorPicker) Render(screen *ebiten.Image) {
-	p.init.Do()
 	p.container.Render(screen)
 }
 
 // Update updates the color picker's parts, picking a color as they are
 // pressed, dragged or moved by the keys.
 func (p *ColorPicker) Update(updObj *UpdateObject) {
-	p.init.Do()
 	p.container.Update(updObj)
 }
 

@@ -57,7 +57,6 @@ type Button struct {
 	graphicFirst bool // the graphic before the text, not after it
 	validated    bool
 
-	init              *multiOnce
 	widget            *Widget
 	container         *Container
 	graphic           *Graphic
@@ -200,16 +199,13 @@ func NewButton(opts ...ButtonOpt) *Button {
 		CursorMovedEvent:   &event.Event{},
 		CursorExitedEvent:  &event.Event{},
 		StateChangedEvent:  &event.Event{},
-
-		init: &multiOnce{},
 	}
-
-	b.init.Append(b.createWidget)
 
 	for _, o := range opts {
 		o(b)
 	}
 
+	b.createWidget()
 	return b
 }
 
@@ -217,7 +213,6 @@ func NewButton(opts ...ButtonOpt) *Button {
 // defaults, and builds its contents. It panics if the look lacks Image, its
 // Idle or Pressed, or, with a text label, a face or an idle text color.
 func (b *Button) Validate() {
-	b.init.Do()
 	b.populateComputedParams()
 	if m := b.missing(); m != "" {
 		panic("Button: " + m)
@@ -520,7 +515,6 @@ func (b *Button) getStateChangedEvent() *event.Event {
 
 // Focus gives the button the focus, or takes it away.
 func (b *Button) Focus(focused bool) {
-	b.init.Do()
 	if focused != b.focused { // a change of the focus only
 		b.GetWidget().FireFocusEvent(b, focused, img.Point{-1, -1})
 	}
@@ -541,14 +535,12 @@ func (b *Button) TabOrder() int {
 
 // GetWidget returns the button's widget.
 func (b *Button) GetWidget() *Widget {
-	b.init.Do()
 	return b.widget
 }
 
 // GetDropTargets returns the drop targets the button is and its content
 // holds.
 func (b *Button) GetDropTargets() []HasWidget {
-	b.init.Do()
 	return b.appendContentDropTargets(appendDropTarget(nil, b))
 }
 
@@ -565,7 +557,6 @@ func (b *Button) appendContentDropTargets(to []HasWidget) []HasWidget {
 // 50 by 50 with none: at least its widget's minimum size and its idle
 // image's.
 func (b *Button) PreferredSize() (int, int) {
-	b.init.Do()
 	if !b.validated {
 		// Sized before it is validated, as before it joins a UI: validated now
 		// if its options and its theme give all it needs, or else sized
@@ -595,14 +586,11 @@ func (b *Button) PreferredSize() (int, int) {
 
 // SetLocation places the button in rect.
 func (b *Button) SetLocation(rect img.Rectangle) {
-	b.init.Do()
 	b.widget.Rect = rect
 }
 
 // RequestRelayout marks the button's content to be laid out again.
 func (b *Button) RequestRelayout() {
-	b.init.Do()
-
 	if b.container != nil {
 		b.container.RequestRelayout()
 	}
@@ -610,8 +598,6 @@ func (b *Button) RequestRelayout() {
 
 // SetupInputLayer adds the input layers of the button's content.
 func (b *Button) SetupInputLayer(layers *input.Layers) {
-	b.init.Do()
-
 	if b.container != nil {
 		b.container.SetupInputLayer(layers)
 	}
@@ -620,8 +606,6 @@ func (b *Button) SetupInputLayer(layers *input.Layers) {
 // Render draws the button's image for its state, its attention, and its
 // text and graphic, or its content.
 func (b *Button) Render(screen *ebiten.Image) {
-	b.init.Do()
-
 	b.textRoom()
 	if b.container != nil {
 		w := b.container.GetWidget()
@@ -647,7 +631,6 @@ func (b *Button) Render(screen *ebiten.Image) {
 // attention, updates its content, and presses and lets go of it by the
 // Press command while it has the focus.
 func (b *Button) Update(updObj *UpdateObject) {
-	b.init.Do()
 	b.widget.Update(updObj)
 	b.tellHover(b.widget.cursorOffset()) // enabled or disabled under the pointer
 	b.updateAttention()
@@ -670,8 +653,6 @@ func (b *Button) draw(screen *ebiten.Image) {
 // Click clicks the button as the pointer does: unless it is disabled, it
 // tells of the click and a toggle button changes its state.
 func (b *Button) Click() {
-	b.init.Do()
-
 	event.FireNew(b.widget.MouseButtonClickedEvent, b.GetWidget().Queue(), MouseButtonClickedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
@@ -711,8 +692,6 @@ func (b *Button) shownPressed() bool {
 // Press presses the button as the left mouse button does, at its middle;
 // it shows pressed until Release, wherever the pointer is.
 func (b *Button) Press() {
-	b.init.Do()
-
 	b.pressing, b.codePress = true, true
 	event.FireNew(b.widget.MouseButtonPressedEvent, b.GetWidget().Queue(), MouseButtonPressedEventArgs{
 		Widget:  b.widget,
@@ -725,8 +704,6 @@ func (b *Button) Press() {
 // Release lets go of the button as the left mouse button does, at its
 // middle, clicking it if it was pressed.
 func (b *Button) Release() {
-	b.init.Do()
-
 	offx, offy := b.widget.Rect.Dx()/2, b.widget.Rect.Dy()/2
 	b.codePress = false
 	event.FireNew(b.widget.MouseButtonReleasedEvent, b.GetWidget().Queue(), MouseButtonReleasedEventArgs{
@@ -814,14 +791,12 @@ func (b *Button) drawImageOptions(opts *ebiten.DrawImageOptions) {
 // Text returns the widget showing the button's text, or nil when it has
 // none: it shows content, has no text color, or isn't validated yet.
 func (b *Button) Text() *Text {
-	b.init.Do()
 	return b.text
 }
 
 // SetText sets the button's text, laid out as Text.SetLabel lays out its
 // label.
 func (b *Button) SetText(text string) {
-	b.init.Do()
 	b.textLabel = text
 	if b.text != nil {
 		b.text.SetLabel(text)
@@ -831,7 +806,6 @@ func (b *Button) SetText(text string) {
 // GraphicImage returns a copy of the button's graphic images, its own over
 // its theme's, or nil; SetGraphicImage changes them.
 func (b *Button) GraphicImage() *GraphicImage {
-	b.init.Do()
 	return copied(b.computedParams.GraphicImage)
 }
 
@@ -840,7 +814,6 @@ func (b *Button) GraphicImage() *GraphicImage {
 // its text; nil takes away one it gave; one of another size has the button
 // laid out for it in the frame it comes.
 func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
-	b.init.Do()
 	had := b.computedParams.GraphicImage != nil
 	b.definedParams.GraphicImage = graphicImage
 	b.revalidate()
@@ -860,7 +833,6 @@ func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 // Image returns a copy of the button's images, its own over its theme's, or
 // nil before it has any; SetImage changes them.
 func (b *Button) Image() *ButtonImage {
-	b.init.Do()
 	return copied(b.computedParams.Image)
 }
 
@@ -868,7 +840,6 @@ func (b *Button) Image() *ButtonImage {
 // Validate would; a validated button lacking one it needs panics, as
 // Validate does.
 func (b *Button) SetImage(image *ButtonImage) {
-	b.init.Do()
 	b.definedParams.Image = image
 	b.revalidate()
 }

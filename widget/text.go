@@ -59,7 +59,6 @@ type Text struct {
 	widgetOpts []Opt
 	noShadow   bool // SetShadow(nil): none, whatever its theme's
 
-	init         *multiOnce
 	widget       *Widget
 	measurements textMeasurements
 	measured     int           // measurements made, so an image of the text knows when it is stale
@@ -206,26 +205,23 @@ var TextOpts TextOptions
 // options, then its UI's theme; Validate panics if it has no face or color.
 func NewText(opts ...TextOpt) *Text {
 	t := &Text{
-		init:                   &multiOnce{},
 		LinkClickedEvent:       &event.Event{},
 		LinkCursorEnteredEvent: &event.Event{},
 		LinkCursorExitedEvent:  &event.Event{},
 		marquee:                textMarquee{speed: 30, wait: time.Second},
 	}
 
-	t.init.Append(t.createWidget)
-
 	for _, o := range opts {
 		o(t)
 	}
 
+	t.createWidget()
 	return t
 }
 
 // Validate takes the text's look from its options, its theme and the
 // defaults; it panics if it has no face or color.
 func (t *Text) Validate() {
-	t.init.Do()
 	t.populateComputedParams()
 
 	if t.computedParams.Color == nil {
@@ -408,7 +404,6 @@ func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
 // Label set in place is laid out from the text's next update, or as it is
 // measured (PreferredSize), whichever comes first.
 func (t *Text) SetLabel(label string) {
-	t.init.Do()
 	t.Label = label
 	if t.computedParams.Face != nil { // measured once it has a face
 		t.relayoutIfResized()
@@ -437,7 +432,6 @@ func setTextParam[T comparable](t *Text, defined, computed *T, v T) {
 	*defined, *computed = v, v
 	var none T
 	if v == none {
-		t.init.Do()
 		t.populateComputedParams()
 	}
 }
@@ -465,7 +459,6 @@ func (t *Text) SetShadow(shadow *TextShadow) {
 // SetPadding sets the room around the text, its parents laid out for its
 // new size in the frame it comes; nil takes its theme's.
 func (t *Text) SetPadding(padding *Insets) {
-	t.init.Do()
 	was := t.computedParams.Padding
 	setTextParam(t, &t.definedParams.Padding, &t.computedParams.Padding, padding)
 	if p := t.computedParams.Padding; was == nil || p == nil || *p != *was {
@@ -480,7 +473,6 @@ func (t *Text) SetPosition(position *TextPositioning) {
 
 // GetWidget returns the text's widget.
 func (t *Text) GetWidget() *Widget {
-	t.init.Do()
 	return t.widget
 }
 
@@ -488,7 +480,6 @@ func (t *Text) GetWidget() *Widget {
 // again when it is taller or shorter there than it last told them, as a
 // text wrapping at another width.
 func (t *Text) SetLocation(rect image.Rectangle) {
-	t.init.Do()
 	t.widget.Rect = rect
 	if t.computedParams.Face == nil { // measured with a face
 		return
@@ -504,7 +495,6 @@ func (t *Text) SetLocation(rect image.Rectangle) {
 // the one it last told has its parents laid out for it, whoever measures:
 // a game measuring a Label set in place takes nothing from its layout.
 func (t *Text) PreferredSize() (int, int) {
-	t.init.Do()
 	if t.computedParams.Padding == nil { // not validated yet, as before it joins a UI
 		t.populateComputedParams()
 	}
@@ -526,7 +516,6 @@ func (t *Text) PreferredSize() (int, int) {
 
 // Render draws the text, its shadow under it.
 func (t *Text) Render(screen *ebiten.Image) {
-	t.init.Do()
 	t.widget.Render(screen)
 	t.draw(screen)
 	t.drawLinkFocus(screen)
@@ -536,8 +525,6 @@ func (t *Text) Render(screen *ebiten.Image) {
 // (the cut text's tooltip, the marquee), tells of its links while shown,
 // and follows the link holding the focus as Press goes down.
 func (t *Text) Update(updObj *UpdateObject) {
-	t.init.Do()
-
 	t.relayoutIfResized()
 	switch t.overflow {
 	case TextOverflowEllipsis:

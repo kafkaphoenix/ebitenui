@@ -53,7 +53,6 @@ type TextArea struct {
 	linkCursorEnteredFunc LinkHandlerFunc
 	linkCursorExitedFunc  LinkHandlerFunc
 
-	init      *multiOnce
 	container *Container
 	pane      *ScrollPane // the text's view and scrollbars
 	text      *Text
@@ -94,16 +93,13 @@ var TextAreaOpts TextAreaOptions
 // its options, then its UI's theme; Validate panics if it has no face or
 // text color.
 func NewTextArea(opts ...TextAreaOpt) *TextArea {
-	l := &TextArea{
-		init: &multiOnce{},
-	}
-
-	l.init.Append(l.createWidget)
+	l := &TextArea{}
 
 	for _, o := range opts {
 		o(l)
 	}
 
+	l.createWidget()
 	return l
 }
 
@@ -111,7 +107,6 @@ func NewTextArea(opts ...TextAreaOpt) *TextArea {
 // defaults, and builds its view and text, keeping the scroll; it panics if
 // it has no face or text color.
 func (t *TextArea) Validate() {
-	t.init.Do()
 	t.populateComputedParams()
 	if t.computedParams.ForegroundColor == nil {
 		panic("TextArea: FontColor is required.")
@@ -346,33 +341,28 @@ func (o TextAreaOptions) LinkCursorExitedEvent(linkCursorExitedFunc LinkHandlerF
 
 // GetWidget returns the widget of the text area's container.
 func (t *TextArea) GetWidget() *Widget {
-	t.init.Do()
 	return t.container.GetWidget()
 }
 
 // PreferredSize is the preferred size of the text area's container: its
 // view and scrollbars.
 func (t *TextArea) PreferredSize() (int, int) {
-	t.init.Do()
 	return t.container.PreferredSize()
 }
 
 // SetLocation places the text area in rect.
 func (t *TextArea) SetLocation(rect img.Rectangle) {
-	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
 // RequestRelayout marks the text area to be laid out again.
 func (t *TextArea) RequestRelayout() {
-	t.init.Do()
 	t.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the text area's view and
 // scrollbars.
 func (t *TextArea) SetupInputLayer(layers *input.Layers) {
-	t.init.Do()
 	t.container.SetupInputLayer(layers)
 }
 
@@ -381,7 +371,6 @@ func (t *TextArea) SetupInputLayer(layers *input.Layers) {
 // it takes the focus itself, and the keys and a gamepad scroll it
 // (ScrollPane.GetFocusers).
 func (t *TextArea) GetFocusers() []Focuser {
-	t.init.Do()
 	if t.pane == nil {
 		return nil
 	}
@@ -390,13 +379,11 @@ func (t *TextArea) GetFocusers() []Focuser {
 
 // Render draws the text area: its view, the text in it, and its scrollbars.
 func (t *TextArea) Render(screen *ebiten.Image) {
-	t.init.Do()
 	t.container.Render(screen)
 }
 
 // Update updates the text area's view, text and scrollbars.
 func (t *TextArea) Update(updObj *UpdateObject) {
-	t.init.Do()
 	t.container.Update(updObj)
 }
 
@@ -481,20 +468,17 @@ func (w *wrappedText) PreferredSize() (int, int) {
 // PrependText puts value before the text, keeping at most MaxLines, the
 // first.
 func (t *TextArea) PrependText(value string) {
-	t.init.Do()
 	t.SetText(firstLines(value+t.text.Label, t.maxLines))
 }
 
 // AppendText puts value after the text, keeping at most MaxLines, the last.
 func (t *TextArea) AppendText(value string) {
-	t.init.Do()
 	t.SetText(t.text.Label + value)
 }
 
 // SetText sets the text, keeping at most MaxLines, the last, and scrolls as
 // the scroll modes say.
 func (t *TextArea) SetText(value string) {
-	t.init.Do()
 	t.text.SetLabel(lastLines(value, t.maxLines))
 	if t.pane != nil {
 		scrollTo(&t.pane.View().ScrollLeft, t.horizontalScrollMode)
@@ -548,6 +532,5 @@ func scrollTo(scroll *float64, mode ScrollMode) {
 
 // GetText returns the text area's text.
 func (t *TextArea) GetText() string {
-	t.init.Do()
 	return t.text.Label
 }

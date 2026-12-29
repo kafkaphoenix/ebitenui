@@ -33,7 +33,6 @@ type TabBook struct {
 	containerOpts []ContainerOpt
 	tabPosition   TabPosition
 
-	init         *multiOnce
 	container    *Container
 	btnContainer *Container
 	btnRow       *RowLayout
@@ -96,16 +95,14 @@ func NewTabBook(opts ...TabBookOpt) *TabBook {
 	t := &TabBook{
 		TabSelectedEvent: &event.Event{},
 
-		init:        &multiOnce{},
 		tabToButton: map[*TabBookTab]*Button{},
 	}
-
-	t.init.Append(t.createWidget)
 
 	for _, o := range opts {
 		o(t)
 	}
 
+	t.createWidget()
 	return t
 }
 
@@ -114,7 +111,6 @@ func NewTabBook(opts ...TabBookOpt) *TabBook {
 // or without the buttons' face, idle text color, or Idle and Pressed
 // images.
 func (t *TabBook) Validate() {
-	t.init.Do()
 	t.populateComputedParams()
 	if len(t.tabs) == 0 {
 		panic("TabBook: At least one tab is required.")
@@ -291,7 +287,6 @@ func (o TabBookOptions) TabSelectedHandler(f TabBookTabSelectedHandlerFunc) TabB
 
 // GetWidget returns the widget of the tab book's container.
 func (t *TabBook) GetWidget() *Widget {
-	t.init.Do()
 	return t.container.GetWidget()
 }
 
@@ -300,7 +295,6 @@ func (t *TabBook) takesPointerAt(x, y int) bool { return takesPointer(t.containe
 // PreferredSize is room for the largest page and the buttons, beside the
 // pages or above or below them, ContentSpacing apart.
 func (t *TabBook) PreferredSize() (int, int) {
-	t.init.Do()
 	t.earlyParams()
 	x, y := t.container.PreferredSize()
 	bcX, bcY := t.btnContainer.PreferredSize()
@@ -319,41 +313,35 @@ func (t *TabBook) PreferredSize() (int, int) {
 
 // SetLocation places the tab book in rect.
 func (t *TabBook) SetLocation(rect image.Rectangle) {
-	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
 // RequestRelayout marks the tab book to be laid out again.
 func (t *TabBook) RequestRelayout() {
-	t.init.Do()
 	t.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the tab book's buttons and the
 // page shown.
 func (t *TabBook) SetupInputLayer(layers *input.Layers) {
-	t.init.Do()
 	t.container.SetupInputLayer(layers)
 }
 
 // GetDropTargets returns the drop targets the tab book, its buttons and
 // the page shown are and hold.
 func (t *TabBook) GetDropTargets() []HasWidget {
-	t.init.Do()
 	return t.container.appendChildDropTargets(appendDropTarget(nil, t))
 }
 
 // GetFocusers returns the tabs' buttons and what the open tab holds that
 // takes the focus.
 func (t *TabBook) GetFocusers() []Focuser {
-	t.init.Do()
 	return t.container.GetFocusers()
 }
 
 // Render draws the tab book's buttons, enabled as their tabs are, in their
 // strip fitted to them, and the page shown.
 func (t *TabBook) Render(screen *ebiten.Image) {
-	t.init.Do()
 	t.enableButtons()
 	t.fitStrip()
 	t.container.Render(screen)
@@ -362,7 +350,6 @@ func (t *TabBook) Render(screen *ebiten.Image) {
 // Update updates the tab book's buttons and the page shown, and turns the
 // tabs by the PreviousTab and NextTab actions while it holds the focus.
 func (t *TabBook) Update(updObj *UpdateObject) {
-	t.init.Do()
 	t.container.Update(updObj)
 	if t.GetWidget().holdsFocus() { // after what it holds, so a tab book inside it turns first
 		if updObj.Actions.Take(ActionPreviousTab) {
@@ -474,7 +461,7 @@ func (t *TabBook) createWidget() {
 func (t *TabBook) makeTabButtons(layout RowLayoutData) []RadioGroupElement {
 	elements := make([]RadioGroupElement, 0, len(t.tabs))
 	for _, tab := range t.tabs {
-		tab.GetWidget().setParent(t.container.GetWidget()) // not t.GetWidget: in its init
+		tab.GetWidget().setParent(t.GetWidget())
 		label := ButtonOpts.Text(tab.label, nil, nil)
 		if tab.image != nil {
 			label = ButtonOpts.TextAndImage(tab.label, nil, tab.image, nil)
@@ -509,7 +496,6 @@ func startTab(tabs []*TabBookTab, initial *TabBookTab) *TabBookTab {
 // SetTab shows tab, unless it is disabled, and tells it; before the first
 // frame too.
 func (t *TabBook) SetTab(tab *TabBookTab) {
-	t.init.Do()
 	if tab == nil || tab.Disabled || tab == t.tab {
 		return
 	}
@@ -541,13 +527,10 @@ func (t *TabBook) scrollToTab() {
 
 // Tab returns the tab shown.
 func (t *TabBook) Tab() *TabBookTab {
-	t.init.Do()
 	return t.tab
 }
 
 // GetTabButton returns the button of tab, or nil for a tab not in the book.
 func (t *TabBook) GetTabButton(tab *TabBookTab) *Button {
-	t.init.Do()
-
 	return t.tabToButton[tab]
 }

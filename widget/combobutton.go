@@ -18,7 +18,6 @@ type ComboButton struct {
 	maxContentHeight int
 	contentWidth     ComboWidth
 
-	init    *multiOnce
 	button  *Button
 	content HasWidget
 
@@ -56,16 +55,13 @@ var ComboButtonOpts ComboButtonOptions
 // NewComboButton makes a combo button with the given options; Content and
 // ButtonOpts are required.
 func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
-	c := &ComboButton{
-		init: &multiOnce{},
-	}
-
-	c.init.Append(c.createWidget)
+	c := &ComboButton{}
 
 	for _, o := range opts {
 		o(c)
 	}
 
+	c.createWidget()
 	return c
 }
 
@@ -82,7 +78,6 @@ func (c *ComboButton) ContentVisible() bool {
 // Validate validates the button and the content; it panics without content
 // or without the button's options.
 func (c *ComboButton) Validate() {
-	c.init.Do()
 	if c.content == nil {
 		panic("ComboButton: Content is required.")
 	}
@@ -128,40 +123,33 @@ func (o ComboButtonOptions) ContentWidth(w ComboWidth) ComboButtonOpt {
 
 // GetWidget returns the widget of the combo button's button.
 func (c *ComboButton) GetWidget() *Widget {
-	c.init.Do()
 	return c.button.GetWidget()
 }
 
 // SetLocation places the combo button's button in rect.
 func (c *ComboButton) SetLocation(rect image.Rectangle) {
-	c.init.Do()
 	c.button.GetWidget().Rect = rect
 }
 
 // PreferredSize is the button's preferred size.
 func (c *ComboButton) PreferredSize() (int, int) {
-	c.init.Do()
 	return c.button.PreferredSize()
 }
 
 // SetLabel sets the button's label, which it keeps as its theme changes;
 // before its first frame too.
 func (c *ComboButton) SetLabel(l string) {
-	c.init.Do()
 	c.button.SetText(l)
 }
 
 // Label returns the button's label.
 func (c *ComboButton) Label() string {
-	c.init.Do()
 	return c.button.textLabel
 }
 
 // SetupInputLayer adds the button's input layers and, while open, the
 // content's, over the widgets it covers.
 func (c *ComboButton) SetupInputLayer(layers *input.Layers) {
-	c.init.Do()
-
 	c.button.SetupInputLayer(layers)
 
 	if c.content != nil && c.contentVisible {
@@ -193,8 +181,6 @@ func (c *ComboButton) setupContentInputLayer(layers *input.Layers) {
 // Render draws the button and, while open, the content, over the UI's other
 // widgets.
 func (c *ComboButton) Render(screen *ebiten.Image) {
-	c.init.Do()
-
 	c.button.Render(screen)
 
 	if c.content != nil && c.contentVisible {
@@ -213,8 +199,6 @@ func (c *ComboButton) Render(screen *ebiten.Image) {
 // Update updates the button and the open content, and opens and closes the
 // content by a click and by the keys and a gamepad.
 func (c *ComboButton) Update(updObj *UpdateObject) {
-	c.init.Do()
-
 	c.button.Update(updObj)
 	c.handleClick()
 
@@ -229,7 +213,6 @@ func (c *ComboButton) Update(updObj *UpdateObject) {
 // GetFocusers returns the button and, while the content shows, what the
 // content holds that takes the focus, after it.
 func (c *ComboButton) GetFocusers() []Focuser {
-	c.init.Do()
 	fs := []Focuser{c.button}
 	if c.content != nil && c.contentVisible {
 		fs = appendFocusers(fs, c.content)
@@ -246,7 +229,6 @@ func (c *ComboButton) GetDropTargets() []HasWidget {
 // appendHeldDropTargets appends to to the drop targets the button's content
 // and, while it shows, the content are and hold.
 func (c *ComboButton) appendHeldDropTargets(to []HasWidget) []HasWidget {
-	c.init.Do()
 	to = c.button.appendContentDropTargets(to)
 	if c.content != nil && c.contentVisible {
 		to = appendDropTargets(to, c.content)
