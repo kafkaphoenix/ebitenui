@@ -69,7 +69,7 @@ func (u *UI) setupInputLayers() {
 		u.inputLayerers = append(u.inputLayerers, w)
 	}
 
-	u.state.SetupInputLayers(u.inputLayerers)
+	u.state().SetupInputLayers(u.inputLayerers)
 }
 
 // windowsUnder returns how many windows draw under the container, first in
@@ -140,10 +140,10 @@ func (u *UI) handleDragAndDropEvent(a *widget.DragAndDropEventArgs) {
 			u.CloseContextMenu() // a finger's long press opened it, then dragged
 		}
 		a.Window.Ephemeral = true
-		a.DnD.AvailableDropTargets = u.getDropTargets()
+		u.state().SetDropTargets(a.DnD, u.getDropTargets())
 		u.addWindow(a.Window)
 	} else {
-		a.DnD.AvailableDropTargets = nil
+		u.state().SetDropTargets(a.DnD, nil)
 		u.removeWindow(a.Window)
 	}
 }
@@ -215,16 +215,16 @@ func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widg
 }
 
 // ThemeWindow gives a window the UI's theme, which it takes when it has
-// none of its own, and the state the UI's widgets share (widget.UIState),
-// and validates its contents with the theme, without opening it: a window
-// can be measured so, to place it before it is added. AddWindow does it
-// too.
+// none of its own, and what the UI's widgets share, and validates its
+// contents with the theme, without opening it: a window can be measured so,
+// to place it before it is added. AddWindow does it too.
 func (u *UI) ThemeWindow(w *widget.Window) {
 	if u.PrimaryTheme == nil {
 		u.followColorMode() // before the first update: the system's mode's
 	}
-	w.GetContainer().GetWidget().SetUITheme(u.PrimaryTheme)
-	w.GetContainer().GetWidget().SetUIState(&u.state)
+	top := w.GetContainer().GetWidget()
+	u.state().SetTheme(top, u.PrimaryTheme)
+	u.state().Attach(top)
 	w.GetContainer().Validate()
 }
 
@@ -300,8 +300,9 @@ func (u *UI) dropWindow(i int) {
 		u.giveFocusBack(w, o.focusBack)
 	}
 	w.ReleaseBuffers()
-	w.GetContainer().GetWidget().SetUITheme(nil)
-	w.GetContainer().GetWidget().SetUIState(nil)
+	top := w.GetContainer().GetWidget()
+	u.state().SetTheme(top, nil)
+	u.state().Detach(top)
 	for _, remove := range o.handlers {
 		remove()
 	}

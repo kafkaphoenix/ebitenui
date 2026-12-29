@@ -22,9 +22,7 @@ type DragAndDrop struct {
 	ContentsOriginHorizontal Anchor
 	Offset                   image.Point
 
-	// AvailableDropTargets are the widgets a drop may go to, bottom to top
-	// as their input layers stack. The UI sets them as a drag starts.
-	AvailableDropTargets []HasWidget
+	dropTargets          []HasWidget // the widgets a drop may go to, while it drags (uiState.SetDropTargets)
 	contentsCreator      DragContentsCreator
 	minDragStartDistance int
 	state                dragAndDropState
@@ -267,7 +265,7 @@ func (d *DragAndDrop) dropTarget(source HasWidget, args *DragAndDropDroppedEvent
 		}
 		return nil
 	}
-	for _, target := range slices.Backward(d.AvailableDropTargets) { // drawn last first: on top, inside
+	for _, target := range slices.Backward(d.dropTargets) { // drawn last first: on top, inside
 		if takes(target, source, args) {
 			return target
 		}
@@ -405,7 +403,7 @@ func (d *DragAndDrop) show(parent HasWidget) (starting, shown bool) {
 	)
 	// Measured as placed, before the UI adds the window: with the theme of
 	// the widget dragged from, as the UI's would be.
-	d.window.GetContainer().GetWidget().SetUITheme(w.GetTheme())
+	d.window.GetContainer().GetWidget().uiTheme = w.GetTheme()
 	w.FireDragAndDropEvent(d.window, true, d)
 	return true, true
 }

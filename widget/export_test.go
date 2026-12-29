@@ -53,7 +53,7 @@ func (x *Button) ImageShown() *image.NineSlice                        { return x
 func (x *Checkbox) BoxRect() image2.Rectangle                         { return x.box }
 func (x *Button) TextLabel() string                                   { return x.textLabel }
 func (x *Caret) Visible() bool                                        { return x.visible }
-func (x *UIState) Raised() int                                        { return len(x.raised) }
+func (x *uiState) Raised() int                                        { return len(x.raised) }
 func (x *Checkbox) ComputedParams() *CheckboxParams                   { return &x.computedParams }
 func (x *Checkbox) CurrentImage() *image.NineSlice                    { return x.currentImage() }
 func (x *ColorPicker) Container() *Container                          { return x.container }
@@ -242,19 +242,19 @@ func (x *Container) ComputedParams() *PanelParams                       { return
 
 // CachingUI returns the state of a UI whose texts draw from images of
 // themselves, with text pages of its own.
-func CachingUI() *UIState { return &UIState{textCache: true} }
+func CachingUI() *uiState { return &uiState{textCache: true} }
 
 // AllocTextSlot returns room for a w by h text on a page of ui's.
-func AllocTextSlot(ui *UIState, w, h int) *textSlot { return ui.textPages.alloc(w, h) }
+func AllocTextSlot(ui *uiState, w, h int) *textSlot { return ui.textPages.alloc(w, h) }
 
 // SweepTextSlots sweeps ui's pages.
-func SweepTextSlots(ui *UIState) { ui.textPages.sweep() }
+func SweepTextSlots(ui *uiState) { ui.textPages.sweep() }
 
 // TextPageCount returns how many pages ui's text pool has.
-func TextPageCount(ui *UIState) int { return len(ui.textPages.pages) }
+func TextPageCount(ui *uiState) int { return len(ui.textPages.pages) }
 
 // TextPageUsed returns how many slots page i of ui's gives out.
-func TextPageUsed(ui *UIState, i int) int { return ui.textPages.pages[i].used }
+func TextPageUsed(ui *uiState, i int) int { return ui.textPages.pages[i].used }
 
 // KeepTextSlot has the sweeps of s's pool look at s, as at a slot a text
 // keeps.
@@ -324,9 +324,16 @@ func (x *GlyphCache) Glyphs(s string, face text.Face, layout text.LayoutOptions)
 // Len returns how many texts the cache holds laid out.
 func (x *GlyphCache) Len() int { return len(x.texts) }
 
+// UIState is what a UI's widgets share, for tests of widgets in no
+// ebitenui.UI.
+type UIState = uiState
+
+// SetUIState puts x's tree, x its top, in the UI of s.
+func (x *Widget) SetUIState(s *UIState) { s.Attach(x) }
+
 // UIStateOf returns the state of the UI x is in, at the top of its tree;
 // nil in no UI.
-func (x *Widget) UIStateOf() *UIState { return x.uiStateOf() }
+func (x *Widget) UIStateOf() *uiState { return x.uiStateOf() }
 
 // SetMask gives the widget a mask, as a button ignoring its transparent
 // pixels reads one from its image.

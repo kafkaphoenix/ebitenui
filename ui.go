@@ -199,7 +199,7 @@ type UI struct {
 
 	debugMode bool
 
-	state   widget.UIState     // what its widgets share: their changes, the presses taken over
+	shared  sharedState        // what its widgets share, made as first asked (state)
 	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
 	themed  widget.Containerer // the container last given the UI's theme
 	retheme bool               // a theme given since the UI last laid out: every tree laid out again, sizes changed with it
@@ -216,7 +216,7 @@ type UI struct {
 // frames that show something new draws then; what its own code changes
 // and the player's input it knows itself.
 func (u *UI) Changed() bool {
-	c := u.state.Changes()
+	c := u.state().Changes()
 	changed := c != u.changes
 	u.changes = c
 	return changed
@@ -232,16 +232,16 @@ func (u *UI) Update() {
 
 // Input returns the UI's input: what it made of the devices this frame,
 // whether it is hovered, the cursor's shape it wishes.
-func (u *UI) Input() *input.State { return u.state.Input() }
+func (u *UI) Input() *input.State { return u.state().Input() }
 
 // Hovered reports whether the pointer was on one of the UI's widgets as it
 // last drew: a game passes the pointer to its world only when not.
-func (u *UI) Hovered() bool { return u.state.Input().Hovered() }
+func (u *UI) Hovered() bool { return u.state().Input().Hovered() }
 
 // tellDevices tells DeviceHandler of a switch of device and
 // GamepadsHandler of a gamepad connected or disconnected this update.
 func (u *UI) tellDevices() {
-	in := u.state.Input()
+	in := u.state().Input()
 	if d := in.LastDevice(); d != u.device {
 		u.device = d
 		if u.DeviceHandler != nil {
@@ -258,12 +258,12 @@ func (u *UI) tellDevices() {
 // changed for itself, so each sees every press once.
 func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if u.Container != nil {
-		u.Container.GetWidget().SetUIState(&u.state)
+		u.state().Attach(u.Container.GetWidget())
 	}
-	u.state.SetTextCache(u.TextCache)
-	u.state.SetWheel(u.Wheel)
-	u.state.SetDrag(u.Drag)
-	in := u.state.Input()
+	u.state().SetTextCache(u.TextCache)
+	u.state().SetWheel(u.Wheel)
+	u.state().SetDrag(u.Drag)
+	in := u.state().Input()
 	in.KeyFocus = u.KeyFocus
 	in.GamepadCommands = u.GamepadFocus
 	in.SetBindings(u.Bindings)
@@ -297,7 +297,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.handleFocusChangeRequest()
 	u.giveActions()
 	if u.navigation.moved { // keys or a gamepad move through the UI: the pointer's hover goes
-		u.state.Input().PointerAway()
+		u.state().Input().PointerAway()
 	}
 	u.stepKeyMove()
 
@@ -305,7 +305,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	if f := u.focusedWidget; f != nil && (f.GetWidget().IsDisabled() || !f.GetWidget().IsVisible() || !u.holds(f.GetWidget())) {
 		u.ChangeFocus(widget.FocusNext)
 	}
-	u.state.BeginUpdate(u.focusedWidget)
+	u.state().BeginUpdate(u.focusedWidget)
 	// Each window open as the update begins updates once, in draw order,
 	// though one closes in the update, moving those after it in u.windows:
 	// a window closes in its own update on a click out of it, ephemeral ones
@@ -325,7 +325,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.raise(clicked)
 
 	u.actOnActionsLeft()
-	u.state.Queue().Run()
+	u.state().Queue().Run()
 }
 
 func (u *UI) resetUpdateObject() {
@@ -344,22 +344,22 @@ func (u *UI) resetUpdateObject() {
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.
 func (u *UI) Draw(screen *ebiten.Image) {
 	u.setTheme()
-	in := u.state.Input()
+	in := u.state().Input()
 	in.Draw(screen)
 	defer in.AfterDraw(screen, u.ManageCursor)
-	u.state.DropDeferred()
+	u.state().DropDeferred()
 	x, y := screen.Bounds().Dx(), screen.Bounds().Dy()
 	rect := image.Rect(0, 0, x, y)
-	u.state.SetScreen(rect)
+	u.state().SetScreen(rect)
 	u.setupInputLayers()
-	if changed := u.retheme || len(u.state.Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
+	if changed := u.retheme || len(u.state().Relayouts()) > 0 || rect != u.Container.GetWidget().Rect; changed {
 		u.relayout()
 		u.Container.SetLocation(rect)
 		u.settle()
 	}
 	u.render(screen)
 	// Render elements that pop up (like combobox) on top of everything else
-	u.state.RenderDeferred(screen)
+	u.state().RenderDeferred(screen)
 }
 
 func (u *UI) render(screen *ebiten.Image) {

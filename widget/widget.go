@@ -127,9 +127,9 @@ type Widget struct {
 	raisedLayer              input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                Focuser
 	theme                    *Theme
-	uiTheme                  *Theme               // at the top of a UI's tree, the UI's (SetUITheme)
+	uiTheme                  *Theme               // at the top of a UI's tree, the UI's (uiState.SetTheme)
 	doubleClick              *DoubleClickSettings // the UI's, as of the last update
-	uiState                  *UIState             // at the top of a UI's tree, the UI's (SetUIState)
+	uiState                  *uiState             // at the top of a UI's tree, the UI's (uiState.Attach)
 	queue                    *event.Queue         // at the top of a tree out of every UI, where its events fire: the last UI's, or its own (Queue)
 	longPressButton          ebiten.MouseButton
 	longPressDuration        time.Duration
@@ -1341,12 +1341,4 @@ func (w *Widget) GetTheme() *Theme {
 		return w.parent.GetTheme()
 	}
 	return w.uiTheme
-}
-
-// SetUITheme gives a widget at the top of a UI's tree, the UI's container
-// or a window's, the UI's theme, which it and the widgets under it take
-// when they have none of their own. The UI calls it; applications don't
-// need to.
-func (w *Widget) SetUITheme(theme *Theme) {
-	w.uiTheme = theme
 }

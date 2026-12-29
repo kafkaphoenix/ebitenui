@@ -18,7 +18,7 @@ func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.relayout()
 	rect := image.Rect(0, 0, width, height)
-	u.state.SetScreen(rect)
+	u.state().SetScreen(rect)
 	u.Container.SetLocation(rect)
 	u.settle()
 }
@@ -30,23 +30,23 @@ func (u *UI) Layout(width, height int) {
 func (u *UI) settle() {
 	u.retheme = false
 	u.placeChildren()
-	if len(u.state.Relayouts()) > 0 {
+	if len(u.state().Relayouts()) > 0 {
 		u.relayout()
 		u.placeChildren()
 	}
 }
 
 // relayout has the trees a widget asked of laid out again before they
-// draw (widget.UIState.Relayouts): the container's, or an open window's.
+// draw (widget.Widget.RelayoutTree): the container's, or an open window's.
 func (u *UI) relayout() {
-	for _, top := range u.state.Relayouts() {
+	for _, top := range u.state().Relayouts() {
 		if top == u.Container.GetWidget() {
 			u.Container.RequestRelayout()
 		} else if w := u.windowHolding(top); w != nil {
 			w.RequestRelayout()
 		}
 	}
-	u.state.ForgetRelayouts()
+	u.state().ForgetRelayouts()
 }
 
 // placeChildren lays out what changed since the UI last laid out: every

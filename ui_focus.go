@@ -63,7 +63,7 @@ func (u *UI) handleFocusChangeRequest() {
 	if u.DisableDefaultFocus {
 		return
 	}
-	switch in := u.state.Input(); {
+	switch in := u.state().Input(); {
 	case in.CommandJustPressed(input.CommandFocusNext):
 		u.ChangeFocus(widget.FocusNext)
 	case in.CommandJustPressed(input.CommandFocusPrevious):

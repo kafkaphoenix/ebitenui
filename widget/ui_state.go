@@ -5,21 +5,29 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
+	"github.com/ebitenui/ebitenui/internal/uistate"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// UIState is what a UI's widgets share and the UI reads: the events they
-// fire (Queue), the changes they make to its picture by themselves
-// (UI.Changed), the presses they take over, as a scroll container
+// ebitenui.UI makes its state through internal/uistate, and uses it by an
+// interface of its own: an exported function would show in this package's
+// API.
+func init() {
+	uistate.New = func() any { return &uiState{} }
+}
+
+// uiState is what a UI's widgets share and the UI reads:
+// the events they fire (Queue), the changes they make to its picture by
+// themselves (UI.Changed), the presses they take over, as a scroll container
 // dragging its content, the widget holding the focus, the toast a Back no
-// widget takes dismisses, whether its texts draw from images of
-// themselves, on the pages they share, how far the wheel scrolls, when a
-// press drags, and the screen it lays out on. A UI
-// holds one and hands it to the top of its trees, its container and each
-// window, with SetUIState, as it hands them its theme; a widget finds it
-// through its parents. A widget in no UI shares none: what it marks goes
-// nowhere, and its events go to a UI (Widget.Queue).
-type UIState struct {
+// widget takes dismisses, whether its texts draw from images of themselves,
+// on the pages they share, how far the wheel scrolls, when a press drags,
+// and the screen it lays out on. The UI puts each of its trees in it,
+// its container's and each window's (Attach), and a widget finds it through
+// its parents. A widget in no UI shares none: what it marks goes nowhere, and
+// its events go to a UI (Widget.Queue). Its exported methods are the
+// UI's.
+type uiState struct {
 	queue        event.Queue
 	changes      uint64
 	pressCancels uint64
@@ -46,14 +54,42 @@ type UIState struct {
 	screen    image.Rectangle // the screen the UI last laid out on (SetScreen)
 }
 
+// Attach puts the tree under top, the UI's container or a window's, in the
+// UI: its widgets share the state.
+func (s *uiState) Attach(top *Widget) {
+	if top.ownQueue {
+		top.queue.MoveTo(&s.queue) // what its tree fired in none
+	}
+	top.queue, top.ownQueue = nil, false
+	top.uiState = s
+}
+
+// Detach takes the tree under top out of the UI, which handles what it fired
+// and fires until it is in another (Widget.Queue).
+func (s *uiState) Detach(top *Widget) {
+	if top.uiState != nil {
+		top.queue, top.ownQueue = &top.uiState.queue, false
+	}
+	top.uiState = nil
+}
+
+// SetTheme gives the tree under top the UI's theme, which its widgets take
+// when they have none of their own (Widget.GetTheme); nil as it leaves the
+// UI.
+func (s *uiState) SetTheme(top *Widget, theme *Theme) { top.uiTheme = theme }
+
+// SetDropTargets gives a drag the widgets it may drop on, bottom to top as
+// their input layers stack; none as it ends.
+func (s *uiState) SetDropTargets(d *DragAndDrop, targets []HasWidget) { d.dropTargets = targets }
+
 // Relayouts returns the tops of the UI's trees, its container's or a
 // window's, a widget changed what its parents lay it out by in since
-// ForgetRelayouts; the slice is the state's own. The UI lays them out
-// again as its draw begins; applications don't need to.
-func (s *UIState) Relayouts() []*Widget { return s.relayouts }
+// ForgetRelayouts, for the UI to lay out again; the slice is the state's
+// own.
+func (s *uiState) Relayouts() []*Widget { return s.relayouts }
 
 // ForgetRelayouts forgets the tops Relayouts returns, laid out again.
-func (s *UIState) ForgetRelayouts() {
+func (s *uiState) ForgetRelayouts() {
 	clear(s.relayouts)
 	s.relayouts = s.relayouts[:0]
 }
@@ -61,16 +97,15 @@ func (s *UIState) ForgetRelayouts() {
 // offerToast offers t, showing and dismissible, shown age updates ago, to
 // a Back no widget takes this update: the newest offered takes it, of two
 // as new the last.
-func (s *UIState) offerToast(t *Toast, age int) {
+func (s *uiState) offerToast(t *Toast, age int) {
 	if s != nil && (s.toast == nil || age <= s.toastAge) {
 		s.toast, s.toastAge = t, age
 	}
 }
 
 // TakeBack dismisses the newest dismissible toast showing in the UI this
-// update, for a Back no widget took, reporting whether there was one. The
-// UI calls it; applications don't need to.
-func (s *UIState) TakeBack() bool {
+// update, for a Back no widget took, reporting whether there was one.
+func (s *uiState) TakeBack() bool {
 	if s.toast == nil {
 		return false
 	}
@@ -86,9 +121,8 @@ type raisedLayer struct {
 }
 
 // SetupInputLayers rebuilds the UI's input layers from roots, its container
-// and its windows, bottom to top. The UI calls it as it draws; applications
-// don't need to.
-func (s *UIState) SetupInputLayers(roots []input.Layerer) {
+// and its windows, bottom to top.
+func (s *uiState) SetupInputLayers(roots []input.Layerer) {
 	clear(s.raised) // holds no widget the UI dropped
 	s.raised = s.raised[:0]
 	s.layers.Setup(roots)
@@ -137,7 +171,7 @@ func (w *Widget) within(a *Widget) bool {
 
 // Input returns the UI's input; nil for a nil state, a widget's in no UI,
 // on which nothing reads as pressed.
-func (s *UIState) Input() *input.State {
+func (s *uiState) Input() *input.State {
 	if s == nil {
 		return nil
 	}
@@ -150,21 +184,19 @@ func (s *UIState) Input() *input.State {
 func (w *Widget) Input() *input.State { return w.uiStateOf().Input() }
 
 // Changes returns how many changes the UI's widgets have marked.
-func (s *UIState) Changes() uint64 { return s.changes }
+func (s *uiState) Changes() uint64 { return s.changes }
 
 // SetTextCache sets whether the UI's texts draw from images of themselves
-// (see ebitenui.UI.TextCache). The UI calls it; applications don't need to.
-func (s *UIState) SetTextCache(on bool) { s.textCache = on }
+// (ebitenui.UI.TextCache).
+func (s *uiState) SetTextCache(on bool) { s.textCache = on }
 
 // SetScreen sets the screen the UI lays out on, where its anchored windows
-// are placed as it lays them out. The UI calls it; applications don't need
-// to.
-func (s *UIState) SetScreen(screen image.Rectangle) { s.screen = screen }
+// are placed as it lays them out.
+func (s *uiState) SetScreen(screen image.Rectangle) { s.screen = screen }
 
 // BeginUpdate begins an update of the UI's widgets: focused holds the
-// focus as it begins, and no toast has offered itself to a Back yet. The
-// UI calls it; applications don't need to.
-func (s *UIState) BeginUpdate(focused Focuser) {
+// focus as it begins, and no toast has offered itself to a Back yet.
+func (s *uiState) BeginUpdate(focused Focuser) {
 	s.focused, s.toast = focused, nil
 	s.updates++
 }
@@ -178,30 +210,13 @@ func (w *Widget) holdsFocus() bool {
 
 // Queue returns the UI's events fired and not yet handled, which it runs at
 // the end of its update (Widget.Queue).
-func (s *UIState) Queue() *event.Queue { return &s.queue }
-
-// SetUIState gives a widget at the top of a UI's tree, the UI's container
-// or a window's, the UI's state, which it and the widgets under it share;
-// nil as the tree leaves the UI. The UI calls it; applications don't need
-// to.
-func (w *Widget) SetUIState(s *UIState) {
-	switch {
-	case s == nil && w.uiState != nil:
-		w.queue, w.ownQueue = &w.uiState.queue, false // the UI it leaves handles what it fires (Queue)
-	case s != nil:
-		if w.ownQueue {
-			w.queue.MoveTo(&s.queue) // what its tree fired in none
-		}
-		w.queue, w.ownQueue = nil, false
-	}
-	w.uiState = s
-}
+func (s *uiState) Queue() *event.Queue { return &s.queue }
 
 // uiStateOf returns the state of the UI the widget is in: the one given to
 // the top of its tree; nil in no UI. A widget that headed a tree once and
 // is now under another takes the state of the tree it is in, as with the
 // theme.
-func (w *Widget) uiStateOf() *UIState { return w.root().uiState }
+func (w *Widget) uiStateOf() *uiState { return w.root().uiState }
 
 // root returns the top of the widget's tree.
 func (w *Widget) root() *Widget {
@@ -268,17 +283,16 @@ func (w *Widget) markChanged() {
 }
 
 // DropDeferred forgets what was deferred outside a draw, so it doesn't
-// carry into the next. The UI calls it as each draw begins.
-func (s *UIState) DropDeferred() {
+// carry into the next.
+func (s *uiState) DropDeferred() {
 	clear(s.deferredRenders)
 	s.deferredRenders = s.deferredRenders[:0]
 }
 
 // RenderDeferred draws what the UI's widgets deferred as they drew this
 // frame, in the order they deferred it, a render deferred by a deferred
-// one after those before it, and forgets it. The UI calls it as its draw
-// ends.
-func (s *UIState) RenderDeferred(screen *ebiten.Image) {
+// one after those before it, and forgets it.
+func (s *uiState) RenderDeferred(screen *ebiten.Image) {
 	for i := 0; i < len(s.deferredRenders); i++ { // a render may defer another
 		s.deferredRenders[i](screen)
 	}

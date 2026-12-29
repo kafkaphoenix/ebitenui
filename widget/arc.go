@@ -36,7 +36,7 @@ func Fragment(dstPos vec4, srcPos vec2, color vec4) vec4 {
 
 // arcShader is the UI's arc shader, made the first time an arc is drawn,
 // or, for a widget in no UI, its own.
-func (s *UIState) arcShader(own **ebiten.Shader) *ebiten.Shader {
+func (s *uiState) arcShader(own **ebiten.Shader) *ebiten.Shader {
 	at := own
 	if s != nil {
 		at = &s.arcs
@@ -63,7 +63,7 @@ type arcDraw struct {
 // width, its corners radius round, width wide, from start, in turns from
 // the top clockwise, as far round as turns, in c, in s's UI; nothing in an
 // empty r.
-func (a *arcDraw) draw(screen *ebiten.Image, s *UIState, r img.Rectangle, radius, width, start, turns float32, c color.Color) {
+func (a *arcDraw) draw(screen *ebiten.Image, s *uiState, r img.Rectangle, radius, width, start, turns float32, c color.Color) {
 	if r.Empty() {
 		return
 	}

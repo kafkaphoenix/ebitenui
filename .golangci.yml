@@ -87,6 +87,12 @@ linters:
       - path: ^_examples/
         linters:
           - forcetypeassert
+      # The library's one init function gives ebitenui.UI what only the
+      # widget package can make, through internal/uistate, as log does for
+      # log/slog. Without it, that would be an exported function.
+      - path: ^widget/ui_state\.go$
+        linters:
+          - gochecknoinits
       # The game example's tile layers are data: rows of tile numbers,
       # which dupl reads as copied code.
       - path: ^_examples/game/main\.go$

@@ -181,10 +181,10 @@ func TestUIChangedAsAWindowComesIn(t *testing.T) {
 // A GIF changes the picture as it moves to its next frame: every 3
 // updates for frames of 50 ms.
 func TestUIChangedAsAGIFPlays(t *testing.T) {
-	frame := func() *image.Paletted {
+	picture := func() *image.Paletted {
 		return image.NewPaletted(image.Rect(0, 0, 2, 2), color.Palette{color.Black, color.White})
 	}
-	g := widget.NewGraphic(widget.GraphicOpts.GIF(&gif.GIF{Image: []*image.Paletted{frame(), frame()}, Delay: []int{5, 5}}))
+	g := widget.NewGraphic(widget.GraphicOpts.GIF(&gif.GIF{Image: []*image.Paletted{picture(), picture()}, Delay: []int{5, 5}}))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(g)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}

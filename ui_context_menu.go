@@ -101,7 +101,7 @@ func (u *UI) closeContextMenuOnChoice(activated bool) {
 	if !c.closeOnChoice {
 		return
 	}
-	held := u.state.Input().CommandPressed(input.CommandPress)
+	held := u.state().Input().CommandPressed(input.CommandPress)
 	chose := activated || c.choosing && !held
 	c.choosing = held
 	if chose {
