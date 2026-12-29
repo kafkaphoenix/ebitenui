@@ -225,3 +225,16 @@ func TestUI_ThemeWindowBeforeTheFirstUpdate(t *testing.T) {
 	ui.ThemeWindow(w)
 	is.True(w.Contents.GetWidget().GetTheme() == dark)
 }
+
+// Laid out before its first update, a UI following the system's mode has the
+// mode's theme: a text with no look of its own takes the theme's.
+func TestUI_LayoutBeforeTheFirstUpdate(t *testing.T) {
+	is := is.New(t)
+	dark, light := themes.GetBasicDarkTheme(), themes.GetBasicLightTheme()
+	words := widget.NewText(widget.TextOpts.TextLabel("words"))
+	ui := &ebitenui.UI{Container: column(words), DarkTheme: dark, LightTheme: light}
+	ui.SetColorMode(func() ebiten.ColorMode { return ebiten.ColorModeDark })
+	ui.Layout(200, 200)
+	is.True(words.GetWidget().GetTheme() == dark)
+	is.True(!words.GetWidget().Rect.Empty())
+}

@@ -189,22 +189,21 @@ type UI struct {
 	updating      []*widget.Window              // the windows open as the update began (Update)
 	opened        map[*widget.Window]openWindow // what the UI keeps of each window AddWindow added, while it is in it
 
-	previousContainer          widget.Containerer
-	previousRemoveHandlerFuncs []event.RemoveHandlerFunc
-	navigation                 navigation
-	keyboardWindow             *widget.Window // the window OnScreenKeyboard opens in
-	contextMenu                contextMenu    // the context menu open
-	keyMove                    keyMove        // the window the keys move
-	updObj                     *widget.UpdateObject
+	joined         widget.Containerer        // the container last put in the UI (join)
+	stopListening  []event.RemoveHandlerFunc // takes the UI's handlers off it (listen)
+	navigation     navigation
+	keyboardWindow *widget.Window // the window OnScreenKeyboard opens in
+	contextMenu    contextMenu    // the context menu open
+	keyMove        keyMove        // the window the keys move
+	updObj         *widget.UpdateObject
 
 	debugMode bool
 
-	shared  sharedState        // what its widgets share, made as first asked (state)
-	changes uint64             // the changes its widgets made by themselves, as Changed last saw them
-	themed  widget.Containerer // the container last given the UI's theme
-	retheme bool               // a theme given since the UI last laid out: every tree laid out again, sizes changed with it
-	snap    input.Snapshot     // the devices, read each update
-	device  input.Device       // the device last told of (DeviceHandler)
+	shared  sharedState    // what its widgets share, made as first asked (state)
+	changes uint64         // the changes its widgets made by themselves, as Changed last saw them
+	retheme bool           // a theme given since the UI last laid out: every tree laid out again, sizes changed with it
+	snap    input.Snapshot // the devices, read each update
+	device  input.Device   // the device last told of (DeviceHandler)
 }
 
 // Changed reports whether widgets changed the interface's picture by
@@ -257,9 +256,6 @@ func (u *UI) tellDevices() {
 // once for every UI of the game (input.Snapshot.Read): each works out what
 // changed for itself, so each sees every press once.
 func (u *UI) UpdateFrom(s *input.Snapshot) {
-	if u.Container != nil {
-		u.state().Attach(u.Container.GetWidget())
-	}
 	u.state().SetTextCache(u.TextCache)
 	u.state().SetWheel(u.Wheel)
 	u.state().SetDrag(u.Drag)
@@ -277,23 +273,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	defer in.AfterUpdate()
 	u.followColorMode()
 	u.tellDevices()
-
-	if u.previousContainer == nil || u.previousContainer != u.Container {
-		for _, removeHandler := range u.previousRemoveHandlerFuncs {
-			removeHandler()
-		}
-		u.previousRemoveHandlerFuncs = []event.RemoveHandlerFunc{
-			u.Container.GetWidget().ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
-			u.Container.GetWidget().FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
-			u.Container.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
-			u.Container.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
-		}
-		u.previousContainer = u.Container
-		u.Container.RequestRelayout() // changed while out of the UI, maybe
-		// Close all Ephemeral Windows (tooltip/dnd/etc).
-		u.closeEphemeralWindows(0)
-	}
-	u.setTheme()
+	u.join()
 	u.handleFocusChangeRequest()
 	u.giveActions()
 	if u.navigation.moved { // keys or a gamepad move through the UI: the pointer's hover goes
@@ -343,7 +323,7 @@ func (u *UI) resetUpdateObject() {
 
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.
 func (u *UI) Draw(screen *ebiten.Image) {
-	u.setTheme()
+	u.join()
 	in := u.state().Input()
 	in.Draw(screen)
 	defer in.AfterDraw(screen, u.ManageCursor)

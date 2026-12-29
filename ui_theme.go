@@ -1,6 +1,8 @@
 package ebitenui
 
 import (
+	"github.com/ebitenui/ebitenui/event"
+	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -26,21 +28,55 @@ func (u *UI) followColorMode() {
 	u.PrimaryTheme = th
 }
 
-// setTheme gives the container and the open windows a theme set since,
-// or the container one set since, validating them with it: they are laid
-// out again before they next draw, their sizes changed with it.
-func (u *UI) setTheme() {
-	if u.Container == nil || u.PrimaryTheme == u.previousTheme && u.Container == u.themed {
+// join puts the container in the UI once set, and gives it and the open
+// windows a theme set since. An update, a draw and a layout each begin with
+// it, so what they do is the same whichever comes first.
+func (u *UI) join() {
+	if u.Container == nil {
 		return
 	}
-	u.state().SetTheme(u.Container.GetWidget(), u.PrimaryTheme)
-	u.previousTheme, u.themed = u.PrimaryTheme, u.Container
-	u.Container.Validate()
-	u.Container.RequestRelayout()
-	for _, w := range u.windows {
-		u.state().SetTheme(w.GetContainer().GetWidget(), u.PrimaryTheme)
-		w.GetContainer().Validate()
-		w.RequestRelayout()
+	top := u.Container.GetWidget()
+	u.state().Attach(top) // each time: another UI may have had it since
+	if u.PrimaryTheme == nil {
+		u.followColorMode() // before the first update: the system's mode's
+	}
+	joins, themed := u.Container != u.joined, u.PrimaryTheme != u.previousTheme
+	if !joins && !themed {
+		return
+	}
+	if joins {
+		for _, stop := range u.stopListening {
+			stop()
+		}
+		u.joined, u.stopListening = u.Container, u.listen(top)
+		u.closeEphemeralWindows(0) // the tooltips and drags of the one before
+	}
+	u.previousTheme = u.PrimaryTheme
+	u.takeTheme(u.Container)
+	if themed {
+		for _, w := range u.windows {
+			u.takeTheme(w.GetContainer())
+		}
 	}
 	u.retheme = true
+}
+
+// takeTheme gives a tree of the UI's, under c, the UI's theme and validates
+// it with it: it is laid out again before it next draws, its sizes changed
+// with the theme, or its widgets while it was out of the UI.
+func (u *UI) takeTheme(c widget.Containerer) {
+	u.state().SetTheme(c.GetWidget(), u.PrimaryTheme)
+	c.Validate()
+	c.RequestRelayout()
+}
+
+// listen has the UI handle what the widgets under top ask of it, and returns
+// what ends it.
+func (u *UI) listen(top *widget.Widget) []event.RemoveHandlerFunc {
+	return []event.RemoveHandlerFunc{
+		top.ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
+		top.FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
+		top.ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
+		top.DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
+	}
 }

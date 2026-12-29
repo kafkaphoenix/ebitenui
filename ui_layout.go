@@ -15,7 +15,7 @@ import (
 // than a frame later. A widget's own parts, a button's text, are placed as
 // it draws. Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
-	u.setTheme()
+	u.join()
 	u.relayout()
 	rect := image.Rect(0, 0, width, height)
 	u.state().SetScreen(rect)

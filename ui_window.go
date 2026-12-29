@@ -184,13 +184,7 @@ func (u *UI) AddWindow(w *widget.Window) widget.RemoveWindowFunc {
 // This function allows you to specify if you would like it to close any open ephemeralWindows (tooltip/dnd/etc).
 func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widget.RemoveWindowFunc {
 	if u.addWindow(w) {
-		c := w.GetContainer().GetWidget()
-		o := openWindow{handlers: []event.RemoveHandlerFunc{
-			c.ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
-			c.FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
-			c.ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
-			c.DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
-		}}
+		o := openWindow{stopListening: u.listen(w.GetContainer().GetWidget())}
 		if w.FocusOnOpen != nil {
 			o.tookFocus, o.focusBack = true, u.focusedWidget
 		}
@@ -222,10 +216,8 @@ func (u *UI) ThemeWindow(w *widget.Window) {
 	if u.PrimaryTheme == nil {
 		u.followColorMode() // before the first update: the system's mode's
 	}
-	top := w.GetContainer().GetWidget()
-	u.state().SetTheme(top, u.PrimaryTheme)
-	u.state().Attach(top)
-	w.GetContainer().Validate()
+	u.state().Attach(w.GetContainer().GetWidget())
+	u.takeTheme(w.GetContainer())
 }
 
 func (u *UI) addWindow(w *widget.Window) bool {
@@ -238,7 +230,6 @@ func (u *UI) addWindow(w *widget.Window) bool {
 	// when it changes. The UI hands its theme out here too, for windows
 	// added before its first update.
 	u.ThemeWindow(w)
-	w.RequestRelayout() // changed while closed, maybe
 
 	closeFunc := func() {
 		u.removeWindow(w)
@@ -303,19 +294,19 @@ func (u *UI) dropWindow(i int) {
 	top := w.GetContainer().GetWidget()
 	u.state().SetTheme(top, nil)
 	u.state().Detach(top)
-	for _, remove := range o.handlers {
-		remove()
+	for _, stop := range o.stopListening {
+		stop()
 	}
 }
 
 // openWindow is what the UI keeps of a window AddWindow added, while the
-// window is in it: its handlers on the window's events and, for a window
-// that took the focus as it opened (Window.FocusOnOpen), the widget
-// focused before.
+// window is in it: what ends its handling of the window's events (listen)
+// and, for a window that took the focus as it opened (Window.FocusOnOpen),
+// the widget focused before.
 type openWindow struct {
-	handlers  []event.RemoveHandlerFunc
-	tookFocus bool
-	focusBack widget.Focuser
+	stopListening []event.RemoveHandlerFunc
+	tookFocus     bool
+	focusBack     widget.Focuser
 }
 
 // giveFocusBack gives the focus back from w, a window going that took it
