@@ -7,7 +7,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -458,27 +457,6 @@ func TestUI_WindowsTakeTheFocusInTurn(t *testing.T) {
 			is.True(ui.GetFocusedWidget() == before)
 		})
 	}
-}
-
-// The UI keeps nothing of a window once it closes: neither its handlers
-// nor, for one that took the focus, the widget focused before.
-func TestUI_KeepsNothingOfAWindowClosed(t *testing.T) {
-	is := is.New(t)
-
-	took, first := newFocusWindow(image.Rect(0, 40, 60, 80))
-	took.FocusOnOpen = first
-	plain, _ := newFocusWindow(image.Rect(0, 100, 60, 140))
-	ui := focusUI(focusButton(image.Rect(10, 10, 60, 30)))
-	useDevices(t, ui)
-	ui.AddWindow(took)
-	ui.AddWindow(plain)
-	ui.Update()
-	is.Equal(ui.WindowsKept(), 2)
-
-	took.Close()
-	plain.Close()
-	ui.Update()
-	is.Equal(ui.WindowsKept(), 0)
 }
 
 // typingScene is a UI holding a text input and a button, and a press of

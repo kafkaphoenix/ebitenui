@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -354,4 +355,24 @@ func TestUI_AnchoredWindowNotMovedByKeys(t *testing.T) {
 	is.True(k.ui.MoveWindowByKeys(k.w))
 	k.drv.Key(ebiten.KeyArrowRight)
 	is.Equal(len(k.diffs), 0) // minimized, not resized, nor dragged
+}
+
+// A window the right stick resizes grows as fast as the UI's Stick
+// settings scroll: 6 pixels an update here, half the defaults.
+func TestUI_StickSettingsResizeTheWindow(t *testing.T) {
+	is := is.New(t)
+	grown := func(stick *input.StickSettings) int {
+		k := newKeyWindow(t, widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable())
+		k.ui.Stick = stick
+		r := k.rect()
+		k.drv.Button(ebiten.StandardGamepadButtonCenterRight)
+		k.drv.Stick(ebiten.StandardGamepadAxisRightStickVertical, 1, 10)
+		k.drv.Button(ebiten.StandardGamepadButtonRightBottom)
+		return k.rect().Dy() - r.Dy()
+	}
+	full := grown(nil)
+	is.True(full > 0)
+	slow := input.DefaultStick()
+	slow.Scroll = 6
+	is.Equal(grown(&slow), full/2)
 }
