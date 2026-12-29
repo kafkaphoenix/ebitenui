@@ -47,9 +47,9 @@ func (o WindowOptions) Transition(t WindowTransition) WindowOpt {
 // runs backward, and the UI removes it at the end.
 func (w *Window) Closing() bool { return w.closing }
 
-// Reopen turns a window on its way out back toward its place. AddWindow
-// does it for a window still closing.
-func (w *Window) Reopen() {
+// reopen turns a window on its way out back toward its place, as its UI
+// opens it again.
+func (w *Window) reopen() {
 	if w.closing {
 		w.closing = false
 		w.applyTransition()
