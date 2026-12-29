@@ -120,9 +120,10 @@ type Widget struct {
 	minTold                  image.Point // MinWidth and MinHeight as a layout last measured them (minSize)
 	minToldOnce              bool        // whether a layout measured them
 	lastUpdateCursorPosition image.Point
-	pressedAt                uint64                     // the UI's press cancels when the left button went down on it
-	updated                  uint64                     // the UI's update it last ran in
-	forwards                 [4]event.RemoveHandlerFunc // its container's handlers passing its events on, while it is in it
+	pressedAt                uint64  // the UI's press cancels when the left button went down on it
+	updated                  uint64  // the UI's update it last ran in
+	passTo                   *Widget // the widget holding it, while it does: its events that reach the UI are this one's too (passEventsTo)
+	keepsFocus               bool    // but for its focus events (passEventsButFocusTo)
 	inputLayer               *input.Layer
 	raisedLayer              input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                Focuser
@@ -1213,11 +1214,13 @@ func (w *Widget) Parent() *Widget {
 // FireFocusEvent tells of focuser taking or losing the focus (FocusEvent),
 // clicked at location or -1, -1; a widget's Focus calls it on a change.
 func (w *Widget) FireFocusEvent(focuser Focuser, focused bool, location image.Point) {
-	event.FireNew(w.FocusEvent, w.Queue(), FocusEventArgs{
-		Widget:   focuser,
-		Focused:  focused,
-		Location: location,
-	})
+	args := FocusEventArgs{Widget: focuser, Focused: focused, Location: location}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		event.FireNew(w.FocusEvent, q, args)
+		if w.keepsFocus {
+			return
+		}
+	}
 }
 
 // FireContextMenuEvent asks for target's context menu at l on the screen
@@ -1227,11 +1230,11 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 	if target == nil {
 		target = w
 	}
-	if target.ContextMenu != nil {
-		event.FireNew(w.ContextMenuEvent, w.Queue(), ContextMenuEventArgs{
-			Widget:   target,
-			Location: l,
-		})
+	if target.ContextMenu == nil {
+		return
+	}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		event.FireNew(w.ContextMenuEvent, q, ContextMenuEventArgs{Widget: target, Location: l})
 	}
 }
 
@@ -1239,21 +1242,18 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 // (ToolTipEvent).
 func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 	w.markChanged()
-	event.FireNew(w.ToolTipEvent, w.Queue(), ToolTipEventArgs{
-		Window: window,
-		Show:   show,
-	})
+	for q := w.Queue(); w != nil; w = w.passTo {
+		event.FireNew(w.ToolTipEvent, q, ToolTipEventArgs{Window: window, Show: show})
+	}
 }
 
 // FireDragAndDropEvent asks the UI to show the window of dnd's drag, or to
 // hide it (DragAndDropEvent).
 func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDrop) {
-	event.FireNew(w.DragAndDropEvent, w.Queue(), DragAndDropEventArgs{
-		Window: window,
-		Show:   show,
-		DnD:    dnd,
-		Source: w,
-	})
+	args := DragAndDropEventArgs{Window: window, Show: show, DnD: dnd, Source: w}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		event.FireNew(w.DragAndDropEvent, q, args)
+	}
 }
 
 // IsDisabled reports whether the widget is disabled: it is, or a widget it

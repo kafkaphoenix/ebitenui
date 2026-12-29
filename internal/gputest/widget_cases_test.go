@@ -376,7 +376,7 @@ var widgetCases = []widgetCase{
 	{widget: "List", name: "arrows", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.Arrows(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
-	}, states: []caseState{idle, hovered, focused, wheeled, arrowStepped.allowing(10, 0)}}, // a press fires a focus event from each widget under it, passed up as new ones: ten, an arrow five deep
+	}, states: []caseState{idle, hovered, focused, wheeled, arrowStepped.allowing(4, 0)}}, // a press's events, and the focus event each widget under it fires at the UI
 	{widget: "List", name: "pages", make: func(e *caseEnv) widget.HasWidget {
 		return e.addHigh(widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 50)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.Pages(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)

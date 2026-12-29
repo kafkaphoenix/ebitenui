@@ -5,7 +5,6 @@ import (
 	img "image"
 	"slices"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 
@@ -155,59 +154,20 @@ func (c *Container) ReplaceChild(remove PreferredSizeLocateableWidget, add Prefe
 func closeWidget(child HasWidget) {
 	w := child.GetWidget()
 	w.leaveParent()
-	w.unforward()
+	w.passTo = nil
 	releaseBuffers(child)
 }
 
 // passEventsTo passes w's context menu, focus, tooltip and drag events on
-// as to's, until it leaves to (unforward): a widget holding others passes
-// theirs on so, a container its children's, up to their UI, which shows
-// their menus, tooltips and drags and follows their focus.
-func (w *Widget) passEventsTo(to *Widget) { w.forward(to, true) }
+// as to's too, until it leaves to (closeWidget): a widget holding others
+// passes theirs on so, a container its children's, up to their UI, which
+// shows their menus, tooltips and drags and follows their focus.
+func (w *Widget) passEventsTo(to *Widget) { w.passTo, w.keepsFocus = to, false }
 
 // passEventsButFocusTo passes w's context menu, tooltip and drag events on
-// as to's, as passEventsTo does, but not its focus events: the parts of a
-// widget that tells its own focus, as a list combo button does.
-func (w *Widget) passEventsButFocusTo(to *Widget) { w.forward(to, false) }
-
-// forward passes w's events on as to's: its focus events too, with focus.
-func (w *Widget) forward(to *Widget, focus bool) {
-	w.unforward()
-	// One handler for the four, told apart by their arguments: a widget
-	// held costs one closure, not one each.
-	pass := event.HandlerFunc(func(args any) {
-		switch a := args.(type) {
-		case *ContextMenuEventArgs:
-			to.FireContextMenuEvent(a.Widget, a.Location)
-		case *FocusEventArgs:
-			to.FireFocusEvent(a.Widget, a.Focused, a.Location)
-		case *ToolTipEventArgs:
-			to.FireToolTipEvent(a.Window, a.Show)
-		case *DragAndDropEventArgs:
-			to.DragAndDropEvent.Fire(to.Queue(), a) // the same: its Source the widget dragged from
-		}
-	})
-	w.forwards = [4]event.RemoveHandlerFunc{
-		w.ContextMenuEvent.AddHandler(pass),
-		nil,
-		w.ToolTipEvent.AddHandler(pass),
-		w.DragAndDropEvent.AddHandler(pass),
-	}
-	if focus {
-		w.forwards[1] = w.FocusEvent.AddHandler(pass)
-	}
-}
-
-// unforward removes the handlers passing the widget's events on to the
-// widget holding it.
-func (w *Widget) unforward() {
-	for _, remove := range w.forwards {
-		if remove != nil {
-			remove()
-		}
-	}
-	w.forwards = [4]event.RemoveHandlerFunc{}
-}
+// as passEventsTo does, but not its focus events: the parts of a widget
+// that tells its own focus, as a list combo button does.
+func (w *Widget) passEventsButFocusTo(to *Widget) { w.passTo, w.keepsFocus = to, true }
 
 // RemoveChild takes child out of the container, closing the ephemeral
 // windows open, as its tooltips; a child it doesn't hold changes nothing.
