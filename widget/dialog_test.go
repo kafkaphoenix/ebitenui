@@ -192,7 +192,7 @@ func TestDialog_BackChoice(t *testing.T) {
 		backs := 0
 		ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true, BackHandler: func() { backs++ }}
 		ui.AddWindow(d.Window())
-		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+		drv := uitest.New(t, 640, 480, ui)
 		drv.Frames(1)
 		drv.Key(ebiten.KeyEscape)
 		got := make([]int, 0, len(*choices))
@@ -228,7 +228,7 @@ func TestDialog_FocusChoice(t *testing.T) {
 			before := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: ns, Pressed: ns}))
 			ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout())), KeyFocus: true}
 			ui.Container.AddChild(before)
-			drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+			drv := uitest.New(t, 640, 480, ui)
 			drv.Frames(1)
 			ui.SetFocusedWidget(before)
 

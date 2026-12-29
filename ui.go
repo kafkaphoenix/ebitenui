@@ -81,6 +81,12 @@ type UI struct {
 	// as a worn stick drifts off its middle.
 	Stick *input.StickSettings
 
+	// Devices are what the UI reads its input from, as Update begins, and
+	// composes its text with: nil, unset, for Ebitengine's. A game gives a UI
+	// its own to read a player's gamepad alone, say, embedding
+	// input.Ebitengine for the rest.
+	Devices input.Devices
+
 	// KeyFocus is whether the UI takes the keyboard, typed text and the
 	// gamepads' buttons and sticks, and navigates by them: off by default,
 	// the game gives it to the UI that should, one of several side by side.
@@ -226,7 +232,7 @@ func (u *UI) Changed() bool {
 // Update. A game with several UIs may read the devices once and give them
 // to each (UpdateFrom).
 func (u *UI) Update() {
-	u.snap.Read()
+	u.snap.Read(u.Devices)
 	u.UpdateFrom(&u.snap)
 }
 

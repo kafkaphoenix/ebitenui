@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/uitest"
@@ -175,19 +176,17 @@ func inUI(w any) { stateOf(w) }
 // changer returns a driver of ui on a 640 by 480 screen and a runner of
 // one frame in which change runs after the UI's update, before its draw, as
 // a handler or a game's update after the UI's does.
-func changer(t *testing.T, ui interface {
-	Update()
-	Draw(*ebiten.Image)
-}) (*uitest.Driver, func(change func())) {
+func changer(t *testing.T, ui *ebitenui.UI) (*uitest.Driver, func(change func())) {
 	t.Helper()
 	var next func()
-	drv := uitest.New(t, 640, 480, func() {
+	drv := uitest.NewGame(t, 640, 480, func() {
 		ui.Update()
 		if next != nil {
 			next()
 			next = nil
 		}
 	}, ui.Draw)
+	ui.Devices = drv.Devices
 	return drv, func(change func()) {
 		next = change
 		drv.Frames(1)
@@ -212,6 +211,19 @@ func relayoutAsked(w widget.Updater) func() bool {
 type testInput struct {
 	*input.State
 	snap input.Snapshot
+}
+
+// current is the devices widgets in no ebitenui.UI read in the running test.
+var current = &uitest.Devices{}
+
+// devices returns a test's devices, which until it ends the widgets in no
+// ebitenui.UI read too.
+func devices(t testing.TB) *uitest.Devices {
+	t.Helper()
+	before := current
+	current = &uitest.Devices{}
+	t.Cleanup(func() { current = before })
+	return current
 }
 
 // inputOf returns the input of w's UI, giving it a UI of its own when it is
@@ -305,7 +317,7 @@ func updateAllocs(w widget.Updater) float64 {
 // update starts a frame of the input, reading the stand-in devices, as a
 // UI's update does before its widgets update.
 func (in *testInput) update() {
-	in.snap.Read()
+	in.snap.Read(current)
 	in.Update(&in.snap)
 }
 
@@ -363,7 +375,7 @@ func TestWidget_ReleaseAndClickForAPressOnIt(t *testing.T) {
 					widget.Opts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
 				c.Validate()
 				c.SetLocation(img.Rect(20, 30, 120, 90))
-				d := uitest.Use(t)
+				d := devices(t)
 				for _, at := range []struct {
 					p    img.Point
 					down bool

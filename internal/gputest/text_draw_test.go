@@ -32,7 +32,7 @@ type drawn struct {
 // color glyphs too; processing BBCode, each piece in its color, a link in
 // the link's, idle or hovered. Its texts cached or not.
 func TestText_DrawsAsTextDraw(t *testing.T) {
-	d := uitest.Use(t) // the pointer where the test puts it
+	d := &uitest.Devices{} // the pointer where the test puts it
 	face := uitest.Face(13)
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(colorFont))
 	if err != nil {
@@ -71,7 +71,7 @@ func TestText_DrawsAsTextDraw(t *testing.T) {
 			d.Cursor = drawAt.Add(image.Pt(int(gold/2), 6))
 		}
 		for _, cached := range []bool{false, true} {
-			got, want := textDrawn(tc.label, tc.face, ink, tc.opts, cached), drawnAsTextDraw(tc.face, tc.pieces)
+			got, want := textDrawn(d, tc.label, tc.face, ink, tc.opts, cached), drawnAsTextDraw(tc.face, tc.pieces)
 			if bytes.Equal(want, make([]byte, len(want))) {
 				t.Fatalf("%s: text.Draw drew nothing", tc.name)
 			}
@@ -91,11 +91,11 @@ var drawAt = image.Pt(10, 6)
 // textDrawn returns the pixels of a text of label, in face and ink, with
 // opts, drawn by its UI on its second frame, its texts cached or not: the
 // first lays it out, as its UI first draws.
-func textDrawn(label string, face text.Face, ink color.Color, opts []widget.TextOpt, cached bool) []byte {
+func textDrawn(d *uitest.Devices, label string, face text.Face, ink color.Color, opts []widget.TextOpt, cached bool) []byte {
 	txt := widget.NewText(append([]widget.TextOpt{widget.TextOpts.Text(label, face, ink)}, opts...)...)
 	root := widget.NewContainer() // no layout: the text stays where it is put
 	root.AddChild(txt)
-	ui := &ebitenui.UI{Container: root, TextCache: cached}
+	ui := &ebitenui.UI{Container: root, TextCache: cached, Devices: d}
 	txt.SetLocation(image.Rectangle{Min: drawAt, Max: image.Pt(drawW, drawH)})
 	pix := make([]byte, 4*drawW*drawH)
 	gputest.Frame(func(*ebiten.Image) {

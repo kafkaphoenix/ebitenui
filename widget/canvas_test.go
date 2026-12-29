@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -62,7 +61,7 @@ func TestCanvas_InputAndChanges(t *testing.T) {
 	})))
 	c.Validate()
 	c.SetLocation(img.Rect(20, 30, 120, 90))
-	d := uitest.Use(t)
+	d := devices(t)
 	for _, down := range []bool{true, false} {
 		d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(50, 40), down
 		updateOnce(c, &widget.UpdateObject{})

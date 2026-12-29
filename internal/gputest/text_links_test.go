@@ -20,7 +20,6 @@ import (
 // marquee scrolled the link. Unfocused, the link shows as it is, as the
 // other link does meanwhile, but in a marquee, scrolling on under them.
 func TestText_FramesItsFocusedLink(t *testing.T) {
-	uitest.Use(t)
 	white, black, green, red := color.RGBA{255, 255, 255, 255}, color.RGBA{0, 0, 0, 255}, color.RGBA{0, 255, 0, 255}, color.RGBA{255, 0, 0, 255}
 	edged := func(c color.Color) *eimage.NineSlice {
 		return eimage.NewBorderedNineSliceColor(color.Transparent, c, 1)
@@ -72,7 +71,7 @@ func linksPlaced(t *testing.T, w widget.PreferredSizeLocateableWidget, frames in
 	root := widget.NewContainer() // no layout: the text stays where it is put
 	root.AddChild(w)
 	w.SetLocation(image.Rect(40, 40, 240, 120))
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	nowhere := func() image.Point { return image.Point{} }
 	framePixels(ui, nowhere, nil) // laid out
 	start := root.GetFocusers()[0].GetWidget().Rect

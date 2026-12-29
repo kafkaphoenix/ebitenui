@@ -25,7 +25,7 @@ func inBox(t *testing.T, w widget.PreferredSizeLocateableWidget) (*ebitenui.UI, 
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(box)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return ui, drv, func(hidden bool) {
 		v := widget.VisibilityShow

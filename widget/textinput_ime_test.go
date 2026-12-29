@@ -13,22 +13,17 @@ import (
 	"github.com/matryer/is"
 )
 
-// imeStub stands in for the platform's IME: Update reports handled and
-// counts its calls; ending a session records whether it committed.
-type imeStub struct {
-	handled bool
-	updates int
-	ends    []bool // true for a commit, false for a cancel
-}
-
-func stubIME(t *testing.T) *imeStub {
+// imeDevices returns a test's devices, read by ti's input once, and the ends
+// of the sessions of the platform's IME from now on: true for a commit, false
+// for a cancel.
+func imeDevices(t *testing.T, ti *widget.TextInput) (d *uitest.Devices, ends *[]bool) {
 	t.Helper()
-	s := &imeStub{}
-	t.Cleanup(widget.UseIME(
-		func(*textinput.Composer) (bool, error) { s.updates++; return s.handled, nil },
-		func(_ *textinput.Composer, commit bool) { s.ends = append(s.ends, commit) },
-	))
-	return s
+	d, ends = devices(t), &[]bool{}
+	d.OnEndComposer = func(commit bool) { *ends = append(*ends, commit) }
+	in := inputOf(ti)
+	in.update()
+	in.after()
+	return d, ends
 }
 
 // placedInput returns an input taking its text through the IME, 200 by 30
@@ -131,22 +126,21 @@ func TestTextInput_IMEKeys(t *testing.T) {
 	ti := newTextInput(t, widget.TextInputOpts.IME())
 	ti.SetText("foo")
 	ti.Focus(true)
-	ime := stubIME(t)
-	d := uitest.Use(t)
+	d, ends := imeDevices(t, ti)
 	d.Keys[ebiten.KeyBackspace] = true
 	d.Chars = []rune("x")
 	in := inputOf(ti)
 	in.update()
 
-	ime.handled = true
+	d.ComposerHandles = true
 	ti.Update(&widget.UpdateObject{})
 	is.Equal(ti.GetText(), "foo") // the IME took the key
-	is.Equal(ime.updates, 1)
+	is.Equal(d.ComposerUpdates, 1)
 
-	ime.handled = false
+	d.ComposerHandles = false
 	ti.Update(&widget.UpdateObject{})
-	is.Equal(ti.GetText(), "fo")     // Backspace, and no "x"
-	is.Equal(ime.ends, []bool{true}) // committed first
+	is.Equal(ti.GetText(), "fo")  // Backspace, and no "x"
+	is.Equal(*ends, []bool{true}) // committed first
 }
 
 // Pressing in the input commits the composition before the caret moves,
@@ -158,25 +152,24 @@ func TestTextInput_IMESessionEnds(t *testing.T) {
 	ti := placedInput(t)
 	ti.SetText("foo")
 	ti.Focus(true)
-	ime := stubIME(t)
+	d, ends := imeDevices(t, ti)
 	r := ti.GetWidget().Rect
-	d := uitest.Use(t)
 	pointAt(ti, d, img.Pt(r.Min.X+1, r.Min.Y+r.Dy()/2), true) // a press in the input
-	is.Equal(ime.ends, []bool{true})                          // before the caret moved
+	is.Equal(*ends, []bool{true})                             // before the caret moved
 	is.Equal(ti.CursorPosition(), 0)
 	ti.SetCursorPosition(2)
-	is.Equal(ime.ends, []bool{true, true})
+	is.Equal(*ends, []bool{true, true})
 
 	ti.GetWidget().Disabled = true
 	pointAt(ti, d, img.Pt(0, 0), false)
-	is.Equal(ime.updates, 1)                      // not asked while disabled
-	is.Equal(ime.ends, []bool{true, true, false}) // canceled
+	is.Equal(d.ComposerUpdates, 1)             // not asked while disabled
+	is.Equal(*ends, []bool{true, true, false}) // canceled
 
 	ti.Focus(false)
-	is.Equal(ime.ends, []bool{true, true, false, true}) // committed on losing focus
+	is.Equal(*ends, []bool{true, true, false, true}) // committed on losing focus
 
 	ti.SetText("bar")
-	is.Equal(ime.ends, []bool{true, true, false, true, false}) // replaced, so canceled
+	is.Equal(*ends, []bool{true, true, false, true, false}) // replaced, so canceled
 }
 
 // Selecting from code commits the composition first, as placing the caret
@@ -186,21 +179,19 @@ func TestTextInput_IMESelectCommits(t *testing.T) {
 
 	ti := placedInput(t)
 	ti.SetText("foo")
-	var ends []bool
-	t.Cleanup(widget.UseIME(
-		func(*textinput.Composer) (bool, error) { return false, nil },
-		func(_ *textinput.Composer, commit bool) {
-			ends = append(ends, commit)
-			if commit {
-				ti.Insert("d") // the composition, committed at the caret
-			}
-		},
-	))
+	d, ends := imeDevices(t, ti)
+	note := d.OnEndComposer
+	d.OnEndComposer = func(commit bool) {
+		note(commit)
+		if commit {
+			ti.Insert("d") // the composition, committed at the caret
+		}
+	}
 	ti.Select(0, 99)
-	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true}, "food"})
+	is.Equal([]any{*ends, ti.SelectedText()}, []any{[]bool{true}, "food"})
 	ti.SetText("foo") // canceled
 	ti.SelectAll()
-	is.Equal([]any{ends, ti.SelectedText()}, []any{[]bool{true, false, true}, "food"})
+	is.Equal([]any{*ends, ti.SelectedText()}, []any{[]bool{true, false, true}, "food"})
 }
 
 // Dismissing the virtual keyboard ends the input's focus.

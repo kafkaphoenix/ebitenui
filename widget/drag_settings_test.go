@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -23,7 +22,7 @@ func TestDefaultDrag(t *testing.T) {
 // after, until it stops.
 func flung(t *testing.T, settings widget.DragSettings, sideways bool) []float64 {
 	t.Helper()
-	d := uitest.Use(t)
+	d := devices(t)
 	var s *widget.ScrollContainer
 	at, scroll := func(p int) img.Point { return img.Pt(25, p) }, func() float64 { return s.ScrollTop }
 	if sideways {
@@ -68,7 +67,7 @@ func flung(t *testing.T, settings widget.DragSettings, sideways bool) []float64 
 func TestScrollContainer_DragSettings(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	late := widget.DefaultDrag()
 	late.Start = 20

@@ -208,7 +208,7 @@ func TestWindow_GripWithoutALook(t *testing.T) {
 	w := widget.NewWindow(contents, widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{}}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	ui.AddWindow(w)
 	drv.Frames(2)
 	is.True(w.GripIcon() == nil)

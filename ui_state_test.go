@@ -114,9 +114,10 @@ func TestUI_AWidgetTakenOutFiresIntoItsUI(t *testing.T) {
 func twoUIs(t *testing.T, a, b *ebitenui.UI) *uitest.Driver {
 	t.Helper()
 	var snap input.Snapshot
-	return uitest.New(t, 200, 100,
+	var d *uitest.Driver
+	d = uitest.NewGame(t, 200, 100,
 		func() {
-			snap.Read()
+			snap.Read(d.Devices)
 			a.UpdateFrom(&snap)
 			b.UpdateFrom(&snap)
 		},
@@ -124,6 +125,7 @@ func twoUIs(t *testing.T, a, b *ebitenui.UI) *uitest.Driver {
 			a.Draw(screen)
 			b.Draw(screen)
 		})
+	return d
 }
 
 // buttonUI returns a UI of a button at rect on its screen, counting the
@@ -257,9 +259,10 @@ func TestTwoUIs_GamepadNeedsTheKeyFocus(t *testing.T) {
 	second := focusButton(image.Rect(10, 40, 60, 60))
 	ui := focusUI(first, second)
 	ui.KeyFocus, ui.GamepadFocus = false, true
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
 	ui.SetFocusedWidget(first)
+	ui.Devices = d
 	ui.Update()
 	for _, push := range []func(bool){
 		func(on bool) { d.Pads[0].Buttons[ebiten.StandardGamepadButtonLeftBottom] = on },
@@ -278,4 +281,36 @@ func TestTwoUIs_GamepadNeedsTheKeyFocus(t *testing.T) {
 		ui.Update()
 		is.True(ui.GetFocusedWidget() == first) // not moved
 	}
+}
+
+// player is one player's devices: Ebitengine's, but for the keys, which a
+// test holds.
+type player struct {
+	input.Ebitengine
+	held ebiten.Key
+}
+
+func (p *player) IsKeyPressed(k ebiten.Key) bool { return k == p.held }
+
+// Two UIs given devices of their own each read theirs, here of a type
+// embedding Ebitengine's for the rest: a player's key moves the focus in
+// that player's UI alone.
+func TestTwoUIs_EachItsDevices(t *testing.T) {
+	is := is.New(t)
+	var uis [2]*ebitenui.UI
+	var buttons [2][2]*widget.Button
+	players := [2]*player{{held: -1}, {held: -1}}
+	for i := range uis {
+		buttons[i] = [2]*widget.Button{focusButton(image.Rect(0, 0, 40, 20)), focusButton(image.Rect(0, 30, 40, 50))}
+		uis[i] = focusUI(buttons[i][0], buttons[i][1])
+		uis[i].Devices = players[i]
+		uis[i].SetFocusedWidget(buttons[i][0])
+		uis[i].Update()
+	}
+	players[1].held = ebiten.KeyTab
+	for _, ui := range uis {
+		ui.Update()
+	}
+	is.True(uis[0].GetFocusedWidget() == buttons[0][0])
+	is.True(uis[1].GetFocusedWidget() == buttons[1][1])
 }

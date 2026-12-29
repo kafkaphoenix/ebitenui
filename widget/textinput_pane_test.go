@@ -20,7 +20,7 @@ import (
 func paneInput(t *testing.T, s string, w, h int) (*widget.TextInput, *uitest.Driver) {
 	t.Helper()
 	ti, ui := paneInputUI(s, w, h)
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	ti.Focus(true)
 	drv.Frames(1)

@@ -16,8 +16,8 @@ import (
 // wheel turns or the pointer moves; held, nothing changes it.
 func TestState_LastDevice(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Pads = make([]uitest.Pad, 1)
 	u.update()
 	is.Equal(u.LastDevice(), input.DeviceKeyboardMouse) // until a gamepad's used
@@ -61,8 +61,8 @@ func TestState_LastDevice(t *testing.T) {
 // again from its input: a key or the pointer, a button or a stick.
 func TestState_SetLastDevice(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Pads = make([]uitest.Pad, 1)
 	u.update()
 	u.SetLastDevice(input.DeviceGamepad)
@@ -83,8 +83,8 @@ func TestState_SetLastDevice(t *testing.T) {
 // happens in. The last one gone, the device is the keyboard and mouse.
 func TestState_Pads(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	for i, step := range []struct {
 		do                      func()
 		pads                    int
@@ -116,8 +116,8 @@ func TestState_Pads(t *testing.T) {
 // button held, as in a drag, it stays.
 func TestState_PointerAway(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Cursor = image.Pt(40, 30)
 	u.update()
 	u.AfterUpdate()

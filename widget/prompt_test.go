@@ -423,7 +423,7 @@ func TestPrompt_WithoutATheme(t *testing.T) {
 		widget.PromptOpts.Params(&widget.PromptParams{CapFace: face, TextFace: face}))
 	ui := &ebitenui.UI{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
 	ui.Container.AddChild(p)
-	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	uitest.New(t, 640, 480, ui).Frames(1)
 	is.True(!p.CapRect().Empty())
 	is.True(p.ActionText().GetWidget().Rect.Min.X > p.CapRect().Max.X)
 }

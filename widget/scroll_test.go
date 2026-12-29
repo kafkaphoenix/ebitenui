@@ -51,7 +51,7 @@ func scrollList(l *widget.List, d *uitest.Devices, screen *ebiten.Image, notches
 // the notches.
 func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 	l, screen := longList(t, 10_000)
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Cursor = img.Pt(100, 150)
 	d.WheelY, d.ScrollY = -1, -7
 	updateOnce(l, &widget.UpdateObject{})
@@ -67,7 +67,7 @@ func TestList_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 // fractions add up rather than round away.
 func TestList_FractionsOfAPixelAddUp(t *testing.T) {
 	l, screen := longList(t, 10_000)
-	d := uitest.Use(t)
+	d := devices(t)
 	scrollList(l, d, screen, -0.1, -0.4)
 	if got := scrolled(l.ScrollContainer()); got != 0 {
 		t.Errorf("0.4 pixels scrolled %d", got)
@@ -112,7 +112,7 @@ func TestTextArea_TheWheelScrollsThePlatformsPixels(t *testing.T) {
 		t.Fatalf("the text scrolls %d pixels: it fits in view", span)
 	}
 	from := scrolled(a.ScrollContainer())
-	wheel(uitest.Use(t), a, -1, -float64(span)/4)
+	wheel(devices(t), a, -1, -float64(span)/4)
 	render(a)
 	if got, want := scrolled(a.ScrollContainer())-from, span/4; got != want {
 		t.Errorf("a quarter of the span scrolled %d pixels, want %d", got, want)

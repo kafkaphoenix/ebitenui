@@ -1,5 +1,3 @@
-// Package input reads the devices a UI takes its input from: Ebitengine's,
-// or the stand-in of a test (package uitest).
 package input
 
 import (
@@ -7,10 +5,13 @@ import (
 
 	"github.com/ebitenui/ebitenui/internal/browser"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 )
 
-// Devices is where the mouse, the keyboard, the gamepads and the touches
-// are read: Ebitengine, or a stand-in in tests (package uitest).
+// Devices is where a UI's mouse, keyboard, gamepads and touches are read, and
+// its text composed: Ebitengine's, unless the UI is given others
+// (ebitenui.UI.Devices). A game's own embeds Ebitengine and gives what
+// differs, as the gamepad of one player; package uitest has a test's.
 type Devices interface {
 	IsMouseButtonPressed(b ebiten.MouseButton) bool
 	CursorPosition() (int, int)
@@ -38,20 +39,36 @@ type Devices interface {
 	// IsFocused reports whether the game's window has the focus: not while
 	// it is minimized or another window is in front.
 	IsFocused() bool
+	// UpdateComposer runs the platform's text input for c for a tick, and
+	// reports whether it took the tick's keys; EndComposer ends its session,
+	// committing what is composed or not (widget.TextInputOpts.IME).
+	UpdateComposer(c *textinput.Composer) (handled bool)
+	EndComposer(c *textinput.Composer, commit bool)
 }
 
 // touchscreen is whether the platform has a touch screen and no mouse
 // pointer. Ebitengine reports no cursor position on Android and iOS.
 var touchscreen = browser.IsMobile() || runtime.GOOS == "android" || runtime.GOOS == "ios"
 
-// Ebitengine reads the devices from Ebitengine.
+// Ebitengine is Ebitengine's devices: the process's one mouse, keyboard and
+// screen, and every gamepad.
 type Ebitengine struct{}
 
-// Process is the process's devices, which every UI's input reads: one
-// mouse, keyboard and screen, Ebitengine's, or the stand-in a test puts in
-// their place (uitest.Use). It is the process's, as the devices are; set it
-// on the game's goroutine.
-var Process Devices = Ebitengine{}
+// UpdateComposer runs the platform's text input for c. As the platform fails
+// it has dropped the session: the next tick starts another.
+func (Ebitengine) UpdateComposer(c *textinput.Composer) (handled bool) {
+	handled, _ = c.Update()
+	return handled
+}
+
+// EndComposer ends c's session, committing what is composed or not.
+func (Ebitengine) EndComposer(c *textinput.Composer, commit bool) {
+	if commit {
+		c.Confirm()
+	} else {
+		c.Cancel()
+	}
+}
 
 // AppendTouchIDs appends the IDs of the touches on the screen to ids.
 func (Ebitengine) AppendTouchIDs(ids []ebiten.TouchID) []ebiten.TouchID {

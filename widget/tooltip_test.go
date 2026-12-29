@@ -52,7 +52,7 @@ func TestTextToolTip_ThemeFallback(t *testing.T) {
 func TestListComboButton_ToolTip(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	tip := widget.NewToolTip(widget.NewContainer())
 	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
@@ -76,7 +76,7 @@ func TestListComboButton_ToolTip(t *testing.T) {
 // update that sees the pointer arrive and the one that shows it. Moving
 // off starts it over.
 func TestToolTip_DelayInUpdates(t *testing.T) {
-	d := uitest.Use(t)
+	d := devices(t)
 	tip := widget.NewToolTip(widget.NewContainer(), widget.ToolTipOpts.Delay(500*time.Millisecond))
 	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
@@ -132,7 +132,7 @@ func TestToolTip_MeasuredWithTheUIsTheme(t *testing.T) {
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			root.AddChild(add(tip))
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-			drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+			drv := uitest.New(t, 640, 480, ui)
 			drv.Frames(1)
 			drv.Cursor = img.Pt(50, 20)
 			for range 5 {
@@ -165,7 +165,7 @@ func tipUI(t *testing.T, tip *widget.ToolTip, area img.Rectangle) (*ebitenui.UI,
 	root.AddChild(c)
 	c.SetLocation(area)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	return ui, drv
 }
@@ -314,7 +314,7 @@ func focusTips(t *testing.T) (tips []*widget.ToolTip, buttons []*widget.Button, 
 	holder.AddChild(button())
 	root.AddChild(holder)
 	ui = &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: true}
-	drv = uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv = uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return tips, buttons, ui, drv
 }
@@ -395,7 +395,7 @@ func TestToolTip_NoneForAClicksFocus(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
 	root.AddChild(in)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	drv.ClickIn(in.GetWidget().Rect)
 	is.True(in.IsFocused())

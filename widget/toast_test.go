@@ -21,7 +21,7 @@ func showToast(t *testing.T, opts ...widget.ToastOpt) (*widget.Toast, *ebitenui.
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	root.AddChild(toast)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return toast, ui, drv
 }

@@ -341,7 +341,7 @@ func TestDragAndDrop_ActivatePicksUpTheFocusedSourceOrItsHolder(t *testing.T) {
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			root.AddChild(source)
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: textTheme(t), KeyFocus: true, GamepadFocus: true}
-			drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+			drv := uitest.New(t, 320, 240, ui)
 			drv.Frames(1)
 			ui.SetFocusedWidget(focus)
 			drv.Button(padActivate)
@@ -387,7 +387,7 @@ func TestDragAndDrop_ASourceHoldingNothingFocusableIsAFocusStop(t *testing.T) {
 			var told []bool
 			source.GetWidget().FocusEvent.AddHandler(func(a *widget.FocusEventArgs) { told = append(told, a.Focused) })
 			ui := &ebitenui.UI{Container: root, KeyFocus: true}
-			drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+			drv := uitest.New(t, 320, 240, ui)
 			drv.Frames(1)
 
 			own := 0

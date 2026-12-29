@@ -168,8 +168,9 @@ func TestUI_GamepadFocus(t *testing.T) {
 	right := focusButton(image.Rect(100, 0, 140, 20))
 	ui := focusUI(left, middle, right)
 	ui.SetFocusedWidget(left)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 2)
+	ui.Devices = d
 	// tap holds b on the pads given for two updates, then lets go.
 	tap := func(b ebiten.StandardGamepadButton, pads ...int) {
 		for _, down := range []bool{true, true, false} {
@@ -264,7 +265,7 @@ func TestUI_HasFocusAndClearFocus(t *testing.T) {
 
 	b := focusButton(image.Rect(0, 0, 40, 20))
 	ui := focusUI(b)
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	is.True(!ui.HasFocus())
 	ui.SetFocusedWidget(b)
@@ -334,7 +335,7 @@ func TestUI_DisableDefaultFocus(t *testing.T) {
 	b := focusButton(image.Rect(0, 0, 40, 20))
 	ui := focusUI(b)
 	ui.DisableDefaultFocus = true
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	drv.Key(ebiten.KeyTab)
 	is.True(ui.GetFocusedWidget() == nil)
@@ -534,7 +535,7 @@ func TestUI_FocusGivenByAPressHandler(t *testing.T) {
 				held = column(held)
 			}
 			ui.Container = column(held, first, given)
-			drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+			drv := uitest.New(t, 200, 200, ui)
 			drv.Frames(1)
 			ui.SetFocusedWidget(first)
 			drv.ClickIn(pressed.GetWidget().Rect)

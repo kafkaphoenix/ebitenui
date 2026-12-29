@@ -371,7 +371,7 @@ func TestUI_OpenContextMenuFromAClick(t *testing.T) {
 				widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(menu)),
 				widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { ui.OpenContextMenu(b) }))
 			ui = focusUI(b)
-			d := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+			d := uitest.New(t, 200, 200, ui)
 			d.Frames(1)
 
 			if tap {

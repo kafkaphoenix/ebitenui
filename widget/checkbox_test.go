@@ -111,7 +111,7 @@ func TestCheckbox_State_Cycle_TriState(t *testing.T) {
 func TestCheckbox_KeysToggleOncePerPress(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c := newCheckbox()
 	c.Focus(true)
 	for i, s := range []struct {
@@ -300,7 +300,7 @@ func checkboxImagesFor(i *widget.CheckboxImage, state widget.CheckState) (normal
 // updates w, so that it sees the cursor enter or leave.
 func moveCursor(w widget.Updater, x int, t *testing.T) {
 	t.Helper()
-	inputOf(w).point(uitest.Use(t), x, 10, false)
+	inputOf(w).point(devices(t), x, 10, false)
 	w.Update(&widget.UpdateObject{})
 	widgetOf(w).Queue().Run()
 }

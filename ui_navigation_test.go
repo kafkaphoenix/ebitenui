@@ -46,8 +46,8 @@ func navigationUI(t *testing.T, widgets ...widget.PreferredSizeLocateableWidget)
 func useDevices(t *testing.T, ui *ebitenui.UI) (d *uitest.Devices, press func(any)) {
 	t.Helper()
 	ui.Draw(ebiten.NewImage(200, 200))
-	d = uitest.Use(t)
-	d.Pads = make([]uitest.Pad, 1)
+	d = &uitest.Devices{Pads: make([]uitest.Pad, 1)}
+	ui.Devices = d
 	press = func(k any) {
 		for _, down := range []bool{true, true, false} {
 			switch k := k.(type) {
@@ -467,7 +467,7 @@ func TestUI_ScrollsByItsBindings(t *testing.T) {
 		b[c] = []input.Binding{input.Key(k)}
 	}
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: true, Bindings: &b}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Pads = make([]uitest.Pad, 1)
 	drv.Frames(1)
 	ui.SetFocusedWidget(first)
@@ -569,7 +569,7 @@ func TestUI_NavigationHidesTheHover(t *testing.T) {
 		root.AddChild(b)
 	}
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: true}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Pads = make([]uitest.Pad, 1)
 	drv.Cursor = image.Pt(10, 10) // over the first
 	drv.Frames(2)
@@ -611,7 +611,7 @@ func paneUI(t *testing.T, gamepad bool) (*ebitenui.UI, *widget.ScrollPane, *widg
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(pane)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: gamepad}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Pads = make([]uitest.Pad, 1)
 	drv.Frames(1)
 	ui.SetFocusedWidget(first)

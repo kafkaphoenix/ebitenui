@@ -5,15 +5,15 @@ import (
 	"math"
 	"slices"
 
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 )
 
 // Snapshot is the devices' state in one frame: the mouse, the keyboard,
 // the gamepads with the standard layout and the fingers on the screen, and
-// what was typed, turned and scrolled since the frame before. The devices
-// are the process's: Read reads them, and one snapshot can serve several
-// UIs, each working out from it what changed for itself (State.Update).
+// what was typed, turned and scrolled since the frame before. One snapshot
+// can serve several UIs, each working out from it what changed for itself
+// (State.Update).
 type Snapshot struct {
 	Mouse  [ebiten.MouseButtonMax + 1]bool
 	Cursor image.Point // in the screen's pixels
@@ -33,6 +33,7 @@ type Snapshot struct {
 	Touchscreen bool
 	Focused     bool
 
+	devices  Devices            // what it was read from
 	gamepads []ebiten.GamepadID // reused each read
 	touchIDs []ebiten.TouchID
 	// Pads is how many gamepads with the standard layout are connected.
@@ -45,10 +46,12 @@ type Touch struct {
 	At image.Point
 }
 
-// Read reads the process's devices into s, keeping s's buffers: Ebitengine's,
-// or in tests those uitest stands in with.
-func (s *Snapshot) Read() {
-	d := internalinput.Process
+// Read reads d into s, keeping s's buffers; nil for Ebitengine's devices.
+func (s *Snapshot) Read(d Devices) {
+	if d == nil {
+		d = Ebitengine{}
+	}
+	s.devices = d
 	for b := range s.Mouse {
 		s.Mouse[b] = d.IsMouseButtonPressed(ebiten.MouseButton(b))
 	}
@@ -113,6 +116,7 @@ type State struct {
 	anyButton, anyAxis                          bool                       // a gamepad's button held, a stick off its middle
 	hadKeyFocus                                 bool                       // KeyFocus as of the last update
 	updated                                     bool                       // once updated
+	devices                                     Devices                    // what the last update's snapshot was read from
 	staleKeys                                   [ebiten.KeyMax + 1]bool    // held as the key focus came, until let go
 	staleButtons                                [ebiten.StandardGamepadButtonMax + 1]bool
 	mouse, lastMouse, justPressed, justReleased [ebiten.MouseButtonMax + 1]bool
@@ -154,6 +158,7 @@ type State struct {
 // Update takes s, this frame's devices, working out what changed since the
 // UI's frame before. The UI calls it as its update begins.
 func (st *State) Update(s *Snapshot) {
+	st.devices = s.devices
 	st.unfocused = !s.Focused
 	st.cursorShape = CursorDefault
 	st.hovered = false
@@ -197,6 +202,24 @@ func (st *State) Update(s *Snapshot) {
 	if st.updater != nil {
 		st.updater.Update()
 	}
+}
+
+// UpdateComposer runs the platform's text input for c for a tick, through the
+// UI's devices, and reports whether it took the tick's keys.
+func (st *State) UpdateComposer(c *textinput.Composer) bool { return st.composes().UpdateComposer(c) }
+
+// EndComposer ends c's session, if any, committing what is composed or not.
+func (st *State) EndComposer(c *textinput.Composer, commit bool) {
+	st.composes().EndComposer(c, commit)
+}
+
+// composes returns the devices text is composed with: the UI's, or in no UI
+// Ebitengine's, for a session left open as its input is taken out.
+func (st *State) composes() Devices {
+	if st == nil || st.devices == nil {
+		return Ebitengine{}
+	}
+	return st.devices
 }
 
 // updateKeys takes the keys, the gamepads' buttons and sticks, with the

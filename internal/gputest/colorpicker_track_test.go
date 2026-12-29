@@ -15,14 +15,14 @@ import (
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
-// shownPicker returns a UI showing a color picker made with opts, and a
+// shownPicker returns a UI reading d and showing a color picker made with opts, and a
 // function drawing two frames of it that returns its slider's track's
 // pixels at its start and in its middle.
-func shownPicker(opts ...widget.ColorPickerOpt) (p *widget.ColorPicker, track func() (start, middle color.RGBA)) {
+func shownPicker(d *uitest.Devices, opts ...widget.ColorPickerOpt) (p *widget.ColorPicker, track func() (start, middle color.RGBA)) {
 	p = widget.NewColorPicker(append([]widget.ColorPickerOpt{widget.ColorPickerOpts.WheelSize(100)}, opts...)...)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
 	root.AddChild(p)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	return p, func() (start, middle color.RGBA) {
 		for range 2 {
 			gputest.Frame(func(screen *ebiten.Image) {
@@ -42,9 +42,9 @@ func shownPicker(opts ...widget.ColorPickerOpt) (p *widget.ColorPicker, track fu
 // whatever the color, the first or set or picked from the wheel, bright or
 // dark.
 func TestColorPicker_BrightnessTrackFollowsTheColor(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	orange, blue := color.NRGBA{255, 128, 0, 255}, color.NRGBA{0, 64, 255, 255}
-	p, track := shownPicker(widget.ColorPickerOpts.InitialColor(orange))
+	p, track := shownPicker(d, widget.ColorPickerOpts.InitialColor(orange))
 	_, middle := track()
 	share := float64(middle.R) / 255
 	if share < 0.3 || share > 0.7 {
@@ -86,8 +86,7 @@ func TestColorPicker_BrightnessTrackFollowsTheColor(t *testing.T) {
 // The hue slider's track of Square shows every hue whatever the color:
 // red, the hue 0, at its start, a few degrees of it a pixel.
 func TestColorPicker_HueTrackKeepsItsHues(t *testing.T) {
-	uitest.Use(t)
-	p, track := shownPicker(widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.InitialColor(color.NRGBA{0, 64, 255, 255}))
+	p, track := shownPicker(&uitest.Devices{}, widget.ColorPickerOpts.Square(), widget.ColorPickerOpts.InitialColor(color.NRGBA{0, 64, 255, 255}))
 	for _, name := range []string{"the first", "set"} {
 		if name == "set" {
 			p.SetColor(color.NRGBA{0, 255, 64, 255})

@@ -10,6 +10,7 @@ import (
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -21,7 +22,7 @@ func inkOf(label string, overflow widget.TextOverflow, r image.Rectangle, pad wi
 	txt := widget.NewText(widget.TextOpts.TextLabel(label), widget.TextOpts.Overflow(overflow), widget.TextOpts.Padding(&pad), widget.TextOpts.Position(h, v))
 	root := widget.NewContainer() // no layout: the text stays where it is put
 	root.AddChild(txt)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached, Devices: &uitest.Devices{}}
 	txt.SetLocation(r)
 	var ink image.Rectangle
 	gputest.Frame(func(screen *ebiten.Image) {

@@ -19,7 +19,7 @@ import (
 // each 2 s, then rests, drawn as a button calling no attention: beside
 // one, it differs at 0.4 s and is alike at 1.4 s.
 func TestButton_SweepRests(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Cursor = image.Pt(600, 400) // away
 	newButton := func(opts ...widget.ButtonOpt) *widget.Button {
 		return widget.NewButton(append(opts, widget.ButtonOpts.TextLabel("Play"))...)
@@ -27,7 +27,7 @@ func TestButton_SweepRests(t *testing.T) {
 	sweep, still := newButton(widget.ButtonOpts.Attention(widget.ButtonAttentionSweep)), newButton()
 	root := widget.NewContainer() // no layout: the buttons stay where they are put
 	root.AddChild(sweep, still)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	sweep.SetLocation(image.Rect(0, 0, 120, 30))
 	still.SetLocation(image.Rect(0, 40, 120, 70))
 	pix := make([]byte, 4*640*480)

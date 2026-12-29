@@ -274,7 +274,7 @@ func TestSetters_ThemeUnderAGamesContainer(t *testing.T) {
 	top.AddChild(txt)
 	widget.NewContainer().AddChild(top)() // held, then taken out
 	ui := &ebitenui.UI{Container: top, PrimaryTheme: themes.GetBasicDarkTheme()}
-	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	uitest.New(t, 640, 480, ui).Frames(1)
 	light := themes.GetBasicLightTheme()
 	txt.GetWidget().SetTheme(light)
 	is.Equal(txt.ComputedParams().Color, light.TextTheme.Color)
@@ -300,7 +300,7 @@ func inTheme(t *testing.T, w widget.PreferredSizeLocateableWidget) (*ebitenui.UI
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(w)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(2)
 	return ui, drv
 }

@@ -37,8 +37,8 @@ func readKeys(u *ui) keysRead {
 // typed.
 func TestState_CharsAreACopy(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Chars = []rune("ab")
 	u.update()
 	kept := u.Chars()
@@ -55,9 +55,9 @@ func TestState_CharsAreACopy(t *testing.T) {
 // reading as held, not as pressed anew.
 func TestState_WithholdKeys(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
-	u := newUI()
+	u := newUI(d)
 	u.GamepadCommands = true
 	d.Keys[ebiten.KeyA], d.Keys[ebiten.KeyEscape] = true, true
 	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true

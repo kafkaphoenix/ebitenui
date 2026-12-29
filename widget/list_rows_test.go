@@ -103,7 +103,7 @@ func TestList_AWheelNotchOverEntryWidgets(t *testing.T) {
 	for range 2 {
 		l.Render(screen)
 	}
-	scrollList(l, uitest.Use(t), screen, -1, 0)
+	scrollList(l, devices(t), screen, -1, 0)
 	if got := scrolled(l.ScrollContainer()); got != 90 {
 		t.Errorf("the view is %d pixels down, want three rows of 30, 90", got)
 	}

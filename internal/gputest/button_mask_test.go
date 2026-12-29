@@ -33,14 +33,14 @@ func half(x int) *eimage.NineSlice {
 // half alone; resized, on its new right half; given an image clear on its
 // right half, on its left half; ignoring them no more, anywhere.
 func TestButton_IgnoresTransparentPixels(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	clearLeft, clearRight := half(1), half(0)
 	clicks := 0
 	b := widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: clearLeft, Pressed: clearLeft}),
 		widget.ButtonOpts.IgnoreTransparentPixels(true), widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	root := widget.NewContainer() // no layout: the button stays where it is put
 	root.AddChild(b)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	b.SetLocation(image.Rect(0, 0, 40, 20))
 	frame := func() {
 		gputest.Frame(func(screen *ebiten.Image) {
@@ -86,13 +86,13 @@ func TestButton_IgnoresTransparentPixels(t *testing.T) {
 // An open combo button closes for a press on a pixel its button leaves
 // out, as for a press anywhere off it.
 func TestComboButton_ClosesOffItsButtonsPixels(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	clearLeft := half(1)
 	c := widget.NewComboButton(widget.NewText(widget.TextOpts.TextLabel("menu")), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.IgnoreTransparentPixels(true),
 		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: clearLeft, Pressed: clearLeft})))
 	root := widget.NewContainer() // no layout: the button stays where it is put
 	root.AddChild(c)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	c.SetLocation(image.Rect(0, 0, 40, 20))
 	frame := func() {
 		gputest.Frame(func(screen *ebiten.Image) {

@@ -133,7 +133,7 @@ func TestHover_DragSourcesTakeThePointer(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(on, off)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	is.True(onUI(t, ui, drv, center(on.GetWidget().Rect)))
 	is.True(!onUI(t, ui, drv, center(off.GetWidget().Rect)))
 }

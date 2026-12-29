@@ -136,7 +136,7 @@ func TestProgressBar_DrawsWithoutAllocating(t *testing.T) {
 			widget.ProgressBarOpts.Label(widget.ProgressBarPercent), widget.ProgressBarOpts.WidgetOpts(widget.Opts.MinSize(100, 10)))
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 		root.AddChild(p)
-		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached}
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached, Devices: &uitest.Devices{}}
 		// One draw a frame, as a game's: draws stacked in a frame grow
 		// Ebitengine's queue of them, which grows now and then by itself
 		// too: the fewest of ten frames, once the first have cached the
@@ -161,7 +161,7 @@ func TestProgressBar_DrawsWithoutAllocating(t *testing.T) {
 // pointer is over it, their Idle as it leaves, and without a Hover; while
 // disabled, their Disabled, hovered or not.
 func TestProgressBar_HoverLook(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	away := image.Pt(600, 400)
 	d.Cursor = away
 	look := func(idle, hover, disabled color.RGBA) *widget.ProgressBarImage {
@@ -175,7 +175,7 @@ func TestProgressBar_HoverLook(t *testing.T) {
 	plain := widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 100, 40), barTrack)
 	root := widget.NewContainer() // no layout: the bars stay where they are put
 	root.AddChild(p, plain)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	p.SetLocation(horizontal)
 	plain.SetLocation(horizontal.Add(image.Pt(0, 20)))
 	// The zone, the fill past it and the track of p, then plain's fill and track.

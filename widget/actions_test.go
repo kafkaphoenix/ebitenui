@@ -5,7 +5,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
@@ -154,7 +153,7 @@ func TestListComboButton_TakesActions(t *testing.T) {
 	is.True(!a.Left(widget.ActionBack) && !l.ContentVisible()) // open: Back closes it
 	is.Equal(l.SelectedEntry(), "c")                           // choosing nothing
 
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Keys[ebiten.KeyArrowDown] = true
 	in := inputOf(l)
 	for _, open := range []bool{true, false} {

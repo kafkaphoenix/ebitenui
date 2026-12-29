@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -115,7 +114,7 @@ func monoInput(s string) *widget.TextInput {
 func TestTextInput_DoubleClickSelectsAWord(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(57, 10), true) // between r and a
 	pointAt(ti, d, image.Pt(57, 10), false)
@@ -145,7 +144,7 @@ func TestTextInput_DoubleClickSelectsAWord(t *testing.T) {
 func TestTextInput_DoubleClickTooSlow(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(57, 10), true)
 	pointAt(ti, d, image.Pt(57, 10), false)
@@ -162,7 +161,7 @@ func TestTextInput_DoubleClickTooSlow(t *testing.T) {
 func TestTextInput_ShiftClick(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := monoInput("hello brave world")
 	pointAt(ti, d, image.Pt(42, 10), true) // before b
 	pointAt(ti, d, image.Pt(42, 10), false)
@@ -178,7 +177,7 @@ func TestTextInput_ShiftClick(t *testing.T) {
 func TestTextInput_ShiftArrows(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := monoInput("hello")
 	ti.SetCursorPosition(1)
 	d.Keys[ebiten.KeyShift] = true
@@ -242,7 +241,7 @@ func TestTextInput_WordBounds(t *testing.T) {
 // right edge, its end; below it, the letter above the pointer.
 func TestTextInput_DragOutside(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	for _, c := range []struct {
 		to   image.Point
 		want string
@@ -266,7 +265,7 @@ func TestTextInput_DragOutside(t *testing.T) {
 func TestTextInput_DoubleClickOff(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := monoInput("hello brave world")
 	off := widget.DefaultDoubleClick()
 	off.Interval = 0

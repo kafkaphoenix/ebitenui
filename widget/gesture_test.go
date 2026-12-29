@@ -159,7 +159,7 @@ func TestCarousel_ASwipeDroppedMarksAChangeShown(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
-			d := uitest.Use(t)
+			d := devices(t)
 			c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 			rest := pages[0].GetWidget().Rect.Min.X
 			d.Cursor, d.Mouse[ebiten.MouseButtonLeft] = img.Pt(200, 100), true

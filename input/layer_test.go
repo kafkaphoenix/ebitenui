@@ -146,8 +146,8 @@ func TestLayer_GoneBlocksNothing(t *testing.T) {
 func TestState_ReadsOnTheLayerTakingThePointer(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	var ls input.Layers
 	lower := input.Layer{EventTypes: input.LayerEventTypeAll, FullScreen: true}
 	upper := input.Layer{EventTypes: input.LayerEventTypeAll, BlockLower: true, RectFunc: func() image.Rectangle { return image.Rect(10, 10, 20, 20) }}

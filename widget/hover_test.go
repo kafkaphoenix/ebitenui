@@ -21,7 +21,7 @@ func bare(t *testing.T, w widget.PreferredSizeLocateableWidget) *uitest.Driver {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(w)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: &widget.Theme{DefaultFace: loadFont(t)}}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return drv
 }

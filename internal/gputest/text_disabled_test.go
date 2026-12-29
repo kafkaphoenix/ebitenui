@@ -20,7 +20,7 @@ import (
 // BBCode's colors and links too: drawn as the same pieces in its own
 // color; enabled again, in its colors. Its texts cached or not.
 func TestText_DisabledInOneColor(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Cursor = image.Pt(600, 400) // away
 	face := uitest.Face(13)
 	const (
@@ -41,7 +41,7 @@ func TestText_DisabledInOneColor(t *testing.T) {
 		}},
 	} {
 		for _, cached := range []bool{false, true} {
-			alike := disabledAlike(k.make(tagged), k.make(own), cached)
+			alike := disabledAlike(d, k.make(tagged), k.make(own), cached)
 			if alike != [3]bool{false, true, false} {
 				t.Errorf("%s, cached %v: drawn alike enabled, disabled, enabled again: %v", k.name, cached, alike)
 			}
@@ -51,10 +51,10 @@ func TestText_DisabledInOneColor(t *testing.T) {
 
 // disabledAlike draws a and b side by side, enabled, disabled, then enabled
 // again, and reports whether they look alike each time.
-func disabledAlike(a, b widget.PreferredSizeLocateableWidget, cached bool) (alike [3]bool) {
+func disabledAlike(d *uitest.Devices, a, b widget.PreferredSizeLocateableWidget, cached bool) (alike [3]bool) {
 	root := widget.NewContainer() // no layout: the widgets stay where they are put
 	root.AddChild(a, b)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached, Devices: d}
 	a.SetLocation(image.Rect(0, 0, 160, 30))
 	b.SetLocation(image.Rect(0, 40, 160, 70))
 	pix := make([]byte, 4*640*480)

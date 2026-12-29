@@ -36,7 +36,7 @@ func TestDragAndDrop_ContentsTakeTheTheme(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(source)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 
 	drv.Cursor, drv.Mouse[0] = img.Pt(20, 20), true
@@ -101,7 +101,7 @@ func newDragScene(t *testing.T, contents widget.DragContentsCreator, opts ...wid
 	s.root.AddChild(s.source, s.target, s.spare)
 	theme := textTheme(t)
 	s.ui = &ebitenui.UI{Container: s.root, PrimaryTheme: theme, KeyFocus: true}
-	s.drv = uitest.New(t, 640, 480, s.ui.Update, s.ui.Draw)
+	s.drv = uitest.New(t, 640, 480, s.ui)
 	s.drv.Frames(1)
 	return s
 }
@@ -552,7 +552,7 @@ func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 		dnd := widget.NewDragAndDrop(&textDrag{})
 		root := widget.NewContainer(widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "root")...))
 		ui := &ebitenui.UI{Container: root, PrimaryTheme: textTheme(t)}
-		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+		drv := uitest.New(t, 640, 480, ui)
 		ui.AddWindow(window(300)(takesDrops(&dropped, "under")...))
 		modal := window(450, widget.WindowOpts.Modal(), widget.WindowOpts.BlockLower(blocks))(takesDrops(&dropped, "modal")...)
 		ui.AddWindow(modal)

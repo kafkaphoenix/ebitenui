@@ -120,7 +120,7 @@ func clickHeader(tb *widget.Table, d *uitest.Devices, i int, shift bool) {
 func TestTable_Sorts(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	tb := newTable(t, 500, bodies(), widget.TableOpts.SortBy(widget.TableSort{Column: 1}))
 	is.Equal(names(tb.ShownRows()), []string{"Europa", "Io", "Mars", "Earth"}) // by mass
 
@@ -246,7 +246,7 @@ func TestTable_FittedColumnsShowTheirHeaders(t *testing.T) {
 func TestTable_ResizesColumns(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	tb := newTable(t, 500, bodies())
 	w0 := tb.ColumnWidth(0)
 	edge := tb.Header().CellRect(0).Max.X
@@ -293,7 +293,7 @@ func TestTable_RankAndHighlight(t *testing.T) {
 func TestTable_ChoosesAndActivates(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	var chosen, activated any
 	tb := newTable(t, 500, bodies(),
 		widget.TableOpts.RowSelectedHandler(func(a *widget.TableRowEventArgs) { chosen = a.Row }),
@@ -358,7 +358,6 @@ func TestTable_Theme(t *testing.T) {
 
 // An update of a still table allocates nothing.
 func TestTable_IdleUpdateAllocatesNothing(t *testing.T) {
-	uitest.Use(t)
 	tb := newTable(t, 500, bodies())
 	if n := updateAllocs(tb); n != 0 {
 		t.Errorf("an update allocated %v times", n)
@@ -369,7 +368,7 @@ func TestTable_IdleUpdateAllocatesNothing(t *testing.T) {
 func TestTable_APressMovedOffSortsNothing(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	tb := newTable(t, 500, bodies())
 	cell := func(i int) img.Point { return center(tb.Header().CellRect(i)) }
 	for _, s := range []struct {

@@ -37,7 +37,7 @@ func keyUI(t *testing.T) *keyWindow {
 	k.ui = focusUI(k.other)
 	k.ui.GamepadFocus, k.ui.PrimaryTheme = true, themes.GetBasicDarkTheme()
 	k.ui.BackHandler = func() { k.backs++ }
-	k.drv = uitest.New(t, 640, 480, k.ui.Update, k.ui.Draw)
+	k.drv = uitest.New(t, 640, 480, k.ui)
 	return k
 }
 

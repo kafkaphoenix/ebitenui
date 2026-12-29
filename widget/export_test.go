@@ -277,14 +277,6 @@ func LinkOf(f Focuser) string {
 // SetLastInputText sets the text the input last reported as changed.
 func (x *TextInput) SetLastInputText(s string) { x.lastInputText = s }
 
-// UseIME has text inputs reach update and end in place of the platform's
-// text input, and returns what puts the platform's back.
-func UseIME(update func(*textinput.Composer) (bool, error), end func(*textinput.Composer, bool)) (restore func()) {
-	oldUpdate, oldEnd := imeUpdate, imeEnd
-	imeUpdate, imeEnd = update, end
-	return func() { imeUpdate, imeEnd = oldUpdate, oldEnd }
-}
-
 // Handle returns the slider's handle.
 func (x *Slider) Handle() *Button              { return x.handle }
 func (x *Slider) TrackShown() *image.NineSlice { return x.trackImage() }

@@ -7,7 +7,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
@@ -18,7 +17,7 @@ import (
 // the fingers given down.
 func touchButton(t *testing.T, touchscreen bool, opts ...widget.Opt) (b *widget.Button, clicks, menus *int, step func(fingers ...img.Point)) {
 	t.Helper()
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Touchscreen = touchscreen
 	clicks, menus = new(int), new(int)
 	b = newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }),
@@ -148,7 +147,7 @@ func TestTouch_GameGestureClicksNothing(t *testing.T) {
 func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	clicks := 0
 	b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
@@ -192,7 +191,7 @@ func TestTouch_MouseClicksAfterAGesture(t *testing.T) {
 func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	clicks, menus := 0, 0
 	b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
 		widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(widget.NewContainer())))

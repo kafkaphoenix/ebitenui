@@ -11,6 +11,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -43,7 +44,7 @@ func TestScrollViewClipsAsItsMask(t *testing.T) {
 			widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 120})))
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))))
 		root.AddChild(view)
-		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 		for range 3 {
 			gputest.Frame(func(screen *ebiten.Image) {
 				view.ScrollTop = 0.37
@@ -83,7 +84,7 @@ func TestTextInputClipsItsText(t *testing.T) {
 		in.SetText(label)
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))))
 		root.AddChild(in)
-		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 		for range 3 {
 			gputest.Frame(func(screen *ebiten.Image) {
 				ui.Update()

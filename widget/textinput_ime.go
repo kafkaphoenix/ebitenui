@@ -7,19 +7,6 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 )
 
-// imeUpdate and imeEnd reach the platform's text input; tests stand in for
-// them.
-var (
-	imeUpdate = (*textinput.Composer).Update
-	imeEnd    = func(c *textinput.Composer, commit bool) {
-		if commit {
-			c.Confirm()
-		} else {
-			c.Cancel()
-		}
-	}
-)
-
 // IME has the input take its text through the platform's text input
 // (Ebitengine's exp/textinput) instead of typed characters. An IME composes
 // in place: its text shows highlighted at the caret, its candidate window
@@ -60,18 +47,17 @@ func (t *TextInput) initIME() {
 // tick starts another.
 func (t *TextInput) updateIME() bool {
 	if t.widget.IsDisabled() {
-		imeEnd(&t.composer, false)
+		t.widget.Input().EndComposer(&t.composer, false)
 		return false
 	}
-	handled, _ := imeUpdate(&t.composer)
-	return handled
+	return t.widget.Input().UpdateComposer(&t.composer)
 }
 
 // endIME ends the IME's session, committing its composition or not, before
 // the text or the caret changes from outside the IME.
 func (t *TextInput) endIME(commit bool) {
 	if t.ime {
-		imeEnd(&t.composer, commit)
+		t.widget.Input().EndComposer(&t.composer, commit)
 	}
 }
 

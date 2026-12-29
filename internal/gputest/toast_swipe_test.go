@@ -22,14 +22,14 @@ import (
 // right, shows red from 60 to 260, at 0.7 of its alpha, and none at its
 // left end.
 func TestToast_DrawsWhereSwiped(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	red := color.RGBA{255, 0, 0, 255}
 	toast := widget.NewToast(widget.ToastOpts.Dismissible(), widget.ToastOpts.Duration(time.Hour),
 		widget.ToastOpts.ContainerOpts(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(red)),
 			widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 40))))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(toast)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	toast.Show("Swiped")
 	var left, right color.RGBA
 	for i, x := range []int{100, 100, 130, 160, 160} {

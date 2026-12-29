@@ -38,7 +38,7 @@ func TestTextInput_HeldKeyRepeatsInUpdates(t *testing.T) {
 		"a slower interval":    {[]widget.TextInputOpt{widget.TextInputOpts.RepeatInterval(100 * time.Millisecond)}, 31, "abcdefgh"},
 	} {
 		t.Run(name, func(t *testing.T) {
-			d := uitest.Use(t)
+			d := devices(t)
 			ti := newTextInput(t, tc.opts...)
 			ti.SetText("abcdefghijkl")
 			ti.Focus(true)
@@ -57,7 +57,7 @@ func TestTextInput_HeldKeyRepeatsInUpdates(t *testing.T) {
 // An idle text input's update allocates nothing, focused or not, with the
 // pointer resting over it.
 func TestTextInput_IdleUpdateAllocatesNothing(t *testing.T) {
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := newTextInput(t)
 	ti.SetText("some text")
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 30)

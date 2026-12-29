@@ -79,7 +79,7 @@ func TestSlider_Inverted(t *testing.T) {
 	if s.Current != 10 {
 		t.Errorf("Up took it to %d, want 10: up raises an inverted slider", s.Current)
 	}
-	d := uitest.Use(t)
+	d := devices(t)
 	s.Current = 50
 	h := handleAt()
 	pointAt(s, d, img.Pt(10, h.Min.Y-5), true) // on the track, above the handle

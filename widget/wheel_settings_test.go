@@ -22,7 +22,7 @@ func paneScrolled(t *testing.T, settings *widget.WheelSettings, pixels bool) ima
 	root.AddChild(pane)
 	pane.SetLocation(image.Rect(0, 0, 200, 150))
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Wheel: settings}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(2)
 	drv.Cursor = image.Pt(100, 75)
 	drv.WheelX, drv.WheelY = -1, -1

@@ -181,7 +181,7 @@ func TestUI_AReplacedChildLaysItsParentsOut(t *testing.T) {
 	inner := column(small)
 	after := box(10, 10)
 	ui := &ebitenui.UI{Container: column(inner, after), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	is.Equal(after.GetWidget().Rect.Min.Y, 25) // 20 and the spacing
 	inner.ReplaceChild(small, box(40, 50))
@@ -207,7 +207,7 @@ func TestUI_LayoutRightAfterAChange(t *testing.T) {
 	inner := column(box(40, 20))
 	after := box(10, 10)
 	ui := &ebitenui.UI{Container: column(inner, after), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	inner.AddChild(box(40, 30))
 	ui.Layout(200, 200)
@@ -222,7 +222,7 @@ func TestUI_AChangeLaysOutOnce(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(layout))
 	root.AddChild(inner)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(2)
 	before := layout.layouts
 	inner.AddChild(box(40, 30))
@@ -263,7 +263,7 @@ func TestUI_RelayoutTree(t *testing.T) {
 	other := &countedLayout{Layouter: widget.NewRowLayout()}
 	ui := &ebitenui.UI{Container: column(column(inUI), afterUI), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(windowOf(column(column(inWindow), afterWindow, widget.NewContainer(widget.ContainerOpts.Layout(other)))))
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	is.Equal(afterUI.GetWidget().Rect.Min.Y, 25) // 20 and the spacing
 	is.Equal(afterWindow.GetWidget().Rect.Min.Y, 35)
@@ -297,7 +297,7 @@ func TestUI_AWidgetAHandlerHidesGivesItsRoomAtOnce(t *testing.T) {
 		}))
 	after := box(10, 10)
 	ui := &ebitenui.UI{Container: column(hide, gone, after), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	drv.ClickIn(hide.GetWidget().Rect)
 	is.Equal(after.GetWidget().Rect.Min.Y, 25) // under the button, at once
@@ -320,7 +320,7 @@ func TestUI_PlacesOnlyWhatChanged(t *testing.T) {
 	is := is.New(t)
 	w := &walked{Container: column(box(40, 20))}
 	ui := &ebitenui.UI{Container: column(w), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(2)
 	before := w.walks
 	drv.Frames(3)
@@ -358,7 +358,7 @@ func TestUI_AViewsContentGrown(t *testing.T) {
 			root := widget.NewContainer(widget.ContainerOpts.Layout(layout))
 			root.AddChild(view, widget.NewText(widget.TextOpts.TextLabel("two\nlines")))
 			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-			drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+			drv := uitest.New(t, 200, 200, ui)
 			drv.Frames(2)
 			before := layout.layouts
 			content.AddChild(box(40, 30))
@@ -387,7 +387,7 @@ func TestUI_AWindowLaysOutAChildAHandlerAdds(t *testing.T) {
 	after := box(10, 10)
 	ui := &ebitenui.UI{Container: column(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(windowOf(column(inner, after)))
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	drv.ClickIn(add.GetWidget().Rect)
 	is.Equal(after.GetWidget().Rect.Min.Y, 70) // 10, 20, 30 and the spacings
@@ -402,7 +402,7 @@ func TestUI_AWindowChangedWhileClosed(t *testing.T) {
 	win := windowOf(column(inner, after))
 	ui := &ebitenui.UI{Container: column(), PrimaryTheme: themes.GetBasicDarkTheme()}
 	ui.AddWindow(win)
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	win.Close()
 	drv.Frames(1)
@@ -420,7 +420,7 @@ func TestUI_AContainerChangedWhileAway(t *testing.T) {
 	after := box(10, 10)
 	first := column(inner, after)
 	ui := &ebitenui.UI{Container: first, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 200, ui)
 	drv.Frames(1)
 	ui.Container = column()
 	drv.Frames(1)

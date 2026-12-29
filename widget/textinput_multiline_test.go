@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -50,7 +49,7 @@ func TestTextInput_MultilineWraps(t *testing.T) {
 func TestTextInput_MultilineEnter(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	submits := 0
 	ti := linesInput("ab", 200, 100, widget.TextInputOpts.SubmitHandler(func(*widget.TextInputChangedEventArgs) { submits++ }))
 	ti.SetCursorPosition(2)
@@ -71,7 +70,7 @@ func TestTextInput_MultilineEnter(t *testing.T) {
 func TestTextInput_MultilineCaretMoves(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := linesInput("one\ntwo\nthree\nab", 200, 100)
 	ti.SetCursorPosition(2) // on|e
 	for _, s := range []struct {
@@ -105,7 +104,7 @@ func TestTextInput_MultilineCaretMoves(t *testing.T) {
 func TestTextInput_MultilineShiftSelects(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := linesInput("one\ntwo", 200, 100)
 	ti.SetCursorPosition(1)
 	d.Keys[ebiten.KeyShift] = true
@@ -119,7 +118,7 @@ func TestTextInput_MultilineShiftSelects(t *testing.T) {
 func TestTextInput_MultilineClick(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := linesInput("one\ntwo\nthree", 200, 100)
 	for _, s := range []struct {
 		x, y, at int

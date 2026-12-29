@@ -15,8 +15,8 @@ import (
 func TestKeyJustPressed(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	for i, s := range []struct{ down, pressed, just bool }{
 		{false, false, false},
 		{true, true, true},  // goes down
@@ -40,8 +40,8 @@ func TestKeyJustPressed(t *testing.T) {
 func TestGamepadButtons(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Pads = make([]uitest.Pad, 2)
 	b := ebiten.StandardGamepadButtonRightBottom
 	for i, s := range []struct{ first, second, pressed, just bool }{
@@ -71,8 +71,8 @@ func TestGamepadButtons(t *testing.T) {
 func TestGamepadAxes(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Pads = make([]uitest.Pad, 2)
 	a := ebiten.StandardGamepadAxisLeftStickHorizontal
 	for _, v := range [][2]float64{{0.2, -0.9}, {-0.9, 0.2}} {
@@ -96,8 +96,8 @@ func TestGamepadAxes(t *testing.T) {
 func TestUpdate_DoesNotAllocate(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Pads = make([]uitest.Pad, 2)
 	d.Keys[ebiten.KeyA] = true
 	is.Equal(testing.AllocsPerRun(1, func() {
@@ -115,8 +115,8 @@ func TestUpdate_DoesNotAllocate(t *testing.T) {
 func TestTouchPinchAndPan(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	for i, s := range []struct {
 		first   ebiten.TouchID
 		fingers []image.Point
@@ -148,8 +148,8 @@ func TestTouchPinchAndPan(t *testing.T) {
 func TestTouchCenter(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	for i, s := range []struct {
 		fingers []image.Point
 		x, y    float64
@@ -172,18 +172,19 @@ func TestTouchCenter(t *testing.T) {
 // ui is a UI's input over the stand-in devices, with the key focus.
 type ui struct {
 	input.State
-	snap input.Snapshot
+	snap    input.Snapshot
+	devices *uitest.Devices
 }
 
-func newUI() *ui {
-	u := &ui{}
+func newUI(d *uitest.Devices) *ui {
+	u := &ui{devices: d}
 	u.KeyFocus = true
 	return u
 }
 
 // update starts a frame of the UI's input, reading the devices.
 func (u *ui) update() {
-	u.snap.Read()
+	u.snap.Read(u.devices)
 	u.Update(&u.snap)
 }
 
@@ -217,8 +218,8 @@ func TestState_Nil(t *testing.T) {
 func TestState_CursorUpdaterLetsGo(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	p := &uitest.Pointer{At: image.Pt(5, 5), Down: true}
 	u.SetCursorUpdater(p)
 	d.Mouse[ebiten.MouseButtonLeft] = true

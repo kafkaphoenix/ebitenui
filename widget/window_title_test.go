@@ -141,7 +141,7 @@ func TestWindow_TitleInAPlainTheme(t *testing.T) {
 		widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton())
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: &widget.Theme{DefaultFace: face, DefaultTextColor: color.White}}
 	ui.AddWindow(w)
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(2)
 	is.Equal(w.TitleText().ComputedParams().Color, color.Color(color.White))
 	closeButton, minimizeButton := w.TitleButtons()
@@ -196,7 +196,7 @@ func TestWindow_PreferredSize(t *testing.T) {
 	is.True(ph > 50) // the bar's height in it
 	w.SetLocation(image.Rect(10, 10, 10+pw, 10+ph))
 	ui.AddWindow(w)
-	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	uitest.New(t, 640, 480, ui).Frames(1)
 	is.Equal(contents.GetWidget().Rect.Size(), image.Pt(pw, 50))
 
 	bounded := widget.NewWindow(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50))), widget.WindowOpts.MinSize(300, 20), widget.WindowOpts.MaxSize(400, 30))

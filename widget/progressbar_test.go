@@ -176,7 +176,7 @@ func labeledBar(t *testing.T, opts ...widget.ProgressBarOpt) (*widget.ProgressBa
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(p)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	return p, calls, drv
 }
@@ -220,7 +220,7 @@ func TestProgressBar_DisabledWithoutFill(t *testing.T) {
 	root.AddChild(p)
 	p.SetLocation(image.Rect(0, 0, 100, 10))
 	ui := &ebitenui.UI{Container: root}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1) // no panic
 }
 

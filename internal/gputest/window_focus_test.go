@@ -21,7 +21,6 @@ import (
 // FocusFrame in its place, or its theme's, taken as the theme changes.
 // Unfocused, its title bar shows as it is.
 func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
-	uitest.Use(t)
 	white, black, green, red := color.RGBA{255, 255, 255, 255}, color.RGBA{0, 0, 0, 255}, color.RGBA{0, 255, 0, 255}, color.RGBA{255, 0, 0, 255}
 	edged := func(c color.Color) *eimage.NineSlice {
 		return eimage.NewBorderedNineSliceColor(color.Transparent, c, 1)
@@ -49,7 +48,7 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 		t.Run(c.name, func(t *testing.T) {
 			w := widget.NewWindow(widget.NewContainer(), append([]widget.WindowOpt{widget.WindowOpts.Title("Map"), widget.WindowOpts.Draggable(),
 				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160))}, c.opts...)...)
-			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 			ui.AddWindow(w)
 			pixels := func() []color.RGBA { return titlePixels(ui, w, at) }
 			check := func(state string, want []color.RGBA) {
@@ -96,7 +95,6 @@ func framePixels(ui *ebitenui.UI, origin func() image.Point, at []image.Point) [
 // fades out closing, halfway out its frame's white seen through; hidden,
 // the window draws no frame.
 func TestWindow_FocusFrameFadesAndHides(t *testing.T) {
-	uitest.Use(t)
 	fading := widget.WindowTransition{Duration: 4, Out: widget.WindowMotion{Fade: true}, Ease: func(t float64) float64 { return t }}
 	at := []image.Point{{1, 8}} // the frame's white
 	for _, c := range []struct {
@@ -112,7 +110,7 @@ func TestWindow_FocusFrameFadesAndHides(t *testing.T) {
 			w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Title("Map"),
 				widget.WindowOpts.Draggable(), widget.WindowOpts.Transition(fading),
 				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160)))
-			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 			ui.AddWindow(w)
 			for range 5 { // in
 				titlePixels(ui, w, at)

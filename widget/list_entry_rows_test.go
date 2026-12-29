@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -94,7 +93,7 @@ func TestList_RowsPlacedOnceAFrame(t *testing.T) {
 // VirtualList's RowFunc and BindFunc were.
 func TestList_EntryRows(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 
 	l, rows, screen := rowsList(10_000)
 	is.True(len(*rows) <= 300/20+2) // a screenful

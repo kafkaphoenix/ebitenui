@@ -67,7 +67,7 @@ func pressBound(w interface {
 // command's key, and no more Enter or Space.
 func TestBindings_TogglesByPress(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	b := rebound()
 
 	c := newCheckbox()
@@ -99,7 +99,7 @@ func TestBindings_TogglesByPress(t *testing.T) {
 // no more with Down.
 func TestBindings_ComboOpens(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a", "b"}))
 	l.Focus(true)
 	pressBound(l, d, rebound(), ebiten.KeyArrowDown, given())
@@ -112,7 +112,7 @@ func TestBindings_ComboOpens(t *testing.T) {
 // the sort; Shift no more.
 func TestBindings_TableAddSortKey(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	tb := newTable(t, 500, bodies(), widget.TableOpts.SortBy(widget.TableSort{Column: 2}))
 	inputOf(tb).SetBindings(rebound())
 	clickHeader(tb, d, 1, true) // Shift
@@ -160,7 +160,7 @@ func TestBindings_TableHeaderKeys(t *testing.T) {
 // it, Shift no more.
 func TestBindings_TextEditing(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	submitted := 0
 	ti := monoInput("hello")
 	ti.SubmitEvent.AddHandler(func(*widget.TextInputChangedEventArgs) { submitted++ })
@@ -223,7 +223,7 @@ func TestBindings_BackCancelsADrag(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(source, target)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true, Bindings: rebound()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	drop := func(held ebiten.Key) {
 		drv.Cursor, drv.Mouse[0] = img.Pt(20, 20), true
@@ -264,7 +264,7 @@ func TestBindings_TextCommands(t *testing.T) {
 	} {
 		t.Run(c.cmd.String(), func(t *testing.T) {
 			is := is.New(t)
-			d := uitest.Use(t)
+			d := devices(t)
 			ti := monoInput("hello")
 			if c.multiline {
 				ti = linesInput("hello\nworld", 100, 100)
