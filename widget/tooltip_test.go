@@ -9,7 +9,6 @@ import (
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -59,11 +58,11 @@ func TestListComboButton_ToolTip(t *testing.T) {
 		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
-	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+	l.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) {
 		if a.Show {
 			shown++
 		}
-	}))
+	})
 
 	inputOf(l).point(d, 50, 15, false)
 	for range 2 {
@@ -84,11 +83,11 @@ func TestToolTip_DelayInUpdates(t *testing.T) {
 		widget.ListComboButtonOpts.WidgetOpts(widget.Opts.ToolTip(tip)))
 	l.SetLocation(img.Rect(0, 0, 100, 30))
 	shown := 0
-	l.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+	l.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) {
 		if a.Show {
 			shown++
 		}
-	}))
+	})
 	update := func(n int) int {
 		for range n {
 			l.Update(&widget.UpdateObject{})
@@ -436,11 +435,11 @@ func TestToolTip_HiddenAfterAClick(t *testing.T) {
 	ui, drv := tipUI(t, tip, img.Rect(20, 20, 120, 60))
 	c := ui.Container.Children()[0]
 	hidden := 0
-	c.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) {
+	c.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) {
 		if !a.Show {
 			hidden++
 		}
-	}))
+	})
 	drv.Cursor = img.Pt(60, 40)
 	drv.Frames(2)
 	is.True(ui.IsWindowOpen(tip.Window()))

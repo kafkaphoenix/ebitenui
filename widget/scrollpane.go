@@ -4,7 +4,6 @@ import (
 	img "image"
 	"math"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -421,12 +420,12 @@ func (p *ScrollPane) createWidget() {
 			p.bars[a] = p.newBar(a)
 		}
 	}
-	p.view.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(p.wheel))
-	p.view.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *FocusEventArgs) {
+	p.view.GetWidget().ScrolledEvent.AddHandler(p.wheel)
+	p.view.GetWidget().FocusEvent.AddHandler(func(a *FocusEventArgs) {
 		if a.Focused && a.Widget != nil {
 			p.view.ScrollVisible(a.Widget, p.focusAt)
 		}
-	}))
+	})
 
 	columns := 1
 	if p.bars[axisY] != nil && p.policies[axisY] != ScrollbarAutoReflow {

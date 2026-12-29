@@ -26,13 +26,14 @@ type RadioGroupElement interface {
 	HasWidget
 	SetState(state CheckState)
 	State() CheckState
-	getStateChangedEvent() *event.Event
+	// onStateChanged has f called as the element's state changes.
+	onStateChanged(f func())
 }
 
 // RadioGroup keeps one of its elements checked, its active one, the others
 // unchecked: checking one makes it active.
 type RadioGroup struct {
-	ChangedEvent *event.Event
+	ChangedEvent event.Event[RadioGroupChangedEventArgs]
 
 	elements []RadioGroupElement
 	active   RadioGroupElement
@@ -54,19 +55,13 @@ type RadioGroupChangedEventArgs struct {
 	Active RadioGroupElement
 }
 
-// RadioGroupChangedHandlerFunc is a function told of a radio group's active
-// element changed (RadioGroupOpts.ChangedHandler).
-type RadioGroupChangedHandlerFunc func(args *RadioGroupChangedEventArgs)
-
 // RadioGroupOpts holds the options of NewRadioGroup.
 var RadioGroupOpts RadioGroupOptions
 
 // NewRadioGroup makes a radio group with the given options, its first
 // element active, or InitialElement's, checked and not told of.
 func NewRadioGroup(opts ...RadioGroupOpt) *RadioGroup {
-	r := &RadioGroup{
-		ChangedEvent: &event.Event{},
-	}
+	r := &RadioGroup{}
 
 	for _, o := range opts {
 		o(r)
@@ -90,9 +85,9 @@ func (o RadioGroupOptions) Elements(e ...RadioGroupElement) RadioGroupOpt {
 
 // ChangedHandler sets a function told of the active element changed
 // (ChangedEvent).
-func (o RadioGroupOptions) ChangedHandler(f RadioGroupChangedHandlerFunc) RadioGroupOpt {
+func (o RadioGroupOptions) ChangedHandler(f func(args *RadioGroupChangedEventArgs)) RadioGroupOpt {
 	return func(r *RadioGroup) {
-		r.ChangedEvent.AddHandler(event.WrapHandler(f))
+		r.ChangedEvent.AddHandler(f)
 	}
 }
 
@@ -115,7 +110,7 @@ func (r *RadioGroup) SetActive(a RadioGroupElement) {
 	oldActive := r.active
 	r.check(a)
 	if a != oldActive {
-		event.FireNew(r.ChangedEvent, a.GetWidget().Queue(), RadioGroupChangedEventArgs{
+		r.ChangedEvent.Fire(a.GetWidget().Queue(), RadioGroupChangedEventArgs{
 			Active: a,
 		})
 	}
@@ -149,7 +144,7 @@ func (r *RadioGroup) changed(c RadioGroupElement) {
 
 func (r *RadioGroup) create() {
 	for _, c := range r.elements {
-		c.getStateChangedEvent().AddHandler(func(any) { r.changed(c) })
+		c.onStateChanged(func() { r.changed(c) })
 	}
 
 	if r.initial != nil { // the first element active: checked, not told

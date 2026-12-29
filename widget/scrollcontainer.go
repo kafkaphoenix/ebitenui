@@ -24,7 +24,7 @@ type ScrollContainer struct {
 	// ScrollBy, as the keys and a gamepad's do, or ScrollIntoView, as the
 	// focus moving does, scrolls the content, with
 	// ScrollContainerScrollMovedEventArgs.
-	ScrollMovedEvent *event.Event
+	ScrollMovedEvent event.Event[ScrollContainerScrollMovedEventArgs]
 
 	widgetOpts          []Opt
 	definedImage        *ScrollContainerImage // given; image is it or the theme's
@@ -114,8 +114,7 @@ var ScrollContainerOpts ScrollContainerOptions
 // Content is required.
 func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 	s := &ScrollContainer{
-		ScrollMovedEvent: &event.Event{},
-		focusAt:          -1,
+		focusAt: -1,
 
 		renderBuf: image.NewMaskedRenderBuffer(),
 	}
@@ -641,7 +640,7 @@ func (s *ScrollContainer) scrollTo(left, top float64, spanX, spanY int) bool {
 	if s.ScrollLeft == l && s.ScrollTop == t {
 		return false
 	}
-	event.FireNew(s.ScrollMovedEvent, s.GetWidget().Queue(), ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
+	s.ScrollMovedEvent.Fire(s.GetWidget().Queue(), ScrollContainerScrollMovedEventArgs{ScrollContainer: s, Left: s.ScrollLeft, Top: s.ScrollTop})
 	return true
 }
 

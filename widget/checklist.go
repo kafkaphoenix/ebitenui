@@ -92,8 +92,8 @@ type Checklist struct {
 	definedParams  ChecklistParams
 	computedParams ChecklistParams
 
-	ItemChangedEvent *event.Event
-	CompletedEvent   *event.Event
+	ItemChangedEvent event.Event[ChecklistItemChangedEventArgs]
+	CompletedEvent   event.Event[ChecklistCompletedEventArgs]
 
 	items    []ChecklistItem
 	rows     []checklistRow
@@ -153,15 +153,6 @@ type ChecklistCompletedEventArgs struct {
 	Checklist *Checklist
 }
 
-type (
-	// ChecklistItemChangedHandlerFunc is a function told of an item's state
-	// changed (ChecklistOpts.ItemChangedHandler).
-	ChecklistItemChangedHandlerFunc func(args *ChecklistItemChangedEventArgs)
-	// ChecklistCompletedHandlerFunc is a function told of a checklist
-	// complete (ChecklistOpts.CompletedHandler).
-	ChecklistCompletedHandlerFunc func(args *ChecklistCompletedEventArgs)
-)
-
 // ChecklistOpt is an option of NewChecklist: it configures the checklist.
 type ChecklistOpt func(c *Checklist)
 
@@ -175,12 +166,10 @@ var ChecklistOpts ChecklistOptions
 // NewChecklist returns a checklist.
 func NewChecklist(opts ...ChecklistOpt) *Checklist {
 	c := &Checklist{
-		ItemChangedEvent: &event.Event{},
-		CompletedEvent:   &event.Event{},
-		current:          -1,
-		hover:            -1,
-		pressed:          -1,
-		focused:          -1,
+		current: -1,
+		hover:   -1,
+		pressed: -1,
+		focused: -1,
 	}
 	for _, o := range opts {
 		o(c)
@@ -245,14 +234,14 @@ func (o ChecklistOptions) TabOrder(order int) ChecklistOpt {
 
 // ItemChangedHandler sets a function told of an item's state changed
 // (ItemChangedEvent).
-func (o ChecklistOptions) ItemChangedHandler(f ChecklistItemChangedHandlerFunc) ChecklistOpt {
-	return func(c *Checklist) { c.ItemChangedEvent.AddHandler(event.WrapHandler(f)) }
+func (o ChecklistOptions) ItemChangedHandler(f func(args *ChecklistItemChangedEventArgs)) ChecklistOpt {
+	return func(c *Checklist) { c.ItemChangedEvent.AddHandler(f) }
 }
 
 // CompletedHandler sets a function told of the checklist complete: its last
 // item that isn't optional done (CompletedEvent).
-func (o ChecklistOptions) CompletedHandler(f ChecklistCompletedHandlerFunc) ChecklistOpt {
-	return func(c *Checklist) { c.CompletedEvent.AddHandler(event.WrapHandler(f)) }
+func (o ChecklistOptions) CompletedHandler(f func(args *ChecklistCompletedEventArgs)) ChecklistOpt {
+	return func(c *Checklist) { c.CompletedEvent.AddHandler(f) }
 }
 
 // Marks sets the marks shown before the items, one a state, over the
@@ -348,7 +337,7 @@ func (c *Checklist) SetItem(i int, item ChecklistItem) {
 	c.items[i] = item
 	c.refresh()
 	if item.State != prev {
-		event.FireNew(c.ItemChangedEvent, c.GetWidget().Queue(), ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
+		c.ItemChangedEvent.Fire(c.GetWidget().Queue(), ChecklistItemChangedEventArgs{Checklist: c, Index: i, Item: item, Previous: prev})
 	}
 	c.checkComplete()
 }
@@ -443,7 +432,7 @@ func (c *Checklist) checkComplete() {
 	was := c.complete
 	c.complete = c.findComplete()
 	if c.complete && !was {
-		event.FireNew(c.CompletedEvent, c.GetWidget().Queue(), ChecklistCompletedEventArgs{Checklist: c})
+		c.CompletedEvent.Fire(c.GetWidget().Queue(), ChecklistCompletedEventArgs{Checklist: c})
 	}
 }
 

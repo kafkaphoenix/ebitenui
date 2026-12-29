@@ -25,7 +25,7 @@ import (
 // on a swatch picks its color. A part holding the focus is framed
 // (FocusFrame).
 type ColorPicker struct {
-	ChangedEvent *event.Event
+	ChangedEvent event.Event[ColorPickerChangedEventArgs]
 
 	widgetOpts  []Opt
 	wheelSize   int
@@ -71,10 +71,6 @@ type ColorPickerChangedEventArgs struct {
 	Dragging    bool
 }
 
-// ColorPickerChangedHandlerFunc is a function told of a color picked
-// (ColorPickerOpts.ChangedHandler).
-type ColorPickerChangedHandlerFunc func(args *ColorPickerChangedEventArgs)
-
 // ColorPickerOpt is an option of NewColorPicker: it configures the color
 // picker.
 type ColorPickerOpt func(p *ColorPicker)
@@ -98,10 +94,9 @@ const hueSteps = 360
 // say otherwise.
 func NewColorPicker(opts ...ColorPickerOpt) *ColorPicker {
 	p := &ColorPicker{
-		ChangedEvent: &event.Event{},
-		wheelSize:    160,
-		spacing:      8,
-		v:            1,
+		wheelSize: 160,
+		spacing:   8,
+		v:         1,
 	}
 	for _, o := range opts {
 		o(p)
@@ -216,9 +211,9 @@ func (o ColorPickerOptions) SliderHandle(handle *ButtonImage, size int) ColorPic
 }
 
 // ChangedHandler sets a function told of each color picked (ChangedEvent).
-func (o ColorPickerOptions) ChangedHandler(f ColorPickerChangedHandlerFunc) ColorPickerOpt {
+func (o ColorPickerOptions) ChangedHandler(f func(args *ColorPickerChangedEventArgs)) ColorPickerOpt {
 	return func(p *ColorPicker) {
-		p.ChangedEvent.AddHandler(event.WrapHandler(f))
+		p.ChangedEvent.AddHandler(f)
 	}
 }
 
@@ -412,7 +407,7 @@ func (p *ColorPicker) choose(c color.NRGBA) {
 }
 
 func (p *ColorPicker) fireChanged(dragging bool) {
-	event.FireNew(p.ChangedEvent, p.GetWidget().Queue(), ColorPickerChangedEventArgs{ColorPicker: p, Color: p.Color(), Dragging: dragging})
+	p.ChangedEvent.Fire(p.GetWidget().Queue(), ColorPickerChangedEventArgs{ColorPicker: p, Color: p.Color(), Dragging: dragging})
 }
 
 // updateTrack tints the brightness slider's track, black to white, the
@@ -459,12 +454,12 @@ type fieldShape interface {
 // (ChangedEvent, Dragging), and its end the color picked, once.
 func newColorField(p *ColorPicker, shape fieldShape) *colorField {
 	f := &colorField{widget: NewWidget(), picker: p, shape: shape}
-	f.widget.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+	f.widget.MouseButtonPressedEvent.AddHandler(func(a *MouseButtonPressedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft { // a disabled field gets no presses
 			f.dragging, f.at = true, image.Pt(a.OffsetX, a.OffsetY)
 			f.pickAt(a.OffsetX, a.OffsetY)
 		}
-	}))
+	})
 	return f
 }
 
@@ -829,11 +824,11 @@ func newColorSwatch(p *ColorPicker, c color.NRGBA) *colorSwatch {
 	case p.frames[0] != nil:
 		s.fill = eimage.NewNineSliceColor(c)
 	}
-	s.widget.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+	s.widget.MouseButtonPressedEvent.AddHandler(func(a *MouseButtonPressedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft { // a disabled swatch gets no presses
 			p.choose(s.color)
 		}
-	}))
+	})
 	return s
 }
 

@@ -69,7 +69,7 @@ func (u *UI) OpenContextMenu(w widget.HasWidget) bool {
 	window := u.openContextMenu(owner, image.Pt(r.Min.X, r.Max.Y))
 	u.contextMenu.focusBack = back
 	u.contextMenu.closeOnChoice = owner.ContextMenuCloseMode == widget.WindowCloseClick
-	window.ClosedEvent.AddHandler(func(any) {
+	window.ClosedEvent.AddHandler(func(*widget.WindowClosedEventArgs) {
 		if u.contextMenu.window == window { // no other menu opened in its place
 			u.SetFocusedWidget(back)
 		}

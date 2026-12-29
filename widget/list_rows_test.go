@@ -210,7 +210,7 @@ func TestList_RowsDroppedPassNothingOn(t *testing.T) {
 	drv.Frames(2)
 	is.True(len(rows) > old) // made again
 	passed := 0
-	ui.Container.GetWidget().ContextMenuEvent.AddHandler(func(any) { passed++ })
+	ui.Container.GetWidget().ContextMenuEvent.AddHandler(func(*widget.ContextMenuEventArgs) { passed++ })
 	first := rows[0].GetWidget()
 	first.FireContextMenuEvent(first, center(first.Rect))
 	drv.Frames(1)

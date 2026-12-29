@@ -45,13 +45,13 @@ type Button struct {
 	// Allows the user to disable space bar and enter automatically triggering a focused button.
 	DisableDefaultKeys bool
 
-	PressedEvent       *event.Event
-	ReleasedEvent      *event.Event
-	ClickedEvent       *event.Event
-	CursorEnteredEvent *event.Event
-	CursorMovedEvent   *event.Event
-	CursorExitedEvent  *event.Event
-	StateChangedEvent  *event.Event
+	PressedEvent       event.Event[ButtonPressedEventArgs]
+	ReleasedEvent      event.Event[ButtonReleasedEventArgs]
+	ClickedEvent       event.Event[ButtonClickedEventArgs]
+	CursorEnteredEvent event.Event[ButtonHoverEventArgs]
+	CursorMovedEvent   event.Event[ButtonHoverEventArgs]
+	CursorExitedEvent  event.Event[ButtonHoverEventArgs]
+	StateChangedEvent  event.Event[ButtonChangedEventArgs]
 
 	widgetOpts   []Opt
 	graphicFirst bool // the graphic before the text, not after it
@@ -159,27 +159,6 @@ type ButtonChangedEventArgs struct {
 	OffsetY int
 }
 
-// ButtonPressedHandlerFunc is a function told of a button pressed
-// (ButtonOpts.PressedHandler).
-type ButtonPressedHandlerFunc func(args *ButtonPressedEventArgs)
-
-// ButtonReleasedHandlerFunc is a function told of a button let go
-// (ButtonOpts.ReleasedHandler).
-type ButtonReleasedHandlerFunc func(args *ButtonReleasedEventArgs)
-
-// ButtonClickedHandlerFunc is a function told of a button clicked
-// (ButtonOpts.ClickedHandler).
-type ButtonClickedHandlerFunc func(args *ButtonClickedEventArgs)
-
-// ButtonCursorHoverHandlerFunc is a function told of the pointer entering,
-// moving over or leaving a button (ButtonOpts.CursorEnteredHandler,
-// ButtonOpts.CursorMovedHandler, ButtonOpts.CursorExitedHandler).
-type ButtonCursorHoverHandlerFunc func(args *ButtonHoverEventArgs)
-
-// ButtonChangedHandlerFunc is a function told of a button's state changed
-// (ButtonOpts.StateChangedHandler).
-type ButtonChangedHandlerFunc func(args *ButtonChangedEventArgs)
-
 // ButtonOptions is the type of ButtonOpts, whose methods are the options of
 // NewButton.
 type ButtonOptions struct {
@@ -191,15 +170,7 @@ var ButtonOpts ButtonOptions
 // NewButton makes a button with the given options. Its look comes from its
 // options, then its UI's theme; Validate panics if one it needs is missing.
 func NewButton(opts ...ButtonOpt) *Button {
-	b := &Button{
-		PressedEvent:       &event.Event{},
-		ReleasedEvent:      &event.Event{},
-		ClickedEvent:       &event.Event{},
-		CursorEnteredEvent: &event.Event{},
-		CursorMovedEvent:   &event.Event{},
-		CursorExitedEvent:  &event.Event{},
-		StateChangedEvent:  &event.Event{},
-	}
+	b := &Button{}
 
 	for _, o := range opts {
 		o(b)
@@ -424,57 +395,57 @@ func (o ButtonOptions) DisableDefaultKeys() ButtonOpt {
 }
 
 // PressedHandler sets a function told of the button pressed (PressedEvent).
-func (o ButtonOptions) PressedHandler(f ButtonPressedHandlerFunc) ButtonOpt {
+func (o ButtonOptions) PressedHandler(f func(args *ButtonPressedEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.PressedEvent.AddHandler(event.WrapHandler(f))
+		b.PressedEvent.AddHandler(f)
 	}
 }
 
 // ReleasedHandler sets a function told of the button let go after a press
 // (ReleasedEvent).
-func (o ButtonOptions) ReleasedHandler(f ButtonReleasedHandlerFunc) ButtonOpt {
+func (o ButtonOptions) ReleasedHandler(f func(args *ButtonReleasedEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.ReleasedEvent.AddHandler(event.WrapHandler(f))
+		b.ReleasedEvent.AddHandler(f)
 	}
 }
 
 // ClickedHandler sets a function told of the button clicked: pressed and
 // let go over it (ClickedEvent).
-func (o ButtonOptions) ClickedHandler(f ButtonClickedHandlerFunc) ButtonOpt {
+func (o ButtonOptions) ClickedHandler(f func(args *ButtonClickedEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.ClickedEvent.AddHandler(event.WrapHandler(f))
+		b.ClickedEvent.AddHandler(f)
 	}
 }
 
 // CursorEnteredHandler sets a function told of the pointer entering the
 // button, or of the button enabled under it (CursorEnteredEvent).
-func (o ButtonOptions) CursorEnteredHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
+func (o ButtonOptions) CursorEnteredHandler(f func(args *ButtonHoverEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.CursorEnteredEvent.AddHandler(event.WrapHandler(f))
+		b.CursorEnteredEvent.AddHandler(f)
 	}
 }
 
 // CursorMovedHandler sets a function told of the pointer moving over the
 // button (CursorMovedEvent).
-func (o ButtonOptions) CursorMovedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
+func (o ButtonOptions) CursorMovedHandler(f func(args *ButtonHoverEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.CursorMovedEvent.AddHandler(event.WrapHandler(f))
+		b.CursorMovedEvent.AddHandler(f)
 	}
 }
 
 // CursorExitedHandler sets a function told of the pointer leaving the
 // button, or of the button disabled under it (CursorExitedEvent).
-func (o ButtonOptions) CursorExitedHandler(f ButtonCursorHoverHandlerFunc) ButtonOpt {
+func (o ButtonOptions) CursorExitedHandler(f func(args *ButtonHoverEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.CursorExitedEvent.AddHandler(event.WrapHandler(f))
+		b.CursorExitedEvent.AddHandler(f)
 	}
 }
 
 // StateChangedHandler sets a function told of the button's state changed,
 // by a click in ToggleMode or by SetState (StateChangedEvent).
-func (o ButtonOptions) StateChangedHandler(f ButtonChangedHandlerFunc) ButtonOpt {
+func (o ButtonOptions) StateChangedHandler(f func(args *ButtonChangedEventArgs)) ButtonOpt {
 	return func(b *Button) {
-		b.StateChangedEvent.AddHandler(event.WrapHandler(f))
+		b.StateChangedEvent.AddHandler(f)
 	}
 }
 
@@ -498,7 +469,7 @@ func (b *Button) SetState(state CheckState) {
 	if state != b.state {
 		b.state = state
 
-		event.FireNew(b.StateChangedEvent, b.GetWidget().Queue(), ButtonChangedEventArgs{
+		b.StateChangedEvent.Fire(b.GetWidget().Queue(), ButtonChangedEventArgs{
 			Button:  b,
 			State:   b.state,
 			OffsetX: -1,
@@ -507,8 +478,8 @@ func (b *Button) SetState(state CheckState) {
 	}
 }
 
-func (b *Button) getStateChangedEvent() *event.Event {
-	return b.StateChangedEvent
+func (b *Button) onStateChanged(f func()) {
+	b.StateChangedEvent.AddHandler(func(*ButtonChangedEventArgs) { f() })
 }
 
 /** Focuser Interface - Start **/
@@ -653,7 +624,7 @@ func (b *Button) draw(screen *ebiten.Image) {
 // Click clicks the button as the pointer does: unless it is disabled, it
 // tells of the click and a toggle button changes its state.
 func (b *Button) Click() {
-	event.FireNew(b.widget.MouseButtonClickedEvent, b.GetWidget().Queue(), MouseButtonClickedEventArgs{
+	b.widget.MouseButtonClickedEvent.Fire(b.GetWidget().Queue(), MouseButtonClickedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
 		OffsetX: -1,
@@ -693,7 +664,7 @@ func (b *Button) shownPressed() bool {
 // it shows pressed until Release, wherever the pointer is.
 func (b *Button) Press() {
 	b.pressing, b.codePress = true, true
-	event.FireNew(b.widget.MouseButtonPressedEvent, b.GetWidget().Queue(), MouseButtonPressedEventArgs{
+	b.widget.MouseButtonPressedEvent.Fire(b.GetWidget().Queue(), MouseButtonPressedEventArgs{
 		Widget:  b.widget,
 		Button:  ebiten.MouseButtonLeft,
 		OffsetX: b.widget.Rect.Dx() / 2,
@@ -706,7 +677,7 @@ func (b *Button) Press() {
 func (b *Button) Release() {
 	offx, offy := b.widget.Rect.Dx()/2, b.widget.Rect.Dy()/2
 	b.codePress = false
-	event.FireNew(b.widget.MouseButtonReleasedEvent, b.GetWidget().Queue(), MouseButtonReleasedEventArgs{
+	b.widget.MouseButtonReleasedEvent.Fire(b.GetWidget().Queue(), MouseButtonReleasedEventArgs{
 		Widget:  b.widget,
 		Inside:  true,
 		Button:  ebiten.MouseButtonLeft,
@@ -714,7 +685,7 @@ func (b *Button) Release() {
 		OffsetY: offy,
 	})
 	if b.pressing {
-		event.FireNew(b.widget.MouseButtonClickedEvent, b.GetWidget().Queue(), MouseButtonClickedEventArgs{
+		b.widget.MouseButtonClickedEvent.Fire(b.GetWidget().Queue(), MouseButtonClickedEventArgs{
 			Widget:  b.widget,
 			Button:  ebiten.MouseButtonLeft,
 			OffsetX: offx,
@@ -744,8 +715,8 @@ func (b *Button) handleSubmit() {
 // its corner, as it comes on or goes, or as the button is enabled or
 // disabled under it: its hover events tell of it only while it is enabled.
 func (b *Button) tellHover(off img.Point) {
-	if e, entered := b.hover.change(!b.widget.IsDisabled(), b.CursorEnteredEvent, b.CursorExitedEvent); e != nil {
-		event.FireNew(e, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
+	if e, entered := hoverChange(&b.hover, !b.widget.IsDisabled(), &b.CursorEnteredEvent, &b.CursorExitedEvent); e != nil {
+		e.Fire(b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 	}
 }
 
@@ -947,7 +918,7 @@ func (b *Button) createWidget() {
 		}),
 		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if b.hover.told {
-				event.FireNew(b.CursorMovedEvent, b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+				b.CursorMovedEvent.Fire(b.GetWidget().Queue(), ButtonHoverEventArgs{Button: b, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
 		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
@@ -958,7 +929,7 @@ func (b *Button) createWidget() {
 		Opts.MouseButtonPressedHandler(func(args *MouseButtonPressedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
 				b.pressing = true
-				event.FireNew(b.PressedEvent, b.GetWidget().Queue(), ButtonPressedEventArgs{
+				b.PressedEvent.Fire(b.GetWidget().Queue(), ButtonPressedEventArgs{
 					Button:  b,
 					OffsetX: args.OffsetX,
 					OffsetY: args.OffsetY,
@@ -968,7 +939,7 @@ func (b *Button) createWidget() {
 
 		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if b.pressing && !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				event.FireNew(b.ReleasedEvent, b.GetWidget().Queue(), ButtonReleasedEventArgs{
+				b.ReleasedEvent.Fire(b.GetWidget().Queue(), ButtonReleasedEventArgs{
 					Button:  b,
 					Inside:  args.Inside,
 					OffsetX: args.OffsetX,
@@ -981,7 +952,7 @@ func (b *Button) createWidget() {
 
 		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if !b.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				event.FireNew(b.ClickedEvent, b.GetWidget().Queue(), ButtonClickedEventArgs{
+				b.ClickedEvent.Fire(b.GetWidget().Queue(), ButtonClickedEventArgs{
 					Button:  b,
 					OffsetX: args.OffsetX,
 					OffsetY: args.OffsetY,
@@ -992,7 +963,7 @@ func (b *Button) createWidget() {
 					} else {
 						b.state = Unchecked
 					}
-					event.FireNew(b.StateChangedEvent, b.GetWidget().Queue(), ButtonChangedEventArgs{
+					b.StateChangedEvent.Fire(b.GetWidget().Queue(), ButtonChangedEventArgs{
 						Button:  b,
 						State:   b.state,
 						OffsetX: args.OffsetX,

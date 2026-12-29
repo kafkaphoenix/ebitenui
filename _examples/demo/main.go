@@ -271,7 +271,7 @@ func (p *pageContainer) setPage(page *page) {
 	p.flipBook.SetPage(page.content)
 }
 
-func newCheckbox(label string, changedHandler widget.CheckboxChangedHandlerFunc, res *uiResources) *widget.Checkbox {
+func newCheckbox(label string, changedHandler func(args *widget.CheckboxChangedEventArgs), res *uiResources) *widget.Checkbox {
 	return widget.NewCheckbox(
 		widget.CheckboxOpts.Spacing(res.checkbox.spacing),
 		widget.CheckboxOpts.Image(res.checkbox.image),

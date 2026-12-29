@@ -89,7 +89,7 @@ func TestWidget_DisabledShowsNoCursorShape(t *testing.T) {
 func TestText_DisabledLinksTakeNoPointer(t *testing.T) {
 	is := is.New(t)
 	var told []string
-	note := func(what string) widget.LinkHandlerFunc {
+	note := func(what string) func(args *widget.LinkEventArgs) {
 		return func(*widget.LinkEventArgs) { told = append(told, what) }
 	}
 	tw := widget.NewText(widget.TextOpts.TextLabel("[link=home]there[/link]"), widget.TextOpts.ProcessBBCode(true),

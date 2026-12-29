@@ -12,7 +12,7 @@ import (
 // SelectComboButton is a combo button showing the entry selected as its
 // label: its content, any widget, sets the entry with SetSelectedEntry.
 type SelectComboButton struct {
-	EntrySelectedEvent *event.Event
+	EntrySelectedEvent event.Event[SelectComboButtonEntrySelectedEventArgs]
 
 	buttonOpts     []ComboButtonOpt
 	entryLabelFunc SelectComboButtonEntryLabelFunc
@@ -38,11 +38,6 @@ type SelectComboButtonEntrySelectedEventArgs struct {
 	PreviousEntry any
 }
 
-// SelectComboButtonEntrySelectedHandlerFunc is a function told of a select
-// combo button's entry selected
-// (SelectComboButtonOpts.EntrySelectedHandler).
-type SelectComboButtonEntrySelectedHandlerFunc func(args *SelectComboButtonEntrySelectedEventArgs)
-
 // SelectComboButtonOptions is the type of SelectComboButtonOpts, whose
 // methods are the options of NewSelectComboButton.
 type SelectComboButtonOptions struct {
@@ -55,9 +50,7 @@ var SelectComboButtonOpts SelectComboButtonOptions
 // EntryLabelFunc is required. Its content is 200 pixels high at most unless
 // its combo button's options say otherwise.
 func NewSelectComboButton(opts ...SelectComboButtonOpt) *SelectComboButton {
-	s := &SelectComboButton{
-		EntrySelectedEvent: &event.Event{},
-	}
+	s := &SelectComboButton{}
 
 	s.buttonOpts = append(s.buttonOpts, ComboButtonOpts.MaxContentHeight(200))
 
@@ -87,9 +80,9 @@ func (o SelectComboButtonOptions) ComboButtonOpts(opts ...ComboButtonOpt) Select
 
 // EntrySelectedHandler sets a function told of the entry selected
 // (EntrySelectedEvent).
-func (o SelectComboButtonOptions) EntrySelectedHandler(f SelectComboButtonEntrySelectedHandlerFunc) SelectComboButtonOpt {
+func (o SelectComboButtonOptions) EntrySelectedHandler(f func(args *SelectComboButtonEntrySelectedEventArgs)) SelectComboButtonOpt {
 	return func(s *SelectComboButton) {
-		s.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
+		s.EntrySelectedEvent.AddHandler(f)
 	}
 }
 
@@ -160,7 +153,7 @@ func (s *SelectComboButton) SetSelectedEntry(e any) {
 	if e != s.selectedEntry {
 		prev := s.selectedEntry
 		s.showEntry(e)
-		event.FireNew(s.EntrySelectedEvent, s.GetWidget().Queue(), SelectComboButtonEntrySelectedEventArgs{
+		s.EntrySelectedEvent.Fire(s.GetWidget().Queue(), SelectComboButtonEntrySelectedEventArgs{
 			Button:        s,
 			Entry:         e,
 			PreviousEntry: prev,

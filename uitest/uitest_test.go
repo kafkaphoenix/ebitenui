@@ -186,7 +186,7 @@ func TestDriverDoubleClick(t *testing.T) {
 
 	drv, button, _, clicks := newUI(t)
 	doubles := 0
-	button.GetWidget().MouseButtonDoubleClickedEvent.AddHandler(func(any) { doubles++ })
+	button.GetWidget().MouseButtonDoubleClickedEvent.AddHandler(func(*widget.MouseButtonDoubleClickedEventArgs) { doubles++ })
 	r := button.GetWidget().Rect
 	drv.DoubleClick(r.Min.Add(image.Pt(5, 5)))
 	is.Equal(*clicks, 2)

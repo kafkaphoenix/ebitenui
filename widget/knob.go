@@ -124,7 +124,7 @@ type Knob struct {
 	Min, Max, Current int
 	// ChangedEvent tells of the value changed, by the player or the game,
 	// as it is seen in an update, with KnobChangedEventArgs.
-	ChangedEvent *event.Event
+	ChangedEvent event.Event[KnobChangedEventArgs]
 
 	step        int
 	drag        KnobDrag
@@ -172,7 +172,7 @@ var KnobOpts KnobOptions
 // Min unless InitialCurrent says otherwise, turning a step of 1.
 func NewKnob(opts ...KnobOpt) *Knob {
 	const notGiven = math.MinInt // no InitialCurrent
-	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}}
+	k := &Knob{Max: 100, Current: notGiven, step: 1}
 	for _, o := range opts {
 		o(k)
 	}
@@ -215,7 +215,7 @@ func (o KnobOptions) TabOrder(order int) KnobOpt {
 // ChangedHandler is told of each value the knob reaches.
 func (o KnobOptions) ChangedHandler(f func(args *KnobChangedEventArgs)) KnobOpt {
 	return func(k *Knob) {
-		k.ChangedEvent.AddHandler(event.WrapHandler(f))
+		k.ChangedEvent.AddHandler(f)
 	}
 }
 
@@ -336,7 +336,7 @@ func (k *Knob) Update(updObj *UpdateObject) {
 	k.Current = min(max(k.Current, k.Min), k.Max)
 	if k.Current != k.lastCurrent {
 		k.lastCurrent = k.Current
-		event.FireNew(k.ChangedEvent, k.GetWidget().Queue(), KnobChangedEventArgs{Knob: k, Current: k.Current, Dragging: k.dragging})
+		k.ChangedEvent.Fire(k.GetWidget().Queue(), KnobChangedEventArgs{Knob: k, Current: k.Current, Dragging: k.dragging})
 	}
 }
 

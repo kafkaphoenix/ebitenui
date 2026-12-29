@@ -34,7 +34,7 @@ type ListComboButton struct {
 	definedParams  ListComboButtonParams
 	computedParams ListComboButtonParams
 
-	EntrySelectedEvent *event.Event
+	EntrySelectedEvent event.Event[ListComboButtonEntrySelectedEventArgs]
 
 	widget     *Widget
 	widgetOpts []Opt
@@ -66,10 +66,6 @@ type ListComboButtonEntrySelectedEventArgs struct {
 	PreviousEntry any
 }
 
-// ListComboButtonEntrySelectedHandlerFunc is a function told of a list
-// combo button's entry selected (ListComboButtonOpts.EntrySelectedHandler).
-type ListComboButtonEntrySelectedHandlerFunc func(args *ListComboButtonEntrySelectedEventArgs)
-
 // ListComboButtonOptions is the type of ListComboButtonOpts, whose methods
 // are the options of NewListComboButton.
 type ListComboButtonOptions struct {
@@ -82,9 +78,7 @@ var ListComboButtonOpts ListComboButtonOptions
 // look comes from its options, then its UI's theme. Without InitialEntry it
 // shows the first entry, selected.
 func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
-	l := &ListComboButton{
-		EntrySelectedEvent: &event.Event{},
-	}
+	l := &ListComboButton{}
 
 	for _, o := range opts {
 		o(l)
@@ -198,9 +192,9 @@ func (o ListComboButtonOptions) EntryWidgetFunc(f ListEntryWidgetFunc) ListCombo
 
 // EntrySelectedHandler sets a function told of the entry selected
 // (EntrySelectedEvent).
-func (o ListComboButtonOptions) EntrySelectedHandler(f ListComboButtonEntrySelectedHandlerFunc) ListComboButtonOpt {
+func (o ListComboButtonOptions) EntrySelectedHandler(f func(args *ListComboButtonEntrySelectedEventArgs)) ListComboButtonOpt {
 	return func(l *ListComboButton) {
-		l.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
+		l.EntrySelectedEvent.AddHandler(f)
 	}
 }
 
@@ -404,13 +398,13 @@ func (l *ListComboButton) createWidget() {
 	l.button.GetWidget().setParent(l.widget)
 	l.button.GetWidget().passEventsButFocusTo(l.widget)
 
-	l.button.EntrySelectedEvent.AddHandler(event.WrapHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
-		event.FireNew(l.EntrySelectedEvent, l.GetWidget().Queue(), ListComboButtonEntrySelectedEventArgs{
+	l.button.EntrySelectedEvent.AddHandler(func(a *SelectComboButtonEntrySelectedEventArgs) {
+		l.EntrySelectedEvent.Fire(l.GetWidget().Queue(), ListComboButtonEntrySelectedEventArgs{
 			Button:        l,
 			Entry:         a.Entry,
 			PreviousEntry: a.PreviousEntry,
 		})
-	}))
+	})
 
 	// The player's choice in the list, the entry selected too, closes it
 	// and shows on the button; a selection made in code sets both itself

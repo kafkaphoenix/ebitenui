@@ -50,7 +50,7 @@ type Slider struct {
 
 	widgetOpts []Opt
 
-	ChangedEvent *event.Event
+	ChangedEvent event.Event[SliderChangedEventArgs]
 
 	widget    *Widget
 	handle    *Button
@@ -108,10 +108,6 @@ type SliderChangedEventArgs struct {
 	Dragging bool
 }
 
-// SliderChangedHandlerFunc is a function told of a slider's value changed
-// (SliderOpts.ChangedHandler).
-type SliderChangedHandlerFunc func(args *SliderChangedEventArgs)
-
 // SliderOptions is the type of SliderOpts, whose methods are the options of
 // NewSlider.
 type SliderOptions struct {
@@ -128,8 +124,6 @@ func NewSlider(opts ...SliderOpt) *Slider {
 		Min:     1,
 		Max:     100,
 		Current: notGiven,
-
-		ChangedEvent: &event.Event{},
 	}
 
 	for _, o := range opts {
@@ -287,9 +281,9 @@ func (o SliderOptions) PageSizeFunc(f SliderPageSizeFunc) SliderOpt {
 
 // ChangedHandler sets a function told of the slider's value changed, by the
 // player or the game, as the slider next updates (ChangedEvent).
-func (o SliderOptions) ChangedHandler(f SliderChangedHandlerFunc) SliderOpt {
+func (o SliderOptions) ChangedHandler(f func(args *SliderChangedEventArgs)) SliderOpt {
 	return func(s *Slider) {
-		s.ChangedEvent.AddHandler(event.WrapHandler(f))
+		s.ChangedEvent.AddHandler(f)
 	}
 }
 
@@ -523,7 +517,7 @@ func (s *Slider) handleActions(actions *Actions) {
 }
 
 func (s *Slider) fireEvents() {
-	event.FireNew(s.ChangedEvent, s.GetWidget().Queue(), SliderChangedEventArgs{
+	s.ChangedEvent.Fire(s.GetWidget().Queue(), SliderChangedEventArgs{
 		Slider:   s,
 		Current:  s.Current,
 		Dragging: s.dragging,

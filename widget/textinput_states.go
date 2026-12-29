@@ -3,7 +3,6 @@ package widget
 import (
 	img "image"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -45,62 +44,44 @@ type TextInputHoverEventArgs struct {
 	DiffX, DiffY     int
 }
 
-type (
-	// TextInputPressedHandlerFunc is a function told of the left button
-	// going down on a text input (TextInputOpts.PressedHandler).
-	TextInputPressedHandlerFunc func(args *TextInputPressedEventArgs)
-	// TextInputReleasedHandlerFunc is a function told of the left button
-	// coming up after a press on a text input
-	// (TextInputOpts.ReleasedHandler).
-	TextInputReleasedHandlerFunc func(args *TextInputReleasedEventArgs)
-	// TextInputClickedHandlerFunc is a function told of a click on a text
-	// input (TextInputOpts.ClickedHandler).
-	TextInputClickedHandlerFunc func(args *TextInputClickedEventArgs)
-	// TextInputCursorHoverHandlerFunc is a function told of the pointer
-	// entering, moving over or leaving a text input
-	// (TextInputOpts.CursorEnteredHandler, CursorMovedHandler and
-	// CursorExitedHandler).
-	TextInputCursorHoverHandlerFunc func(args *TextInputHoverEventArgs)
-)
-
 // PressedHandler is called as the left button goes down on the input.
-func (o TextInputOptions) PressedHandler(f TextInputPressedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.PressedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) PressedHandler(f func(args *TextInputPressedEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.PressedEvent.AddHandler(f) }
 }
 
 // ReleasedHandler is called as the left button pressed on the input comes
 // up, inside it or not.
-func (o TextInputOptions) ReleasedHandler(f TextInputReleasedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.ReleasedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) ReleasedHandler(f func(args *TextInputReleasedEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.ReleasedEvent.AddHandler(f) }
 }
 
 // ClickedHandler is called as the left button pressed on the input comes
 // up on it.
-func (o TextInputOptions) ClickedHandler(f TextInputClickedHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.ClickedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) ClickedHandler(f func(args *TextInputClickedEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.ClickedEvent.AddHandler(f) }
 }
 
 // CursorEnteredHandler is called as the pointer comes over the input.
-func (o TextInputOptions) CursorEnteredHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorEnteredEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) CursorEnteredHandler(f func(args *TextInputHoverEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.CursorEnteredEvent.AddHandler(f) }
 }
 
 // CursorMovedHandler is called as the pointer moves over the input.
-func (o TextInputOptions) CursorMovedHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorMovedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) CursorMovedHandler(f func(args *TextInputHoverEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.CursorMovedEvent.AddHandler(f) }
 }
 
 // CursorExitedHandler is called as the pointer leaves the input.
-func (o TextInputOptions) CursorExitedHandler(f TextInputCursorHoverHandlerFunc) TextInputOpt {
-	return func(t *TextInput) { t.CursorExitedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TextInputOptions) CursorExitedHandler(f func(args *TextInputHoverEventArgs)) TextInputOpt {
+	return func(t *TextInput) { t.CursorExitedEvent.AddHandler(f) }
 }
 
 // tellHover tells of the pointer entering or leaving the input, off from
 // its corner, as it comes on or goes, or as the input is enabled or
 // disabled under it: its hover events tell of it only while it is enabled.
 func (t *TextInput) tellHover(off img.Point) {
-	if e, entered := t.hover.change(!t.widget.IsDisabled(), t.CursorEnteredEvent, t.CursorExitedEvent); e != nil {
-		event.FireNew(e, t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
+	if e, entered := hoverChange(&t.hover, !t.widget.IsDisabled(), &t.CursorEnteredEvent, &t.CursorExitedEvent); e != nil {
+		e.Fire(t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, Entered: entered, OffsetX: off.X, OffsetY: off.Y})
 	}
 }
 
@@ -114,7 +95,7 @@ func (t *TextInput) pointerOpts() []Opt {
 		}),
 		Opts.CursorMoveHandler(func(args *CursorMoveEventArgs) {
 			if t.hover.told {
-				event.FireNew(t.CursorMovedEvent, t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
+				t.CursorMovedEvent.Fire(t.GetWidget().Queue(), TextInputHoverEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY, DiffX: args.DiffX, DiffY: args.DiffY})
 			}
 		}),
 		Opts.CursorExitHandler(func(args *CursorExitEventArgs) {
@@ -126,17 +107,17 @@ func (t *TextInput) pointerOpts() []Opt {
 				return
 			}
 			t.pressing = true
-			event.FireNew(t.PressedEvent, t.GetWidget().Queue(), TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+			t.PressedEvent.Fire(t.GetWidget().Queue(), TextInputPressedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 		}),
 		Opts.MouseButtonReleasedHandler(func(args *MouseButtonReleasedEventArgs) {
 			if t.pressing && !t.widget.IsDisabled() && args.Button == ebiten.MouseButtonLeft {
-				event.FireNew(t.ReleasedEvent, t.GetWidget().Queue(), TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+				t.ReleasedEvent.Fire(t.GetWidget().Queue(), TextInputReleasedEventArgs{TextInput: t, Inside: args.Inside, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 			t.pressing = false
 		}),
 		Opts.MouseButtonClickedHandler(func(args *MouseButtonClickedEventArgs) {
 			if args.Button == ebiten.MouseButtonLeft {
-				event.FireNew(t.ClickedEvent, t.GetWidget().Queue(), TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
+				t.ClickedEvent.Fire(t.GetWidget().Queue(), TextInputClickedEventArgs{TextInput: t, OffsetX: args.OffsetX, OffsetY: args.OffsetY})
 			}
 		}),
 	}

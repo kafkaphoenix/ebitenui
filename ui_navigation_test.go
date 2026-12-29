@@ -266,7 +266,7 @@ func TestUI_OnScreenKeyboard(t *testing.T) {
 	ti := widget.NewTextInput()
 	ti.GetWidget().Rect = image.Rect(0, 0, 100, 20)
 	submits, backs := 0, 0
-	ti.SubmitEvent.AddHandler(func(any) { submits++ })
+	ti.SubmitEvent.AddHandler(func(*widget.TextInputChangedEventArgs) { submits++ })
 	ui := focusUI(ti)
 	ui.PrimaryTheme = themes.GetBasicDarkTheme() // the keys' and the input's images and faces
 	ui.GamepadFocus = true

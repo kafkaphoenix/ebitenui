@@ -33,6 +33,7 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/matryer/is"
 )
 
 // Every type a New function of the package makes has an entry in the
@@ -150,13 +151,11 @@ func show(t *testing.T, b widgetcatalog.Built, h holder, attach func(c *contract
 	return c
 }
 
-// eventType is the type of a widget's events.
-var eventType = reflect.TypeFor[*event.Event]()
-
-// events returns every event of x, by name: its exported fields of type
-// *event.Event, its embedded structs' too.
-func events(x any) map[string]*event.Event {
-	out := map[string]*event.Event{}
+// events returns every event of x, by name: its exported fields of a type
+// event.Event, its embedded structs' too, each as a function that has f
+// called as it fires.
+func events(x any) map[string]func(f func()) {
+	out := map[string]func(f func()){}
 	v := reflect.ValueOf(x)
 	for v.Kind() == reflect.Pointer || v.Kind() == reflect.Interface {
 		if v.IsNil() {
@@ -168,14 +167,27 @@ func events(x any) map[string]*event.Event {
 		return out
 	}
 	for _, f := range reflect.VisibleFields(v.Type()) {
-		if !f.IsExported() || f.Type != eventType {
+		if !f.IsExported() || f.Type.PkgPath() != reflect.TypeFor[event.Queue]().PkgPath() || !strings.HasPrefix(f.Type.Name(), "Event[") {
 			continue
 		}
-		if e, ok := reflect.TypeAssert[*event.Event](v.FieldByIndex(f.Index)); ok && e != nil {
-			out[f.Name] = e
+		add := v.FieldByIndex(f.Index).Addr().MethodByName("AddHandler")
+		out[f.Name] = func(f func()) {
+			add.Call([]reflect.Value{reflect.MakeFunc(add.Type().In(0), func([]reflect.Value) []reflect.Value {
+				f()
+				return nil
+			})})
 		}
 	}
 	return out
+}
+
+// The events the contract tests listen to are found: a button's own and its
+// widget's.
+func TestContract_FindsTheEvents(t *testing.T) {
+	is := is.New(t)
+	b := widget.NewButton()
+	is.Equal(len(events(b)), 7)
+	is.Equal(len(events(b.GetWidget())), 13)
 }
 
 // count counts every event of the widget built and of its Widget from now
@@ -183,11 +195,11 @@ func events(x any) map[string]*event.Event {
 func (c *contract) count() map[string]int {
 	fired := map[string]int{}
 	add := func(prefix string, x any) {
-		for name, e := range events(x) {
+		for name, listen := range events(x) {
 			if name == "FocusEvent" {
 				continue // its children's focus too: the focus is checked itself
 			}
-			e.AddHandler(func(any) { fired[prefix+name]++ })
+			listen(func() { fired[prefix+name]++ })
 		}
 	}
 	add("", c.b.Made)

@@ -6,7 +6,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -93,7 +92,7 @@ func newDragScene(t *testing.T, contents widget.DragContentsCreator, opts ...wid
 	s := &dragScene{dnd: widget.NewDragAndDrop(append([]widget.DragAndDropOpt{widget.DragAndDropOpts.ContentsCreator(contents)}, opts...)...)}
 	size := widget.Opts.MinSize(100, 40)
 	s.source = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size, widget.Opts.EnableDragAndDrop(s.dnd)))
-	s.source.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { s.window = a.Window }))
+	s.source.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { s.window = a.Window })
 	s.target = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size,
 		widget.Opts.CanDrop(func(*widget.DragAndDropDroppedEventArgs) bool { return true }),
 		widget.Opts.Dropped(func(a *widget.DragAndDropDroppedEventArgs) { s.drops, s.dropped = s.drops+1, a })))
@@ -252,7 +251,7 @@ func TestDragAndDrop_TheEventTellsTheWidgetDraggedFrom(t *testing.T) {
 	is := is.New(t)
 	s := newDragScene(t, &textDrag{})
 	var told []*widget.Widget
-	s.root.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { told = append(told, a.Source) }))
+	s.root.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { told = append(told, a.Source) })
 	s.grab()
 	s.release()
 	is.Equal(told, []*widget.Widget{s.source.GetWidget(), s.source.GetWidget()}) // shown, then hidden

@@ -57,7 +57,7 @@ func newKeyWindow(t *testing.T, opts ...widget.WindowOpt) *keyWindow {
 	t.Helper()
 	k := keyUI(t)
 	k.w, k.button = focusWindow(k.ui, keyPlace, k.windowOpts(opts)...)
-	k.button.ClickedEvent.AddHandler(func(any) { k.clicks++ })
+	k.button.ClickedEvent.AddHandler(func(*widget.ButtonClickedEventArgs) { k.clicks++ })
 	k.ui.SetFocusedWidget(k.button)
 	k.drv.Frames(1)
 	return k
@@ -302,8 +302,8 @@ func TestUI_AWindowsOwnFocusStop(t *testing.T) {
 	is := is.New(t)
 	k := newStopWindow(t, widget.WindowOpts.Draggable())
 	var told []bool
-	k.w.GetContainer().GetWidget().FocusEvent.AddHandler(func(a any) {
-		if a, ok := a.(*widget.FocusEventArgs); ok && a.Widget != nil && a.Widget.GetWidget() == k.w.TitleBar.GetWidget() {
+	k.w.GetContainer().GetWidget().FocusEvent.AddHandler(func(a *widget.FocusEventArgs) {
+		if a.Widget != nil && a.Widget.GetWidget() == k.w.TitleBar.GetWidget() {
 			told = append(told, a.Focused)
 		}
 	})

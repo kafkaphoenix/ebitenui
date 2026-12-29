@@ -505,8 +505,8 @@ func TestList_WideEntriesScroll(t *testing.T) {
 	frames(5)
 	is.Equal([]float64{sc.ScrollTop, sc.ScrollLeft}, []float64{top, left}) // settled
 
-	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), &widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
-	l.HSlider().Current = l.HSlider().Max / 2                                                                           // the scrollbar, sideways
+	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
+	l.HSlider().Current = l.HSlider().Max / 2                                                                          // the scrollbar, sideways
 	l.GetWidget().Queue().Run()
 	frames(5)
 	is.True(sc.ScrollTop > top)                 // still down
@@ -538,7 +538,7 @@ func TestList_SelectFocusLetsTheWheelScroll(t *testing.T) {
 	}
 	frames(3)
 	sc := l.ScrollContainer()
-	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), &widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
+	sc.GetWidget().ScrolledEvent.Fire(sc.GetWidget().Queue(), widget.ScrolledEventArgs{Widget: sc.GetWidget(), Y: -3}) // the wheel, down
 	sc.GetWidget().Queue().Run()
 	frames(5)
 	is.True(sc.ScrollTop > 0)        // still down

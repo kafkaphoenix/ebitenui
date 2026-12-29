@@ -5,7 +5,6 @@ import (
 	"math"
 	"slices"
 
-	"github.com/ebitenui/ebitenui/event"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -217,11 +216,7 @@ func (d *DragAndDrop) cancel(parent HasWidget) {
 // drag from source ended: dropped or not.
 func (d *DragAndDrop) endDrag(dropped bool, source HasWidget, data any) {
 	if dce, ok := d.contentsCreator.(DragContentsEnder); ok {
-		e := &event.Event{}
-		event.AddEventHandlerOneShot(e, func(any) {
-			dce.EndDrag(dropped, source, data)
-		})
-		e.Fire(source.GetWidget().Queue(), nil)
+		source.GetWidget().Queue().Call(func() { dce.EndDrag(dropped, source, data) })
 	}
 }
 
@@ -427,11 +422,7 @@ func (d *DragAndDrop) droppingState(srcX int, srcY int, x int, y int) dragAndDro
 		dropSuccessful := false
 		if target := d.dropTarget(parent, args); target != nil && target.GetWidget().drop != nil {
 			args.Target = target
-			e := &event.Event{}
-			event.AddEventHandlerOneShot(e, func(any) {
-				target.GetWidget().drop(args)
-			})
-			e.Fire(parent.GetWidget().Queue(), nil)
+			parent.GetWidget().Queue().Call(func() { target.GetWidget().drop(args) })
 			dropSuccessful = true
 		}
 		d.endDrag(dropSuccessful, parent, d.dragData)

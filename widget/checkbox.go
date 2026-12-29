@@ -39,7 +39,7 @@ type Checkbox struct {
 	widget            *Widget
 	widgetOpts        []Opt
 	triState          bool
-	StateChangedEvent *event.Event
+	StateChangedEvent event.Event[CheckboxChangedEventArgs]
 
 	state    CheckState
 	hovering bool
@@ -83,10 +83,6 @@ type CheckboxChangedEventArgs struct {
 	State  CheckState
 }
 
-// CheckboxChangedHandlerFunc is a function told of a checkbox's state
-// changed (CheckboxOpts.StateChangedHandler).
-type CheckboxChangedHandlerFunc func(args *CheckboxChangedEventArgs)
-
 // CheckboxOptions is the type of CheckboxOpts, whose methods are the
 // options of NewCheckbox.
 type CheckboxOptions struct {
@@ -100,9 +96,8 @@ var CheckboxOpts CheckboxOptions
 // missing.
 func NewCheckbox(opts ...CheckboxOpt) *Checkbox {
 	c := &Checkbox{
-		StateChangedEvent: &event.Event{},
-		spacing:           8,
-		order:             CheckboxFirst,
+		spacing: 8,
+		order:   CheckboxFirst,
 	}
 
 	for _, o := range opts {
@@ -248,9 +243,9 @@ func (o CheckboxOptions) TabOrder(tabOrder int) CheckboxOpt {
 
 // StateChangedHandler sets a function told of the checkbox's state changed,
 // by a click or by SetState (StateChangedEvent).
-func (o CheckboxOptions) StateChangedHandler(f CheckboxChangedHandlerFunc) CheckboxOpt {
+func (o CheckboxOptions) StateChangedHandler(f func(args *CheckboxChangedEventArgs)) CheckboxOpt {
 	return func(c *Checkbox) {
-		c.StateChangedEvent.AddHandler(event.WrapHandler(f))
+		c.StateChangedEvent.AddHandler(f)
 	}
 }
 
@@ -294,7 +289,7 @@ func (c *Checkbox) SetState(state CheckState) {
 	if state != c.state {
 		c.state = state
 
-		event.FireNew(c.StateChangedEvent, c.GetWidget().Queue(), CheckboxChangedEventArgs{
+		c.StateChangedEvent.Fire(c.GetWidget().Queue(), CheckboxChangedEventArgs{
 			Active: c,
 			State:  c.state,
 		})
@@ -302,8 +297,8 @@ func (c *Checkbox) SetState(state CheckState) {
 }
 
 // This method is required for this to be part of a radio button group.
-func (c *Checkbox) getStateChangedEvent() *event.Event {
-	return c.StateChangedEvent
+func (c *Checkbox) onStateChanged(f func()) {
+	c.StateChangedEvent.AddHandler(func(*CheckboxChangedEventArgs) { f() })
 }
 
 // GetWidget returns the checkbox's widget.

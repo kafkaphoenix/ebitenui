@@ -59,7 +59,7 @@ func TestTextInput_MultilineEnter(t *testing.T) {
 	is.Equal(submits, 0)
 
 	single := monoInput("ab")
-	single.SubmitEvent.AddHandler(func(any) { submits++ })
+	single.SubmitEvent.AddHandler(func(*widget.TextInputChangedEventArgs) { submits++ })
 	holdKey(single, d, ebiten.KeyEnter, 1)
 	single.GetWidget().Queue().Run()
 	is.Equal(submits, 1)

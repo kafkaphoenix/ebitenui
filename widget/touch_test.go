@@ -25,7 +25,7 @@ func touchButton(t *testing.T, touchscreen bool, opts ...widget.Opt) (b *widget.
 		widget.ButtonOpts.WidgetOpts(append(opts, widget.Opts.ContextMenu(widget.NewContainer()))...))
 	b.SetLocation(img.Rect(20, 20, 120, 60))
 	inUI(b) // a long press takes the press over in its UI
-	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { *menus++ })
+	b.GetWidget().ContextMenuEvent.AddHandler(func(*widget.ContextMenuEventArgs) { *menus++ })
 	step = func(fingers ...img.Point) {
 		d.Touches = fingers
 		updateOnce(b, &widget.UpdateObject{})
@@ -197,7 +197,7 @@ func TestTouch_MouseLongPressUnchanged(t *testing.T) {
 	b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }),
 		widget.ButtonOpts.WidgetOpts(widget.Opts.ContextMenu(widget.NewContainer())))
 	b.SetLocation(img.Rect(0, 0, 100, 40))
-	b.GetWidget().ContextMenuEvent.AddHandler(func(any) { menus++ })
+	b.GetWidget().ContextMenuEvent.AddHandler(func(*widget.ContextMenuEventArgs) { menus++ })
 	for range b.GetWidget().LongPressDuration() + 2 {
 		inputOf(b).point(d, 50, 20, true)
 		b.Update(&widget.UpdateObject{})

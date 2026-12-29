@@ -10,10 +10,18 @@ type Queue struct {
 // firing is an event fired into a queue, with its arguments and its count
 // among the event's firings.
 type firing struct {
-	event *Event
-	args  any
+	event interface{ handle(args any, seq uint32) }
+	args  any // a *T for an Event[T]; nil for a call
 	seq   uint32
 }
+
+// call is a function run in its turn (Queue.Call).
+type call func()
+
+func (c call) handle(any, uint32) { c() }
+
+// Call has f called in its turn, after the events fired into q before it.
+func (q *Queue) Call(f func()) { q.add(firing{event: call(f)}) }
 
 func (q *Queue) add(f firing) {
 	q.fired = append(q.fired, f)

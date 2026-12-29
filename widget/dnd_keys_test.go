@@ -6,7 +6,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -300,7 +299,7 @@ func sourceOf(w widget.PreferredSizeLocateableWidget) (*widget.Container, func(u
 	var window *widget.Window
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
 		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{})))))
-	c.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window }))
+	c.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window })
 	if w != nil {
 		c.AddChild(w)
 	}
@@ -321,7 +320,7 @@ func TestDragAndDrop_ActivatePicksUpTheFocusedSourceOrItsHolder(t *testing.T) {
 			var window *widget.Window
 			b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(
 				widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{})))))
-			b.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window }))
+			b.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window })
 			return b, b, func(ui *ebitenui.UI) bool { return window != nil && ui.IsWindowOpen(window) }
 		}},
 		{name: "a slider in a source", dragged: true, make: func(*int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
@@ -386,7 +385,7 @@ func TestDragAndDrop_ASourceHoldingNothingFocusableIsAFocusStop(t *testing.T) {
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 			root.AddChild(source)
 			var told []bool
-			source.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *widget.FocusEventArgs) { told = append(told, a.Focused) }))
+			source.GetWidget().FocusEvent.AddHandler(func(a *widget.FocusEventArgs) { told = append(told, a.Focused) })
 			ui := &ebitenui.UI{Container: root, KeyFocus: true}
 			drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
 			drv.Frames(1)

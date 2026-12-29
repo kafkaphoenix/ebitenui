@@ -52,7 +52,7 @@ func (l *textLink) TabOrder() int { return l.t.links.tabOrder }
 // offset the link's top left corner.
 func (l *textLink) Click() {
 	if l.shown {
-		l.t.fireLink(l.t.LinkClickedEvent, l.link, l.widget.Rect.Min.Sub(l.t.widget.Rect.Min))
+		l.t.fireLink(&l.t.LinkClickedEvent, l.link, l.widget.Rect.Min.Sub(l.t.widget.Rect.Min))
 	}
 }
 

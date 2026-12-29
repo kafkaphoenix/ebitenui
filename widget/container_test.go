@@ -129,7 +129,7 @@ func TestContainer_AChildTakenOutKeepsNothingOfIt(t *testing.T) {
 	gone := func() weak.Pointer[widget.Container] { // the container's last reference the child's, if any
 		c := widget.NewContainer()
 		c.AddChild(child)
-		c.GetWidget().FocusEvent.AddHandler(func(any) { told++ })
+		c.GetWidget().FocusEvent.AddHandler(func(*widget.FocusEventArgs) { told++ })
 		c.GetWidget().Queue().Run()
 		c.RemoveChild(child)
 		return weak.Make(c)

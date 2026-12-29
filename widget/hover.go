@@ -11,11 +11,11 @@ type hoverState struct {
 	on, told bool
 }
 
-// change returns the event of the widget's that tells now of the pointer
+// hoverChange returns the event of the widget's that tells now of the pointer
 // entering or leaving, as it came or went or the widget was enabled or
 // disabled under it: enter, entered, or exit; nil when its events told of
 // it already.
-func (h *hoverState) change(enabled bool, enter, exit *event.Event) (e *event.Event, entered bool) {
+func hoverChange[T any](h *hoverState, enabled bool, enter, exit *event.Event[T]) (e *event.Event[T], entered bool) {
 	want := h.on && enabled
 	if want == h.told {
 		return nil, false

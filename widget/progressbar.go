@@ -97,16 +97,16 @@ type ProgressBar struct {
 
 	// LevelChangedEvent tells of the value reaching another level (Levels),
 	// with ProgressBarLevelChangedEventArgs.
-	LevelChangedEvent *event.Event
+	LevelChangedEvent event.Event[ProgressBarLevelChangedEventArgs]
 	// FilledEvent tells of the value reaching Max, with
 	// ProgressBarFilledEventArgs.
-	FilledEvent *event.Event
+	FilledEvent event.Event[ProgressBarFilledEventArgs]
 	// EmptiedEvent tells of the value reaching Min, with
 	// ProgressBarEmptiedEventArgs.
-	EmptiedEvent *event.Event
+	EmptiedEvent event.Event[ProgressBarEmptiedEventArgs]
 	// MarkPassedEvent tells of the value passing one of its marks (Marks),
 	// either way, with ProgressBarMarkPassedEventArgs.
-	MarkPassedEvent *event.Event
+	MarkPassedEvent event.Event[ProgressBarMarkPassedEventArgs]
 
 	Min     int
 	Max     int
@@ -162,11 +162,6 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 		Min:     1,
 		Max:     100,
 		current: 1,
-
-		LevelChangedEvent: &event.Event{},
-		FilledEvent:       &event.Event{},
-		EmptiedEvent:      &event.Event{},
-		MarkPassedEvent:   &event.Event{},
 	}
 
 	for _, o := range opts {
@@ -307,17 +302,17 @@ func (o ProgressBarOptions) Marks(values ...int) ProgressBarOpt {
 
 // MarkPassedHandler is told as the value passes one of the bar's marks.
 func (o ProgressBarOptions) MarkPassedHandler(f func(args *ProgressBarMarkPassedEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.MarkPassedEvent.AddHandler(event.WrapHandler(f)) }
+	return func(p *ProgressBar) { p.MarkPassedEvent.AddHandler(f) }
 }
 
 // FilledHandler is told as the value reaches Max.
 func (o ProgressBarOptions) FilledHandler(f func(args *ProgressBarFilledEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.FilledEvent.AddHandler(event.WrapHandler(f)) }
+	return func(p *ProgressBar) { p.FilledEvent.AddHandler(f) }
 }
 
 // EmptiedHandler is told as the value reaches Min.
 func (o ProgressBarOptions) EmptiedHandler(f func(args *ProgressBarEmptiedEventArgs)) ProgressBarOpt {
-	return func(p *ProgressBar) { p.EmptiedEvent.AddHandler(event.WrapHandler(f)) }
+	return func(p *ProgressBar) { p.EmptiedEvent.AddHandler(f) }
 }
 
 // MarkImage sets the marks' images over the theme's.
@@ -357,7 +352,7 @@ func (o ProgressBarOptions) Levels(thresholds ...int) ProgressBarOpt {
 // LevelChangedHandler is told as the bar's value reaches another level.
 func (o ProgressBarOptions) LevelChangedHandler(f func(args *ProgressBarLevelChangedEventArgs)) ProgressBarOpt {
 	return func(p *ProgressBar) {
-		p.LevelChangedEvent.AddHandler(event.WrapHandler(f))
+		p.LevelChangedEvent.AddHandler(f)
 	}
 }
 
@@ -565,13 +560,13 @@ func (p *ProgressBar) SetCurrent(value int) bool {
 	if level := p.levelOf(p.current); level != p.level {
 		previous := p.level
 		p.level = level
-		event.FireNew(p.LevelChangedEvent, p.GetWidget().Queue(), ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
+		p.LevelChangedEvent.Fire(p.GetWidget().Queue(), ProgressBarLevelChangedEventArgs{ProgressBar: p, Level: level, Previous: previous})
 	}
 	switch {
 	case old < p.Max && p.current == p.Max:
-		event.FireNew(p.FilledEvent, p.GetWidget().Queue(), ProgressBarFilledEventArgs{ProgressBar: p})
+		p.FilledEvent.Fire(p.GetWidget().Queue(), ProgressBarFilledEventArgs{ProgressBar: p})
 	case old > p.Min && p.current == p.Min:
-		event.FireNew(p.EmptiedEvent, p.GetWidget().Queue(), ProgressBarEmptiedEventArgs{ProgressBar: p})
+		p.EmptiedEvent.Fire(p.GetWidget().Queue(), ProgressBarEmptiedEventArgs{ProgressBar: p})
 	}
 	return old != p.current
 }
@@ -582,14 +577,14 @@ func (p *ProgressBar) tellMarksPassed(old int) {
 	if p.current > old {
 		for _, m := range p.marks {
 			if old < m && m <= p.current {
-				event.FireNew(p.MarkPassedEvent, p.GetWidget().Queue(), ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m, Reached: true})
+				p.MarkPassedEvent.Fire(p.GetWidget().Queue(), ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m, Reached: true})
 			}
 		}
 		return
 	}
 	for _, m := range slices.Backward(p.marks) {
 		if p.current < m && m <= old {
-			event.FireNew(p.MarkPassedEvent, p.GetWidget().Queue(), ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m})
+			p.MarkPassedEvent.Fire(p.GetWidget().Queue(), ProgressBarMarkPassedEventArgs{ProgressBar: p, Mark: m})
 		}
 	}
 }

@@ -82,8 +82,8 @@ type Table struct {
 	definedParams  TableParams
 	computedParams TableParams
 
-	RowSelectedEvent  *event.Event
-	RowActivatedEvent *event.Event
+	RowSelectedEvent  event.Event[TableRowEventArgs]
+	RowActivatedEvent event.Event[TableRowEventArgs]
 
 	columns   []TableColumn
 	widths    []int
@@ -116,10 +116,6 @@ type TableRowEventArgs struct {
 	Row   any
 }
 
-// TableRowHandlerFunc is a function told of a row chosen or activated
-// (TableOpts.RowSelectedHandler, TableOpts.RowActivatedHandler).
-type TableRowHandlerFunc func(args *TableRowEventArgs)
-
 // TableOpt is an option of NewTable: it configures the table.
 type TableOpt func(t *Table)
 
@@ -132,10 +128,7 @@ var TableOpts TableOptions
 
 // NewTable returns a table of the columns and rows its options give.
 func NewTable(opts ...TableOpt) *Table {
-	t := &Table{
-		RowSelectedEvent:  &event.Event{},
-		RowActivatedEvent: &event.Event{},
-	}
+	t := &Table{}
 	for _, o := range opts {
 		o(t)
 	}
@@ -184,14 +177,14 @@ func (o TableOptions) Filter(f func(row any) bool) TableOpt {
 
 // RowSelectedHandler is called as the row selected changes: a row chosen,
 // or nil as the selected row is removed.
-func (o TableOptions) RowSelectedHandler(f TableRowHandlerFunc) TableOpt {
-	return func(t *Table) { t.RowSelectedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TableOptions) RowSelectedHandler(f func(args *TableRowEventArgs)) TableOpt {
+	return func(t *Table) { t.RowSelectedEvent.AddHandler(f) }
 }
 
 // RowActivatedHandler is called as a row is activated: double clicked or
 // double tapped, or chosen again by Press or Activate.
-func (o TableOptions) RowActivatedHandler(f TableRowHandlerFunc) TableOpt {
-	return func(t *Table) { t.RowActivatedEvent.AddHandler(event.WrapHandler(f)) }
+func (o TableOptions) RowActivatedHandler(f func(args *TableRowEventArgs)) TableOpt {
+	return func(t *Table) { t.RowActivatedEvent.AddHandler(f) }
 }
 
 // ListParams sets the body's look, as a list's; its entries' padding is
@@ -512,13 +505,13 @@ func (t *Table) hookActivation() {
 		return
 	}
 	t.hooked = r
-	r.widget.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonDoubleClickedEventArgs) {
+	r.widget.MouseButtonDoubleClickedEvent.AddHandler(func(a *MouseButtonDoubleClickedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft {
 			if i := r.entryAt(r.widget.Rect.Min.Y + a.OffsetY); i >= 0 {
-				event.FireNew(t.RowActivatedEvent, t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: t.list.entries[i]})
+				t.RowActivatedEvent.Fire(t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: t.list.entries[i]})
 			}
 		}
-	}))
+	})
 }
 
 // sortMark draws a small triangle pointing up or down, once.
@@ -652,11 +645,11 @@ func (t *Table) createWidget() {
 	t.list = NewList(append([]ListOpt{
 		ListOpts.EntryRows(t.newRow, t.bindRow),
 		ListOpts.EntrySelectedHandler(func(a *ListEntrySelectedEventArgs) {
-			event.FireNew(t.RowSelectedEvent, t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: a.Entry})
+			t.RowSelectedEvent.Fire(t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: a.Entry})
 		}),
 	}, t.listOpts...)...)
 	t.list.rechosen = func(row any) {
-		event.FireNew(t.RowActivatedEvent, t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: row})
+		t.RowActivatedEvent.Fire(t.GetWidget().Queue(), TableRowEventArgs{Table: t, Row: row})
 	}
 	t.list.GetWidget().LayoutData = GridLayoutData{}
 	t.container.AddChild(t.header, t.list)

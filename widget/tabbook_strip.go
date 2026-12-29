@@ -3,7 +3,6 @@ package widget
 import (
 	"image/color"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 )
 
@@ -28,14 +27,14 @@ func (t *TabBook) makeStrip() {
 		ScrollContainerOpts.Image(&ScrollContainerImage{Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White)}),
 		ScrollContainerOpts.TabOrder(-1), // the tab buttons take the focus, and scroll into view
 	)
-	t.tabView.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(func(a *ScrolledEventArgs) {
+	t.tabView.GetWidget().ScrolledEvent.AddHandler(func(a *ScrolledEventArgs) {
 		t.scrollTabs(-(a.X + a.Y) * tabWheelStep * t.tabView.GetWidget().wheelSettings().Speed)
-	}))
-	t.tabView.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *FocusEventArgs) {
+	})
+	t.tabView.GetWidget().FocusEvent.AddHandler(func(a *FocusEventArgs) {
 		if a.Focused && a.Widget != nil {
 			t.tabView.ScrollVisible(a.Widget, 0.5)
 		}
-	}))
+	})
 	t.arrows = [2]*Button{t.tabArrow(true), t.tabArrow(false)}
 	t.stripGrid = NewGridLayout(GridLayoutOpts.Columns(1), GridLayoutOpts.Stretch([]bool{true}, []bool{true}))
 	t.strip = NewContainer(ContainerOpts.Layout(t.stripGrid))

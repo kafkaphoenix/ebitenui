@@ -83,9 +83,9 @@ func (u *UI) takeTheme(c widget.Containerer) {
 // what ends it.
 func (u *UI) listen(top *widget.Widget) []event.RemoveHandlerFunc {
 	return []event.RemoveHandlerFunc{
-		top.ContextMenuEvent.AddHandler(event.WrapHandler(u.handleContextMenu)),
-		top.FocusEvent.AddHandler(event.WrapHandler(u.handleFocusEvent)),
-		top.ToolTipEvent.AddHandler(event.WrapHandler(u.handleToolTipEvent)),
-		top.DragAndDropEvent.AddHandler(event.WrapHandler(u.handleDragAndDropEvent)),
+		top.ContextMenuEvent.AddHandler(u.handleContextMenu),
+		top.FocusEvent.AddHandler(u.handleFocusEvent),
+		top.ToolTipEvent.AddHandler(u.handleToolTipEvent),
+		top.DragAndDropEvent.AddHandler(u.handleDragAndDropEvent),
 	}
 }

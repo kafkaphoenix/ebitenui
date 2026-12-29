@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -30,11 +29,11 @@ func TestColorPicker_TakesTheFocus(t *testing.T) {
 			is := is.New(t)
 			p, _ := makeColorPicker(append(opts, widget.ColorPickerOpts.Swatches(20, color.Black, color.White))...)
 			var told []widget.Focuser
-			p.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *widget.FocusEventArgs) {
+			p.GetWidget().FocusEvent.AddHandler(func(a *widget.FocusEventArgs) {
 				if a.Focused {
 					told = append(told, a.Widget)
 				}
-			}))
+			})
 			v := around(t, p, nil, widget.DirectionVertical)
 			sw := swatchesOf(p)
 			v.ui.SetFocusedWidget(v.before)

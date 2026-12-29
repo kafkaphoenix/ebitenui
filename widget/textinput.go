@@ -51,17 +51,17 @@ type TextInput struct {
 	definedParams  TextInputParams
 	computedParams TextInputParams
 
-	ChangedEvent *event.Event
-	SubmitEvent  *event.Event
+	ChangedEvent event.Event[TextInputChangedEventArgs]
+	SubmitEvent  event.Event[TextInputChangedEventArgs]
 
 	// The pointer and the left button on the input, as a button's
 	// (textinput_states.go).
-	PressedEvent       *event.Event
-	ReleasedEvent      *event.Event
-	ClickedEvent       *event.Event
-	CursorEnteredEvent *event.Event
-	CursorMovedEvent   *event.Event
-	CursorExitedEvent  *event.Event
+	PressedEvent       event.Event[TextInputPressedEventArgs]
+	ReleasedEvent      event.Event[TextInputReleasedEventArgs]
+	ClickedEvent       event.Event[TextInputClickedEventArgs]
+	CursorEnteredEvent event.Event[TextInputHoverEventArgs]
+	CursorMovedEvent   event.Event[TextInputHoverEventArgs]
+	CursorExitedEvent  event.Event[TextInputHoverEventArgs]
 
 	inputText       string
 	validationFunc  TextInputValidationFunc
@@ -123,11 +123,6 @@ type TextInputChangedEventArgs struct {
 	TextInput *TextInput
 	InputText string
 }
-
-// TextInputChangedHandlerFunc is a function told of a text input's text
-// changed or submitted (TextInputOpts.ChangedHandler,
-// TextInputOpts.SubmitHandler).
-type TextInputChangedHandlerFunc func(args *TextInputChangedEventArgs)
 
 // TextInputImage is a text input's image for each state (see
 // TextInput's stateImage): Idle, Disabled, Hover while hovered or
@@ -206,14 +201,6 @@ var textInputKeys = [...]struct {
 // or idle text color.
 func NewTextInput(opts ...TextInputOpt) *TextInput {
 	t := &TextInput{
-		ChangedEvent:       &event.Event{},
-		SubmitEvent:        &event.Event{},
-		PressedEvent:       &event.Event{},
-		ReleasedEvent:      &event.Event{},
-		ClickedEvent:       &event.Event{},
-		CursorEnteredEvent: &event.Event{},
-		CursorMovedEvent:   &event.Event{},
-		CursorExitedEvent:  &event.Event{},
 
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
 
@@ -308,17 +295,17 @@ func (o TextInputOptions) WidgetOpts(opts ...Opt) TextInputOpt {
 
 // ChangedHandler sets a function told of the input's text changed
 // (ChangedEvent).
-func (o TextInputOptions) ChangedHandler(f TextInputChangedHandlerFunc) TextInputOpt {
+func (o TextInputOptions) ChangedHandler(f func(args *TextInputChangedEventArgs)) TextInputOpt {
 	return func(t *TextInput) {
-		t.ChangedEvent.AddHandler(event.WrapHandler(f))
+		t.ChangedEvent.AddHandler(f)
 	}
 }
 
 // SubmitHandler sets a function told of the input's text submitted, by
 // Enter or Submit (SubmitEvent).
-func (o TextInputOptions) SubmitHandler(f TextInputChangedHandlerFunc) TextInputOpt {
+func (o TextInputOptions) SubmitHandler(f func(args *TextInputChangedEventArgs)) TextInputOpt {
 	return func(t *TextInput) {
-		t.SubmitEvent.AddHandler(event.WrapHandler(f))
+		t.SubmitEvent.AddHandler(f)
 	}
 }
 
@@ -493,7 +480,7 @@ func (t *TextInput) Update(updObj *UpdateObject) {
 	}()
 
 	if t.inputText != t.lastInputText {
-		event.FireNew(t.ChangedEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
+		t.ChangedEvent.Fire(t.GetWidget().Queue(), TextInputChangedEventArgs{
 			TextInput: t,
 			InputText: t.inputText,
 		})
@@ -917,7 +904,7 @@ func (t *TextInput) Submit() {
 	t.earlyParams()
 	if !*t.computedParams.IgnoreEmptySubmit || len(t.inputText) > 0 {
 		if *t.computedParams.AllowDuplicateSubmit || t.previousSubmittedText == nil || t.inputText != *t.previousSubmittedText {
-			event.FireNew(t.SubmitEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
+			t.SubmitEvent.Fire(t.GetWidget().Queue(), TextInputChangedEventArgs{
 				TextInput: t,
 				InputText: t.inputText,
 			})
@@ -1125,7 +1112,7 @@ func (t *TextInput) setText(text string, isJS bool) {
 		t.cursorPosition = min(cursor, utf8.RuneCountInString(t.inputText))
 		return
 	}
-	event.FireNew(t.ChangedEvent, t.GetWidget().Queue(), TextInputChangedEventArgs{
+	t.ChangedEvent.Fire(t.GetWidget().Queue(), TextInputChangedEventArgs{
 		TextInput: t,
 		InputText: t.inputText,
 	})

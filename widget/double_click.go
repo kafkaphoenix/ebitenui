@@ -4,7 +4,6 @@ import (
 	"image"
 	"time"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -61,15 +60,12 @@ type MouseButtonDoubleClickedEventArgs struct {
 	OffsetX, OffsetY int
 }
 
-// MouseButtonDoubleClickedHandlerFunc handles double clicks.
-type MouseButtonDoubleClickedHandlerFunc func(args *MouseButtonDoubleClickedEventArgs)
-
 // MouseButtonDoubleClickedHandler configures a widget with a double click
 // handler f: two clicks of a button, or two taps, close in time and place
 // (DoubleClick). A third click starts a new pair.
-func (o Options) MouseButtonDoubleClickedHandler(f MouseButtonDoubleClickedHandlerFunc) Opt {
+func (o Options) MouseButtonDoubleClickedHandler(f func(args *MouseButtonDoubleClickedEventArgs)) Opt {
 	return func(w *Widget) {
-		w.MouseButtonDoubleClickedEvent.AddHandler(event.WrapHandler(f))
+		w.MouseButtonDoubleClickedEvent.AddHandler(f)
 	}
 }
 
@@ -112,7 +108,7 @@ func (w *Widget) clicked(button ebiten.MouseButton, p image.Point, touch bool) {
 	if w.pairs(button, p, touch) {
 		f.pending = false
 		off := p.Sub(w.Rect.Min)
-		event.FireNew(w.MouseButtonDoubleClickedEvent, w.Queue(), MouseButtonDoubleClickedEventArgs{
+		w.MouseButtonDoubleClickedEvent.Fire(w.Queue(), MouseButtonDoubleClickedEventArgs{
 			Widget: w, Button: button, OffsetX: off.X, OffsetY: off.Y,
 		})
 		return

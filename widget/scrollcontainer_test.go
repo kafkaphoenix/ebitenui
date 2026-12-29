@@ -110,7 +110,7 @@ func TestScrollContainer_ForwardsEventsOnce(t *testing.T) {
 	content := widget.NewContainer()
 	s := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 	forwarded := 0
-	s.GetWidget().ToolTipEvent.AddHandler(func(any) { forwarded++ })
+	s.GetWidget().ToolTipEvent.AddHandler(func(*widget.ToolTipEventArgs) { forwarded++ })
 	for range 3 {
 		s.Validate()
 	}

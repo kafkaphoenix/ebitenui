@@ -130,17 +130,13 @@ func scrollPage(res *uiResources) *page {
 		),
 	)
 	// Set the slider's position if the scrollContainer is scrolled by other means than the slider
-	scrollContainer.GetWidget().ScrolledEvent.AddHandler(func(args any) {
-		if a, ok := args.(*widget.ScrolledEventArgs); ok {
-			vSlider.Current -= int(math.Round(a.Y * float64(pageSizeFunc())))
-		}
+	scrollContainer.GetWidget().ScrolledEvent.AddHandler(func(a *widget.ScrolledEventArgs) {
+		vSlider.Current -= int(math.Round(a.Y * float64(pageSizeFunc())))
 	})
 	// Scrolled by a finger, the page keys or a gamepad's stick, the slider
 	// follows.
-	scrollContainer.ScrollMovedEvent.AddHandler(func(args any) {
-		if a, ok := args.(*widget.ScrollContainerScrollMovedEventArgs); ok {
-			vSlider.Current = int(math.Round(a.Top * 1000))
-		}
+	scrollContainer.ScrollMovedEvent.AddHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
+		vSlider.Current = int(math.Round(a.Top * 1000))
 	})
 
 	// Add the slider to the second slot in the root container

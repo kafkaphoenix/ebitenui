@@ -11,7 +11,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/internal/widgetcatalog"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -532,7 +531,7 @@ var widgetCases = []widgetCase{
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
 		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
 			widget.Opts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(widgetcatalog.Column(widgetcatalog.Line("A tip"))), widget.ToolTipOpts.Delay(0)))))
-		b.GetWidget().ToolTipEvent.AddHandler(event.WrapHandler(func(a *widget.ToolTipEventArgs) { e.window = a.Window }))
+		b.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) { e.window = a.Window })
 		return e.add(b)
 	}, states: []caseState{hovered, {name: "tabbed", // shown for the focus Tab gives it
 		step:  func(e *caseEnv, frame int) { e.devices.Keys[ebiten.KeyTab] = frame == 0 },
@@ -570,7 +569,7 @@ var widgetCases = []widgetCase{
 		contents := widgetcatalog.Column(widgetcatalog.Line("Dragged"))
 		source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
 			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents))))))
-		source.GetWidget().DragAndDropEvent.AddHandler(event.WrapHandler(func(a *widget.DragAndDropEventArgs) { e.window = a.Window }))
+		source.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { e.window = a.Window })
 		e.add(source)
 		for range 2 { // drop targets below it
 			e.root.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 30),

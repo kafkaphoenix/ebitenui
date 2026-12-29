@@ -1,16 +1,11 @@
 package widget
 
-import "github.com/ebitenui/ebitenui/event"
-
 // WindowMinimizedEventArgs tell of a window minimized, collapsed to its
 // title bar, or shown again.
 type WindowMinimizedEventArgs struct {
 	Window    *Window
 	Minimized bool
 }
-
-// WindowMinimizedHandlerFunc handles a window minimized or shown again.
-type WindowMinimizedHandlerFunc func(args *WindowMinimizedEventArgs)
 
 // Title gives the window a title bar showing title at its start, in the
 // theme's window look (WindowParams), cut with "…" before the bar's
@@ -44,9 +39,9 @@ func (o WindowOptions) Params(p *WindowParams) WindowOpt {
 }
 
 // MinimizedHandler is told as the window is minimized or shown again.
-func (o WindowOptions) MinimizedHandler(f WindowMinimizedHandlerFunc) WindowOpt {
+func (o WindowOptions) MinimizedHandler(f func(args *WindowMinimizedEventArgs)) WindowOpt {
 	return func(w *Window) {
-		w.MinimizedEvent.AddHandler(event.WrapHandler(f))
+		w.MinimizedEvent.AddHandler(f)
 	}
 }
 
@@ -92,7 +87,7 @@ func (w *Window) SetMinimized(minimized bool) {
 	if w.title != nil {
 		w.title.showMinimized(minimized)
 	}
-	event.FireNew(w.MinimizedEvent, w.container.GetWidget().Queue(), WindowMinimizedEventArgs{Window: w, Minimized: minimized})
+	w.MinimizedEvent.Fire(w.container.GetWidget().Queue(), WindowMinimizedEventArgs{Window: w, Minimized: minimized})
 }
 
 // windowTitle is a window's title bar as Title builds it: its title, then

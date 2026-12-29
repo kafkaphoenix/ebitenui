@@ -3,7 +3,6 @@ package widget_test
 import (
 	"testing"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/matryer/is"
@@ -56,7 +55,7 @@ func TestRadioGroup_Activate(t *testing.T) {
 			cbs := []*widget.Checkbox{newCheckbox(), newCheckbox(), newCheckbox()}
 			r := newRadioGroup(cbs)
 			var told []widget.RadioGroupElement
-			r.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.RadioGroupChangedEventArgs) { told = append(told, a.Active) }))
+			r.ChangedEvent.AddHandler(func(a *widget.RadioGroupChangedEventArgs) { told = append(told, a.Active) })
 			_, drv := column(t, cbs[0], cbs[1], cbs[2])
 			is.Equal(len(told), 0) // laid out: nothing to tell
 
@@ -80,7 +79,7 @@ func TestRadioGroup_ClickOnTheActive(t *testing.T) {
 	cbs := []*widget.Checkbox{newCheckbox(), newCheckbox(), newCheckbox()}
 	r := newRadioGroup(cbs)
 	told := 0
-	r.ChangedEvent.AddHandler(func(any) { told++ })
+	r.ChangedEvent.AddHandler(func(*widget.RadioGroupChangedEventArgs) { told++ })
 	_, drv := column(t, cbs[0], cbs[1], cbs[2])
 	drv.ClickIn(cbs[0].GetWidget().Rect)
 	drv.Frames(1)

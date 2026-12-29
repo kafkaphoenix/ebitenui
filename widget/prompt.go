@@ -76,7 +76,7 @@ type Prompt struct {
 
 	// ActivatedEvent tells of the prompt's input pressed, or held for its
 	// hold, with PromptActivatedEventArgs.
-	ActivatedEvent *event.Event
+	ActivatedEvent event.Event[PromptActivatedEventArgs]
 
 	label         string
 	key           ebiten.Key
@@ -117,7 +117,7 @@ var PromptOpts PromptOptions
 
 // NewPrompt makes a prompt from opts.
 func NewPrompt(opts ...PromptOpt) *Prompt {
-	p := &Prompt{ActivatedEvent: &event.Event{}}
+	p := &Prompt{}
 	for _, o := range opts {
 		o(p)
 	}
@@ -162,7 +162,7 @@ func (o PromptOptions) Params(params *PromptParams) PromptOpt {
 // its hold.
 func (o PromptOptions) ActivatedHandler(f func(args *PromptActivatedEventArgs)) PromptOpt {
 	return func(p *Prompt) {
-		p.ActivatedEvent.AddHandler(event.WrapHandler(f))
+		p.ActivatedEvent.AddHandler(f)
 	}
 }
 
@@ -407,7 +407,7 @@ func (p *Prompt) pressed(in *input.State) (down, just bool, by input.Device) {
 // activate tells of the prompt's input pressed, or held for its hold, on
 // device d.
 func (p *Prompt) activate(d input.Device) {
-	event.FireNew(p.ActivatedEvent, p.widget.Queue(), PromptActivatedEventArgs{Prompt: p, Device: d})
+	p.ActivatedEvent.Fire(p.widget.Queue(), PromptActivatedEventArgs{Prompt: p, Device: d})
 }
 
 // letGo empties the ring as the input is let go, telling of it while
@@ -483,11 +483,11 @@ func (p *Prompt) createWidget() {
 		p.device = input.DeviceGamepad
 	}
 	p.text = NewText(TextOpts.TextLabel(p.label))
-	p.widget.MouseButtonClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonClickedEventArgs) {
+	p.widget.MouseButtonClickedEvent.AddHandler(func(a *MouseButtonClickedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft && p.hold <= 0 { // a hold's press tells as held (Update)
 			p.activate(input.DeviceKeyboardMouse)
 		}
-	}))
+	})
 	p.capText.GetWidget().setParent(p.widget)
 	p.text.GetWidget().setParent(p.widget)
 }

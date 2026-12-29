@@ -7,7 +7,6 @@ import (
 	"time"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -288,9 +287,9 @@ func TestScrollPane_TheKeysFocusScrollsWhereThePanePutsIt(t *testing.T) {
 	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(content), widget.ScrollPaneOpts.MaxHeight(100))
 	ui, drv := column(t, pane)
 	var told []float64
-	pane.View().ScrollMovedEvent.AddHandler(event.WrapHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
+	pane.View().ScrollMovedEvent.AddHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
 		told = append(told, a.Top)
-	}))
+	})
 	ui.SetFocusedWidget(rows[0])
 	for range 10 {
 		drv.Key(ebiten.KeyTab)
