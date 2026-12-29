@@ -464,15 +464,18 @@ func TestToolTip_HiddenAfterAClick(t *testing.T) {
 func TestToolTip_GoesWithItsWidget(t *testing.T) {
 	for _, c := range []struct {
 		name   string
-		change func(root, other *widget.Container)
+		change func(ui *ebitenui.UI, root, other *widget.Container)
 		shows  bool
 	}{
-		{"another taken out", func(root, other *widget.Container) { root.RemoveChild(other) }, true},
-		{"its widget replaced", func(root, _ *widget.Container) { root.ReplaceChild(root.Children()[0], widget.NewContainer()) }, false},
-		{"its widget taken out, another added", func(root, _ *widget.Container) {
+		{"another taken out", func(_ *ebitenui.UI, root, other *widget.Container) { root.RemoveChild(other) }, true},
+		{"its widget replaced", func(_ *ebitenui.UI, root, _ *widget.Container) {
+			root.ReplaceChild(root.Children()[0], widget.NewContainer())
+		}, false},
+		{"its widget taken out, another added", func(_ *ebitenui.UI, root, _ *widget.Container) {
 			root.RemoveChild(root.Children()[0])
 			root.AddChild(widget.NewContainer())
 		}, false},
+		{"the UI's container replaced", func(ui *ebitenui.UI, _, _ *widget.Container) { ui.Container = widget.NewContainer() }, false},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
@@ -484,7 +487,7 @@ func TestToolTip_GoesWithItsWidget(t *testing.T) {
 			drv.Cursor = img.Pt(50, 20)
 			drv.Frames(2)
 			is.True(ui.IsWindowOpen(tip.Window()))
-			c.change(root, other)
+			c.change(ui, root, other)
 			drv.Frames(2)
 			is.Equal(ui.IsWindowOpen(tip.Window()), c.shows)
 		})

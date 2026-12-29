@@ -62,24 +62,68 @@ func TestUITheme_NewRootTakesTheUIs(t *testing.T) {
 	is.Equal(label.ComputedParams().Color, color.Black) // validated with it
 }
 
-// A window gone from its UI doesn't keep its state: what its widgets mark
-// changes nothing.
-func TestUIState_ClosedWindowIsInNoUI(t *testing.T) {
+// A window closed and a container replaced are out of their UI: what their
+// widgets mark changes nothing, and they have no input.
+func TestUIState_GoneFromTheUI(t *testing.T) {
+	screen := ebiten.NewImage(200, 200)
+	for name, put := range map[string]func(ui *ebitenui.UI, c *widget.Container) (out func()){
+		"a window closed": func(ui *ebitenui.UI, c *widget.Container) (out func()) {
+			return ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(c), widget.WindowOpts.Location(img.Rect(0, 0, 100, 50))))
+		},
+		"a container replaced": func(ui *ebitenui.UI, c *widget.Container) (out func()) {
+			ui.Container = c
+			return func() { ui.Container = widget.NewContainer() }
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			is := is.New(t)
+			canvas := widget.NewCanvas()
+			held := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+			held.AddChild(canvas)
+			ui := &ebitenui.UI{Container: widget.NewContainer()}
+			out := put(ui, held)
+			frame(ui, screen)
+			ui.Changed()
+			canvas.MarkChanged()
+			is.True(ui.Changed())
+
+			out()
+			frame(ui, screen)
+			ui.Changed()
+			canvas.MarkChanged()
+			is.True(!ui.Changed())
+			is.Equal(canvas.GetWidget().Input(), nil)
+		})
+	}
+}
+
+// A container given to another UI is that one's from its first update or
+// draw, whichever of the two UIs updates first; one that both hold is the
+// one's that updated last.
+func TestUIState_GivenToAnotherUI(t *testing.T) {
 	is := is.New(t)
 	screen := ebiten.NewImage(200, 200)
 	canvas := widget.NewCanvas()
-	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-	contents.AddChild(canvas)
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(img.Rect(0, 0, 100, 50)))
-	ui := &ebitenui.UI{Container: widget.NewContainer()}
-	closeWindow := ui.AddWindow(w)
-	frame(ui, screen)
+	held := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	held.AddChild(canvas)
+	a, b := &ebitenui.UI{Container: held}, &ebitenui.UI{Container: widget.NewContainer()}
+	frame(a, screen)
+	frame(b, screen)
 
-	closeWindow()
-	frame(ui, screen)
-	ui.Changed()
+	a.Container, b.Container = widget.NewContainer(), held
+	frame(b, screen) // b has it before a lets it go
+	frame(a, screen)
+	is.True(canvas.GetWidget().Input() == b.Input())
+	a.Changed()
+	b.Changed()
 	canvas.MarkChanged()
-	is.True(!ui.Changed()) // in no UI: marks nothing
+	is.True(b.Changed() && !a.Changed())
+
+	a.Container = held
+	frame(a, screen)
+	is.True(canvas.GetWidget().Input() == a.Input())
+	frame(b, screen)
+	is.True(canvas.GetWidget().Input() == b.Input())
 }
 
 // A container out of its UI, whatever took it out, keeps the theme it had

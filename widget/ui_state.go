@@ -64,13 +64,19 @@ func (s *uiState) Attach(top *Widget) {
 	top.uiState = s
 }
 
-// Detach takes the tree under top out of the UI, which handles what it fired
-// and fires until it is in another (Widget.Queue).
+// Detach takes the tree under top out of the UI, unless another UI took it
+// since: what its widgets draw through goes back, and the UI handles what it
+// fired and fires until it is in another (Widget.Queue).
 func (s *uiState) Detach(top *Widget) {
-	if top.uiState != nil {
-		top.queue, top.ownQueue = &top.uiState.queue, false
+	if top.uiState != s {
+		return
 	}
 	top.uiState = nil
+	if top.parent != nil { // under another top since, whose UI it fires and draws in
+		return
+	}
+	top.queue, top.ownQueue = &s.queue, false
+	releaseBuffers(top.self)
 }
 
 // SetTheme gives the tree under top the UI's theme, which its widgets take

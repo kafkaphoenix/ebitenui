@@ -45,8 +45,8 @@ func (u *UI) join() {
 		return
 	}
 	if joins {
-		for _, stop := range u.stopListening {
-			stop()
+		if u.joined != nil {
+			u.leave(u.joined.GetWidget(), u.stopListening)
 		}
 		u.joined, u.stopListening = u.Container, u.listen(top)
 		u.closeEphemeralWindows(0) // the tooltips and drags of the one before
@@ -59,6 +59,15 @@ func (u *UI) join() {
 		}
 	}
 	u.retheme = true
+}
+
+// leave takes the tree under top, the container's the game replaced or a
+// closed window's, out of the UI, which listened to it.
+func (u *UI) leave(top *widget.Widget, stopListening []event.RemoveHandlerFunc) {
+	for _, stop := range stopListening {
+		stop()
+	}
+	u.state().Detach(top)
 }
 
 // takeTheme gives a tree of the UI's, under c, the UI's theme and validates

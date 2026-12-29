@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	"image"
 	"image/color"
 	"testing"
 
@@ -48,8 +49,8 @@ func newBufferUI(t *testing.T, children ...widget.PreferredSizeLocateableWidget)
 
 // A scroll container drawn keeps the images it draws its content into, and
 // gives them back as it stops showing: hidden, its parent hidden, removed
-// from its container, or in a window gone from its UI. Shown and drawn
-// again, it makes them anew.
+// from its container, or in a window, its contents or its title bar, or a
+// container gone from its UI. Shown and drawn again, it makes them anew.
 func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	is := is.New(t)
 
@@ -81,16 +82,39 @@ func TestBuffers_GivenBackWhenNotShown(t *testing.T) {
 	outer.GetWidget().SetVisibility(widget.VisibilityNone) // what it scrolls too
 	is.True(!outer.RenderBuffer().Allocated() && !inner.RenderBuffer().Allocated())
 
-	inWindow := newMaskedScroll()
-	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-	contents.AddChild(inWindow)
-	window := widget.NewWindow(widget.WindowOpts.Contents(contents))
+	holding := func(sc *widget.ScrollContainer) *widget.Container {
+		c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+		c.AddChild(sc)
+		return c
+	}
+	inWindow, inTitle := newMaskedScroll(), newMaskedScroll()
+	window := widget.NewWindow(widget.WindowOpts.Contents(holding(inWindow)), widget.WindowOpts.TitleBar(holding(inTitle), 60),
+		widget.WindowOpts.Location(image.Rect(0, 0, 200, 200)))
 	ui.AddWindow(window)
 	frame()
-	is.True(inWindow.RenderBuffer().Allocated())
+	is.True(inWindow.RenderBuffer().Allocated() && inTitle.RenderBuffer().Allocated())
 	window.Close()
 	frame() // the UI removes it as it updates
-	is.True(!inWindow.RenderBuffer().Allocated())
+	is.True(!inWindow.RenderBuffer().Allocated() && !inTitle.RenderBuffer().Allocated())
+
+	before := newMaskedScroll()
+	ui.Container = holding(before)
+	frame()
+	is.True(before.RenderBuffer().Allocated())
+	ui.Container = widget.NewContainer()
+	frame()
+	is.True(!before.RenderBuffer().Allocated())
+
+	moved := newMaskedScroll()
+	held := holding(moved)
+	ui.Container = held
+	frame()
+	_, inAnother, frameAnother := newBufferUI(t)
+	ui.Container = widget.NewContainer()
+	inAnother.AddChild(held)
+	frameAnother() // it shows there before its first UI lets it go
+	frame()
+	is.True(moved.RenderBuffer().Allocated())
 }
 
 // A scroll container whose theme's mask turns to an opaque color gives

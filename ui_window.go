@@ -279,9 +279,7 @@ func (u *UI) removeWindow(w *widget.Window) {
 	}
 }
 
-// dropWindow takes the window at i out of the UI: what its widgets draw
-// through goes back, and it keeps neither the UI's state nor handlers,
-// until added again.
+// dropWindow takes the window at i out of the UI, until added again.
 func (u *UI) dropWindow(i int) {
 	w := u.windows[i]
 	u.windows = slices.Delete(u.windows, i, i+1)
@@ -290,11 +288,7 @@ func (u *UI) dropWindow(i int) {
 	if o.tookFocus {
 		u.giveFocusBack(w, o.focusBack)
 	}
-	w.ReleaseBuffers()
-	u.state().Detach(w.GetContainer().GetWidget())
-	for _, stop := range o.stopListening {
-		stop()
-	}
+	u.leave(w.GetContainer().GetWidget(), o.stopListening)
 }
 
 // openWindow is what the UI keeps of a window AddWindow added, while the
