@@ -74,7 +74,7 @@ func (s *uiState) Detach(top *Widget) {
 }
 
 // SetTheme gives the tree under top the UI's theme, which its widgets take
-// when they have none of their own (Widget.GetTheme); nil as it leaves the
+// when they have none of their own (Widget.GetTheme). It keeps it out of the
 // UI.
 func (s *uiState) SetTheme(top *Widget, theme *Theme) { top.uiTheme = theme }
 
@@ -269,9 +269,12 @@ func (w *Widget) setParent(parent *Widget) {
 
 // leaveParent takes the widget from under its parent, to the top of a tree
 // of its own, which fires into the queue of the UI it was in or was last
-// in (Queue).
+// in (Queue) and keeps the theme it took there (GetTheme).
 func (w *Widget) leaveParent() {
 	w.queue, w.ownQueue = w.uiQueue(), false
+	if w.parent != nil {
+		w.uiTheme = w.parent.GetTheme()
+	}
 	w.parent = nil
 }
 
