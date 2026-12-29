@@ -15,6 +15,9 @@ import (
 // A Widget is an abstraction of a user interface widget, such as a button. Actual widget implementations
 // "have" a Widget in their internal structure.
 type Widget struct {
+	// What each update reads comes first, together, and the events last: read
+	// in a tree of widgets every frame, the order shows in its time.
+
 	// Rect specifies the widget's position on screen. It is usually not set directly, but a Layouter is
 	// used to set the position in relation to other widgets or the space available.
 	Rect image.Rectangle
@@ -24,11 +27,56 @@ type Widget struct {
 	// button ignoring its transparent pixels fills it.
 	mask []byte
 
-	// LayoutData specifies additional optional data for a Layouter that is used to layout this widget's
-	// parent container. The exact type depends on the layout being used, for example, GridLayout requires
-	// GridLayoutData to be used. Set in place, it takes effect as the container is laid out again,
-	// which RelayoutTree has in the frame it comes.
-	LayoutData any
+	// Hidden specifies whether the widget is visible. Hidden widgets should
+	// not render anything or react to user input.
+	visibility Visibility
+
+	parent  *Widget
+	uiState *uiState // at the top of a UI's tree, the UI's (uiState.Attach)
+
+	// Disabled disables the widget, and the widgets in it (IsDisabled): they
+	// show their disabled look and take no input, no press, click, long
+	// press, key or focus. The pointer still hovers them, for their tool
+	// tips, and the wheel still scrolls their views, which changes only
+	// what shows.
+	Disabled bool
+
+	// TrackHover makes the pointer on the widget count as on the UI
+	// (UI.Hovered), so a game leaves it to the UI. Widgets acting on the
+	// pointer, and containers drawing a background, count without it;
+	// Opts.TrackHover(false) stops them.
+	TrackHover bool
+
+	// This determines if the widget should use it's own layer.
+	// The new layer will be added in the order that the widget is added to the render tree.
+	// This means the last widiget added where this value is true will have the highest input layer.
+	ElevateLayer bool
+
+	hoverSaid               bool // TrackHover given as an option: the caller's or its kind's say
+	drawsBox                bool // draws a background, as a container: the pointer on it counts as on the UI
+	lastUpdateCursorEntered bool
+	mouseLeftPressedInside  bool // pressed on it, the left button: released, it tells
+	mouseRightPressedInside bool
+	resumed                 bool // its update follows updates it missed, out of its UI meanwhile, or runs in no UI: what it held then is over
+	pressedByTouch          bool // whether the left button's press on it is a touch
+
+	// Flags together, as each bool between wider fields pads the struct.
+	debugMode bool
+
+	minToldOnce bool   // whether a layout measured them
+	keepsFocus  bool   // but for its focus events (passEventsButFocusTo)
+	ownQueue    bool   // queue is its tree's own, never in a UI, not the last UI's
+	updated     uint64 // the UI's update it last ran in
+	inputLayer  *input.Layer
+	doubleClick *DoubleClickSettings // the UI's, as of the last update
+
+	// OnUpdate is called with the widget each update, shown or hidden,
+	// enabled or not.
+	OnUpdate UpdateFunc
+
+	ToolTips        []*ToolTip
+	DragAndDrop     *DragAndDrop
+	longPressButton ebiten.MouseButton
 
 	// MinWidth is the least width the widget prefers. A look's MinSize, as
 	// a theme's buttons and lists have, sets a least size of its own: the
@@ -41,9 +89,38 @@ type Widget struct {
 	// MinWidth.
 	MinHeight int
 
-	// Hidden specifies whether the widget is visible. Hidden widgets should
-	// not render anything or react to user input.
-	visibility Visibility
+	minTold                  image.Point // MinWidth and MinHeight as a layout last measured them (minSize)
+	lastUpdateCursorPosition image.Point
+	firstClick               firstClick // a click a second may make a double click of
+	CursorHovered            string
+	CursorPressed            string
+	self                     HasWidget
+
+	// LayoutData specifies additional optional data for a Layouter that is used to layout this widget's
+	// parent container. The exact type depends on the layout being used, for example, GridLayout requires
+	// GridLayoutData to be used. Set in place, it takes effect as the container is laid out again,
+	// which RelayoutTree has in the frame it comes.
+	LayoutData any
+
+	// Custom Data is a field to allow users to attach data to any widget
+	CustomData any
+
+	canDrop              CanDropFunc
+	drop                 DropFunc
+	lookMin              image.Point // the least size its look asks, apart from MinWidth and MinHeight
+	pressedAt            uint64      // the UI's press cancels when the left button went down on it
+	passTo               *Widget     // the widget holding it, while it does: its events that reach the UI are this one's too (passEventsTo)
+	raisedLayer          input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
+	focusable            Focuser
+	theme                *Theme
+	uiTheme              *Theme       // at the top of a tree, its UI's, or the one it last took in a UI (uiState.SetTheme, leaveParent)
+	queue                *event.Queue // at the top of a tree out of every UI, where its events fire: the last UI's, or its own (Queue)
+	longPressDuration    time.Duration
+	longPressCurrent     int
+	longPressTakeovers   uint64 // the UI's press takeovers as the long press began
+	ContextMenu          *Container
+	ContextMenuWindow    *Window
+	ContextMenuCloseMode WindowCloseMode
 
 	// CursorEnterEvent fires an event with *CursorEnterEventArgs when the cursor enters the widget's Rect.
 	CursorEnterEvent event.Event[CursorEnterEventArgs]
@@ -58,8 +135,8 @@ type Widget struct {
 	// while the cursor is inside the widget's Rect.
 	MouseButtonPressedEvent event.Event[MouseButtonPressedEventArgs]
 
-	// MouseButtonPressedEvent fires an event with *MouseButtonPressedEventArgs when a mouse button is pressed
-	// while the cursor is inside the widget's Rect.
+	// MouseButtonLongPressedEvent fires an event with *MouseButtonLongPressedEventArgs when a mouse button
+	// is held on the widget for its long press (Opts.LongPressDuration).
 	MouseButtonLongPressedEvent event.Event[MouseButtonLongPressedEventArgs]
 
 	// MouseButtonReleasedEvent fires an event with *MouseButtonReleasedEventArgs when a mouse button
@@ -79,86 +156,10 @@ type Widget struct {
 	// the cursor is inside the widget's Rect.
 	ScrolledEvent event.Event[ScrolledEventArgs]
 
-	FocusEvent event.Event[FocusEventArgs]
-
+	FocusEvent       event.Event[FocusEventArgs]
 	ContextMenuEvent event.Event[ContextMenuEventArgs]
-
-	ToolTipEvent event.Event[ToolTipEventArgs]
-
+	ToolTipEvent     event.Event[ToolTipEventArgs]
 	DragAndDropEvent event.Event[DragAndDropEventArgs]
-
-	// OnUpdate is called with the widget each update, shown or hidden,
-	// enabled or not.
-	OnUpdate UpdateFunc
-
-	// Custom Data is a field to allow users to attach data to any widget
-	CustomData any
-	// TrackHover makes the pointer on the widget count as on the UI
-	// (UI.Hovered), so a game leaves it to the UI. Widgets acting on the
-	// pointer, and containers drawing a background, count without it;
-	// Opts.TrackHover(false) stops them.
-	TrackHover bool
-
-	// This determines if the widget should use it's own layer.
-	// The new layer will be added in the order that the widget is added to the render tree.
-	// This means the last widiget added where this value is true will have the highest input layer.
-	ElevateLayer bool
-
-	// Disabled disables the widget, and the widgets in it (IsDisabled): they
-	// show their disabled look and take no input, no press, click, long
-	// press, key or focus. The pointer still hovers them, for their tool
-	// tips, and the wheel still scrolls their views, which changes only
-	// what shows.
-	Disabled bool
-
-	canDrop CanDropFunc
-	drop    DropFunc
-
-	parent                   *Widget
-	self                     HasWidget
-	lookMin                  image.Point // the least size its look asks, apart from MinWidth and MinHeight
-	minTold                  image.Point // MinWidth and MinHeight as a layout last measured them (minSize)
-	minToldOnce              bool        // whether a layout measured them
-	lastUpdateCursorPosition image.Point
-	pressedAt                uint64  // the UI's press cancels when the left button went down on it
-	updated                  uint64  // the UI's update it last ran in
-	passTo                   *Widget // the widget holding it, while it does: its events that reach the UI are this one's too (passEventsTo)
-	keepsFocus               bool    // but for its focus events (passEventsButFocusTo)
-	inputLayer               *input.Layer
-	raisedLayer              input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
-	focusable                Focuser
-	theme                    *Theme
-	uiTheme                  *Theme               // at the top of a tree, its UI's, or the one it last took in a UI (uiState.SetTheme, leaveParent)
-	doubleClick              *DoubleClickSettings // the UI's, as of the last update
-	uiState                  *uiState             // at the top of a UI's tree, the UI's (uiState.Attach)
-	queue                    *event.Queue         // at the top of a tree out of every UI, where its events fire: the last UI's, or its own (Queue)
-	longPressButton          ebiten.MouseButton
-	longPressDuration        time.Duration
-	longPressCurrent         int
-	longPressTakeovers       uint64     // the UI's press takeovers as the long press began
-	firstClick               firstClick // a click a second may make a double click of
-
-	ContextMenu          *Container
-	ContextMenuWindow    *Window
-	ContextMenuCloseMode WindowCloseMode
-
-	ToolTips []*ToolTip
-
-	DragAndDrop *DragAndDrop
-
-	CursorHovered string
-	CursorPressed string
-
-	// Flags together, as each bool between wider fields pads the struct.
-	debugMode               bool
-	hoverSaid               bool // TrackHover given as an option: the caller's or its kind's say
-	drawsBox                bool // draws a background, as a container: the pointer on it counts as on the UI
-	lastUpdateCursorEntered bool
-	mouseLeftPressedInside  bool // pressed on it, the left button: released, it tells
-	mouseRightPressedInside bool
-	resumed                 bool // its update follows updates it missed, out of its UI meanwhile, or runs in no UI: what it held then is over
-	pressedByTouch          bool // whether the left button's press on it is a touch
-	ownQueue                bool // queue is its tree's own, never in a UI, not the last UI's
 }
 
 // Opt is an option of NewWidget: it configures the widget.

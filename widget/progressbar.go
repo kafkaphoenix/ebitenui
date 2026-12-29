@@ -95,19 +95,6 @@ type ProgressBar struct {
 	definedParams  ProgressBarParams
 	computedParams ProgressBarParams
 
-	// LevelChangedEvent tells of the value reaching another level (Levels),
-	// with ProgressBarLevelChangedEventArgs.
-	LevelChangedEvent event.Event[ProgressBarLevelChangedEventArgs]
-	// FilledEvent tells of the value reaching Max, with
-	// ProgressBarFilledEventArgs.
-	FilledEvent event.Event[ProgressBarFilledEventArgs]
-	// EmptiedEvent tells of the value reaching Min, with
-	// ProgressBarEmptiedEventArgs.
-	EmptiedEvent event.Event[ProgressBarEmptiedEventArgs]
-	// MarkPassedEvent tells of the value passing one of its marks (Marks),
-	// either way, with ProgressBarMarkPassedEventArgs.
-	MarkPassedEvent event.Event[ProgressBarMarkPassedEventArgs]
-
 	Min     int
 	Max     int
 	current int
@@ -131,6 +118,19 @@ type ProgressBar struct {
 	hovering bool // the pointer over the bar: its images' Hover shown
 
 	widget *Widget
+
+	// LevelChangedEvent tells of the value reaching another level (Levels),
+	// with ProgressBarLevelChangedEventArgs.
+	LevelChangedEvent event.Event[ProgressBarLevelChangedEventArgs]
+	// FilledEvent tells of the value reaching Max, with
+	// ProgressBarFilledEventArgs.
+	FilledEvent event.Event[ProgressBarFilledEventArgs]
+	// EmptiedEvent tells of the value reaching Min, with
+	// ProgressBarEmptiedEventArgs.
+	EmptiedEvent event.Event[ProgressBarEmptiedEventArgs]
+	// MarkPassedEvent tells of the value passing one of its marks (Marks),
+	// either way, with ProgressBarMarkPassedEventArgs.
+	MarkPassedEvent event.Event[ProgressBarMarkPassedEventArgs]
 }
 
 // ProgressBarImage is a progress bar's track or fill image: Idle, Hover
