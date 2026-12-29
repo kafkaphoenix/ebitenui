@@ -99,7 +99,7 @@ func TestDeleteSelectedText_InTheMiddle(t *testing.T) {
 // s, at 0,0 to 200,20, so that index i lies at x = 7i.
 func monoInput(s string) *widget.TextInput {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
-	ti := widget.NewTextInput(widget.TextInputOpts.Face(&face),
+	ti := widget.NewTextInput(widget.TextInputOpts.Face(face),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, 200, 20)

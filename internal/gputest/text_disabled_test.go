@@ -14,7 +14,6 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 )
 
 // A disabled button's or label's text shows all in its disabled color, its
@@ -23,7 +22,7 @@ import (
 func TestText_DisabledInOneColor(t *testing.T) {
 	d := uitest.Use(t)
 	d.Cursor = image.Pt(600, 400) // away
-	face := text.Face(uitest.Face(13))
+	face := uitest.Face(13)
 	const (
 		tagged = "[color=#ff0000]Gold[/color] [link=a]Silver[/link]"
 		own    = "[color=#ffffff]Gold[/color] [color=#ffffff]Silver[/color]" // the same pieces, in its own color
@@ -33,11 +32,11 @@ func TestText_DisabledInOneColor(t *testing.T) {
 		make func(label string) widget.PreferredSizeLocateableWidget
 	}{
 		{"button", func(label string) widget.PreferredSizeLocateableWidget {
-			return widget.NewButton(widget.ButtonOpts.Text(label, &face, &widget.ButtonTextColor{Idle: color.White}),
+			return widget.NewButton(widget.ButtonOpts.Text(label, face, &widget.ButtonTextColor{Idle: color.White}),
 				widget.ButtonOpts.TextProcessBBCode(true))
 		}},
 		{"label", func(label string) widget.PreferredSizeLocateableWidget {
-			return widget.NewLabel(widget.LabelOpts.Text(label, &face, &widget.LabelColor{Idle: color.White}),
+			return widget.NewLabel(widget.LabelOpts.Text(label, face, &widget.LabelColor{Idle: color.White}),
 				widget.LabelOpts.TextOpts(widget.TextOpts.ProcessBBCode(true)))
 		}},
 	} {

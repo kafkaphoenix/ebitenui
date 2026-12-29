@@ -155,7 +155,7 @@ func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *in
 	field := widget.NewTextInput(
 		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 		widget.TextInputOpts.Image(&widget.TextInputImage{Idle: look}),
-		widget.TextInputOpts.Face(&face),
+		widget.TextInputOpts.Face(face),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.Black, Caret: color.Black}),
 	)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))

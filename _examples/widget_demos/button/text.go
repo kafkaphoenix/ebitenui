@@ -44,7 +44,7 @@ func textPage() (*widget.Container, *widget.Button) {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color.
-		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hello, World!", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 		widget.ButtonOpts.TextProcessBBCode(false),
@@ -108,7 +108,7 @@ func textPage() (*widget.Container, *widget.Button) {
 	// next off.
 	rootContainer.AddChild(widget.NewButton(
 		widget.ButtonOpts.Image(buttonImage),
-		widget.ButtonOpts.Text("Music: off", &face, &widget.ButtonTextColor{Idle: look.Text}),
+		widget.ButtonOpts.Text("Music: off", face, &widget.ButtonTextColor{Idle: look.Text}),
 		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
 		widget.ButtonOpts.ToggleMode(),
 		widget.ButtonOpts.StateChangedHandler(func(args *widget.ButtonChangedEventArgs) {
@@ -145,7 +145,7 @@ func textPage() (*widget.Container, *widget.Button) {
 	} {
 		calling.AddChild(widget.NewButton(
 			widget.ButtonOpts.Image(buttonImage),
-			widget.ButtonOpts.Text(a.label, &face, &widget.ButtonTextColor{Idle: look.Text}),
+			widget.ButtonOpts.Text(a.label, face, &widget.ButtonTextColor{Idle: look.Text}),
 			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
 			widget.ButtonOpts.Attention(a.style),
 			widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(160, 0)),

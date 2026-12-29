@@ -128,7 +128,7 @@ func main() {
 	label := func(f func(p *widget.ProgressBar) string) []widget.ProgressBarOpt {
 		return []widget.ProgressBarOpt{
 			widget.ProgressBarOpts.Label(f),
-			widget.ProgressBarOpts.LabelFace(&face),
+			widget.ProgressBarOpts.LabelFace(face),
 			widget.ProgressBarOpts.LabelColor(color.White),
 		}
 	}
@@ -140,7 +140,7 @@ func main() {
 
 	// Lines under the bars show the last three things their events told,
 	// the newest first.
-	told := widget.NewText(widget.TextOpts.Text("The bars' events show here", &face, color.White),
+	told := widget.NewText(widget.TextOpts.Text("The bars' events show here", face, color.White),
 		widget.TextOpts.WidgetOpts(widget.Opts.MinSize(300, 60)))
 	var events []string
 	tell := func(s string) {

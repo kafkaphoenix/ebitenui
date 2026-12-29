@@ -27,7 +27,7 @@ const LinkTag = "link"
 // placing and shadow. A field left nil takes its theme's (Theme.TextTheme),
 // then the theme's face and text color.
 type TextParams struct {
-	Face      *text.Face
+	Face      text.Face
 	Color     color.Color
 	Padding   *Insets
 	LinkColor *TextLinkColor
@@ -105,7 +105,7 @@ type Text struct {
 
 type textMeasurements struct {
 	label         string
-	face          *text.Face
+	face          text.Face
 	metrics       text.Metrics // the face's metrics when measured
 	maxWidth      float64
 	ProcessBBCode bool
@@ -263,7 +263,7 @@ func (o TextOptions) WidgetOpts(opts ...Opt) TextOpt {
 // Text combines three options: TextLabel, TextFace and TextColor.
 // It can be used for the inline configurations of Text object while
 // separate functions are useful for a multi-step configuration.
-func (o TextOptions) Text(label string, face *text.Face, color color.Color) TextOpt {
+func (o TextOptions) Text(label string, face text.Face, color color.Color) TextOpt {
 	return func(t *Text) {
 		t.Label = label
 		t.definedParams.Face = face
@@ -279,7 +279,7 @@ func (o TextOptions) TextLabel(label string) TextOpt {
 }
 
 // TextFace sets the text's face; it is required, here or by the theme.
-func (o TextOptions) TextFace(face *text.Face) TextOpt {
+func (o TextOptions) TextFace(face text.Face) TextOpt {
 	return func(t *Text) {
 		t.definedParams.Face = face
 	}
@@ -434,7 +434,7 @@ func setTextParam[T comparable](t *Text, defined, computed *T, v T) {
 // when the face's metrics change, as when its size changes in place; call
 // SetFace after other changes to the same face, such as its variations,
 // features or Unicode ranges. Nil takes its theme's face.
-func (t *Text) SetFace(face *text.Face) {
+func (t *Text) SetFace(face text.Face) {
 	setTextParam(t, &t.definedParams.Face, &t.computedParams.Face, face)
 	t.measurements.face = nil
 	if t.computedParams.Face != nil { // measured once it has a face
@@ -766,7 +766,7 @@ func (t *Text) drawGlyphs(screen *ebiten.Image, glyphs []text.Glyph, x, y float6
 // layOutLine lays out a line's glyphs, the first time the line is drawn
 // after measure.
 func (t *Text) layOutLine(i int) {
-	face := *t.computedParams.Face
+	face := t.computedParams.Face
 	if t.ProcessBBCode {
 		for _, piece := range t.measurements.processedLines[i] {
 			piece.glyphs = t.layOutGlyphs(piece.text, face)
@@ -940,7 +940,7 @@ func emptied[S ~[]E, E any](s S) S {
 // the label or what lays it out changes. It reuses its slices and pieces,
 // which keep nothing of an earlier label.
 func (t *Text) measure() {
-	m := (*t.computedParams.Face).Metrics()
+	m := (t.computedParams.Face).Metrics()
 	room, wrapRoom := t.cutRoom(), t.wrapRoom()
 	if t.Label == t.measurements.label && t.computedParams.Face == t.measurements.face && m == t.measurements.metrics &&
 		t.MaxWidth == t.measurements.maxWidth && t.ProcessBBCode == t.measurements.ProcessBBCode && t.StripBBCode == t.measurements.stripBBCode && room == t.measurements.room &&
@@ -967,7 +967,7 @@ func (t *Text) measure() {
 	}
 	t.used, t.linePieces = 0, emptied(t.linePieces)
 
-	_, sHeight := text.Measure(" ", *t.measurements.face, 0)
+	_, sHeight := text.Measure(" ", t.measurements.face, 0)
 
 	fh := m.HAscent + m.HDescent
 	t.measurements.lineHeight = sHeight
@@ -985,7 +985,7 @@ func (t *Text) measure() {
 			blocks, _, _ := t.handleBBCodeColor(line)
 			t.wrapBlocks(blocks)
 		} else {
-			lw, _ := text.Measure(line, *t.computedParams.Face, 0)
+			lw, _ := text.Measure(line, t.computedParams.Face, 0)
 			t.linePieces = append(t.linePieces, t.piece(line, nil, nil))
 			t.addLine(len(t.linePieces)-1, lw)
 		}
@@ -1081,7 +1081,7 @@ func (t *Text) wrapBlocks(blocks []*bbCodeText) {
 // the segment is and the block it ends in. The segment starts in block or
 // in one after it.
 func (t *Text) cutSegment(blocks []*bbCodeText, start, end, block int) (float64, int) {
-	ends, at, face := t.wrapEnds, t.wrapAt, *t.computedParams.Face
+	ends, at, face := t.wrapEnds, t.wrapAt, t.computedParams.Face
 	parts := t.wrapParts[:0]
 	var width float64
 	for start < end {

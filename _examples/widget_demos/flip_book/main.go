@@ -77,7 +77,7 @@ func main() {
 	)
 
 	redBtn := widget.NewText(
-		widget.TextOpts.Text("The red page", &face, color.White),
+		widget.TextOpts.Text("The red page", face, color.White),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
@@ -99,7 +99,7 @@ func main() {
 			})),
 	)
 	greenBtn := widget.NewText(
-		widget.TextOpts.Text("The green page\nShown first.", &face, color.Black),
+		widget.TextOpts.Text("The green page\nShown first.", face, color.Black),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
@@ -125,14 +125,14 @@ func main() {
 			})),
 	)
 	blueBtn1 := widget.NewText(
-		widget.TextOpts.Text("The blue page, a text", &face, color.White),
+		widget.TextOpts.Text("The blue page, a text", face, color.White),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
 	)
 	tabBlue.AddChild(blueBtn1)
 	blueBtn2 := widget.NewText(
-		widget.TextOpts.Text("and another under it", &face, color.White),
+		widget.TextOpts.Text("and another under it", face, color.White),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{
 			Position: widget.RowLayoutPositionCenter,
 		})),
@@ -151,7 +151,7 @@ func main() {
 	entries = append(entries, ListEntry{"Blue page", tabBlue})
 
 	// construct a combobox, its list as wide as its button
-	listParams := look.List(&face)
+	listParams := look.List(face)
 	listParams.MinSize = &img.Point{150, 0}
 	comboBox := widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
@@ -169,7 +169,7 @@ func main() {
 			// Set the parameters for the primary displayed button
 			Image:       buttonImage,
 			TextPadding: widget.NewInsetsSimple(5),
-			TextFace:    &face,
+			TextFace:    face,
 			TextColor: &widget.ButtonTextColor{
 				Idle:     color.White,
 				Disabled: color.White,

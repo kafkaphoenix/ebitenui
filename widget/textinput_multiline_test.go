@@ -18,7 +18,7 @@ import (
 // lies at x = 7i, and line n at y = 13n.
 func linesInput(s string, w, h int, opts ...widget.TextInputOpt) *widget.TextInput {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
-	ti := widget.NewTextInput(append(opts, widget.TextInputOpts.Face(&face), widget.TextInputOpts.Multiline(true),
+	ti := widget.NewTextInput(append(opts, widget.TextInputOpts.Face(face), widget.TextInputOpts.Multiline(true),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))...)
 	ti.SetText(s)
 	ti.GetWidget().Rect = image.Rect(0, 0, w, h)

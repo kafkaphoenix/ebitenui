@@ -117,7 +117,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hide top container (VisibilityHide: keeps its room)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hide top container (VisibilityHide: keeps its room)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -142,7 +142,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Show blue container", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Show blue container", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -164,7 +164,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hide blue container (VisibilityNone: no room)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hide blue container (VisibilityNone: no room)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -190,7 +190,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Show top container", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Show top container", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 

@@ -23,7 +23,7 @@ type LoadingParams struct {
 	Color        color.Color
 	DotImage     *ebiten.Image
 	SpinnerImage *ebiten.Image
-	TipFace      *text.Face
+	TipFace      text.Face
 	TipColor     color.Color
 }
 
@@ -171,7 +171,7 @@ func (o LoadingOptions) SpinnerImage(i *ebiten.Image) LoadingOpt {
 }
 
 // TipFace sets the face of the tips.
-func (o LoadingOptions) TipFace(f *text.Face) LoadingOpt {
+func (o LoadingOptions) TipFace(f text.Face) LoadingOpt {
 	return func(l *Loading) { l.definedParams.TipFace = f }
 }
 

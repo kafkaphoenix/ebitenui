@@ -29,7 +29,7 @@ type SliderParams struct {
 	// their labels' face and color, the theme's text's by default.
 	MarkImage      *image.NineSlice
 	MarkWidth      *int
-	MarkLabelFace  *text.Face
+	MarkLabelFace  text.Face
 	MarkLabelColor color.Color
 }
 
@@ -217,7 +217,7 @@ func (o SliderOptions) MarkImage(i *image.NineSlice) SliderOpt {
 }
 
 // MarkLabel sets the mark labels' face and color over the theme's.
-func (o SliderOptions) MarkLabel(face *text.Face, c color.Color) SliderOpt {
+func (o SliderOptions) MarkLabel(face text.Face, c color.Color) SliderOpt {
 	return func(s *Slider) { s.definedParams.MarkLabelFace, s.definedParams.MarkLabelColor = face, c }
 }
 

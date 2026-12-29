@@ -23,9 +23,9 @@ type Dialog struct {
 	title, message string
 	choices        []string
 	maxWidth       float64
-	titleFace      *text.Face
+	titleFace      text.Face
 	titleColor     color.Color
-	messageFace    *text.Face
+	messageFace    text.Face
 	messageColor   color.Color
 	button         *ButtonParams
 	background     *eimage.NineSlice
@@ -106,7 +106,7 @@ func (o DialogOptions) MaxWidth(width float64) DialogOpt {
 
 // TitleText sets the title's face and color; without it, the theme's text
 // face and color.
-func (o DialogOptions) TitleText(face *text.Face, c color.Color) DialogOpt {
+func (o DialogOptions) TitleText(face text.Face, c color.Color) DialogOpt {
 	return func(d *Dialog) {
 		d.titleFace, d.titleColor = face, c
 	}
@@ -114,7 +114,7 @@ func (o DialogOptions) TitleText(face *text.Face, c color.Color) DialogOpt {
 
 // MessageText sets the message's face and color; without it, the theme's
 // text face and color.
-func (o DialogOptions) MessageText(face *text.Face, c color.Color) DialogOpt {
+func (o DialogOptions) MessageText(face text.Face, c color.Color) DialogOpt {
 	return func(d *Dialog) {
 		d.messageFace, d.messageColor = face, c
 	}
@@ -271,7 +271,7 @@ func (d *Dialog) choose(i int) {
 	}
 }
 
-func (d *Dialog) text(label string, face *text.Face, c color.Color) *Text {
+func (d *Dialog) text(label string, face text.Face, c color.Color) *Text {
 	opts := []TextOpt{TextOpts.TextLabel(label), TextOpts.MaxWidth(d.maxWidth)}
 	if face != nil {
 		opts = append(opts, TextOpts.TextFace(face))

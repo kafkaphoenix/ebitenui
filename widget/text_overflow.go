@@ -109,7 +109,7 @@ func (t *Text) cutLines() {
 			t.ellipsis = &ellipsis{}
 		}
 		cut := t.ellipsis.fit(s, face, int(m.room))
-		w, _ := text.Measure(cut, *face, 0)
+		w, _ := text.Measure(cut, face, 0)
 		m.processedLineTexts[i], m.processedLineWidths[i], m.cut = cut, w, true
 	}
 }
@@ -129,7 +129,7 @@ func (t *Text) showCutTip() {
 		t.cut.hide()
 		return
 	}
-	var face *text.Face
+	var face text.Face
 	var c color.Color
 	if t.widget.GetTheme() == nil {
 		face, c = t.computedParams.Face, t.computedParams.Color
@@ -148,7 +148,7 @@ type cutTip struct {
 // show puts the tooltip on w, off any other widget, label its text, made
 // the first time in face and c, the theme's when nil; its text wraps to fit
 // the screen.
-func (c *cutTip) show(w *Widget, label string, face *text.Face, ink color.Color) {
+func (c *cutTip) show(w *Widget, label string, face text.Face, ink color.Color) {
 	if c.tip == nil {
 		c.tip, c.text = newTextToolTip(label, face, ink, nil, false)
 		c.tip.Delay = cutTipDelay
@@ -267,22 +267,22 @@ type ellipsis struct {
 
 // fit returns s, or as much of it as fits in width pixels in face with
 // the ellipsis after it.
-func (e *ellipsis) fit(s string, face *text.Face, width int) string {
+func (e *ellipsis) fit(s string, face text.Face, width int) string {
 	if fitsIn(s, face, width) {
 		return s
 	}
-	if e.face != *face { // text/v2's faces are pointers, so comparable
-		e.face, e.mark = *face, "..."
-		if hasGlyph(*face, '…') {
+	if e.face != face { // text/v2's faces are pointers, so comparable
+		e.face, e.mark = face, "..."
+		if hasGlyph(face, '…') {
 			e.mark = "…"
 		}
-		e.width = text.AdvanceAt(e.mark, len(e.mark), *face)
+		e.width = text.AdvanceAt(e.mark, len(e.mark), face)
 	}
 	room := float64(width) - e.width
 	lo, hi := 0, utf8.RuneCountInString(s)
 	for lo < hi {
 		mid := (lo + hi + 1) / 2
-		if text.AdvanceAt(s, runeOffset(s, mid), *face) <= room {
+		if text.AdvanceAt(s, runeOffset(s, mid), face) <= room {
 			lo = mid
 		} else {
 			hi = mid - 1
@@ -292,8 +292,8 @@ func (e *ellipsis) fit(s string, face *text.Face, width int) string {
 }
 
 // fitsIn reports whether s, drawn in face, is no wider than width pixels.
-func fitsIn(s string, face *text.Face, width int) bool {
-	return text.AdvanceAt(s, len(s), *face) <= float64(width)
+func fitsIn(s string, face text.Face, width int) bool {
+	return text.AdvanceAt(s, len(s), face) <= float64(width)
 }
 
 // hasGlyph reports whether face surely draws r, not a stand-in for it. A

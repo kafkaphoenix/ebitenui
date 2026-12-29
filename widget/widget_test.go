@@ -74,18 +74,17 @@ func textTheme(t *testing.T) *widget.Theme {
 }
 
 // testFace is the tests' face, Noto Sans at 20 pixels, made once.
-var testFace = sync.OnceValues(func() (*text.Face, error) {
+var testFace = sync.OnceValues(func() (text.Face, error) {
 	s, err := text.NewGoTextFaceSource(bytes.NewReader(notoSans))
 	if err != nil {
 		return nil, fmt.Errorf("the tests' font: %w", err)
 	}
-	var f text.Face = &text.GoTextFace{Source: s, Size: 20}
-	return &f, nil
+	return &text.GoTextFace{Source: s, Size: 20}, nil
 })
 
 // loadFont returns the tests' face, Noto Sans at 20 pixels, the same one
 // for every test.
-func loadFont(tb testing.TB) *text.Face {
+func loadFont(tb testing.TB) text.Face {
 	tb.Helper()
 	f, err := testFace()
 	if err != nil {

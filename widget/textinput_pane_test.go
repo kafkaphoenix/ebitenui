@@ -30,7 +30,7 @@ func paneInput(t *testing.T, s string, w, h int) (*widget.TextInput, *uitest.Dri
 // paneInputUI returns paneInput's input and its UI, no frame drawn yet.
 func paneInputUI(s string, w, h int) (*widget.TextInput, *ebitenui.UI) {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
-	ti := widget.NewTextInput(widget.TextInputOpts.Face(&face), widget.TextInputOpts.Multiline(true),
+	ti := widget.NewTextInput(widget.TextInputOpts.Face(face), widget.TextInputOpts.Multiline(true),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))
 	ti.SetText(s)
 	root := widget.NewContainer() // no layout: the input stays where it is put

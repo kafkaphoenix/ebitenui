@@ -42,7 +42,7 @@ type wrappedLine struct {
 type wrapKey struct {
 	text  string
 	width int
-	face  *text.Face
+	face  text.Face
 }
 
 // wrap is the text shown wrapped into lines, as one label for the input's
@@ -72,7 +72,7 @@ func (t *TextInput) wrappedLines() []wrappedLine {
 			parts[i] = l.text
 		}
 		w.label = strings.Join(parts, "\n")
-		_, w.lineH = text.Measure(" ", *k.face, 0)
+		_, w.lineH = text.Measure(" ", k.face, 0)
 	}
 	return w.lines
 }
@@ -212,7 +212,7 @@ func (t *TextInput) onScrollbar() bool {
 // breaking after a space where it can and at each newline; a word wider
 // than maxWidth breaks where it must. With no width, it breaks only at
 // newlines.
-func wrapText(dst []wrappedLine, s string, face *text.Face, maxWidth int) []wrappedLine {
+func wrapText(dst []wrappedLine, s string, face text.Face, maxWidth int) []wrappedLine {
 	runes := []rune(s)
 	for start := 0; start <= len(runes); {
 		end := start
@@ -227,7 +227,7 @@ func wrapText(dst []wrappedLine, s string, face *text.Face, maxWidth int) []wrap
 
 // wrapLine appends the lines runes[start:end] wraps into, a line of the
 // text without its newline: one empty line for an empty one.
-func wrapLine(dst []wrappedLine, runes []rune, start, end int, face *text.Face, maxWidth int) []wrappedLine {
+func wrapLine(dst []wrappedLine, runes []rune, start, end int, face text.Face, maxWidth int) []wrappedLine {
 	if start == end {
 		return append(dst, wrappedLine{start: start})
 	}
@@ -247,7 +247,7 @@ func wrapLine(dst []wrappedLine, runes []rune, start, end int, face *text.Face, 
 // after the last space of what fits in maxWidth pixels, or where it
 // doesn't fit when there is none, a rune at least. Widths are measured
 // within line, runes[start:end], as it is shaped.
-func lineBreak(runes []rune, line string, start, from, end int, face *text.Face, maxWidth int) int {
+func lineBreak(runes []rune, line string, start, from, end int, face text.Face, maxWidth int) int {
 	left := fontAdvanceAt(line, from-start, face)
 	fit := from
 	for fit < end && fontAdvanceAt(line, fit+1-start, face)-left <= maxWidth {

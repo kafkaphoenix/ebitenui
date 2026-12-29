@@ -38,7 +38,7 @@ func main() {
 	face := fonts.Regular(20)
 
 	root := page.Book(
-		widget.TabBookOpts.Tabs(page.New("Labels", labelsPage(&face)), page.New("Text cache", cachePage(g))),
+		widget.TabBookOpts.Tabs(page.New("Labels", labelsPage(face)), page.New("Text cache", cachePage(g))),
 	)
 
 	// construct the UI, its tabs and the cache tab's texts in the theme's look
@@ -61,7 +61,7 @@ func main() {
 }
 
 // labelsPage shows texts and labels in face.
-func labelsPage(face *text.Face) *widget.Container {
+func labelsPage(face text.Face) *widget.Container {
 	rootContainer := widget.NewContainer(
 		// the container lays its children out one under the other
 		widget.ContainerOpts.Layout(widget.NewRowLayout(

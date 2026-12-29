@@ -52,7 +52,7 @@ func main() {
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { status.SetLabel("Tapped the menu button") }))
 
 	// A long press shows the tooltip, after its delay, until the next touch.
-	tip := widget.NewTextToolTip("From a long press", &face, color.White,
+	tip := widget.NewTextToolTip("From a long press", face, color.White,
 		image.NewNineSliceColor(color.NRGBA{0x30, 0x3a, 0x46, 0xff}))
 	withTip := widget.NewButton(widget.ButtonOpts.TextLabel("Long-press me for a tooltip"),
 		widget.ButtonOpts.WidgetOpts(stretch, widget.Opts.ToolTip(tip)),

@@ -19,7 +19,7 @@ type ColorSwatch = colorSwatch
 type Ellipsis = ellipsis
 
 // Fit cuts s as a Text's or a Table's ellipsis does.
-func (e *ellipsis) Fit(s string, face *text.Face, width int) string { return e.fit(s, face, width) }
+func (e *ellipsis) Fit(s string, face text.Face, width int) string { return e.fit(s, face, width) }
 
 var EachGIFFrame = eachGIFFrame
 var FontAdvanceAt = fontAdvanceAt

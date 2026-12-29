@@ -111,7 +111,7 @@ func TestText_LinkArgsAreACopy(t *testing.T) {
 			a.Args["to"] = "window"
 		}))
 	_, drv := column(t, txt)
-	there, _ := text.Measure("there", *themes.GetBasicDarkTheme().DefaultFace, 0)
+	there, _ := text.Measure("there", themes.GetBasicDarkTheme().DefaultFace, 0)
 	at := txt.GetWidget().Rect.Min.Add(image.Pt(int(there/2), txt.GetWidget().Rect.Dy()/2))
 	drv.Click(at)
 	drv.Click(at)

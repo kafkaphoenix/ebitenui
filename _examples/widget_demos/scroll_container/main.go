@@ -77,7 +77,7 @@ func main() {
 			widget.ButtonOpts.Image(buttonImage),
 
 			// specify the button's text, the font face, and the color
-			widget.ButtonOpts.Text(fmt.Sprintf("Hello, World! - %d", x), &face, &widget.ButtonTextColor{
+			widget.ButtonOpts.Text(fmt.Sprintf("Hello, World! - %d", x), face, &widget.ButtonTextColor{
 				Idle: look.Text,
 			}),
 
@@ -163,7 +163,7 @@ func main() {
 	for i := range 60 {
 		grid.AddChild(widget.NewButton(
 			widget.ButtonOpts.Image(buttonImage),
-			widget.ButtonOpts.Text(fmt.Sprintf("Cell %d", i), &face, &widget.ButtonTextColor{Idle: look.Text}),
+			widget.ButtonOpts.Text(fmt.Sprintf("Cell %d", i), face, &widget.ButtonTextColor{Idle: look.Text}),
 			widget.ButtonOpts.TextPadding(&widget.Insets{Left: 20, Right: 20, Top: 5, Bottom: 5}),
 		))
 	}

@@ -20,7 +20,7 @@ type ListEntry struct {
 // label telling how wide its list opens, and above them a check box giving
 // them only the even entries, or all again (SetEntries): the entry
 // selected stays while among them, else the first is selected.
-func listPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Container {
+func listPage(buttonImage *widget.ButtonImage, face text.Face) *widget.Container {
 	c := column()
 
 	numEntries := 20
@@ -65,7 +65,7 @@ func listPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Containe
 
 // newComboBox returns a combo box of the entries, its button 260 pixels
 // wide, its list opening width wide.
-func newComboBox(entries []any, buttonImage *widget.ButtonImage, face *text.Face, width widget.ComboWidth) *widget.ListComboButton {
+func newComboBox(entries []any, buttonImage *widget.ButtonImage, face text.Face, width widget.ComboWidth) *widget.ListComboButton {
 	return widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.MaxContentHeight(150),

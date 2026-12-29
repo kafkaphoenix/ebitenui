@@ -14,7 +14,7 @@ import (
 )
 
 func textTheme(c color.Color) *widget.Theme {
-	return &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(16), Color: c}}
+	return &widget.Theme{TextTheme: &widget.TextParams{Face: uitest.Face(16), Color: c}}
 }
 
 func newThemedUI(theme *widget.Theme) *ebitenui.UI {
@@ -148,7 +148,7 @@ func TestUI_ThemeSwitchedLaidOutInItsFrame(t *testing.T) {
 			}, ui.Draw)
 			drv.Frames(1)
 			was := checked.GetWidget().Rect.Dy()
-			next = &widget.Theme{TextTheme: &widget.TextParams{Face: goFace(32), Color: color.White}}
+			next = &widget.Theme{TextTheme: &widget.TextParams{Face: uitest.Face(32), Color: color.White}}
 			drv.Frames(1)
 			_, h := checked.PreferredSize()
 			is.True(h > was) // the larger face

@@ -148,7 +148,7 @@ func updaterPage() *widget.Container {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hello, World!", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -191,7 +191,7 @@ func updaterPage() *widget.Container {
 		}),
 
 		// Set the font face and size for the widget
-		widget.TextInputOpts.Face(&face),
+		widget.TextInputOpts.Face(face),
 
 		// Set the colors for the text and caret
 		widget.TextInputOpts.Color(&widget.TextInputColor{

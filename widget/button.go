@@ -22,7 +22,7 @@ type ButtonParams struct {
 
 	TextPosition   *TextPositioning
 	TextPadding    *Insets
-	TextFace       *text.Face
+	TextFace       text.Face
 	GraphicPadding *Insets
 	// MinSize is the least size the button prefers; its widget's MinWidth
 	// and MinHeight, if larger, count over it.
@@ -264,7 +264,7 @@ func (o ButtonOptions) IgnoreTransparentPixels(ignoreTransparentPixels bool) But
 // Text combines three options: TextLabel, TextFace and TextColor.
 // It can be used for the inline configurations of Text object while
 // separate functions are useful for a multi-step configuration.
-func (o ButtonOptions) Text(label string, face *text.Face, color *ButtonTextColor) ButtonOpt {
+func (o ButtonOptions) Text(label string, face text.Face, color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
 		b.textLabel = label
 		b.definedParams.TextFace = face
@@ -289,7 +289,7 @@ func (o ButtonOptions) TextLabel(label string) ButtonOpt {
 }
 
 // TextFace sets the face of the button's text.
-func (o ButtonOptions) TextFace(face *text.Face) ButtonOpt {
+func (o ButtonOptions) TextFace(face text.Face) ButtonOpt {
 	return func(b *Button) {
 		b.definedParams.TextFace = face
 	}
@@ -319,7 +319,7 @@ func (o ButtonOptions) TextProcessBBCode(enabled bool) ButtonOpt {
 
 // TextAndImage sets the button's text and a graphic beside it, after the
 // text unless GraphicBeforeText puts it before.
-func (o ButtonOptions) TextAndImage(label string, face *text.Face, image *GraphicImage, color *ButtonTextColor) ButtonOpt {
+func (o ButtonOptions) TextAndImage(label string, face text.Face, image *GraphicImage, color *ButtonTextColor) ButtonOpt {
 	return func(b *Button) {
 		b.textLabel = label
 		b.definedParams.TextFace = face

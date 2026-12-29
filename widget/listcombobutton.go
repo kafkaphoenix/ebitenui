@@ -144,7 +144,7 @@ func (o ListComboButtonOptions) ListParams(listParams *ListParams) ListComboButt
 }
 
 // Text sets the face, graphic and colors of the button's text.
-func (o ListComboButtonOptions) Text(face *text.Face, image *GraphicImage, color *ButtonTextColor) ListComboButtonOpt {
+func (o ListComboButtonOptions) Text(face text.Face, image *GraphicImage, color *ButtonTextColor) ListComboButtonOpt {
 	return func(l *ListComboButton) {
 		if l.definedParams.Button == nil {
 			l.definedParams.Button = &ButtonParams{}

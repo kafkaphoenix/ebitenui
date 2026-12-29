@@ -38,11 +38,11 @@ func TestTextToolTip_ThemeFallback(t *testing.T) {
 	is.Equal(txt.ComputedParams().Color, color.White)
 	is.True(background == ns)
 
-	shared := *loadFont(t)
-	var face text.Face = &text.GoTextFace{Source: as[*text.GoTextFace](t, shared).Source, Size: 30}
+	shared := loadFont(t)
+	face := &text.GoTextFace{Source: as[*text.GoTextFace](t, shared).Source, Size: 30}
 	own := newNineSliceEmpty()
-	txt, background = looks(widget.NewTextToolTip("tip", &face, color.Black, own))
-	is.True(txt.ComputedParams().Face == &face)
+	txt, background = looks(widget.NewTextToolTip("tip", face, color.Black, own))
+	is.True(txt.ComputedParams().Face == face)
 	is.Equal(txt.ComputedParams().Color, color.Black)
 	is.True(background == own)
 }

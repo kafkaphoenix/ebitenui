@@ -468,7 +468,7 @@ func (f noXHeight) Metrics() font.Metrics {
 func TestChecklist_StrikeWithoutAnXHeight(t *testing.T) {
 	is := is.New(t)
 	face := text.Face(text.NewGoXFace(noXHeight{basicfont.Face7x13}))
-	c := newChecklist(t, 200, widget.ChecklistOpts.Face(&face), widget.ChecklistOpts.StrikeDone(),
+	c := newChecklist(t, 200, widget.ChecklistOpts.Face(face), widget.ChecklistOpts.StrikeDone(),
 		widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Land", State: widget.ChecklistDone}))
 	s := c.Strikes(0)
 	is.Equal(len(s), 1)

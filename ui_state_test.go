@@ -181,7 +181,7 @@ func TestTwoUIs_EachItsHover(t *testing.T) {
 // inputUI returns a UI of a text input holding text, focused.
 func inputUI(text0 string) (*ebitenui.UI, *widget.TextInput) {
 	in := widget.NewTextInput(
-		widget.TextInputOpts.Face(goFace(12)),
+		widget.TextInputOpts.Face(uitest.Face(12)),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}),
 		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(100, 20)),
 	)

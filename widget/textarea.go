@@ -17,7 +17,7 @@ import (
 // scrollbars and its view's image and padding. A field left nil takes its
 // theme's (Theme.TextAreaTheme), then the default.
 type TextAreaParams struct {
-	Face                   *text.Face
+	Face                   text.Face
 	ForegroundColor        color.Color
 	TextPadding            *Insets
 	TextPosition           *TextPositioning
@@ -120,7 +120,7 @@ func (t *TextArea) Validate() {
 
 func (t *TextArea) populateComputedParams() {
 	var themed TextAreaParams
-	var face *text.Face
+	var face text.Face
 	var ink color.Color
 	if theme := t.GetWidget().GetTheme(); theme != nil {
 		face, ink = theme.DefaultFace, theme.DefaultTextColor
@@ -243,7 +243,7 @@ func (o TextAreaOptions) HorizontalScrollMode(scrollMode ScrollMode) TextAreaOpt
 
 // FontFace sets the face of the text area's text; it is required, here or
 // by the theme.
-func (o TextAreaOptions) FontFace(f *text.Face) TextAreaOpt {
+func (o TextAreaOptions) FontFace(f text.Face) TextAreaOpt {
 	return func(l *TextArea) {
 		l.definedParams.Face = f
 	}

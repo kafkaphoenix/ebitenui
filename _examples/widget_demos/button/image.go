@@ -55,7 +55,7 @@ func imagePage() (*widget.Container, *widget.Button) {
 		),
 	)
 	btnTxt := widget.NewText(
-		widget.TextOpts.Text("TXT", &face, color.White),
+		widget.TextOpts.Text("TXT", face, color.White),
 		widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
 	)
 

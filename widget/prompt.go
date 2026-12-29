@@ -29,9 +29,9 @@ type PromptParams struct {
 	Background        *eimage.NineSlice
 	Padding           *Insets
 	CapColor          color.Color
-	CapFace           *text.Face
+	CapFace           text.Face
 	CapTextColor      color.Color
-	TextFace          *text.Face
+	TextFace          text.Face
 	TextColor         color.Color
 	DisabledCapColor  color.Color
 	DisabledTextColor color.Color
@@ -102,7 +102,7 @@ type Prompt struct {
 // promptCapsKey is what a prompt's caps are drawn from.
 type promptCapsKey struct {
 	key, button string
-	face        *text.Face
+	face        text.Face
 }
 
 // PromptOpt is an option of NewPrompt: it configures the prompt.
@@ -273,7 +273,7 @@ func (p *Prompt) drawCaps() {
 		return
 	}
 	p.capsFor = k
-	m := (*c.CapFace).Metrics()
+	m := c.CapFace.Metrics()
 	const pad = 5
 	h := int(math.Ceil(m.HAscent+m.HDescent)) + 2*pad
 	p.capSlot = img.Point{}
@@ -285,7 +285,7 @@ func (p *Prompt) drawCaps() {
 		if name == "" {
 			continue
 		}
-		nw, _ := text.Measure(name, *c.CapFace, 0)
+		nw, _ := text.Measure(name, c.CapFace, 0)
 		w := max(h, int(math.Ceil(nw))+2*pad)
 		r := float32(h) / 5 // a key's corners
 		if input.Device(d) == input.DeviceGamepad {

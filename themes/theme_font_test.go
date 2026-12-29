@@ -15,9 +15,9 @@ import (
 func TestThemesShareTheirFont(t *testing.T) {
 	source := func(th *widget.Theme) *text.GoTextFaceSource {
 		t.Helper()
-		f, ok := (*th.DefaultFace).(*text.GoTextFace)
+		f, ok := (th.DefaultFace).(*text.GoTextFace)
 		if !ok {
-			t.Fatalf("the theme's face is a %T, want a *text.GoTextFace", *th.DefaultFace)
+			t.Fatalf("the theme's face is a %T, want a *text.GoTextFace", th.DefaultFace)
 		}
 		return f.Source
 	}

@@ -161,7 +161,7 @@ func (o CheckboxOptions) WidgetOpts(opts ...Opt) CheckboxOpt {
 
 // Text sets the checkbox's label, its face and its color: shown beside the
 // box, after it unless LabelFirst.
-func (o CheckboxOptions) Text(labelString string, face *text.Face, color *LabelColor) CheckboxOpt {
+func (o CheckboxOptions) Text(labelString string, face text.Face, color *LabelColor) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
 			l.definedParams.Label = &LabelParams{}
@@ -183,7 +183,7 @@ func (o CheckboxOptions) TextLabel(label string) CheckboxOpt {
 }
 
 // TextFace sets the face of the checkbox's label.
-func (o CheckboxOptions) TextFace(face *text.Face) CheckboxOpt {
+func (o CheckboxOptions) TextFace(face text.Face) CheckboxOpt {
 	return func(l *Checkbox) {
 		if l.definedParams.Label == nil {
 			l.definedParams.Label = &LabelParams{}

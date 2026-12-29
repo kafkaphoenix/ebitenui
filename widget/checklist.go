@@ -65,8 +65,8 @@ type ChecklistColors struct {
 type ChecklistParams struct {
 	Marks        *ChecklistMarks
 	Colors       *ChecklistColors
-	Face         *text.Face
-	TitleFace    *text.Face
+	Face         text.Face
+	TitleFace    text.Face
 	HoverImage   *image.NineSlice
 	CurrentImage *image.NineSlice
 	Padding      *Insets
@@ -256,12 +256,12 @@ func (o ChecklistOptions) Colors(col *ChecklistColors) ChecklistOpt {
 }
 
 // Face sets the face of the items' labels and details.
-func (o ChecklistOptions) Face(f *text.Face) ChecklistOpt {
+func (o ChecklistOptions) Face(f text.Face) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.Face = f }
 }
 
 // TitleFace sets the face of the title and the progress.
-func (o ChecklistOptions) TitleFace(f *text.Face) ChecklistOpt {
+func (o ChecklistOptions) TitleFace(f text.Face) ChecklistOpt {
 	return func(c *Checklist) { c.definedParams.TitleFace = f }
 }
 
@@ -491,7 +491,7 @@ func (c *Checklist) syncRows() {
 	}
 }
 
-func (c *Checklist) newText(face *text.Face, h TextPosition) *Text {
+func (c *Checklist) newText(face text.Face, h TextPosition) *Text {
 	t := NewText(TextOpts.Text("", face, c.computedParams.Colors.Pending), TextOpts.Position(h, TextPositionStart),
 		TextOpts.Padding(&Insets{}))
 	t.GetWidget().setParent(c.widget)
@@ -537,7 +537,7 @@ func (c *Checklist) SetLocation(rect img.Rectangle) {
 func (c *Checklist) Validate() {
 	c.computedParams = c.computeParams()
 	p := c.computedParams
-	m := (*p.Face).Metrics()
+	m := (p.Face).Metrics()
 	c.lineH = int(m.HAscent + m.HDescent + 0.5)
 	x := m.XHeight
 	if x <= 0 {
@@ -545,7 +545,7 @@ func (c *Checklist) Validate() {
 	}
 	c.strikeY = int(m.HAscent - x/2 + 0.5)
 	c.strikeW = max(1, c.lineH/14)
-	c.spaceW, _ = text.Measure(" ", *p.Face, 0)
+	c.spaceW, _ = text.Measure(" ", p.Face, 0)
 	c.makeMarks()
 	if c.pixel == nil {
 		c.pixel = ebiten.NewImage(1, 1)
@@ -563,7 +563,7 @@ func (c *Checklist) Validate() {
 func (c *Checklist) computeParams() ChecklistParams {
 	theme := c.widget.GetTheme()
 	p := ChecklistParams{}
-	var face *text.Face
+	var face text.Face
 	var ink color.Color = color.White
 	if theme != nil {
 		if theme.ChecklistTheme != nil {

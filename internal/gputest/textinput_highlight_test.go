@@ -25,7 +25,7 @@ func TestTextInput_HighlightsEachLineSelected(t *testing.T) {
 	d := uitest.Use(t)
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	none := eimage.NewNineSliceColor(color.Transparent)
-	ti := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.Face(&face),
+	ti := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.Face(face),
 		widget.TextInputOpts.Padding(&widget.Insets{}),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.Transparent, Caret: color.Transparent}),
 		widget.TextInputOpts.Image(&widget.TextInputImage{Idle: none, Highlight: eimage.NewNineSliceColor(color.White)}))

@@ -42,7 +42,7 @@ func stackedPage() *widget.Container {
 		widget.ButtonOpts.Image(underneathImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hidden", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hidden", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -85,7 +85,7 @@ func stackedPage() *widget.Container {
 		widget.ButtonOpts.Image(topImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Top Button", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Top Button", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
