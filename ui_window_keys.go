@@ -58,7 +58,7 @@ func (u *UI) stepKeyMove() {
 		return
 	}
 	n := &u.navigation
-	in := u.state().Input()
+	in := u.Input()
 	switch {
 	case !u.IsWindowOpen(w) || u.focusedWidget != m.focus || in.MouseButtonJustPressed(ebiten.MouseButtonLeft):
 		u.endKeyMove(true)
@@ -99,7 +99,7 @@ func (u *UI) moveByKeys(in *input.State) {
 	if !resizes {
 		return
 	}
-	stick := u.state().Input().Stick()
+	stick := u.Input().Stick()
 	m.grow[0] += stick.Speed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
 	m.grow[1] += stick.Speed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
 	by := image.Pt(int(math.Round(m.grow[0])), int(math.Round(m.grow[1])))

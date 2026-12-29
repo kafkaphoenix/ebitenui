@@ -200,6 +200,7 @@ type UI struct {
 	debugMode bool
 
 	shared  sharedState    // what its widgets share, made as first asked (state)
+	input   *input.State   // the state's, kept at hand (Input)
 	changes uint64         // the changes its widgets made by themselves, as Changed last saw them
 	retheme bool           // a theme given since the UI last laid out: every tree laid out again, sizes changed with it
 	snap    input.Snapshot // the devices, read each update
@@ -229,18 +230,14 @@ func (u *UI) Update() {
 	u.UpdateFrom(&u.snap)
 }
 
-// Input returns the UI's input: what it made of the devices this frame,
-// whether it is hovered, the cursor's shape it wishes.
-func (u *UI) Input() *input.State { return u.state().Input() }
-
 // Hovered reports whether the pointer was on one of the UI's widgets as it
 // last drew: a game passes the pointer to its world only when not.
-func (u *UI) Hovered() bool { return u.state().Input().Hovered() }
+func (u *UI) Hovered() bool { return u.Input().Hovered() }
 
 // tellDevices tells DeviceHandler of a switch of device and
 // GamepadsHandler of a gamepad connected or disconnected this update.
 func (u *UI) tellDevices() {
-	in := u.state().Input()
+	in := u.Input()
 	if d := in.LastDevice(); d != u.device {
 		u.device = d
 		if u.DeviceHandler != nil {
@@ -259,7 +256,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.state().SetTextCache(u.TextCache)
 	u.state().SetWheel(u.Wheel)
 	u.state().SetDrag(u.Drag)
-	in := u.state().Input()
+	in := u.Input()
 	in.KeyFocus = u.KeyFocus
 	in.GamepadCommands = u.GamepadFocus
 	in.SetBindings(u.Bindings)
@@ -277,7 +274,7 @@ func (u *UI) UpdateFrom(s *input.Snapshot) {
 	u.handleFocusChangeRequest()
 	u.giveActions()
 	if u.navigation.moved { // keys or a gamepad move through the UI: the pointer's hover goes
-		u.state().Input().PointerAway()
+		u.Input().PointerAway()
 	}
 	u.stepKeyMove()
 
@@ -324,7 +321,7 @@ func (u *UI) resetUpdateObject() {
 // Draw renders u onto screen. This function should be called in the Ebiten Draw function.
 func (u *UI) Draw(screen *ebiten.Image) {
 	u.join()
-	in := u.state().Input()
+	in := u.Input()
 	in.Draw(screen)
 	defer in.AfterDraw(screen, u.ManageCursor)
 	u.state().DropDeferred()

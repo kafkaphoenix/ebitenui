@@ -43,11 +43,26 @@ type sharedState interface {
 // no constructor to make it in.
 func (u *UI) state() sharedState {
 	if u.shared == nil {
-		s, ok := uistate.New().(sharedState)
-		if !ok {
-			panic("ebitenui: the widget package's state of a UI lacks what the UI calls")
-		}
-		u.shared = s
+		u.share()
 	}
 	return u.shared
+}
+
+// share makes what the UI's widgets share: apart from state, which each
+// update asks many times, so that it is inlined.
+func (u *UI) share() {
+	s, ok := uistate.New().(sharedState)
+	if !ok {
+		panic("ebitenui: the widget package's state of a UI lacks what the UI calls")
+	}
+	u.shared, u.input = s, s.Input()
+}
+
+// Input returns the UI's input: what it made of the devices this frame,
+// whether it is hovered, the cursor's shape it wishes.
+func (u *UI) Input() *input.State {
+	if u.input == nil {
+		u.share()
+	}
+	return u.input
 }

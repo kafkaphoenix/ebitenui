@@ -63,7 +63,7 @@ type navigation struct {
 // gives one action.
 func (u *UI) giveActions() {
 	n := &u.navigation
-	in := u.state().Input()
+	in := u.Input()
 	defer func() {
 		n.moved = n.tabbed || n.actions.Any()
 		n.tabbed = false
@@ -103,7 +103,7 @@ func (u *UI) giveActions() {
 func (u *UI) givePages(repeat widget.RepeatSettings) {
 	n := &u.navigation
 	for i, p := range pages {
-		if !u.state().Input().CommandPressed(p.command) {
+		if !u.Input().CommandPressed(p.command) {
 			n.paged[i] = 0
 			continue
 		}
@@ -145,7 +145,7 @@ func (u *UI) actOnActionsLeft() {
 			u.ChangeFocus(d.focus)
 		}
 	}
-	if n.actions.Left(widget.ActionActivate) || u.state().Input().CommandJustPressed(input.CommandPress) {
+	if n.actions.Left(widget.ActionActivate) || u.Input().CommandJustPressed(input.CommandPress) {
 		u.moveFromStop()
 	}
 	activated := n.actions.Left(widget.ActionActivate) && !u.openKeyboard() && u.activate()
@@ -168,7 +168,7 @@ func (u *UI) actOnActionsLeft() {
 // scroll commands push it, a stick past its dead zone.
 func (u *UI) scrollFocusedPane() {
 	n := &u.navigation
-	stick := u.state().Input().Stick()
+	stick := u.Input().Stick()
 	dx := stick.Speed(u.scrollPush(input.CommandScrollRight) - u.scrollPush(input.CommandScrollLeft))
 	dy := stick.Speed(u.scrollPush(input.CommandScrollDown) - u.scrollPush(input.CommandScrollUp))
 	up, down := n.actions.Left(widget.ActionPageUp), n.actions.Left(widget.ActionPageDown)
@@ -192,7 +192,7 @@ func (u *UI) scrollFocusedPane() {
 // scrollPush is how far scroll command c is pushed, from 0 to 1: its
 // sticks', or all the way by a key or a button.
 func (u *UI) scrollPush(c input.Command) float64 {
-	in := u.state().Input()
+	in := u.Input()
 	if in.CommandByKey(c) || in.CommandByPad(c) {
 		return 1
 	}
