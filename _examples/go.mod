@@ -6,10 +6,10 @@ replace github.com/ebitenui/ebitenui => ../
 
 require (
 	github.com/ebitenui/ebitenui v0.0.0-00010101000000-000000000000
-	github.com/hajimehoshi/ebiten/v2 v2.11.0-alpha.0.20261119134410-2009ccc2f749
+	github.com/hajimehoshi/ebiten/v2 v2.11.0-alpha.1
 	golang.design/x/clipboard v0.7.0
-	golang.org/x/image v0.48.0
-	golang.org/x/text v0.44.0
+	golang.org/x/image v0.49.0
+	golang.org/x/text v0.45.0
 )
 
 require (
@@ -21,5 +21,5 @@ require (
 	golang.org/x/exp/shiny v0.0.0-20250606033433-dcc06ee1d476 // indirect
 	golang.org/x/mobile v0.0.0-20250606033058-a2a15c67f36f // indirect
 	golang.org/x/sync v0.25.0 // indirect
-	golang.org/x/sys v0.50.0 // indirect
+	golang.org/x/sys v0.51.0 // indirect
 )
