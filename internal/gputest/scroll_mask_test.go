@@ -38,8 +38,7 @@ func TestScrollViewClipsAsItsMask(t *testing.T) {
 				widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(180-10*int(k), 60))))
 		}
 		content.AddChild(widget.NewText(widget.TextOpts.TextLabel("Clipped at the view's edges")))
-		view := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content),
-			widget.ScrollContainerOpts.Padding(widget.NewInsetsSimple(4)),
+		view := widget.NewScrollContainer(content, widget.ScrollContainerOpts.Padding(widget.NewInsetsSimple(4)),
 			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: eimage.NewNineSliceColor(color.NRGBA{20, 20, 30, 255}), Mask: mask}),
 			widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 120})))
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))))

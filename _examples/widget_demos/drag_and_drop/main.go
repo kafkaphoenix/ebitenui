@@ -118,7 +118,7 @@ func main() {
 			widget.Opts.EnableDragAndDrop(
 				widget.NewDragAndDrop(
 					// The object which will create/update the dragged element. Required.
-					widget.DragAndDropOpts.ContentsCreator(&dndWidget{}),
+					&dndWidget{},
 					// How many pixels the user must drag their cursor before the drag begins.
 					// This is an optional parameter that defaults to 15 pixels
 					widget.DragAndDropOpts.MinDragStartDistance(15),

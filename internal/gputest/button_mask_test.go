@@ -88,9 +88,8 @@ func TestButton_IgnoresTransparentPixels(t *testing.T) {
 func TestComboButton_ClosesOffItsButtonsPixels(t *testing.T) {
 	d := uitest.Use(t)
 	clearLeft := half(1)
-	c := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.IgnoreTransparentPixels(true),
-		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: clearLeft, Pressed: clearLeft})),
-		widget.ComboButtonOpts.Content(widget.NewText(widget.TextOpts.TextLabel("menu"))))
+	c := widget.NewComboButton(widget.NewText(widget.TextOpts.TextLabel("menu")), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.IgnoreTransparentPixels(true),
+		widget.ButtonOpts.Image(&widget.ButtonImage{Idle: clearLeft, Pressed: clearLeft})))
 	root := widget.NewContainer() // no layout: the button stays where it is put
 	root.AddChild(c)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

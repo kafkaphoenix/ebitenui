@@ -32,7 +32,7 @@ func flung(t *testing.T, settings widget.DragSettings, sideways bool) []float64 
 			row.AddChild(newSimpleWidget(20, 50, nil))
 		}
 		ns := newNineSliceEmpty()
-		s = widget.NewScrollContainer(widget.ScrollContainerOpts.Content(row), widget.ScrollContainerOpts.DragToScroll(),
+		s = widget.NewScrollContainer(row, widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))
 		s.SetLocation(img.Rect(0, 0, 50, 50))
 		inUI(s)

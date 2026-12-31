@@ -31,7 +31,7 @@ func TestDragAndDrop_ContentsTakeTheTheme(t *testing.T) {
 	drag := &textDrag{}
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
 		widget.Opts.MinSize(100, 40),
-		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(drag))),
+		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(drag)),
 	))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(source)
@@ -89,7 +89,7 @@ type dragScene struct {
 // draws a frame.
 func newDragScene(t *testing.T, contents widget.DragContentsCreator, opts ...widget.DragAndDropOpt) *dragScene {
 	t.Helper()
-	s := &dragScene{dnd: widget.NewDragAndDrop(append([]widget.DragAndDropOpt{widget.DragAndDropOpts.ContentsCreator(contents)}, opts...)...)}
+	s := &dragScene{dnd: widget.NewDragAndDrop(contents, opts...)}
 	size := widget.Opts.MinSize(100, 40)
 	s.source = widget.NewContainer(widget.ContainerOpts.WidgetOpts(size, widget.Opts.EnableDragAndDrop(s.dnd)))
 	s.source.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { s.window = a.Window })
@@ -413,7 +413,7 @@ func TestDragAndDrop_StartsOnlyOnItsSource(t *testing.T) {
 	is.True(!s.dragShown())
 	s.release()
 
-	cover := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Location(img.Rect(0, 0, 200, 50)))
+	cover := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Location(img.Rect(0, 0, 200, 50)))
 	s.ui.AddWindow(cover)
 	s.drv.Frames(1)       // shown
 	press(img.Pt(20, 20)) // on the source, under the window
@@ -524,8 +524,7 @@ func TestDragAndDrop_DropsThroughWhatATargetHolds(t *testing.T) {
 	stack := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
 	stack.AddChild(widget.NewContainer(widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "under"), widget.Opts.MinSize(100, 40))...)),
 		scrollView(widget.Opts.MinSize(100, 40)))
-	window := widget.NewWindow(widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(img.Rect(300, 0, 400, 40)),
-		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "window")...))))
+	window := widget.NewWindow(widget.NewContainer(widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "window")...)), widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(img.Rect(300, 0, 400, 40)))
 	s.ui.AddWindow(window)
 	s.root.RemoveChildren()
 	s.root.AddChild(s.source, list, panel, stack)
@@ -547,10 +546,10 @@ func TestDragAndDrop_DropsOverAModalWindow(t *testing.T) {
 		window := func(x int, opts ...widget.WindowOpt) func(...widget.Opt) *widget.Window {
 			return func(wopts ...widget.Opt) *widget.Window {
 				box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(append(wopts, widget.Opts.MinSize(100, 40))...))
-				return widget.NewWindow(append(opts, widget.WindowOpts.Contents(box), widget.WindowOpts.Location(img.Rect(x, 0, x+100, 40)))...)
+				return widget.NewWindow(box, append(opts, widget.WindowOpts.Location(img.Rect(x, 0, x+100, 40)))...)
 			}
 		}
-		dnd := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))
+		dnd := widget.NewDragAndDrop(&textDrag{})
 		root := widget.NewContainer(widget.ContainerOpts.WidgetOpts(takesDrops(&dropped, "root")...))
 		ui := &ebitenui.UI{Container: root, PrimaryTheme: textTheme(t)}
 		drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
@@ -604,27 +603,25 @@ func TestDragAndDrop_DropsOnWhatAWidgetHolds(t *testing.T) {
 	}
 	for name, hold := range map[string]func(*testing.T, *dragScene, *simpleWidget) (holder widget.PreferredSizeLocateableWidget, show func()){
 		"scroll view": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(target), widget.ScrollContainerOpts.Image(emptyView()),
+			return widget.NewScrollContainer(target, widget.ScrollContainerOpts.Image(emptyView()),
 				widget.ScrollContainerOpts.WidgetOpts(size)), nil
 		},
 		"button": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
 			return newButton(widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size)), nil
 		},
 		"combo button": func(_ *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			c := widget.NewComboButton(comboButton(), widget.ComboButtonOpts.Content(withSource(s, target)))
+			c := widget.NewComboButton(withSource(s, target), comboButton())
 			return c, func() { c.SetContentVisible(true) }
 		},
 		"combo button's button": func(_ *testing.T, _ *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			return newComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size))), nil
+			return newComboButton(newButton(), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Content(target), widget.ButtonOpts.WidgetOpts(size))), nil
 		},
 		"select combo button": func(_ *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			c := widget.NewSelectComboButton(widget.SelectComboButtonOpts.ComboButtonOpts(comboButton(), widget.ComboButtonOpts.Content(withSource(s, target))),
-				widget.SelectComboButtonOpts.EntryLabelFunc(func(any) string { return "" }))
+			c := widget.NewSelectComboButton(withSource(s, target), func(any) string { return "" }, widget.SelectComboButtonOpts.ComboButtonOpts(comboButton()))
 			return c, func() { c.SetContentVisible(true) }
 		},
 		"list combo button": func(t *testing.T, s *dragScene, target *simpleWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			c := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{0, 1}),
-				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "" }, nil),
+			c := newListComboButton(t, func(any) string { return "" }, widget.ListComboButtonOpts.Entries([]any{0, 1}),
 				widget.ListComboButtonOpts.EntryWidgetFunc(func(e any) widget.PreferredSizeLocateableWidget {
 					if e == 0 {
 						return s.source
@@ -694,20 +691,19 @@ func TestDragAndDrop_AHolderTakingDropsIsTheirTarget(t *testing.T) {
 				widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
 		},
 		"scroll pane": func(_ *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
-			return widget.NewScrollPane(widget.ScrollPaneOpts.Content(page()), widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
+			return widget.NewScrollPane(page(), widget.ScrollPaneOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(opts...))), nil
 		},
 		"button": func(_ *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
 			return newButton(widget.ButtonOpts.Content(page()), widget.ButtonOpts.WidgetOpts(opts...)), nil
 		},
 		"combo button": func(_ *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
-			return newComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...))), nil
+			return newComboButton(newButton(), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...))), nil
 		},
 		"select combo button": func(t *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
 			return newSelectComboButton(t, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(opts...)))), nil
 		},
 		"list combo button": func(t *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
-			return newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a"}),
-				widget.ListComboButtonOpts.EntryLabelFunc(func(any) string { return "a" }, func(any) string { return "a" }),
+			return newListComboButton(t, func(any) string { return "a" }, widget.ListComboButtonOpts.Entries([]any{"a"}),
 				widget.ListComboButtonOpts.WidgetOpts(opts...)), nil
 		},
 		"carousel": func(_ *testing.T, opts ...widget.Opt) (widget.PreferredSizeLocateableWidget, func()) {
@@ -756,7 +752,7 @@ func TestDragAndDrop_AHolderTakingDropsIsTheirTarget(t *testing.T) {
 func TestDragAndDrop_WhatAWidgetHoldsOutOfViewTakesNoDrop(t *testing.T) {
 	for name, hold := range map[string]func(t *testing.T, gone widget.PreferredSizeLocateableWidget) (holder widget.PreferredSizeLocateableWidget, hide func()){
 		"combo button": func(_ *testing.T, gone widget.PreferredSizeLocateableWidget) (widget.PreferredSizeLocateableWidget, func()) {
-			c := newComboButton(widget.ComboButtonOpts.Content(gone))
+			c := newComboButton(gone)
 			c.SetContentVisible(true)
 			return c, func() { c.SetContentVisible(false) }
 		},

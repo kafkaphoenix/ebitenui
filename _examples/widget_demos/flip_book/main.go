@@ -154,6 +154,11 @@ func main() {
 	listParams := look.List(face)
 	listParams.MinSize = &img.Point{150, 0}
 	comboBox := widget.NewListComboButton(
+		// Define how the entry is displayed
+		func(e any) string {
+			// Button Label function
+			return "Button: " + e.(ListEntry).name
+		},
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.InitialEntry(entries[1]),
 		widget.ListComboButtonOpts.WidgetOpts(
@@ -178,15 +183,10 @@ func main() {
 		}),
 		widget.ListComboButtonOpts.ListParams(listParams),
 		// Define how the entry is displayed
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				// Button Label function
-				return "Button: " + e.(ListEntry).name
-			},
-			func(e any) string {
-				// List Label function
-				return "List: " + e.(ListEntry).name
-			}),
+		widget.ListComboButtonOpts.ListEntryLabelFunc(func(e any) string {
+			// List Label function
+			return "List: " + e.(ListEntry).name
+		}),
 		// Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry.(ListEntry).name)

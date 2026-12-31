@@ -37,7 +37,7 @@ func TestUI_RenderHooksAroundTheContainer(t *testing.T) {
 	}{{"under", -1}, {"over", 0}} {
 		contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 		contents.AddChild(drawn(w.name))
-		ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.DrawLayer(w.layer),
+		ui.AddWindow(widget.NewWindow(contents, widget.WindowOpts.DrawLayer(w.layer),
 			widget.WindowOpts.Location(image.Rect(0, 0, 64, 64))))
 	}
 	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
@@ -161,7 +161,7 @@ func TestUIChangedAsAWindowComesIn(t *testing.T) {
 	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
 	d.Frames(1)
 	w := widget.NewWindow(
-		widget.WindowOpts.Contents(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50)))),
+		widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50))),
 		widget.WindowOpts.Location(image.Rect(10, 10, 60, 60)),
 		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 8}),
 	)
@@ -191,7 +191,7 @@ func TestUIChangedAsAGIFPlays(t *testing.T) {
 // A tooltip showing, the pointer resting on its widget, changes the
 // picture once, as it shows.
 func TestUIChangedAsATooltipShows(t *testing.T) {
-	tip := widget.NewToolTip(widget.ToolTipOpts.Content(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(20, 10)))))
+	tip := widget.NewToolTip(widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(20, 10))))
 	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(80, 40), widget.Opts.ToolTip(tip)))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(target)
@@ -213,7 +213,7 @@ func TestUIChangedAsAListGlides(t *testing.T) {
 	}
 	empty := eimage.NewNineSliceColor(color.Transparent)
 	scroll := widget.NewScrollContainer(
-		widget.ScrollContainerOpts.Content(content),
+		content,
 		widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: empty, Mask: empty}),
 		widget.ScrollContainerOpts.DragToScroll(),
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 100), widget.Opts.LayoutData(widget.RowLayoutData{MaxHeight: 100})),
@@ -258,8 +258,7 @@ func TestUIChangedOwnWidgetsOnly(t *testing.T) {
 	if !a.Changed() || b.Changed() {
 		t.Error("a canvas marked changed changed another UI, or not its own")
 	}
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()),
-		widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}))
+	w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Transition(widget.WindowTransition{Duration: 4, In: widget.WindowMotion{Offset: image.Pt(0, 40)}}))
 	w.SetLocation(image.Rect(0, 0, 100, 50))
 	b.AddWindow(w)
 	b.Update()

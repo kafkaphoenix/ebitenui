@@ -37,18 +37,18 @@ func NewSelectTab() *widget.TabBookTab {
 	}
 	// construct a combobox
 	comboBox := widget.NewListComboButton(
+		// Define how the entry is displayed
+		func(e any) string {
+			// Button Label function
+			return "Button: " + e.(listEntry).Name
+		},
 		widget.ListComboButtonOpts.Entries(entries),
 
 		// Define how the entry is displayed
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				// Button Label function
-				return "Button: " + e.(listEntry).Name
-			},
-			func(e any) string {
-				// List Label function
-				return "List: " + e.(listEntry).Name
-			}),
+		widget.ListComboButtonOpts.ListEntryLabelFunc(func(e any) string {
+			// List Label function
+			return "List: " + e.(listEntry).Name
+		}),
 		// Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry)
@@ -82,8 +82,8 @@ func newFiltersCombo() *widget.ComboButton {
 			})))
 	}
 	combo = widget.NewComboButton(
+		panel,
 		widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters: 0 on")),
-		widget.ComboButtonOpts.Content(panel),
 	)
 	return combo
 }
@@ -103,12 +103,10 @@ func newSizeCombo() *widget.SelectComboButton {
 				combo.SetContentVisible(false)
 			})))
 	}
-	combo = widget.NewSelectComboButton(
+	combo = widget.NewSelectComboButton(panel, func(e any) string { return "Size: " + e.(string) },
 		widget.SelectComboButtonOpts.ComboButtonOpts(
 			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("")),
-			widget.ComboButtonOpts.Content(panel),
 		),
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Size: " + e.(string) }),
 	)
 	combo.SetSelectedEntry("Medium")
 	return combo

@@ -94,8 +94,8 @@ func TestOptions_SetTheLook(t *testing.T) {
 	add("list arrow image", i7, func() any { return i7.ComputedParams().ArrowImage.Idle }, ns)
 
 	combo := func(o widget.ListComboButtonOpt) *widget.ListComboButton {
-		return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),
-			widget.ListComboButtonOpts.EntryLabelFunc(label, label), o)
+		return widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}),
+			o)
 	}
 	icon := &widget.GraphicImage{Idle: mark}
 	m1 := combo(widget.ListComboButtonOpts.Text(face, icon, &widget.ButtonTextColor{Idle: red}))
@@ -211,16 +211,14 @@ func TestOptions_PassThroughReachTheWidget(t *testing.T) {
 		{"knob", widget.NewKnob(widget.KnobOpts.WidgetOpts(least))},
 		{"label", widget.NewLabel(widget.LabelOpts.LabelText("l"), widget.LabelOpts.TextOpts(widget.TextOpts.WidgetOpts(least)))},
 		{"list", widget.NewList(widget.ListOpts.EntryLabelFunc(label), widget.ListOpts.ContainerOpts(inContainer))},
-		{"list combo button", widget.NewListComboButton(widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-			widget.ListComboButtonOpts.WidgetOpts(least))},
+		{"list combo button", widget.NewListComboButton(label, widget.ListComboButtonOpts.WidgetOpts(least))},
 		{"loading", widget.NewLoading(widget.LoadingOpts.WidgetOpts(least))},
 		{"notifications", widget.NewNotifications(widget.NotificationsOpts.ContainerOpts(inContainer))},
 		{"on-screen keyboard", keyboard.GetContainer()},
 		{"progress bar", widget.NewProgressBar(widget.ProgressBarOpts.Values(0, 10, 5), widget.ProgressBarOpts.WidgetOpts(least))},
 		{"prompt", widget.NewPrompt(widget.PromptOpts.Text("p"), widget.PromptOpts.WidgetOpts(least))},
-		{"scroll container", widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()),
-			widget.ScrollContainerOpts.WidgetOpts(least))},
-		{"scroll pane", widget.NewScrollPane(widget.ScrollPaneOpts.Content(widget.NewContainer()), widget.ScrollPaneOpts.ContainerOpts(inContainer))},
+		{"scroll container", widget.NewScrollContainer(widget.NewContainer(), widget.ScrollContainerOpts.WidgetOpts(least))},
+		{"scroll pane", widget.NewScrollPane(widget.NewContainer(), widget.ScrollPaneOpts.ContainerOpts(inContainer))},
 		{"search bar", widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(least))},
 		{"slider", widget.NewSlider(widget.SliderOpts.MinMax(0, 10), widget.SliderOpts.WidgetOpts(least))},
 		{"tab book", widget.NewTabBook(widget.TabBookOpts.Tabs(widget.NewTabBookTab(widget.TabBookTabOpts.Label("t"))),

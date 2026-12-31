@@ -23,7 +23,7 @@ const (
 func (t *TabBook) makeStrip() {
 	none := image.NewNineSliceColor(color.Transparent)
 	t.tabView = NewScrollContainer(
-		ScrollContainerOpts.Content(t.btnContainer),
+		t.btnContainer,
 		ScrollContainerOpts.Image(&ScrollContainerImage{Idle: none, Disabled: none, Mask: image.NewNineSliceColor(color.White)}),
 		ScrollContainerOpts.TabOrder(-1), // the tab buttons take the focus, and scroll into view
 	)

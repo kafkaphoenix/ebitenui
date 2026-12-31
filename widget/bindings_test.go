@@ -100,7 +100,7 @@ func TestBindings_TogglesByPress(t *testing.T) {
 func TestBindings_ComboOpens(t *testing.T) {
 	is := is.New(t)
 	d := uitest.Use(t)
-	l := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"a", "b"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	l := newListComboButton(t, label, widget.ListComboButtonOpts.Entries([]any{"a", "b"}))
 	l.Focus(true)
 	pressBound(l, d, rebound(), ebiten.KeyArrowDown, given())
 	is.True(!l.ContentVisible())
@@ -212,7 +212,7 @@ func TestBindings_BackCancelsADrag(t *testing.T) {
 	theme := textTheme(t)
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(
 		widget.Opts.MinSize(100, 40),
-		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))),
+		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(&textDrag{})),
 	))
 	drops := 0
 	target := widget.NewContainer(widget.ContainerOpts.WidgetOpts(

@@ -29,7 +29,7 @@ func TestWindow_ClosesOnAClick(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 			closed := 0
-			w, ui, drv := placedWindow(t, image.Pt(50, 50), image.Pt(200, 100), widget.WindowOpts.CloseMode(tc.mode),
+			w, ui, drv := placedWindow(t, widget.NewContainer(), image.Pt(50, 50), image.Pt(200, 100), widget.WindowOpts.CloseMode(tc.mode),
 				widget.WindowOpts.ClosedHandler(func(*widget.WindowClosedEventArgs) { closed++ }))
 			drv.Press(tc.at)
 			is.True(ui.IsWindowOpen(w)) // a press alone
@@ -48,7 +48,7 @@ func TestWindow_ClosesOnAClick(t *testing.T) {
 func TestWindow_APressFromBeforeItOpenedKeepsItOpen(t *testing.T) {
 	is := is.New(t)
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.CloseMode(widget.WindowCloseClick))
+	w := widget.NewWindow(contents, widget.WindowOpts.CloseMode(widget.WindowCloseClick))
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
 	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
 	drv.Press(image.Pt(400, 400))
@@ -64,7 +64,7 @@ func TestWindow_APressFromBeforeItOpenedKeepsItOpen(t *testing.T) {
 // is hidden, closes nothing, then or once it shows again.
 func TestWindow_APressReleasedWhileHiddenKeepsItOpen(t *testing.T) {
 	is := is.New(t)
-	w, ui, drv := placedWindow(t, image.Pt(50, 50), image.Pt(200, 100), widget.WindowOpts.CloseMode(widget.WindowCloseClick))
+	w, ui, drv := placedWindow(t, widget.NewContainer(), image.Pt(50, 50), image.Pt(200, 100), widget.WindowOpts.CloseMode(widget.WindowCloseClick))
 	drv.Press(image.Pt(400, 400))
 	w.GetContainer().GetWidget().SetVisibility(widget.VisibilityHide)
 	drv.Release()

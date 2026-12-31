@@ -35,8 +35,7 @@ func TestDragAndDrop_FramesItsFocusedSource(t *testing.T) {
 		{name: "half seen through", opacity: 0.5, want: []color.RGBA{{0, 0, 0, 128}, {128, 128, 128, 128}}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			dnd := widget.NewDragAndDrop(append([]widget.DragAndDropOpt{
-				widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(widgetcatalog.Column(widgetcatalog.Line("Dragged"))))}, c.opts...)...)
+			dnd := widget.NewDragAndDrop(widgetcatalog.DragContents(widgetcatalog.Column(widgetcatalog.Line("Dragged"))), c.opts...)
 			source := widget.NewContainer(widget.ContainerOpts.Opacity(c.opacity),
 				widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40), widget.Opts.EnableDragAndDrop(dnd)))
 			root := widget.NewContainer() // no layout: the source stays where it is put

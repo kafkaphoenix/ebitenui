@@ -27,7 +27,7 @@ func newTextWindow() (*widget.Window, *widget.Text) {
 	label := widget.NewText(widget.TextOpts.TextLabel("Hello")) // no face or color of its own
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	contents.AddChild(label)
-	return widget.NewWindow(widget.WindowOpts.Contents(contents)), label
+	return widget.NewWindow(contents), label
 }
 
 // A window given the UI's theme before it is added can be measured to place
@@ -135,7 +135,7 @@ func TestUI_ThemeSwitchedLaidOutInItsFrame(t *testing.T) {
 			ui := &ebitenui.UI{Container: holder, PrimaryTheme: textTheme(color.White)}
 			if c.inWindow {
 				ui.Container = widget.NewContainer()
-				w := widget.NewWindow(widget.WindowOpts.Contents(holder))
+				w := widget.NewWindow(holder)
 				w.SetLocation(image.Rect(0, 0, 300, 200))
 				ui.AddWindow(w)
 			}
@@ -221,7 +221,7 @@ func TestUI_ThemeWindowBeforeTheFirstUpdate(t *testing.T) {
 	dark, light := themes.GetBasicDarkTheme(), themes.GetBasicLightTheme()
 	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer(), DarkTheme: dark, LightTheme: light}
 	ui.SetColorMode(func() ebiten.ColorMode { return ebiten.ColorModeDark })
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	w := widget.NewWindow(widget.NewContainer())
 	ui.ThemeWindow(w)
 	is.True(w.Contents.GetWidget().GetTheme() == dark)
 }

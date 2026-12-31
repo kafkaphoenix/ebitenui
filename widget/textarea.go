@@ -427,7 +427,7 @@ func (t *TextArea) initWidget() {
 	}
 	old := t.pane
 	t.pane = NewScrollPane(
-		ScrollPaneOpts.Content(&wrappedText{Text: t.text, area: t}),
+		&wrappedText{Text: t.text, area: t},
 		ScrollPaneOpts.ScrollContainerOpts(viewOpts...),
 		ScrollPaneOpts.SliderOpts(scrollbarOpts(t.computedParams.Slider)...),
 		ScrollPaneOpts.Spacing(*t.computedParams.ControlWidgetSpacing),

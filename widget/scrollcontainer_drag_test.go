@@ -31,7 +31,7 @@ func newDragScroll(rows []widget.PreferredSizeLocateableWidget, opts ...widget.S
 	}
 	content.AddChild(rows...)
 	ns := newNineSliceEmpty()
-	s := widget.NewScrollContainer(append(opts, widget.ScrollContainerOpts.Content(content), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))...)
+	s := widget.NewScrollContainer(content, append(opts, widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns, Mask: ns}))...)
 	s.SetLocation(img.Rect(0, 0, 50, 50))
 	inUI(s) // a drag takes the content's press over in its UI
 	render(s)

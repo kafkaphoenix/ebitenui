@@ -768,7 +768,7 @@ func (l *List) initWidget() {
 	}
 	old := l.pane
 	l.pane = NewScrollPane(
-		ScrollPaneOpts.Content(l.rows),
+		l.rows,
 		ScrollPaneOpts.ScrollContainerOpts(viewOpts...),
 		ScrollPaneOpts.SliderOpts(sliderOpts...),
 		ScrollPaneOpts.Spacing(*l.computedParams.ControlWidgetSpacing),

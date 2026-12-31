@@ -168,7 +168,7 @@ func TestUI_AWidgetShownAgainOpensOneContextMenu(t *testing.T) {
 	}
 	for name, tc := range map[string]func(ui *ebitenui.UI, root, page *widget.Container){
 		"window opened again": func(ui *ebitenui.UI, _, page *widget.Container) {
-			w := widget.NewWindow(widget.WindowOpts.Contents(page))
+			w := widget.NewWindow(page)
 			w.SetLocation(image.Rect(0, 0, 100, 100))
 			for range 3 {
 				ui.AddWindow(w)

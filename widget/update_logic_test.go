@@ -60,9 +60,8 @@ func TestWindow_DragsInUpdates(t *testing.T) {
 	is := is.New(t)
 	moves := 0
 	title := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 20)))
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100)))),
-		widget.WindowOpts.TitleBar(title, 20), widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(),
+	w := widget.NewWindow(widget.NewContainer(
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100))), widget.WindowOpts.TitleBar(title, 20), widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(),
 		widget.WindowOpts.Location(image.Rect(100, 100, 300, 220)),
 		widget.WindowOpts.MoveHandler(func(*widget.WindowChangedEventArgs) { moves++ }))
 	ui, drv := column(t)
@@ -115,8 +114,7 @@ func TestDisabled_HandedDownInTheUpdate(t *testing.T) {
 			clicks := 0
 			b := widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(80, 30)),
 				widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
-			sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(b),
-				widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))
+			sc := widget.NewScrollContainer(b, widget.ScrollContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 50)))
 			return sc, func() image.Point { return center(b.GetWidget().Rect) }, func() bool { return clicks > 0 }
 		}},
 	} {
@@ -223,9 +221,8 @@ func TestSlider_HandleStaysAsPressed(t *testing.T) {
 
 // resizeable returns a resizeable window of 200 by 120 at x, y.
 func resizeable(x, y int) *widget.Window {
-	return widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer(
-		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120)))),
-		widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(image.Rect(x, y, x+200, y+120)))
+	return widget.NewWindow(widget.NewContainer(
+		widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 120))), widget.WindowOpts.Resizeable(), widget.WindowOpts.Location(image.Rect(x, y, x+200, y+120)))
 }
 
 // A resizeable window dragged by its right edge grows wider, by its bottom

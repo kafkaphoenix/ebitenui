@@ -49,7 +49,7 @@ func TestUI_AWidgetNeverInAUIFiresIntoTheUIItJoins(t *testing.T) {
 		"as a window": func(top widget.Containerer) *ebitenui.UI {
 			ui, _ := buttonUI(image.Rect(0, 0, 10, 10))
 			ui.Update()
-			ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(top)))
+			ui.AddWindow(widget.NewWindow(top))
 			return ui
 		},
 		"as its container": func(top widget.Containerer) *ebitenui.UI { return &ebitenui.UI{Container: top} },

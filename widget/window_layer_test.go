@@ -18,7 +18,7 @@ func clickedWindow(clicks *[]string, name string, r img.Rectangle, contents []wi
 		widget.ButtonOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true})))
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.WidgetOpts(contents...))
 	c.AddChild(b)
-	return widget.NewWindow(append(opts, widget.WindowOpts.Contents(c), widget.WindowOpts.Location(r))...)
+	return widget.NewWindow(c, append(opts, widget.WindowOpts.Location(r))...)
 }
 
 // A click raises a window over the others of its draw layer, under the
@@ -138,9 +138,9 @@ func TestWindow_UnderTheContainer(t *testing.T) {
 		widget.ContainerOpts.WidgetOpts(append(takesDrops(&dropped, "box"), widget.Opts.MinSize(100, 40))...))
 	ui, drv := column(t, button, link, box)
 	ui.AddWindow(clickedWindow(&clicks, "window", img.Rect(0, 0, 300, 300), takesDrops(&dropped, "window"), widget.WindowOpts.DrawLayer(-1)))
-	dnd := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{}))
+	dnd := widget.NewDragAndDrop(&textDrag{})
 	source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40), widget.Opts.EnableDragAndDrop(dnd)))
-	ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(source), widget.WindowOpts.Location(img.Rect(400, 400, 500, 440))))
+	ui.AddWindow(widget.NewWindow(source, widget.WindowOpts.Location(img.Rect(400, 400, 500, 440))))
 	drv.Frames(1)
 
 	r := link.GetWidget().Rect

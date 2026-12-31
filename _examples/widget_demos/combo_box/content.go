@@ -32,15 +32,15 @@ func contentPage(buttonImage *widget.ButtonImage, face text.Face) *widget.Contai
 	}
 
 	combo = widget.NewComboButton(
+		// Any widget: here a panel of check boxes, which stays open while
+		// they are ticked, until a click outside it or on the button.
+		panel,
 		widget.ComboButtonOpts.ButtonOpts(
 			widget.ButtonOpts.Image(buttonImage),
 			widget.ButtonOpts.Text(filtersLabel(boxes), face, &widget.ButtonTextColor{Idle: color.White}),
 			widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(5)),
 			widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(260, 0)),
 		),
-		// Any widget: here a panel of check boxes, which stays open while
-		// they are ticked, until a click outside it or on the button.
-		widget.ComboButtonOpts.Content(panel),
 	)
 	c.AddChild(combo)
 	return c

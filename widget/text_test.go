@@ -429,7 +429,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	content.AddChild(newSimpleWidget(100, 200, nil), tw)
 	scroll := widget.NewScrollContainer(
-		widget.ScrollContainerOpts.Content(content),
+		content,
 		widget.ScrollContainerOpts.Image(emptyView()),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
@@ -482,7 +482,7 @@ func TestText_DrawsOutsideItsParent(t *testing.T) {
 
 	area := widget.NewText(widget.TextOpts.Text(strings.Repeat("a line\n", 40), loadFont(t), color.White))
 	scroll := widget.NewScrollContainer(
-		widget.ScrollContainerOpts.Content(area),
+		area,
 		widget.ScrollContainerOpts.Image(emptyView()),
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))

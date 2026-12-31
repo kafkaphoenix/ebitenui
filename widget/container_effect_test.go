@@ -124,7 +124,7 @@ func TestContainer_InvisibleKeepsNoBuffer(t *testing.T) {
 func TestWindow_SetOpacity(t *testing.T) {
 	is := is.New(t)
 
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	w := widget.NewWindow(widget.NewContainer())
 	w.SetOpacity(0.25)
 
 	c, ok := w.GetContainer().(*widget.Container)
@@ -188,7 +188,7 @@ func TestContainer_SetShader(t *testing.T) {
 	c.Render(screen)
 	is.Equal(child.drawnOn, screen)
 
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	w := widget.NewWindow(widget.NewContainer())
 	w.SetShader(shader)
 	wc, ok := w.GetContainer().(*widget.Container)
 	is.True(ok)

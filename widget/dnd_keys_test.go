@@ -298,7 +298,7 @@ func TestDragAndDrop_StartDragByKeys(t *testing.T) {
 func sourceOf(w widget.PreferredSizeLocateableWidget) (*widget.Container, func(ui *ebitenui.UI) bool) {
 	var window *widget.Window
 	c := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()), widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(100, 40),
-		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{})))))
+		widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(&textDrag{}))))
 	c.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window })
 	if w != nil {
 		c.AddChild(w)
@@ -319,7 +319,7 @@ func TestDragAndDrop_ActivatePicksUpTheFocusedSourceOrItsHolder(t *testing.T) {
 		{name: "a button that is a source", dragged: true, make: func(clicks *int) (widget.PreferredSizeLocateableWidget, widget.Focuser, func(*ebitenui.UI) bool) {
 			var window *widget.Window
 			b := newButton(widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { *clicks++ }), widget.ButtonOpts.WidgetOpts(
-				widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(&textDrag{})))))
+				widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(&textDrag{}))))
 			b.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { window = a.Window })
 			return b, b, func(ui *ebitenui.UI) bool { return window != nil && ui.IsWindowOpen(window) }
 		}},

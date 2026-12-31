@@ -47,10 +47,10 @@ func TestWidget_HeldByAnotherReachesItsUI(t *testing.T) {
 			return c
 		},
 		"scroll container's content": func(w widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
-			return widget.NewScrollContainer(widget.ScrollContainerOpts.Content(w))
+			return widget.NewScrollContainer(w)
 		},
 		"scroll pane's content": func(w widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
-			return widget.NewScrollPane(widget.ScrollPaneOpts.Content(w))
+			return widget.NewScrollPane(w)
 		},
 		"carousel's page": func(w widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
 			return widget.NewCarousel(widget.CarouselOpts.Pages(w))
@@ -67,7 +67,7 @@ func TestWidget_HeldByAnotherReachesItsUI(t *testing.T) {
 				widget.ListOpts.EntryRows(func() widget.PreferredSizeLocateableWidget { return w }, func(widget.PreferredSizeLocateableWidget, any) {}))
 		},
 		"combo button's content": func(w widget.PreferredSizeLocateableWidget) widget.PreferredSizeLocateableWidget {
-			c := widget.NewComboButton(widget.ComboButtonOpts.Content(w), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Text("combo", nil, nil)))
+			c := widget.NewComboButton(w, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.Text("combo", nil, nil)))
 			c.SetContentVisible(true)
 			return c
 		},

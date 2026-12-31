@@ -234,8 +234,7 @@ func (d *Dialog) build() {
 	if d.message != "" {
 		d.contents.AddChild(d.text(d.message, d.messageFace, d.messageColor))
 	}
-	contents := &dialogPanel{themedPanel: d.contents, dialog: d}
-	windowOpts := []WindowOpt{WindowOpts.Contents(contents), WindowOpts.Modal(), WindowOpts.Centered()}
+	windowOpts := []WindowOpt{WindowOpts.Modal(), WindowOpts.Centered()}
 	for i, label := range d.choices {
 		b := d.choiceButton(i, label)
 		d.buttons = append(d.buttons, b)
@@ -244,7 +243,7 @@ func (d *Dialog) build() {
 			windowOpts = append(windowOpts, WindowOpts.FocusOnOpen(b))
 		}
 	}
-	d.window = NewWindow(append(windowOpts, d.windowOpts...)...)
+	d.window = NewWindow(&dialogPanel{themedPanel: d.contents, dialog: d}, append(windowOpts, d.windowOpts...)...)
 }
 
 // dialogPanel is a dialog's contents in its window, taking Back for its

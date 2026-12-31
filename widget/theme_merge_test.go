@@ -96,8 +96,7 @@ func TestThemes_WidgetsLeaveTheirThemeAsItWas(t *testing.T) {
 				widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Disabled: nine}))
 		}},
 		{"list combo button", func() widget.PreferredSizeLocateableWidget {
-			return widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.EntryLabelFunc(label, label),
-				widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{Image: &widget.ButtonImage{Hover: nine}, TextColor: &widget.ButtonTextColor{Hover: red}}),
+			return widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}), widget.ListComboButtonOpts.ButtonParams(&widget.ButtonParams{Image: &widget.ButtonImage{Hover: nine}, TextColor: &widget.ButtonTextColor{Hover: red}}),
 				widget.ListComboButtonOpts.ListParams(&widget.ListParams{EntryColor: &widget.ListEntryColor{Selected: red},
 					Slider: &widget.SliderParams{TrackImage: &widget.SliderTrackImage{Hover: nine}}}))
 		}},
@@ -356,8 +355,8 @@ func TestThemes_ButtonLooksReachInnerButtonsWhole(t *testing.T) {
 	theme := themes.GetBasicDarkTheme()
 	look := *theme.ButtonTheme
 	look.TextPosition, look.GraphicPadding, look.AttentionColor = at, pad, red
-	combo := widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"a"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label), widget.ListComboButtonOpts.ButtonParams(&look))
+	combo := widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"a"}),
+		widget.ListComboButtonOpts.ButtonParams(&look))
 
 	icon, tabIcon := &widget.GraphicImage{Idle: ebiten.NewImage(4, 4)}, &widget.GraphicImage{Idle: ebiten.NewImage(4, 4)}
 	tabLook := *theme.TabbookTheme.TabButton

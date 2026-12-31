@@ -67,6 +67,11 @@ func listPage(buttonImage *widget.ButtonImage, face text.Face) *widget.Container
 // wide, its list opening width wide.
 func newComboBox(entries []any, buttonImage *widget.ButtonImage, face text.Face, width widget.ComboWidth) *widget.ListComboButton {
 	return widget.NewListComboButton(
+		// Define how the entry is displayed
+		func(e any) string {
+			// Button Label function
+			return "Button: " + e.(ListEntry).name
+		},
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.MaxContentHeight(150),
 		widget.ListComboButtonOpts.ContentWidth(width),
@@ -83,15 +88,10 @@ func newComboBox(entries []any, buttonImage *widget.ButtonImage, face text.Face,
 		widget.ListComboButtonOpts.ListParams(look.List(face)),
 
 		// Define how the entry is displayed
-		widget.ListComboButtonOpts.EntryLabelFunc(
-			func(e any) string {
-				// Button Label function
-				return "Button: " + e.(ListEntry).name
-			},
-			func(e any) string {
-				// List Label function
-				return e.(ListEntry).name
-			}),
+		widget.ListComboButtonOpts.ListEntryLabelFunc(func(e any) string {
+			// List Label function
+			return e.(ListEntry).name
+		}),
 		// Callback when a new entry is selected
 		widget.ListComboButtonOpts.EntrySelectedHandler(func(args *widget.ListComboButtonEntrySelectedEventArgs) {
 			fmt.Println("Selected Entry: ", args.Entry)

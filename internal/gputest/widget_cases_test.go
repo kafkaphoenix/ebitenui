@@ -336,8 +336,7 @@ var widgetCases = []widgetCase{
 		e.ui.SetFocusedWidget(fs[len(fs)-1])
 	}}}},
 	{widget: "ComboButton", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewComboButton(widget.ComboButtonOpts.Content(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two"))),
-			widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)))))
+		return e.add(widget.NewComboButton(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two")), widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Open"), widget.ButtonOpts.WidgetOpts(minSize(120, 30)))))
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Container", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widgetcatalog.Column(widgetcatalog.Line("One"), widgetcatalog.Line("Two")))
@@ -381,8 +380,7 @@ var widgetCases = []widgetCase{
 			widget.ListOpts.Pages(), widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(200, 200)))), 200)
 	}, states: []caseState{idle, hovered, focused, wheeled.allowing(2, 10)}}, // each notch turns a page: its number written anew, its rows' labels laid out anew (text/v2 allocates for each line it lays out)
 	{widget: "ListComboButton", make: func(e *caseEnv) widget.HasWidget {
-		return e.add(widget.NewListComboButton(widget.ListComboButtonOpts.Entries(widgetcatalog.Strings("Entry", 20)),
-			widget.ListComboButtonOpts.EntryLabelFunc(widgetcatalog.Label, widgetcatalog.Label)))
+		return e.add(widget.NewListComboButton(widgetcatalog.Label, widget.ListComboButtonOpts.Entries(widgetcatalog.Strings("Entry", 20))))
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Loading", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewLoading(widget.LoadingOpts.WidgetOpts(minSize(200, 8))))
@@ -417,7 +415,7 @@ var widgetCases = []widgetCase{
 		for i := range 30 {
 			c.AddChild(widgetcatalog.Line(fmt.Sprintf("Line %d", i)))
 		}
-		return e.addHigh(widget.NewScrollContainer(widget.ScrollContainerOpts.Content(c), widget.ScrollContainerOpts.DragToScroll(),
+		return e.addHigh(widget.NewScrollContainer(c, widget.ScrollContainerOpts.DragToScroll(),
 			widget.ScrollContainerOpts.WidgetOpts(minSize(200, 150))), 150)
 	}, states: []caseState{idle, hovered, dragged, keyedScroll}},
 	{widget: "ScrollPane", make: func(e *caseEnv) widget.HasWidget {
@@ -425,7 +423,7 @@ var widgetCases = []widgetCase{
 		for i := range 30 {
 			c.AddChild(widgetcatalog.Line(fmt.Sprintf("Line %d", i)))
 		}
-		return e.add(widget.NewScrollPane(widget.ScrollPaneOpts.Content(c), widget.ScrollPaneOpts.MaxHeight(150)))
+		return e.add(widget.NewScrollPane(c, widget.ScrollPaneOpts.MaxHeight(150)))
 	}, states: []caseState{idle, hovered, wheeled, keyedScroll}},
 	{widget: "SearchBar", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSearchBar(widget.SearchBarOpts.WidgetOpts(minSize(200, 30))))
@@ -433,9 +431,7 @@ var widgetCases = []widgetCase{
 	{widget: "SelectComboButton", make: func(e *caseEnv) widget.HasWidget {
 		list := widget.NewList(widget.ListOpts.Entries(widgetcatalog.Strings("Entry", 10)), widget.ListOpts.EntryLabelFunc(widgetcatalog.Label),
 			widget.ListOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(minSize(150, 150))))
-		return e.add(widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(widgetcatalog.Label),
-			widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.Content(list),
-				widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick"), widget.ButtonOpts.WidgetOpts(minSize(120, 30))))))
+		return e.add(widget.NewSelectComboButton(list, widgetcatalog.Label, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Pick"), widget.ButtonOpts.WidgetOpts(minSize(120, 30))))))
 	}, states: []caseState{idle, hovered, focused}},
 	{widget: "Slider", make: func(e *caseEnv) widget.HasWidget {
 		return e.add(widget.NewSlider(widget.SliderOpts.MinMax(0, 100), widget.SliderOpts.InitialCurrent(50), widget.SliderOpts.WidgetOpts(minSize(200, 20))))
@@ -530,7 +526,7 @@ var widgetCases = []widgetCase{
 			inUse: func(e *caseEnv) bool { return !shownAs[*widget.Toast](e).Showing() }}}},
 	{widget: "ToolTip", make: func(e *caseEnv) widget.HasWidget {
 		b := widget.NewButton(widget.ButtonOpts.TextLabel("Hover me"), widget.ButtonOpts.WidgetOpts(minSize(120, 30),
-			widget.Opts.ToolTip(widget.NewToolTip(widget.ToolTipOpts.Content(widgetcatalog.Column(widgetcatalog.Line("A tip"))), widget.ToolTipOpts.Delay(0)))))
+			widget.Opts.ToolTip(widget.NewToolTip(widgetcatalog.Column(widgetcatalog.Line("A tip")), widget.ToolTipOpts.Delay(0)))))
 		b.GetWidget().ToolTipEvent.AddHandler(func(a *widget.ToolTipEventArgs) { e.window = a.Window })
 		return e.add(b)
 	}, states: []caseState{hovered, {name: "tabbed", // shown for the focus Tab gives it
@@ -538,7 +534,7 @@ var widgetCases = []widgetCase{
 		inUse: func(e *caseEnv) bool { return e.window != nil && e.ui.IsWindowOpen(e.window) }}}},
 	{widget: "Window", make: func(e *caseEnv) widget.HasWidget {
 		contents := widgetcatalog.Column(widgetcatalog.Line("Inside"))
-		e.window = widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Title("Inventory"),
+		e.window = widget.NewWindow(contents, widget.WindowOpts.Title("Inventory"),
 			widget.WindowOpts.CloseButton(), widget.WindowOpts.MinimizeButton(), widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 			widget.WindowOpts.Draggable(), widget.WindowOpts.Location(image.Rect(300, 20, 500, 160)))
 		e.ui.AddWindow(e.window)
@@ -568,7 +564,7 @@ var widgetCases = []widgetCase{
 	{widget: "DragAndDrop", make: func(e *caseEnv) widget.HasWidget {
 		contents := widgetcatalog.Column(widgetcatalog.Line("Dragged"))
 		source := widget.NewContainer(widget.ContainerOpts.WidgetOpts(minSize(100, 60),
-			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(contents))))))
+			widget.Opts.EnableDragAndDrop(widget.NewDragAndDrop(widgetcatalog.DragContents(contents)))))
 		source.GetWidget().DragAndDropEvent.AddHandler(func(a *widget.DragAndDropEventArgs) { e.window = a.Window })
 		e.add(source)
 		for range 2 { // drop targets below it

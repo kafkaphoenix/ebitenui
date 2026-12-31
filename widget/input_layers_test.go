@@ -24,9 +24,9 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 	list := newList(t, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label))
 	raised := widget.NewContainer()
 	raised.AddChild(newButton(widget.ButtonOpts.WidgetOpts(widget.Opts.ElevateLayer(true))))
-	window := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Resizeable())
+	window := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Resizeable())
 	window.SetLocation(img.Rect(0, 0, 100, 100))
-	combo := newComboButton()
+	combo := newComboButton(newButton())
 	combo.SetContentVisible(true)
 	var state widget.UIState
 	layerers := []input.Layerer{list, newSlider(), raised, window, combo}
@@ -46,7 +46,7 @@ func TestInputLayers_SetUpWithoutAllocating(t *testing.T) {
 func TestWindow_LayerFollowsTheWindow(t *testing.T) {
 	is := is.New(t)
 
-	w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()))
+	w := widget.NewWindow(widget.NewContainer())
 	w.SetLocation(img.Rect(0, 0, 100, 100))
 	var layers input.Layers
 	setUp := func() { layers.Setup([]input.Layerer{w}) }
@@ -158,7 +158,7 @@ func TestInputLayers_WidgetOfAClosingWindowUnderAnother(t *testing.T) {
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
 	contents.AddChild(closer, tipped)
 	corner := img.Rect(-20, -20, 60, 60) // over (-1, -1)
-	under := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(corner))
+	under := widget.NewWindow(contents, widget.WindowOpts.Location(corner))
 	over := widget.NewWindow(filledBy(widget.NewContainer()), widget.WindowOpts.Location(corner), widget.WindowOpts.DrawLayer(1))
 	ui, drv := column(t)
 	closeUnder := ui.AddWindow(under)

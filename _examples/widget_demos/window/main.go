@@ -260,12 +260,10 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 	)
 	windowContainer.AddChild(wRL)
 
-	// Create the new window object. The window object is not tied to a container. Its location and
+	// Create the new window object, windowContainer its main contents. The window object is not tied to a container. Its location and
 	// size are set manually using the SetLocation method on the window and added to the UI with ui.AddWindow()
 	// Set the Button callback below to see how the window is added to the UI.
 	opts := []widget.WindowOpt{
-		// Set the main contents of the window
-		widget.WindowOpts.Contents(windowContainer),
 		// Set the window above everything else and block input elsewhere
 		// widget.WindowOpts.Modal(),
 		// Set how to close the window. WindowCloseClickOut will close the window when clicking anywhere
@@ -293,7 +291,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 	if titled {
 		// A title bar built from the title, with a minimize and a close button, in titleLook.
 		// Without icons given, the window draws its own once, in the title's color.
-		return widget.NewWindow(append(opts,
+		return widget.NewWindow(windowContainer, append(opts,
 			widget.WindowOpts.Title(label+" Title"),
 			widget.WindowOpts.MinimizeButton(),
 			widget.WindowOpts.CloseButton(),
@@ -325,7 +323,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 		})),
 	))
 	// Set the titlebar for the window (Optional)
-	return widget.NewWindow(append(opts, widget.WindowOpts.TitleBar(titleContainer, 25),
+	return widget.NewWindow(windowContainer, append(opts, widget.WindowOpts.TitleBar(titleContainer, 25),
 		// Told of each move as it is dragged, it keeps to a grid of 20 pixels.
 		widget.WindowOpts.DragHandler(func(args *widget.WindowDraggedEventArgs) {
 			r := args.Window.Location()
@@ -362,7 +360,7 @@ func createNote() *widget.Window {
 	)
 	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.\nA click outside closes it.", face, color.White)))
 	return widget.NewWindow(
-		widget.WindowOpts.Contents(contents),
+		contents,
 		widget.WindowOpts.Title("Window 4 Title"),
 		widget.WindowOpts.Params(titleLook(titleFace)),
 		widget.WindowOpts.Draggable(),

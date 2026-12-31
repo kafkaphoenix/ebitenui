@@ -50,7 +50,7 @@ func choicePage(buttonImage *widget.ButtonImage, face text.Face) *widget.Contain
 		))
 	}
 
-	sel = widget.NewSelectComboButton(
+	sel = widget.NewSelectComboButton(grid, func(e any) string { return "Color: " + e.(swatch).name },
 		widget.SelectComboButtonOpts.ComboButtonOpts(
 			widget.ComboButtonOpts.ButtonOpts(
 				widget.ButtonOpts.Image(buttonImage),
@@ -58,10 +58,7 @@ func choicePage(buttonImage *widget.ButtonImage, face text.Face) *widget.Contain
 				widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(5)),
 				widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(260, 0)),
 			),
-			widget.ComboButtonOpts.Content(grid),
 		),
-		// The button's label for the entry chosen.
-		widget.SelectComboButtonOpts.EntryLabelFunc(func(e any) string { return "Color: " + e.(swatch).name }),
 		widget.SelectComboButtonOpts.EntrySelectedHandler(func(args *widget.SelectComboButtonEntrySelectedEventArgs) {
 			was := "none"
 			if p, ok := args.PreviousEntry.(swatch); ok {

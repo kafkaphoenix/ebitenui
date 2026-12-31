@@ -52,10 +52,13 @@ type ComboButtonOptions struct {
 // ComboButtonOpts holds the options of NewComboButton.
 var ComboButtonOpts ComboButtonOptions
 
-// NewComboButton makes a combo button with the given options; Content and
-// ButtonOpts are required.
-func NewComboButton(opts ...ComboButtonOpt) *ComboButton {
-	c := &ComboButton{}
+// NewComboButton makes a combo button that opens content, with the given
+// options; ButtonOpts are required.
+func NewComboButton(content HasWidget, opts ...ComboButtonOpt) *ComboButton {
+	if content == nil {
+		panic("ComboButton: Content is required.")
+	}
+	c := &ComboButton{content: content}
 
 	for _, o := range opts {
 		o(c)
@@ -78,9 +81,6 @@ func (c *ComboButton) ContentVisible() bool {
 // Validate validates the button and the content; it panics without content
 // or without the button's options.
 func (c *ComboButton) Validate() {
-	if c.content == nil {
-		panic("ComboButton: Content is required.")
-	}
 	if len(c.buttonOpts) == 0 {
 		panic("ComboButton: ButtonOpts are required.")
 	}
@@ -95,13 +95,6 @@ func (c *ComboButton) Validate() {
 func (o ComboButtonOptions) ButtonOpts(opts ...ButtonOpt) ComboButtonOpt {
 	return func(c *ComboButton) {
 		c.buttonOpts = append(c.buttonOpts, opts...)
-	}
-}
-
-// Content sets the widget the combo button opens; it is required.
-func (o ComboButtonOptions) Content(c HasWidget) ComboButtonOpt {
-	return func(cb *ComboButton) {
-		cb.content = c
 	}
 }
 

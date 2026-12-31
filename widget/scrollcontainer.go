@@ -110,10 +110,14 @@ type ScrollContainerOptions struct {
 // ScrollContainerOpts holds the options of NewScrollContainer.
 var ScrollContainerOpts ScrollContainerOptions
 
-// NewScrollContainer makes a scroll container with the given options;
-// Content is required.
-func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
+// NewScrollContainer makes a scroll container showing content, with the
+// given options.
+func NewScrollContainer(content PreferredSizeLocateableWidget, opts ...ScrollContainerOpt) *ScrollContainer {
+	if content == nil {
+		panic("ScrollContainer: Content is required.")
+	}
 	s := &ScrollContainer{
+		content: content,
 		focusAt: -1,
 
 		renderBuf: image.NewMaskedRenderBuffer(),
@@ -136,9 +140,6 @@ func NewScrollContainer(opts ...ScrollContainerOpt) *ScrollContainer {
 // lists', and validates its content. It panics without content, or without
 // an Idle or Mask image.
 func (s *ScrollContainer) Validate() {
-	if s.content == nil {
-		panic("ScrollContainer: Content is required.")
-	}
 	// Without images of its own, a scroll container looks like its
 	// theme's lists.
 	s.image = s.definedImage
@@ -179,13 +180,6 @@ func (o ScrollContainerOptions) WidgetOpts(opts ...Opt) ScrollContainerOpt {
 func (o ScrollContainerOptions) Image(i *ScrollContainerImage) ScrollContainerOpt {
 	return func(s *ScrollContainer) {
 		s.definedImage = i
-	}
-}
-
-// Content sets the widget the scroll container shows; it is required.
-func (o ScrollContainerOptions) Content(c PreferredSizeLocateableWidget) ScrollContainerOpt {
-	return func(s *ScrollContainer) {
-		s.content = c
 	}
 }
 
@@ -669,9 +663,6 @@ func (s *ScrollContainer) createWidget() {
 	s.widget = NewWidget(append([]Opt{Opts.TrackHover(true)}, s.widgetOpts...)...)
 	s.widgetOpts = nil
 	s.widget.self = s
-	if s.content == nil { // required: Validate says so
-		return
-	}
 	s.content.GetWidget().setParent(s.widget) // in the container's UI before it is first validated
 	s.content.GetWidget().self = s.content
 }

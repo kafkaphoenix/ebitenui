@@ -137,7 +137,7 @@ func window(title string, canvas *widget.Canvas, at image.Rectangle) *widget.Win
 	canvas.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
 	contents.AddChild(canvas)
 	return widget.NewWindow(
-		widget.WindowOpts.Contents(contents),
+		contents,
 		widget.WindowOpts.Title(title),
 		widget.WindowOpts.Draggable(), widget.WindowOpts.Resizeable(),
 		widget.WindowOpts.MinSize(120, 120),

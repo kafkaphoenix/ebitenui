@@ -49,8 +49,7 @@ func TestFlipBook_ValidatesItsPage(t *testing.T) {
 
 	b := widget.NewButton(widget.ButtonOpts.TextLabel("Go"))
 	page := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
-	page.AddChild(b, widget.NewListComboButton(widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
-		widget.ListComboButtonOpts.EntryLabelFunc(label, label)))
+	page.AddChild(b, widget.NewListComboButton(label, widget.ListComboButtonOpts.Entries([]any{"first", "second"})))
 	f := widget.NewFlipBook()
 	f.SetPage(page)
 	ui, drv := column(t, f)

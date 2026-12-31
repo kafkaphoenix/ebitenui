@@ -45,7 +45,7 @@ func TestParts_InTheirWidgetsTree(t *testing.T) {
 	is.True(in.Text().GetWidget().Parent() == in.GetWidget())
 
 	content := widget.NewContainer()
-	sc := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(content))
+	sc := widget.NewScrollContainer(content)
 	w := sc.GetWidget() // built, as its first update builds it
 	is.True(content.GetWidget().Parent() == w)
 }

@@ -56,12 +56,11 @@ func TestWidgets_NameTheMissingPart(t *testing.T) {
 		{"checkbox set greyed", func() { widget.NewCheckbox(widget.CheckboxOpts.Image(box)).SetState(widget.Greyed) },
 			"Checkbox: only a tri-state checkbox can be Greyed."},
 		{"checklist", func() { widget.NewChecklist().Validate() }, "Checklist: Face is required."},
-		{"combo", func() { widget.NewComboButton().Validate() }, "ComboButton: Content is required."},
-		{"combo in a UI", func() { column(t, widget.NewComboButton()) }, "ComboButton: Content is required."},
-		{"combo button", func() { widget.NewComboButton(widget.ComboButtonOpts.Content(widget.NewContainer())).Validate() },
+		{"combo", func() { widget.NewComboButton(nil) }, "ComboButton: Content is required."},
+		{"combo button", func() { widget.NewComboButton(widget.NewContainer()).Validate() },
 			"ComboButton: ButtonOpts are required."},
 		{"container", func() { widget.NewContainer().AddChild(nil) }, "Container: cannot add a nil child."},
-		{"drag and drop", func() { widget.NewDragAndDrop().Validate() }, "DragAndDrop: ContentsCreator is required."},
+		{"drag and drop", func() { widget.NewDragAndDrop(nil) }, "DragAndDrop: ContentsCreator is required."},
 		{"graphic", func() { widget.NewGraphic().Validate() }, "Graphic: one of Image, ImageNineSlice, Images or GIF is required."},
 		{"graphic of two", func() {
 			widget.NewGraphic(widget.GraphicOpts.Image(ebiten.NewImage(1, 1)), widget.GraphicOpts.ImageNineSlice(ns)).Validate()
@@ -85,21 +84,19 @@ func TestWidgets_NameTheMissingPart(t *testing.T) {
 			widget.NewProgressBar(widget.ProgressBarOpts.TrackImage(&widget.ProgressBarImage{})).Validate()
 		},
 			"ProgressBar: TrackImage.Idle is required."},
-		{"scroll container", func() { widget.NewScrollContainer().Validate() }, "ScrollContainer: Content is required."},
-		{"scroll container in a UI", func() { column(t, widget.NewScrollContainer()) }, "ScrollContainer: Content is required."},
-		{"scroll pane", func() { widget.NewScrollPane().Validate() }, "ScrollPane: Content is required."},
-		{"scroll pane in a UI", func() { column(t, widget.NewScrollPane()) }, "ScrollPane: Content is required."},
+		{"scroll container", func() { widget.NewScrollContainer(nil) }, "ScrollContainer: Content is required."},
+		{"scroll pane", func() { widget.NewScrollPane(nil) }, "ScrollPane: Content is required."},
 		{"scroll container image", func() {
-			widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer())).Validate()
+			widget.NewScrollContainer(widget.NewContainer()).Validate()
 		},
 			"ScrollContainer: Image is required, given or in the theme's lists."},
 		{"scroll container idle", func() {
-			widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{})).Validate()
+			widget.NewScrollContainer(widget.NewContainer(), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{})).Validate()
 		}, "ScrollContainer: Image.Idle is required."},
 		{"scroll container mask", func() {
-			widget.NewScrollContainer(widget.ScrollContainerOpts.Content(widget.NewContainer()), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns})).Validate()
+			widget.NewScrollContainer(widget.NewContainer(), widget.ScrollContainerOpts.Image(&widget.ScrollContainerImage{Idle: ns})).Validate()
 		}, "ScrollContainer: Image.Mask is required."},
-		{"select combo", func() { widget.NewSelectComboButton().Validate() }, "SelectComboButton: EntryLabelFunc is required."},
+		{"select combo", func() { widget.NewSelectComboButton(widget.NewContainer(), nil) }, "SelectComboButton: label is required."},
 		{"tab book", func() { widget.NewTabBook().Validate() }, "TabBook: At least one tab is required."},
 		{"tab book text", func() { widget.NewTabBook(tabs).Validate() }, "TabBook: TabButtonText Color.Idle is required."},
 		{"tab book text idle", func() {
@@ -123,9 +120,9 @@ func TestWidgets_NameTheMissingPart(t *testing.T) {
 		{"text area face", func() { widget.NewTextArea(widget.TextAreaOpts.FontColor(color.White)).Validate() }, "TextArea: FontFace is required."},
 		{"text input", func() { widget.NewTextInput().Validate() }, "TextInput: Font Face is required."},
 		{"text input color", func() { widget.NewTextInput(widget.TextInputOpts.Face(face)).Validate() }, "TextInput: Color.Idle is required."},
-		{"tooltip", func() { widget.NewToolTip().Validate() }, "ToolTip: Contents is required."},
+		{"tooltip", func() { widget.NewToolTip(nil) }, "ToolTip: Contents is required."},
 		{"long press", func() { widget.NewWidget(widget.Opts.LongPressDuration(0)) }, "Widget: LongPressDuration must be positive."},
-		{"window", func() { widget.NewWindow().Validate() }, "Window: Contents is required."},
+		{"window", func() { widget.NewWindow(nil) }, "Window: Contents is required."},
 	} {
 		if got := try(c.make); got != c.want {
 			t.Errorf("%s: panicked with %v, want %q", c.name, got, c.want)

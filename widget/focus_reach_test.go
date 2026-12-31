@@ -26,11 +26,8 @@ func focusedOn(f widget.Focuser, w widget.HasWidget) bool {
 func TestComboButton_TakesTheFocus(t *testing.T) {
 	is := is.New(t)
 	inside := smallButton("inside")
-	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
-		widget.ComboButtonOpts.Content(inside))
-	s := widget.NewSelectComboButton(widget.SelectComboButtonOpts.EntryLabelFunc(label),
-		widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Size")),
-			widget.ComboButtonOpts.Content(smallButton("large"))))
+	b := widget.NewComboButton(inside, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")))
+	s := widget.NewSelectComboButton(smallButton("large"), label, widget.SelectComboButtonOpts.ComboButtonOpts(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Size"))))
 	before, after := smallButton("before"), smallButton("after")
 	ui, drv := column(t, before, b, s, after)
 	ui.SetFocusedWidget(before)
@@ -62,7 +59,7 @@ func TestComboButton_KeysOnlyWithTheFocus(t *testing.T) {
 		if !keys {
 			opts = append(opts, widget.ButtonOpts.DisableDefaultKeys())
 		}
-		b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(opts...), widget.ComboButtonOpts.Content(smallButton("inside")))
+		b := widget.NewComboButton(smallButton("inside"), widget.ComboButtonOpts.ButtonOpts(opts...))
 		other := smallButton("other")
 		ui, drv := column(t, other, b)
 		ui.SetFocusedWidget(other)
@@ -88,8 +85,7 @@ func TestComboButton_KeysOnlyWithTheFocus(t *testing.T) {
 func TestComboButton_ClosingTakesTheFocusOutOfTheContent(t *testing.T) {
 	is := is.New(t)
 	inside := smallButton("inside")
-	b := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")),
-		widget.ComboButtonOpts.Content(inside))
+	b := widget.NewComboButton(inside, widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.TextLabel("Filters")))
 	ui, drv := column(t, b)
 	b.SetContentVisible(true)
 	drv.Frames(1)
@@ -241,8 +237,7 @@ func TestScrollContainer_ScrollsToTheFocusedWidget(t *testing.T) {
 func TestScrollContainer_NestedViewsScrollToTheFocusedWidget(t *testing.T) {
 	is := is.New(t)
 	rowsContent, rows := paneRows(10)
-	inner := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(rowsContent),
-		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100})))
+	inner := widget.NewScrollContainer(rowsContent, widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100})))
 	tail := smallButton("tail")
 	outer := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	outer.AddChild(newBlock(200, 150), inner, tail) // 270 tall in a view of 100
@@ -284,7 +279,7 @@ func TestScrollContainer_NestedViewsScrollToTheFocusedWidget(t *testing.T) {
 func TestScrollPane_TheKeysFocusScrollsWhereThePanePutsIt(t *testing.T) {
 	is := is.New(t)
 	content, rows := paneRows(30)
-	pane := widget.NewScrollPane(widget.ScrollPaneOpts.Content(content), widget.ScrollPaneOpts.MaxHeight(100))
+	pane := widget.NewScrollPane(content, widget.ScrollPaneOpts.MaxHeight(100))
 	ui, drv := column(t, pane)
 	var told []float64
 	pane.View().ScrollMovedEvent.AddHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
@@ -305,8 +300,7 @@ func TestScrollPane_TheKeysFocusScrollsWhereThePanePutsIt(t *testing.T) {
 // outer one and keeps its own scroll.
 func TestScrollContainer_AFocusedViewInAViewKeepsItsScroll(t *testing.T) {
 	is := is.New(t)
-	inner := widget.NewScrollContainer(widget.ScrollContainerOpts.Content(newBlock(200, 300)),
-		widget.ScrollContainerOpts.Padding(widget.NewInsetsSimple(5)),
+	inner := widget.NewScrollContainer(newBlock(200, 300), widget.ScrollContainerOpts.Padding(widget.NewInsetsSimple(5)),
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 80})))
 	outer := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	outer.AddChild(newBlock(200, 150), inner)

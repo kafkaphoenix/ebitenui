@@ -125,7 +125,7 @@ func TestHover_TabWithoutATabLook(t *testing.T) {
 func TestHover_DragSourcesTakeThePointer(t *testing.T) {
 	is := is.New(t)
 	source := func(opts ...widget.Opt) *widget.Container {
-		d := widget.NewDragAndDrop(widget.DragAndDropOpts.ContentsCreator(widgetcatalog.DragContents(widgetcatalog.Column(widgetcatalog.Line("d")))))
+		d := widget.NewDragAndDrop(widgetcatalog.DragContents(widgetcatalog.Column(widgetcatalog.Line("d"))))
 		return widget.NewContainer(widget.ContainerOpts.WidgetOpts(append(opts, widget.Opts.MinSize(60, 40),
 			widget.Opts.EnableDragAndDrop(d))...))
 	}

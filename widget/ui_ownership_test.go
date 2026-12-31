@@ -68,7 +68,7 @@ func TestUIState_GoneFromTheUI(t *testing.T) {
 	screen := ebiten.NewImage(200, 200)
 	for name, put := range map[string]func(ui *ebitenui.UI, c *widget.Container) (out func()){
 		"a window closed": func(ui *ebitenui.UI, c *widget.Container) (out func()) {
-			return ui.AddWindow(widget.NewWindow(widget.WindowOpts.Contents(c), widget.WindowOpts.Location(img.Rect(0, 0, 100, 50))))
+			return ui.AddWindow(widget.NewWindow(c, widget.WindowOpts.Location(img.Rect(0, 0, 100, 50))))
 		},
 		"a container replaced": func(ui *ebitenui.UI, c *widget.Container) (out func()) {
 			ui.Container = c
@@ -142,7 +142,7 @@ func TestUITheme_FilledOutOfTheUI(t *testing.T) {
 		put func(ui *ebitenui.UI, filled *widget.Container) (out, back func())
 	}{
 		{"a window closed", func(ui *ebitenui.UI, filled *widget.Container) (out, back func()) {
-			w := widget.NewWindow(widget.WindowOpts.Contents(filled), widget.WindowOpts.Location(img.Rect(0, 0, 100, 50)))
+			w := widget.NewWindow(filled, widget.WindowOpts.Location(img.Rect(0, 0, 100, 50)))
 			ui.AddWindow(w)
 			return func() { w.Close() }, func() { ui.AddWindow(w) }
 		}},
@@ -278,7 +278,7 @@ func TestWidget_PressOfAClosedWindowClicksNothing(t *testing.T) {
 		widget.Opts.MouseButtonClickedHandler(func(*widget.MouseButtonClickedEventArgs) { clicks++ })))
 	contents := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewStackedLayout()))
 	contents.AddChild(closer, target)
-	w := widget.NewWindow(widget.WindowOpts.Contents(contents), widget.WindowOpts.Location(img.Rect(-20, -20, 60, 60))) // over (-1, -1)
+	w := widget.NewWindow(contents, widget.WindowOpts.Location(img.Rect(-20, -20, 60, 60))) // over (-1, -1)
 	ui, drv := column(t)
 	closeIt := ui.AddWindow(w)
 	drv.Frames(1)

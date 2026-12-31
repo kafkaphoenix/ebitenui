@@ -47,8 +47,7 @@ func TestWindow_FramesItsOwnFocusStop(t *testing.T) {
 		{"the theme's", nil, themed(red), []color.RGBA{black, white, black}, []color.RGBA{red}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			w := widget.NewWindow(append([]widget.WindowOpt{widget.WindowOpts.Contents(widget.NewContainer()),
-				widget.WindowOpts.Title("Map"), widget.WindowOpts.Draggable(),
+			w := widget.NewWindow(widget.NewContainer(), append([]widget.WindowOpt{widget.WindowOpts.Title("Map"), widget.WindowOpts.Draggable(),
 				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160))}, c.opts...)...)
 			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
 			ui.AddWindow(w)
@@ -110,7 +109,7 @@ func TestWindow_FocusFrameFadesAndHides(t *testing.T) {
 			func(a uint8) bool { return a == 0 }},
 	} {
 		t.Run(c.name, func(t *testing.T) {
-			w := widget.NewWindow(widget.WindowOpts.Contents(widget.NewContainer()), widget.WindowOpts.Title("Map"),
+			w := widget.NewWindow(widget.NewContainer(), widget.WindowOpts.Title("Map"),
 				widget.WindowOpts.Draggable(), widget.WindowOpts.Transition(fading),
 				widget.WindowOpts.Location(image.Rect(40, 40, 240, 160)))
 			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
