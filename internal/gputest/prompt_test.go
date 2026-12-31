@@ -71,7 +71,6 @@ type promptScreen struct {
 // prompt's draw if measure.
 func (s *promptScreen) frame(measure bool) (pixels promptPixels) {
 	gputest.Frame(func(screen *ebiten.Image) {
-		screen.Clear()
 		s.ui.Update()
 		s.ui.Draw(screen)
 		if a := testing.AllocsPerRun(1, func() { s.p.Render(screen) }); measure && (s.allocs < 0 || a < s.allocs) {
@@ -162,7 +161,6 @@ func TestPrompt_DrawsItsBackground(t *testing.T) {
 		var corner color.Color
 		for range 2 {
 			gputest.Frame(func(screen *ebiten.Image) {
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				corner = screen.At(22, 22) // in the padding
@@ -240,7 +238,6 @@ func TestPrompt_GamepadRingIsRound(t *testing.T) {
 	var shot [80][80]color.RGBA
 	frame := func() {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			for y := range 80 {

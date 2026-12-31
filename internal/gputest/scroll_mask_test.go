@@ -48,7 +48,6 @@ func TestScrollViewClipsAsItsMask(t *testing.T) {
 		for range 3 {
 			gputest.Frame(func(screen *ebiten.Image) {
 				view.ScrollTop = 0.37
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				w, h := screen.Bounds().Dx(), screen.Bounds().Dy()
@@ -88,7 +87,6 @@ func TestTextInputClipsItsText(t *testing.T) {
 		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 		for range 3 {
 			gputest.Frame(func(screen *ebiten.Image) {
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				w, h := screen.Bounds().Dx(), screen.Bounds().Dy()

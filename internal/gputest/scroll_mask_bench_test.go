@@ -40,7 +40,6 @@ func BenchmarkScrollViews(b *testing.B) {
 	}
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	frame := func(screen *ebiten.Image) {
-		screen.Clear()
 		ui.Update()
 		ui.Draw(screen)
 	}

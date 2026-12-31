@@ -31,7 +31,6 @@ func TestSlider_DrawsMarks(t *testing.T) {
 	label := false
 	for range 2 {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			mark = screen.At(108, 10) // the middle of the track: 8 + 100

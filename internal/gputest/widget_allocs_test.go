@@ -79,7 +79,6 @@ func caseAllocs(t *testing.T, c widgetCase, s caseState, cached bool) (upd, drw 
 	var w screenWatch
 	frame := func(i int) {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			u := allocs(e.ui.Update)
 			d := allocs(func() { e.ui.Draw(screen) })
 			if i < 0 {

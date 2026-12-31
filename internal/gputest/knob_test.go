@@ -27,7 +27,6 @@ func TestKnob_Draws(t *testing.T) {
 		allocs = -1
 		for i := range 12 {
 			gputest.Frame(func(screen *ebiten.Image) {
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				if a := testing.AllocsPerRun(1, func() { k.Render(screen) }); i >= 2 && (allocs < 0 || a < allocs) {

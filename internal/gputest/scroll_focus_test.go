@@ -38,7 +38,6 @@ func TestScrollContainer_DrawsItsFocusedImage(t *testing.T) {
 	// edge draws a frame and returns the color in the view's padding.
 	edge := func() (c color.RGBA) {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			c = gputest.RGBA(screen, 2, 50)
@@ -79,7 +78,6 @@ func TestScrollContainer_DisabledFades(t *testing.T) {
 	var got color.RGBA
 	for range 2 {
 		gputest.Frame(func(screen *ebiten.Image) {
-			screen.Clear()
 			ui.Update()
 			ui.Draw(screen)
 			got = gputest.RGBA(screen, 2, 50)

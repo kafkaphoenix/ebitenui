@@ -61,7 +61,6 @@ func TestColorPicker_FramesThePartHoldingTheFocus(t *testing.T) {
 			pixels := func() []color.RGBA {
 				got := make([]color.RGBA, len(c.at))
 				gputest.Frame(func(screen *ebiten.Image) {
-					screen.Clear()
 					ui.Update()
 					ui.Draw(screen)
 					origin := p.GetFocusers()[c.part].GetWidget().Rect.Min

@@ -185,7 +185,6 @@ func TestProgressBar_HoverLook(t *testing.T) {
 		got := make([]color.RGBA, len(points))
 		for range 2 {
 			gputest.Frame(func(screen *ebiten.Image) {
-				screen.Clear()
 				ui.Update()
 				ui.Draw(screen)
 				for i, pt := range points {

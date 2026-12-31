@@ -25,7 +25,6 @@ func inkOf(label string, overflow widget.TextOverflow, r image.Rectangle, pad wi
 	txt.SetLocation(r)
 	var ink image.Rectangle
 	gputest.Frame(func(screen *ebiten.Image) {
-		screen.Clear()
 		ui.Update()
 		ui.Draw(screen)
 		b := screen.Bounds()

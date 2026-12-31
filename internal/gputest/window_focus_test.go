@@ -83,7 +83,6 @@ func titlePixels(ui *ebitenui.UI, w *widget.Window, at []image.Point) []color.RG
 func framePixels(ui *ebitenui.UI, origin func() image.Point, at []image.Point) []color.RGBA {
 	got := make([]color.RGBA, len(at))
 	gputest.Frame(func(screen *ebiten.Image) {
-		screen.Clear()
 		ui.Update()
 		ui.Draw(screen)
 		o := origin()
