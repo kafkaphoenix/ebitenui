@@ -17,15 +17,16 @@ import (
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 )
 
-// Devices is a mouse, a keyboard, gamepads and a screen a test sets. The
-// input reads them in each update as it would Ebitengine.
+// Devices is a mouse, a keyboard, gamepads and a screen a test sets, which
+// report in each update what Ebitengine's would, to every UI given them and
+// to a game's own input.
 type Devices struct {
 	// Cursor is where the mouse pointer is; Mouse is each button held.
 	Cursor image.Point
 	Mouse  [ebiten.MouseButtonMax + 1]bool
 	// WheelX and WheelY are how far the wheel turns, in its units,
 	// ScrollX and ScrollY how far that scrolls, in pixels, and Chars the
-	// text typed, all by the next update only, which takes them.
+	// text typed, all by the next update only: AfterUpdate clears them.
 	WheelX, WheelY   float64
 	ScrollX, ScrollY float64
 	Chars            []rune
@@ -61,6 +62,14 @@ type Pad struct {
 	Nonstandard bool
 }
 
+// AfterUpdate ends an update: the wheel is still and nothing is typed until
+// the test turns it or types again. A Driver calls it after each; a test
+// that updates its UI by itself does once everything has read them.
+func (d *Devices) AfterUpdate() {
+	d.WheelX, d.WheelY, d.ScrollX, d.ScrollY = 0, 0, 0, 0
+	d.Chars = d.Chars[:0]
+}
+
 // UpdateComposer counts the tick and reports ComposerHandles.
 func (d *Devices) UpdateComposer(*textinput.Composer) (handled bool) {
 	d.ComposerUpdates++
@@ -80,26 +89,14 @@ func (d *Devices) IsMouseButtonPressed(b ebiten.MouseButton) bool { return d.Mou
 // CursorPosition returns Cursor.
 func (d *Devices) CursorPosition() (int, int) { return d.Cursor.X, d.Cursor.Y }
 
-// Wheel returns WheelX and WheelY, taking them.
-func (d *Devices) Wheel() (float64, float64) {
-	x, y := d.WheelX, d.WheelY
-	d.WheelX, d.WheelY = 0, 0
-	return x, y
-}
+// Wheel returns WheelX and WheelY.
+func (d *Devices) Wheel() (float64, float64) { return d.WheelX, d.WheelY }
 
-// ScrollDelta returns ScrollX and ScrollY, taking them.
-func (d *Devices) ScrollDelta() (float64, float64) {
-	x, y := d.ScrollX, d.ScrollY
-	d.ScrollX, d.ScrollY = 0, 0
-	return x, y
-}
+// ScrollDelta returns ScrollX and ScrollY.
+func (d *Devices) ScrollDelta() (float64, float64) { return d.ScrollX, d.ScrollY }
 
-// AppendInputChars appends Chars to chars, taking them.
-func (d *Devices) AppendInputChars(chars []rune) []rune {
-	chars = append(chars, d.Chars...)
-	d.Chars = d.Chars[:0]
-	return chars
-}
+// AppendInputChars appends Chars to chars.
+func (d *Devices) AppendInputChars(chars []rune) []rune { return append(chars, d.Chars...) }
 
 // IsKeyPressed reports whether Keys holds key k.
 func (d *Devices) IsKeyPressed(k ebiten.Key) bool { return d.Keys[k] }
@@ -122,6 +119,15 @@ func (d *Devices) IsStandardGamepadLayoutAvailable(id ebiten.GamepadID) bool {
 // false for a pad not connected or Nonstandard, as Ebitengine has it.
 func (d *Devices) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.StandardGamepadButton) bool {
 	return d.IsStandardGamepadLayoutAvailable(id) && d.Pads[id].Buttons[b]
+}
+
+// StandardGamepadButtonValue returns how far down pad id's button b is: 1
+// held, 0 not, as for a pad not connected or Nonstandard.
+func (d *Devices) StandardGamepadButtonValue(id ebiten.GamepadID, b ebiten.StandardGamepadButton) float64 {
+	if d.IsStandardGamepadButtonPressed(id, b) {
+		return 1
+	}
+	return 0
 }
 
 // StandardGamepadAxisValue returns where pad id's axis a is; 0 for a pad

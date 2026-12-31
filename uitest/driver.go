@@ -49,6 +49,7 @@ func (d *Driver) Resize(width, height int) {
 func (d *Driver) Frames(n int) {
 	for range n {
 		d.update()
+		d.AfterUpdate()
 		d.draw(d.screen)
 	}
 }
