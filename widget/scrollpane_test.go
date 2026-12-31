@@ -12,6 +12,7 @@ import (
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
+	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
 )
 
@@ -28,9 +29,17 @@ func paneRows(n int) (*widget.Container, []*widget.Button) {
 }
 
 // showPane shows a pane over content, its view at most 200 pixels tall, in
-// the dark theme on a 640 by 480 screen, with more options, and draws two
-// frames of it.
+// the dark theme on a 640 by 480 screen, with more options, and draws a
+// frame of it.
 func showPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollPaneOpt) (*widget.ScrollPane, *uitest.Driver) {
+	t.Helper()
+	pane, drv := paneUI(t, content, opts...)
+	drv.Frames(1)
+	return pane, drv
+}
+
+// paneUI returns showPane's pane and its driver, no frame drawn yet.
+func paneUI(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...widget.ScrollPaneOpt) (*widget.ScrollPane, *uitest.Driver) {
 	t.Helper()
 	pane := widget.NewScrollPane(append([]widget.ScrollPaneOpt{
 		widget.ScrollPaneOpts.Content(content),
@@ -44,9 +53,26 @@ func showPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts .
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(pane)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
-	drv.Frames(2)
-	return pane, drv
+	return pane, uitest.New(t, 640, 480, ui.Update, ui.Draw)
+}
+
+// A pane shows its scrollbar beside the view from its first frame while
+// the content overflows it: fitted as the pane is placed, before it draws.
+func TestScrollPane_BarFromTheFirstFrame(t *testing.T) {
+	is := is.New(t)
+	var (
+		pane *widget.ScrollPane
+		bar  image.Rectangle // the scrollbar's, shown, as the content drew
+	)
+	content := &recordingWidget{simpleWidget: newSimpleWidget(100, 500, nil), drew: func() {
+		if w := pane.VerticalScrollbar().GetWidget(); w.IsVisible() {
+			bar = w.Rect
+		}
+	}}
+	pane, drv := paneUI(t, content)
+	drv.Frames(1)
+	is.True(!bar.Empty() && bar.Min.X >= pane.View().ViewRect().Max.X) // beside the view
+	is.True(!relayoutAsked(pane)())                                    // for good: the next frame lays nothing out
 }
 
 // Content taller than the cap shows in a view the cap's height, with the
@@ -91,12 +117,12 @@ func TestScrollPane_WheelAndScrollbar(t *testing.T) {
 
 	drv.Cursor = center(view)
 	drv.WheelY, drv.ScrollY = -1, -40 // a notch down, 40 pixels
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(pane.View().ScrollTop, 40.0/400)      // 40 of the 400 pixels below the view
 	is.Equal(pane.VerticalScrollbar().Current, 40) // the bar with it
 
 	drv.WheelY = -1 // a notch from a wheel that gives no pixels
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(pane.VerticalScrollbar().Current, 40+66) // a third of the view, the rest of a pixel waiting
 
 	bar, handle := pane.VerticalScrollbar().GetWidget().Rect, pane.VerticalScrollbar().Handle().GetWidget().Rect
@@ -105,7 +131,7 @@ func TestScrollPane_WheelAndScrollbar(t *testing.T) {
 	is.Equal(pane.VerticalScrollbar().Current, 40+66+200) // a view down
 
 	pane.VerticalScrollbar().Current = pane.VerticalScrollbar().Max
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(pane.View().ScrollTop, 1.0)                                    // at the end
 	is.Equal(rows[29].GetWidget().Rect.Max.Y, pane.View().ViewRect().Max.Y) // the last row at the view's bottom
 }
@@ -142,21 +168,21 @@ func TestScrollPane_FollowsTheFocus(t *testing.T) {
 	pane, drv := showPane(t, long)
 
 	rows[20].Focus(true)
-	drv.Frames(2)
+	drv.Frames(1)
 	view, row := pane.View().ViewRect(), rows[20].GetWidget().Rect
 	is.Equal(row.Min.Y-view.Min.Y, (view.Dy()-row.Dy())/2)                         // halfway down
 	is.Equal(pane.VerticalScrollbar().Current, int(pane.View().ScrollTop*400+0.5)) // the bar with it
 
 	pane.VerticalScrollbar().Current = 0
-	drv.Frames(2)
+	drv.Frames(1)
 	rows[20].Focus(false)
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(pane.View().ScrollTop, 0.0) // left at the top
 
 	other, others := paneRows(30)
 	atTop, drv := showPane(t, other, widget.ScrollPaneOpts.FocusAt(0))
 	others[20].Focus(true)
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(others[20].GetWidget().Rect.Min.Y, atTop.View().ViewRect().Min.Y) // at the top
 }
 
@@ -168,7 +194,7 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	long, rows := paneRows(30)
 	pane, drv := showPane(t, long)
 	pane.SetMaxHeight(300)
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(pane.View().ViewRect().Dy(), 300)  // the new cap
 	is.Equal(pane.VerticalScrollbar().Max, 300) // the 600 pixels' 300 below the view
 	s := stateOf(pane)
@@ -176,21 +202,24 @@ func TestScrollPane_FitsAgain(t *testing.T) {
 	is.Equal(len(s.Relayouts()), 0) // the same
 
 	pane.VerticalScrollbar().Current = 200
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(pane.View().ScrollTop > 0) // scrolled
 
 	for _, r := range rows[5:] {
 		long.RemoveChild(r)
 	}
-	drv.Frames(3)
-	is.Equal(pane.View().ScrollTop, 0.0)                                   // back at the top
-	is.True(!pane.VerticalScrollbar().GetWidget().IsVisible())             // the bar hidden
+	drv.Frames(1)
+	is.Equal(pane.View().ScrollTop, 0.0)                       // back at the top
+	is.True(!pane.VerticalScrollbar().GetWidget().IsVisible()) // the bar hidden
+	pane.VerticalScrollbar().Current = 5
+	pane.Render(ebiten.NewImage(640, 480))
+	is.Equal(pane.View().ScrollTop, 0.0)                                   // moved with nothing to scroll, it scrolls nothing
 	is.Equal(rows[0].GetWidget().Rect.Min.Y, pane.View().ViewRect().Min.Y) // the first row at the top
 
 	for _, r := range rows[5:] {
 		long.AddChild(r)
 	}
-	drv.Frames(3)
+	drv.Frames(1)
 	is.True(pane.VerticalScrollbar().GetWidget().IsVisible()) // the bar back
 }
 
@@ -214,14 +243,14 @@ func TestScrollPane_ReflowTakesTheRoom(t *testing.T) {
 		more[i] = widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20)))
 		column.AddChild(more[i])
 	}
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(bar.IsVisible())
 	is.Equal(view.Rect.Dx(), 640-6-bar.Rect.Dx()) // given back
 	is.Equal(under.Rect.Min.Y, view.Rect.Max.Y+6)
 	for _, b := range more { // fitting again
 		column.RemoveChild(b)
 	}
-	drv.Frames(2)
+	drv.Frames(1)
 	is.True(!bar.IsVisible())
 	is.Equal(view.Rect.Dx(), 640)
 	is.Equal([3]int{under.Rect.Min.X, under.Rect.Dx(), under.Rect.Min.Y}, [3]int{0, 640, view.Rect.Max.Y + 6})

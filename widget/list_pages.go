@@ -1,6 +1,7 @@
 package widget
 
 import (
+	"slices"
 	"strconv"
 
 	"github.com/ebitenui/ebitenui/event"
@@ -121,7 +122,9 @@ func (l *List) pageByWheel(a *ScrolledEventArgs) {
 // fitPages splits the entries into pages again as they changed or the
 // view's height did: by the view's height with the bar showing, and as one
 // page once they fit it with the bar's room back, so the bar comes and goes
-// without flickering. It shows the page as it stays, or the last.
+// without flickering. Split otherwise, it shows the page as it stays, or
+// the last; split the same, as when the bar takes its room, the page shown
+// is right already.
 func (l *List) fitPages() {
 	p := &l.pages
 	if !p.on || l.pane == nil {
@@ -142,20 +145,23 @@ func (l *List) fitPages() {
 	if p.shown {
 		bar = p.bar.GetWidget().Rect.Dy()
 	}
+	var starts []int // none for one page, all of them
 	switch {
-	case p.shown && total <= h+bar, !p.shown && total <= h:
-		p.starts = nil // one page: all of them
-	case p.shown:
-		p.starts = split(heights, h)
-	default:
-		p.starts = split(heights, h-bar) // the bar about to take its room
+	case p.shown && total > h+bar:
+		starts = split(heights, h)
+	case !p.shown && total > h:
+		starts = split(heights, h-bar) // the bar about to take its room
 	}
-	l.showPage()
+	if !slices.Equal(starts, p.starts) {
+		p.starts = starts
+		l.showPage()
+	}
 	if shown := len(p.starts) > 1; shown != p.shown {
 		p.shown = shown
 		rows, visible := []bool{true}, VisibilityNone
 		if shown {
 			rows, visible = []bool{true, false}, VisibilityShow
+			p.bar.PreferredSize() // its number told to the layout asked here, not asking another
 		}
 		p.bar.GetWidget().SetVisibility(visible)
 		GridLayoutOpts.Stretch([]bool{true}, rows)(l.grid) // the hidden bar leaves the grid

@@ -19,6 +19,16 @@ import (
 // at y = 13n.
 func paneInput(t *testing.T, s string, w, h int) (*widget.TextInput, *uitest.Driver) {
 	t.Helper()
+	ti, ui := paneInputUI(s, w, h)
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	ti.Focus(true)
+	drv.Frames(1)
+	return ti, drv
+}
+
+// paneInputUI returns paneInput's input and its UI, no frame drawn yet.
+func paneInputUI(s string, w, h int) (*widget.TextInput, *ebitenui.UI) {
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	ti := widget.NewTextInput(widget.TextInputOpts.Face(&face), widget.TextInputOpts.Multiline(true),
 		widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White, Disabled: color.White, Caret: color.White}))
@@ -26,12 +36,7 @@ func paneInput(t *testing.T, s string, w, h int) (*widget.TextInput, *uitest.Dri
 	root := widget.NewContainer() // no layout: the input stays where it is put
 	root.AddChild(ti)
 	ti.SetLocation(image.Rect(0, 0, w, h))
-	ui := &ebitenui.UI{Container: root}
-	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
-	drv.Frames(1)
-	ti.Focus(true)
-	drv.Frames(1)
-	return ti, drv
+	return ti, &ebitenui.UI{Container: root}
 }
 
 // A multiline input scrolls in a scroll pane: its scrollbar shows while
@@ -44,17 +49,16 @@ func TestTextInput_MultilineScrollsInAPane(t *testing.T) {
 	is.True(!bar.IsVisible())
 	is.Equal(ti.Pane().View().ViewRect().Dx(), 100) // the bar's room the text's
 
-	ti.SetText("1\n2\n3\n4\n5")
-	ti.SetCursorPosition(9)
-	drv.Frames(2)
-	is.True(bar.IsVisible())
-	is.Equal(ti.CaretRect().Min.Y, 13)       // the last line, at the bottom
 	ti.SetText("1\n2\n3\n4\nabcdefghijklmn") // 98 pixels: wider than the view beside the bar
-	drv.Frames(2)
+	ti.SetCursorPosition(22)
+	drv.Frames(1) // in the frame they overflow
+	is.True(bar.IsVisible() && !bar.Rect.Empty())
 	is.Equal(ti.WrappedLines()[4:], []string{"abcdefghijkl", "mn"})
+	is.Equal(ti.CaretRect().Min.Y, 13) // the last line, at the bottom
+	is.Equal(ti.Pane().VerticalScrollbar().Current, 6*13-26)
 	ti.SetText("1\n2\n3\n4\n5")
 	ti.SetCursorPosition(9)
-	drv.Frames(2)
+	drv.Frames(1)
 
 	drv.Cursor = image.Pt(20, 10)
 	drv.Wheel(0, 3) // up
@@ -63,11 +67,29 @@ func TestTextInput_MultilineScrollsInAPane(t *testing.T) {
 	is.True(ti.CaretRect().Min.Y > 13) // scrolled out of view, below it
 	scrolled := ti.CaretRect().Min.Y
 	ti.Validate() // as on a change of theme: scrolled as it was
-	drv.Frames(2)
+	drv.Frames(1)
 	is.Equal(ti.CaretRect().Min.Y, scrolled)
 	ti.SetCursorPosition(8) // moved
 	drv.Frames(1)
 	is.Equal(ti.CaretRect().Min.Y, 13) // in view again
+}
+
+// Lines set between the update and the draw, as by a handler, show their
+// scrollbar in that draw, wrapped beside it and scrolled to the caret.
+func TestTextInput_MultilineSetBeforeTheDraw(t *testing.T) {
+	is := is.New(t)
+	ti, ui := paneInputUI("1\n2", 100, 26)
+	drv, change := changer(t, ui)
+	drv.Frames(1)
+	ti.Focus(true)
+	drv.Frames(3) // idle: the UI has nothing left to lay out
+	change(func() {
+		ti.SetText("abcdefghijklmn\n2\n3\n4\n5") // the first line too wide beside the bar
+		ti.SetCursorPosition(19)                 // before the 4
+	})
+	is.True(ti.Pane().VerticalScrollbar().GetWidget().IsVisible())
+	is.Equal(ti.WrappedLines(), []string{"abcdefghijkl", "mn", "2", "3", "4", "5"})
+	is.Equal(ti.CaretRect().Min.Y, 13) // its line at the view's bottom
 }
 
 // A press on a multiline input's scrollbar scrolls; it moves no caret and
@@ -76,7 +98,7 @@ func TestTextInput_MultilineScrollbarPress(t *testing.T) {
 	is := is.New(t)
 	ti, drv := paneInput(t, "1\n2\n3\n4\n5\n6\n7\n8", 100, 26)
 	ti.SetCursorPosition(0)
-	drv.Frames(2)
+	drv.Frames(1)
 	view := ti.Pane().View()
 	r := ti.Pane().VerticalScrollbar().GetWidget().Rect
 	is.True(!r.Empty())

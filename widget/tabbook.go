@@ -350,11 +350,12 @@ func (t *TabBook) GetFocusers() []Focuser {
 	return t.container.GetFocusers()
 }
 
-// Render draws the tab book's buttons, enabled as their tabs are, and the
-// page shown.
+// Render draws the tab book's buttons, enabled as their tabs are, in their
+// strip fitted to them, and the page shown.
 func (t *TabBook) Render(screen *ebiten.Image) {
 	t.init.Do()
 	t.enableButtons()
+	t.fitStrip()
 	t.container.Render(screen)
 }
 
@@ -371,7 +372,6 @@ func (t *TabBook) Update(updObj *UpdateObject) {
 			t.turn(1)
 		}
 	}
-	t.fitStrip()
 }
 
 // enableButtons enables each tab's button as its tab is, as the tab book

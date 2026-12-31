@@ -1,6 +1,7 @@
 package widget_test
 
 import (
+	"image"
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
@@ -102,6 +103,62 @@ func TestComboButton_ContentDrawsOnTopInItsUI(t *testing.T) {
 	other.Update()
 	other.Draw(screen)
 	is.True(content.drawnOn == nil) // not in another UI's draw
+}
+
+// A combo button's content fits its look to its place in the frame it
+// opens, and in the frame it changes: a paged list draws its first page and
+// the bar under it, not every entry a frame before.
+func TestComboButton_ContentFitsAsItOpens(t *testing.T) {
+	is := is.New(t)
+	var (
+		l     *widget.List
+		drawn []any
+		bar   bool // the bar shown, as the entries drew
+	)
+	l = widget.NewList(widget.ListOpts.Entries(ints(10)), widget.ListOpts.EntryTextPadding(&widget.Insets{}),
+		widget.ListOpts.Pages(), seenEntries(func(e any) {
+			drawn, bar = append(drawn, e), l.PageBar().GetWidget().IsVisible()
+		}))
+	c := widget.NewComboButton(widget.ComboButtonOpts.ButtonOpts(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(100, 20))),
+		widget.ComboButtonOpts.Content(l), widget.ComboButtonOpts.MaxContentHeight(140))
+	_, drv := column(t, c)
+
+	c.SetContentVisible(true)
+	drv.Frames(1)
+	is.True(bar)
+	is.Equal(drawn, l.ShownEntries()) // its first page
+	is.True(len(drawn) < 10)
+
+	drawn = nil
+	l.SetEntries(ints(2)) // they fit
+	drv.Frames(1)
+	is.True(!bar)
+	is.Equal(drawn, ints(2))
+}
+
+// UI.Layout places the open content of a combo button of each kind under
+// its button, where Draw puts it.
+func TestComboButtons_LayoutPlacesTheOpenContent(t *testing.T) {
+	is := is.New(t)
+	own, picks := newComboButton(), newSelectComboButton(t)
+	list := newListComboButton(t, widget.ListComboButtonOpts.Entries([]any{"first", "second"}),
+		widget.ListComboButtonOpts.EntryLabelFunc(label, label))
+	ui, drv := column(t, own, picks, list)
+	own.SetContentVisible(true)
+	picks.SetContentVisible(true)
+	list.SetContentVisible(true)
+
+	ui.Layout(640, 480)
+	combos := []*widget.ComboButton{own, picks.Button(), list.Button().Button()}
+	laidOut := make([]image.Rectangle, len(combos))
+	for i, c := range combos {
+		laidOut[i] = c.Content().GetWidget().Rect
+		is.True(!laidOut[i].Empty() && laidOut[i].Min.Y >= c.GetWidget().Rect.Max.Y)
+	}
+	drv.Frames(1)
+	for i, c := range combos {
+		is.Equal(c.Content().GetWidget().Rect, laidOut[i])
+	}
 }
 
 // An open combo button's content is in its UI: drawn in the UI's theme,

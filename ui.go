@@ -412,11 +412,11 @@ func (u *UI) Draw(screen *ebiten.Image) {
 // Layout lays the interface out on a screen width by height pixels, as
 // Draw does before it draws, without drawing: after it, every widget in
 // its containers, scroll containers, lists, tab books, flip books, text
-// areas and windows, and in widgets of the game's that place children
-// (widget.ChildPlacer), is where it will show. A game places things by
-// them before the first frame, or right after a change rather than a frame
-// later. A widget's own parts, a button's text, are placed as it draws.
-// Draw lays out again only what changed since.
+// areas, open combo buttons and windows, and in widgets of the game's that
+// place children (widget.ChildPlacer), is where it will show. A game places
+// things by them before the first frame, or right after a change rather
+// than a frame later. A widget's own parts, a button's text, are placed as
+// it draws. Draw lays out again only what changed since.
 func (u *UI) Layout(width, height int) {
 	u.setTheme()
 	u.relayout()

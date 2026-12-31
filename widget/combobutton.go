@@ -198,7 +198,7 @@ func (c *ComboButton) Render(screen *ebiten.Image) {
 	c.button.Render(screen)
 
 	if c.content != nil && c.contentVisible {
-		c.relayoutContent()
+		c.PlaceChildren() // opening it asks the UI for no layout
 
 		r, ok := c.content.(Renderer)
 		if !ok {
