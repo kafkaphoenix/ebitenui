@@ -46,46 +46,46 @@ type Widget struct {
 	visibility Visibility
 
 	// CursorEnterEvent fires an event with *CursorEnterEventArgs when the cursor enters the widget's Rect.
-	CursorEnterEvent *event.Event
+	CursorEnterEvent event.Event[CursorEnterEventArgs]
 
 	// CursorMoveEvent fires an event with *CursorMoveEventArgs when the cursor moves within the widget's Rect.
-	CursorMoveEvent *event.Event
+	CursorMoveEvent event.Event[CursorMoveEventArgs]
 
 	// CursorExitEvent fires an event with *CursorExitEventArgs when the cursor exits the widget's Rect.
-	CursorExitEvent *event.Event
+	CursorExitEvent event.Event[CursorExitEventArgs]
 
 	// MouseButtonPressedEvent fires an event with *MouseButtonPressedEventArgs when a mouse button is pressed
 	// while the cursor is inside the widget's Rect.
-	MouseButtonPressedEvent *event.Event
+	MouseButtonPressedEvent event.Event[MouseButtonPressedEventArgs]
 
 	// MouseButtonPressedEvent fires an event with *MouseButtonPressedEventArgs when a mouse button is pressed
 	// while the cursor is inside the widget's Rect.
-	MouseButtonLongPressedEvent *event.Event
+	MouseButtonLongPressedEvent event.Event[MouseButtonLongPressedEventArgs]
 
 	// MouseButtonReleasedEvent fires an event with *MouseButtonReleasedEventArgs when a mouse button
 	// pressed on the widget is released, on it or not (Inside).
-	MouseButtonReleasedEvent *event.Event
+	MouseButtonReleasedEvent event.Event[MouseButtonReleasedEventArgs]
 
 	// MouseButtonClickedEvent fires an event with *MouseButtonClickedEventArgs when a mouse button is pressed and released
 	// while the cursor is inside the widget's Rect.
-	MouseButtonClickedEvent *event.Event
+	MouseButtonClickedEvent event.Event[MouseButtonClickedEventArgs]
 
 	// MouseButtonDoubleClickedEvent fires an event with
 	// *MouseButtonDoubleClickedEventArgs on the second of two clicks of a
 	// button close in time and place (DoubleClick).
-	MouseButtonDoubleClickedEvent *event.Event
+	MouseButtonDoubleClickedEvent event.Event[MouseButtonDoubleClickedEventArgs]
 
 	// ScrolledEvent fires an event with *ScrolledEventArgs when the mouse wheel is scrolled while
 	// the cursor is inside the widget's Rect.
-	ScrolledEvent *event.Event
+	ScrolledEvent event.Event[ScrolledEventArgs]
 
-	FocusEvent *event.Event
+	FocusEvent event.Event[FocusEventArgs]
 
-	ContextMenuEvent *event.Event
+	ContextMenuEvent event.Event[ContextMenuEventArgs]
 
-	ToolTipEvent *event.Event
+	ToolTipEvent event.Event[ToolTipEventArgs]
 
-	DragAndDropEvent *event.Event
+	DragAndDropEvent event.Event[DragAndDropEventArgs]
 
 	// OnUpdate is called with the widget each update, shown or hidden,
 	// enabled or not.
@@ -120,9 +120,10 @@ type Widget struct {
 	minTold                  image.Point // MinWidth and MinHeight as a layout last measured them (minSize)
 	minToldOnce              bool        // whether a layout measured them
 	lastUpdateCursorPosition image.Point
-	pressedAt                uint64                     // the UI's press cancels when the left button went down on it
-	updated                  uint64                     // the UI's update it last ran in
-	forwards                 [4]event.RemoveHandlerFunc // its container's handlers passing its events on, while it is in it
+	pressedAt                uint64  // the UI's press cancels when the left button went down on it
+	updated                  uint64  // the UI's update it last ran in
+	passTo                   *Widget // the widget holding it, while it does: its events that reach the UI are this one's too (passEventsTo)
+	keepsFocus               bool    // but for its focus events (passEventsButFocusTo)
 	inputLayer               *input.Layer
 	raisedLayer              input.Layer // the layer ElevateLayer raises it to, kept from frame to frame
 	focusable                Focuser
@@ -476,30 +477,6 @@ type CanDropFunc func(args *DragAndDropDroppedEventArgs) bool
 // DropFunc takes a drag dropped on a drop target (Opts.Dropped).
 type DropFunc func(args *DragAndDropDroppedEventArgs)
 
-// CursorEnterHandlerFunc is a function that handles cursor enter events.
-type CursorEnterHandlerFunc func(args *CursorEnterEventArgs)
-
-// CursorMoveHandlerFunc is a function that handles cursor move events.
-type CursorMoveHandlerFunc func(args *CursorMoveEventArgs)
-
-// CursorExitHandlerFunc is a function that handles cursor exit events.
-type CursorExitHandlerFunc func(args *CursorExitEventArgs)
-
-// MouseButtonPressedHandlerFunc is a function that handles mouse button press events.
-type MouseButtonPressedHandlerFunc func(args *MouseButtonPressedEventArgs)
-
-// MouseButtonLongPressedHandlerFunc is a function that handles mouse button long press events (500ms).
-type MouseButtonLongPressedHandlerFunc func(args *MouseButtonLongPressedEventArgs)
-
-// MouseButtonReleasedHandlerFunc is a function that handles mouse button release events.
-type MouseButtonReleasedHandlerFunc func(args *MouseButtonReleasedEventArgs)
-
-// MouseButtonClickedHandlerFunc is a function that handles mouse button click events.
-type MouseButtonClickedHandlerFunc func(args *MouseButtonClickedEventArgs)
-
-// ScrolledHandlerFunc is a function that handles mouse wheel scroll events.
-type ScrolledHandlerFunc func(args *ScrolledEventArgs)
-
 // Options is the type of Opts, whose methods are the options of
 // NewWidget.
 type Options struct {
@@ -511,22 +488,9 @@ var Opts Options
 // NewWidget constructs a new Widget configured with opts.
 func NewWidget(opts ...Opt) *Widget {
 	w := &Widget{
-		CursorEnterEvent:              &event.Event{},
-		CursorMoveEvent:               &event.Event{},
-		CursorExitEvent:               &event.Event{},
-		MouseButtonPressedEvent:       &event.Event{},
-		MouseButtonLongPressedEvent:   &event.Event{},
-		MouseButtonReleasedEvent:      &event.Event{},
-		MouseButtonClickedEvent:       &event.Event{},
-		MouseButtonDoubleClickedEvent: &event.Event{},
-		ScrolledEvent:                 &event.Event{},
-		FocusEvent:                    &event.Event{},
-		ContextMenuEvent:              &event.Event{},
-		ToolTipEvent:                  &event.Event{},
-		DragAndDropEvent:              &event.Event{},
-		ContextMenuCloseMode:          WindowCloseClick,
-		longPressDuration:             time.Second / 2,
-		longPressButton:               -1,
+		ContextMenuCloseMode: WindowCloseClick,
+		longPressDuration:    time.Second / 2,
+		longPressButton:      -1,
 	}
 
 	for _, o := range opts {
@@ -544,59 +508,59 @@ func (o Options) LayoutData(ld any) Opt {
 }
 
 // CursorEnterHandler configures a Widget with cursor enter event handler f.
-func (o Options) CursorEnterHandler(f CursorEnterHandlerFunc) Opt {
+func (o Options) CursorEnterHandler(f func(args *CursorEnterEventArgs)) Opt {
 	return func(w *Widget) {
-		w.CursorEnterEvent.AddHandler(event.WrapHandler(f))
+		w.CursorEnterEvent.AddHandler(f)
 	}
 }
 
 // CursorMoveHandler configures a Widget with cursor move event handler f.
-func (o Options) CursorMoveHandler(f CursorMoveHandlerFunc) Opt {
+func (o Options) CursorMoveHandler(f func(args *CursorMoveEventArgs)) Opt {
 	return func(w *Widget) {
-		w.CursorMoveEvent.AddHandler(event.WrapHandler(f))
+		w.CursorMoveEvent.AddHandler(f)
 	}
 }
 
 // CursorExitHandler configures a Widget with cursor exit event handler f.
-func (o Options) CursorExitHandler(f CursorExitHandlerFunc) Opt {
+func (o Options) CursorExitHandler(f func(args *CursorExitEventArgs)) Opt {
 	return func(w *Widget) {
-		w.CursorExitEvent.AddHandler(event.WrapHandler(f))
+		w.CursorExitEvent.AddHandler(f)
 	}
 }
 
 // MouseButtonPressedHandler configures a Widget with mouse button press event handler f.
-func (o Options) MouseButtonPressedHandler(f MouseButtonPressedHandlerFunc) Opt {
+func (o Options) MouseButtonPressedHandler(f func(args *MouseButtonPressedEventArgs)) Opt {
 	return func(w *Widget) {
-		w.MouseButtonPressedEvent.AddHandler(event.WrapHandler(f))
+		w.MouseButtonPressedEvent.AddHandler(f)
 	}
 }
 
 // MouseButtonLongPressedHandler configures a Widget with mouse button long press event handler f.
 // Triggered after holding down left or right mouse button 500ms.
-func (o Options) MouseButtonLongPressedHandler(f MouseButtonLongPressedHandlerFunc) Opt {
+func (o Options) MouseButtonLongPressedHandler(f func(args *MouseButtonLongPressedEventArgs)) Opt {
 	return func(w *Widget) {
-		w.MouseButtonLongPressedEvent.AddHandler(event.WrapHandler(f))
+		w.MouseButtonLongPressedEvent.AddHandler(f)
 	}
 }
 
 // MouseButtonReleasedHandler configures a Widget with mouse button release event handler f.
-func (o Options) MouseButtonReleasedHandler(f MouseButtonReleasedHandlerFunc) Opt {
+func (o Options) MouseButtonReleasedHandler(f func(args *MouseButtonReleasedEventArgs)) Opt {
 	return func(w *Widget) {
-		w.MouseButtonReleasedEvent.AddHandler(event.WrapHandler(f))
+		w.MouseButtonReleasedEvent.AddHandler(f)
 	}
 }
 
 // MouseButtonClickedHandler configures a Widget with mouse button release event handler f.
-func (o Options) MouseButtonClickedHandler(f MouseButtonClickedHandlerFunc) Opt {
+func (o Options) MouseButtonClickedHandler(f func(args *MouseButtonClickedEventArgs)) Opt {
 	return func(w *Widget) {
-		w.MouseButtonClickedEvent.AddHandler(event.WrapHandler(f))
+		w.MouseButtonClickedEvent.AddHandler(f)
 	}
 }
 
 // ScrolledHandler configures a Widget with mouse wheel scroll event handler f.
-func (o Options) ScrolledHandler(f ScrolledHandlerFunc) Opt {
+func (o Options) ScrolledHandler(f func(args *ScrolledEventArgs)) Opt {
 	return func(w *Widget) {
-		w.ScrolledEvent.AddHandler(event.WrapHandler(f))
+		w.ScrolledEvent.AddHandler(f)
 	}
 }
 
@@ -811,7 +775,7 @@ func (w *Widget) endPresses(all bool) {
 		}
 		*b.held = false
 		off := w.cursorOffset()
-		event.FireNew(w.MouseButtonReleasedEvent, w.Queue(), MouseButtonReleasedEventArgs{
+		w.MouseButtonReleasedEvent.Fire(w.Queue(), MouseButtonReleasedEventArgs{
 			Widget:  w,
 			Button:  b.button,
 			OffsetX: off.X,
@@ -925,13 +889,13 @@ func (w *Widget) firePointerMoves(p image.Point, layer *input.Layer, inside, dis
 		off := p.Sub(w.Rect.Min)
 		if entered {
 			w.lastUpdateCursorPosition = p // moves on it are from here: entering is no move
-			event.FireNew(w.CursorEnterEvent, w.Queue(), CursorEnterEventArgs{
+			w.CursorEnterEvent.Fire(w.Queue(), CursorEnterEventArgs{
 				Widget:  w,
 				OffsetX: off.X,
 				OffsetY: off.Y,
 			})
 		} else {
-			event.FireNew(w.CursorExitEvent, w.Queue(), CursorExitEventArgs{
+			w.CursorExitEvent.Fire(w.Queue(), CursorExitEventArgs{
 				Widget:  w,
 				OffsetX: off.X,
 				OffsetY: off.Y,
@@ -944,7 +908,7 @@ func (w *Widget) firePointerMoves(p image.Point, layer *input.Layer, inside, dis
 	}
 	if w.lastUpdateCursorPosition != p {
 		off := p.Sub(w.Rect.Min)
-		event.FireNew(w.CursorMoveEvent, w.Queue(), CursorMoveEventArgs{
+		w.CursorMoveEvent.Fire(w.Queue(), CursorMoveEventArgs{
 			Widget:  w,
 			OffsetX: off.X,
 			OffsetY: off.Y,
@@ -965,7 +929,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 	if w.Input().MouseButtonJustPressedLayer(right, layer) && inside && !disabled {
 		w.mouseRightPressedInside = true
 		off := p.Sub(w.Rect.Min)
-		event.FireNew(w.MouseButtonPressedEvent, w.Queue(), MouseButtonPressedEventArgs{
+		w.MouseButtonPressedEvent.Fire(w.Queue(), MouseButtonPressedEventArgs{
 			Widget:  w,
 			Button:  right,
 			OffsetX: off.X,
@@ -981,7 +945,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	event.FireNew(w.MouseButtonReleasedEvent, w.Queue(), MouseButtonReleasedEventArgs{
+	w.MouseButtonReleasedEvent.Fire(w.Queue(), MouseButtonReleasedEventArgs{
 		Widget:  w,
 		Button:  right,
 		Inside:  inside,
@@ -989,7 +953,7 @@ func (w *Widget) fireRightButton(p image.Point, layer *input.Layer, inside, disa
 		OffsetY: off.Y,
 	})
 	if inside && !disabled {
-		event.FireNew(w.MouseButtonClickedEvent, w.Queue(), MouseButtonClickedEventArgs{
+		w.MouseButtonClickedEvent.Fire(w.Queue(), MouseButtonClickedEventArgs{
 			Widget:  w,
 			Button:  right,
 			OffsetX: off.X,
@@ -1019,7 +983,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		}
 
 		off := p.Sub(w.Rect.Min)
-		event.FireNew(w.MouseButtonPressedEvent, w.Queue(), MouseButtonPressedEventArgs{
+		w.MouseButtonPressedEvent.Fire(w.Queue(), MouseButtonPressedEventArgs{
 			Widget:  w,
 			Button:  left,
 			OffsetX: off.X,
@@ -1038,7 +1002,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	event.FireNew(w.MouseButtonReleasedEvent, w.Queue(), MouseButtonReleasedEventArgs{
+	w.MouseButtonReleasedEvent.Fire(w.Queue(), MouseButtonReleasedEventArgs{
 		Widget:  w,
 		Button:  left,
 		Inside:  inside,
@@ -1046,7 +1010,7 @@ func (w *Widget) fireLeftButton(p image.Point, layer *input.Layer, inside, disab
 		OffsetY: off.Y,
 	})
 	if inside && !disabled && w.pressedAt == w.pressCancelCount() && !w.Input().TouchGesture() {
-		event.FireNew(w.MouseButtonClickedEvent, w.Queue(), MouseButtonClickedEventArgs{
+		w.MouseButtonClickedEvent.Fire(w.Queue(), MouseButtonClickedEventArgs{
 			Widget:  w,
 			Button:  left,
 			OffsetX: off.X,
@@ -1083,7 +1047,7 @@ func (w *Widget) fireLongPress(p image.Point, inside, disabled bool) {
 		return
 	}
 	off := p.Sub(w.Rect.Min)
-	event.FireNew(w.MouseButtonLongPressedEvent, w.Queue(), MouseButtonLongPressedEventArgs{
+	w.MouseButtonLongPressedEvent.Fire(w.Queue(), MouseButtonLongPressedEventArgs{
 		Widget:  w,
 		Button:  w.longPressButton,
 		OffsetX: off.X,
@@ -1103,7 +1067,7 @@ func (w *Widget) fireWheel(layer *input.Layer, inside bool) {
 		return
 	}
 	dx, dy := w.Input().ScrollDelta()
-	event.FireNew(w.ScrolledEvent, w.Queue(), ScrolledEventArgs{
+	w.ScrolledEvent.Fire(w.Queue(), ScrolledEventArgs{
 		Widget: w,
 		X:      scrollX,
 		Y:      scrollY,
@@ -1213,11 +1177,13 @@ func (w *Widget) Parent() *Widget {
 // FireFocusEvent tells of focuser taking or losing the focus (FocusEvent),
 // clicked at location or -1, -1; a widget's Focus calls it on a change.
 func (w *Widget) FireFocusEvent(focuser Focuser, focused bool, location image.Point) {
-	event.FireNew(w.FocusEvent, w.Queue(), FocusEventArgs{
-		Widget:   focuser,
-		Focused:  focused,
-		Location: location,
-	})
+	args := FocusEventArgs{Widget: focuser, Focused: focused, Location: location}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		w.FocusEvent.Fire(q, args)
+		if w.keepsFocus {
+			return
+		}
+	}
 }
 
 // FireContextMenuEvent asks for target's context menu at l on the screen
@@ -1227,11 +1193,11 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 	if target == nil {
 		target = w
 	}
-	if target.ContextMenu != nil {
-		event.FireNew(w.ContextMenuEvent, w.Queue(), ContextMenuEventArgs{
-			Widget:   target,
-			Location: l,
-		})
+	if target.ContextMenu == nil {
+		return
+	}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		w.ContextMenuEvent.Fire(q, ContextMenuEventArgs{Widget: target, Location: l})
 	}
 }
 
@@ -1239,21 +1205,18 @@ func (w *Widget) FireContextMenuEvent(target *Widget, l image.Point) {
 // (ToolTipEvent).
 func (w *Widget) FireToolTipEvent(window *Window, show bool) {
 	w.markChanged()
-	event.FireNew(w.ToolTipEvent, w.Queue(), ToolTipEventArgs{
-		Window: window,
-		Show:   show,
-	})
+	for q := w.Queue(); w != nil; w = w.passTo {
+		w.ToolTipEvent.Fire(q, ToolTipEventArgs{Window: window, Show: show})
+	}
 }
 
 // FireDragAndDropEvent asks the UI to show the window of dnd's drag, or to
 // hide it (DragAndDropEvent).
 func (w *Widget) FireDragAndDropEvent(window *Window, show bool, dnd *DragAndDrop) {
-	event.FireNew(w.DragAndDropEvent, w.Queue(), DragAndDropEventArgs{
-		Window: window,
-		Show:   show,
-		DnD:    dnd,
-		Source: w,
-	})
+	args := DragAndDropEventArgs{Window: window, Show: show, DnD: dnd, Source: w}
+	for q := w.Queue(); w != nil; w = w.passTo {
+		w.DragAndDropEvent.Fire(q, args)
+	}
 }
 
 // IsDisabled reports whether the widget is disabled: it is, or a widget it

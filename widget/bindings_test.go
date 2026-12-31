@@ -163,7 +163,7 @@ func TestBindings_TextEditing(t *testing.T) {
 	d := uitest.Use(t)
 	submitted := 0
 	ti := monoInput("hello")
-	ti.SubmitEvent.AddHandler(func(any) { submitted++ })
+	ti.SubmitEvent.AddHandler(func(*widget.TextInputChangedEventArgs) { submitted++ })
 	inputOf(ti).SetBindings(rebound())
 	ti.SetCursorPosition(5)
 

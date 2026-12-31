@@ -18,7 +18,7 @@ import (
 // gamepad by default, chooses a choice as its button would; with
 // FocusChoice, a choice takes the focus as the dialog opens.
 type Dialog struct {
-	ChoiceEvent *event.Event
+	ChoiceEvent event.Event[DialogChoiceEventArgs]
 
 	title, message string
 	choices        []string
@@ -49,10 +49,6 @@ type DialogChoiceEventArgs struct {
 	Label  string
 }
 
-// DialogChoiceHandlerFunc is a function told of a choice made in a dialog
-// (DialogOpts.ChoiceHandler).
-type DialogChoiceHandlerFunc func(args *DialogChoiceEventArgs)
-
 // DialogOpt is an option of NewDialog: it configures the dialog.
 type DialogOpt func(d *Dialog)
 
@@ -68,11 +64,10 @@ var DialogOpts DialogOptions
 // UI to show it.
 func NewDialog(opts ...DialogOpt) *Dialog {
 	d := &Dialog{
-		ChoiceEvent: &event.Event{},
-		padding:     NewInsetsSimple(16),
-		spacing:     10,
-		focus:       -1,
-		back:        -1,
+		padding: NewInsetsSimple(16),
+		spacing: 10,
+		focus:   -1,
+		back:    -1,
 	}
 	for _, o := range opts {
 		o(d)
@@ -173,9 +168,9 @@ func (o DialogOptions) KeepOpen() DialogOpt {
 }
 
 // ChoiceHandler is told of each choice made (ChoiceEvent).
-func (o DialogOptions) ChoiceHandler(f DialogChoiceHandlerFunc) DialogOpt {
+func (o DialogOptions) ChoiceHandler(f func(args *DialogChoiceEventArgs)) DialogOpt {
 	return func(d *Dialog) {
-		d.ChoiceEvent.AddHandler(event.WrapHandler(f))
+		d.ChoiceEvent.AddHandler(f)
 	}
 }
 
@@ -270,7 +265,7 @@ func (p *dialogPanel) Update(updObj *UpdateObject) {
 // choose reports choice i, by the label its button shows, and closes the
 // dialog, unless KeepOpen.
 func (d *Dialog) choose(i int) {
-	event.FireNew(d.ChoiceEvent, d.window.GetContainer().GetWidget().Queue(), DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.buttons[i].textLabel})
+	d.ChoiceEvent.Fire(d.window.GetContainer().GetWidget().Queue(), DialogChoiceEventArgs{Dialog: d, Choice: i, Label: d.buttons[i].textLabel})
 	if !d.keepOpen {
 		d.window.Close()
 	}

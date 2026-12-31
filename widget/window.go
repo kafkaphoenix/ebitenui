@@ -34,10 +34,6 @@ type WindowDraggedEventArgs struct {
 	Diff   image.Point
 }
 
-// WindowDraggedHandlerFunc is a function told of each move of a window's
-// drag (WindowOpts.DragHandler).
-type WindowDraggedHandlerFunc func(args *WindowDraggedEventArgs)
-
 // WindowChangedEventArgs are the arguments of a window's MoveEvent and
 // ResizeEvent: the window and its rectangle on the screen.
 type WindowChangedEventArgs struct {
@@ -45,19 +41,11 @@ type WindowChangedEventArgs struct {
 	Rect   image.Rectangle
 }
 
-// WindowChangedHandlerFunc is a function told of a window moved or resized
-// (WindowOpts.MoveHandler, WindowOpts.ResizeHandler).
-type WindowChangedHandlerFunc func(args *WindowChangedEventArgs)
-
 // WindowClosedEventArgs are the arguments of a window's ClosedEvent: the
 // window closed.
 type WindowClosedEventArgs struct {
 	Window *Window
 }
-
-// WindowClosedHandlerFunc is a function told of a window closed
-// (WindowOpts.ClosedHandler).
-type WindowClosedHandlerFunc func(args *WindowClosedEventArgs)
 
 // Window shows its contents over the UI's container, under a title bar if
 // it has one; UI.AddWindow opens it. It can be dragged by its title bar,
@@ -66,18 +54,18 @@ type WindowClosedHandlerFunc func(args *WindowClosedEventArgs)
 type Window struct {
 	layer input.Layer // the window's input layer, kept from frame to frame
 
-	ResizeEvent *event.Event
+	ResizeEvent event.Event[WindowChangedEventArgs]
 	// DragEvent tells of each move of a drag by the title bar, as the
 	// window moves, with WindowDraggedEventArgs; MoveEvent tells of the
 	// drag once it ends. A handler may place the window anew, as on a
 	// grid: the drag places it from where it was pressed, as far as the
 	// pointer moved since.
-	DragEvent   *event.Event
-	MoveEvent   *event.Event
-	ClosedEvent *event.Event
+	DragEvent   event.Event[WindowDraggedEventArgs]
+	MoveEvent   event.Event[WindowChangedEventArgs]
+	ClosedEvent event.Event[WindowClosedEventArgs]
 	// MinimizedEvent tells of the window minimized or shown again
 	// (SetMinimized), with WindowMinimizedEventArgs.
-	MinimizedEvent *event.Event
+	MinimizedEvent event.Event[WindowMinimizedEventArgs]
 
 	Modal      bool
 	Contents   Containerer
@@ -129,14 +117,13 @@ type Window struct {
 	edges          [3]input.Layer  // a resizeable window's right and bottom edges and its corner, over its contents
 
 	// The transition in and out, if any (see window_transition.go).
-	transition      *WindowTransition
-	transitionEnded *event.Event
-	progress        int         // updates of the way in run, from 0 to the duration
-	closing         bool        // running the way out
-	shownAt         image.Point // the offset the window shows at, from its place
-	pressSeen       bool        // a press seen shown, by a window closing on a click
-	open            bool        // opened by its UI and not closed since: closed, it tells it once
-	remove          func()      // removes the window from its UI, once out
+	transition *WindowTransition
+	progress   int         // updates of the way in run, from 0 to the duration
+	closing    bool        // running the way out
+	shownAt    image.Point // the offset the window shows at, from its place
+	pressSeen  bool        // a press seen shown, by a window closing on a click
+	open       bool        // opened by its UI and not closed since: closed, it tells it once
+	remove     func()      // removes the window from its UI, once out
 
 	placing []func() // Location's and Size's, run once the window is built, after MinSize's and MaxSize's
 }
@@ -156,12 +143,7 @@ var WindowOpts WindowOptions
 // UI.AddWindow opens it.
 func NewWindow(opts ...WindowOpt) *Window {
 	w := &Window{
-		DragEvent:      &event.Event{},
-		MoveEvent:      &event.Event{},
-		ResizeEvent:    &event.Event{},
-		ClosedEvent:    &event.Event{},
-		MinimizedEvent: &event.Event{},
-		blockLower:     true,
+		blockLower: true,
 	}
 	for _, o := range opts {
 		o(w)
@@ -351,34 +333,34 @@ func (o WindowOptions) CloseMode(mode WindowCloseMode) WindowOpt {
 
 // MoveHandler sets a function told of the window moved by a drag of its
 // title bar, once the drag ends (MoveEvent).
-func (o WindowOptions) MoveHandler(f WindowChangedHandlerFunc) WindowOpt {
+func (o WindowOptions) MoveHandler(f func(args *WindowChangedEventArgs)) WindowOpt {
 	return func(w *Window) {
-		w.MoveEvent.AddHandler(event.WrapHandler(f))
+		w.MoveEvent.AddHandler(f)
 	}
 }
 
 // DragHandler sets a function told of each move of a drag by the title
 // bar (DragEvent).
-func (o WindowOptions) DragHandler(f WindowDraggedHandlerFunc) WindowOpt {
+func (o WindowOptions) DragHandler(f func(args *WindowDraggedEventArgs)) WindowOpt {
 	return func(w *Window) {
-		w.DragEvent.AddHandler(event.WrapHandler(f))
+		w.DragEvent.AddHandler(f)
 	}
 }
 
 // ResizeHandler sets a function told of the window resized by a drag of an
 // edge, once the drag ends (ResizeEvent).
-func (o WindowOptions) ResizeHandler(f WindowChangedHandlerFunc) WindowOpt {
+func (o WindowOptions) ResizeHandler(f func(args *WindowChangedEventArgs)) WindowOpt {
 	return func(w *Window) {
-		w.ResizeEvent.AddHandler(event.WrapHandler(f))
+		w.ResizeEvent.AddHandler(f)
 	}
 }
 
 // ClosedHandler sets a function told of the window closed (ClosedEvent), by
 // Window.Close or the function UI.AddWindow returns. It runs once the
 // window is out of the UI; the window is still at hand.
-func (o WindowOptions) ClosedHandler(f WindowClosedHandlerFunc) WindowOpt {
+func (o WindowOptions) ClosedHandler(f func(args *WindowClosedEventArgs)) WindowOpt {
 	return func(w *Window) {
-		w.ClosedEvent.AddHandler(event.WrapHandler(f))
+		w.ClosedEvent.AddHandler(f)
 	}
 }
 
@@ -503,7 +485,7 @@ func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
 		}
 		w.open = false
 		removeWindowFunc()
-		event.FireNew(w.ClosedEvent, w.container.GetWidget().Queue(), WindowClosedEventArgs{
+		w.ClosedEvent.Fire(w.container.GetWidget().Queue(), WindowClosedEventArgs{
 			Window: w,
 		})
 	}
@@ -615,7 +597,7 @@ func (w *Window) moveWithPointer(x, y int) {
 		// From where it was placed as pressed: a drag handler placing the
 		// window, as on a grid, leaves the drag where the pointer puts it.
 		w.SetLocation(w.pressRect.Add(at.Sub(w.startingPoint)))
-		event.FireNew(w.DragEvent, w.container.GetWidget().Queue(), WindowDraggedEventArgs{
+		w.DragEvent.Fire(w.container.GetWidget().Queue(), WindowDraggedEventArgs{
 			Window: w,
 			Diff:   at.Sub(w.draggedTo),
 		})
@@ -640,9 +622,9 @@ func (w *Window) startDrag(x, y int) {
 
 // endDrag ends a press dragging or resizing the window, telling e of it if
 // the window moved or changed size.
-func (w *Window) endDrag(e *event.Event) {
+func (w *Window) endDrag(e *event.Event[WindowChangedEventArgs]) {
 	if w.placeRect() != w.pressRect {
-		event.FireNew(e, w.container.GetWidget().Queue(), WindowChangedEventArgs{Window: w, Rect: w.container.GetWidget().Rect})
+		e.Fire(w.container.GetWidget().Queue(), WindowChangedEventArgs{Window: w, Rect: w.container.GetWidget().Rect})
 	}
 }
 
@@ -664,7 +646,7 @@ func (w *Window) followEdges(x, y int) {
 	case !in.MouseButtonPressed(left):
 		if w.resizing {
 			w.resizing = false
-			w.endDrag(w.ResizeEvent)
+			w.endDrag(&w.ResizeEvent)
 		}
 		w.resizingWidth, w.resizingHeight = w.edgesAt(x, y)
 	}
@@ -801,7 +783,7 @@ func (w *Window) createWidget() {
 		w.container.GetWidget().CustomData = "Window"
 	}
 
-	w.container.GetWidget().MouseButtonPressedEvent.AddHandler(func(_ any) {
+	w.container.GetWidget().MouseButtonPressedEvent.AddHandler(func(_ *MouseButtonPressedEventArgs) {
 		if !w.DisableRelayering {
 			w.FocusedWindow = true
 		}
@@ -812,21 +794,17 @@ func (w *Window) createWidget() {
 // buttons, start dragging the window, and its release end the drag.
 func (w *Window) dragByTitleBar() {
 	bar := w.TitleBar.GetWidget()
-	bar.MouseButtonPressedEvent.AddHandler(func(a any) {
-		if args, ok := a.(*MouseButtonPressedEventArgs); ok {
-			x, y := w.container.GetWidget().Input().CursorPosition()
-			if args.Button == ebiten.MouseButtonLeft && w.Movable() && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
-				w.startDrag(x, y)
-				w.dragging = true
-			}
+	bar.MouseButtonPressedEvent.AddHandler(func(a *MouseButtonPressedEventArgs) {
+		x, y := w.container.GetWidget().Input().CursorPosition()
+		if a.Button == ebiten.MouseButtonLeft && w.Movable() && (w.title == nil || !w.title.over(x, y)) { // a title button's press drags nothing
+			w.startDrag(x, y)
+			w.dragging = true
 		}
 	})
-	bar.MouseButtonReleasedEvent.AddHandler(func(a any) {
-		if args, ok := a.(*MouseButtonReleasedEventArgs); ok {
-			if w.dragging && args.Button == ebiten.MouseButtonLeft {
-				w.dragging = false
-				w.endDrag(w.MoveEvent)
-			}
+	bar.MouseButtonReleasedEvent.AddHandler(func(a *MouseButtonReleasedEventArgs) {
+		if w.dragging && a.Button == ebiten.MouseButtonLeft {
+			w.dragging = false
+			w.endDrag(&w.MoveEvent)
 		}
 	})
 }

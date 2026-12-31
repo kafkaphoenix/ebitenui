@@ -40,7 +40,7 @@ func focusCase(name string, build func() focusable) setterCase {
 	return setterCase{name, func() (widget.PreferredSizeLocateableWidget, func(any), any, any, *int) {
 		n := new(int)
 		w := build()
-		w.GetWidget().FocusEvent.AddHandler(func(any) { *n++ })
+		w.GetWidget().FocusEvent.AddHandler(func(*widget.FocusEventArgs) { *n++ })
 		return w, setter(w.Focus), true, false, n
 	}}
 }

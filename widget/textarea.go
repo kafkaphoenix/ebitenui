@@ -49,9 +49,9 @@ type TextArea struct {
 	tabOrder             int
 	focusFrame           *eimage.NineSlice // over the link holding the focus
 
-	linkClickedFunc       LinkHandlerFunc
-	linkCursorEnteredFunc LinkHandlerFunc
-	linkCursorExitedFunc  LinkHandlerFunc
+	linkClickedFunc       func(args *LinkEventArgs)
+	linkCursorEnteredFunc func(args *LinkEventArgs)
+	linkCursorExitedFunc  func(args *LinkEventArgs)
 
 	container *Container
 	pane      *ScrollPane // the text's view and scrollbars
@@ -317,7 +317,7 @@ func (o TextAreaOptions) LinkColor(linkColor *TextLinkColor) TextAreaOpt {
 
 // LinkClickedEvent sets a function told of a link in the text clicked; with
 // ProcessBBCode only.
-func (o TextAreaOptions) LinkClickedEvent(linkClickedFunc LinkHandlerFunc) TextAreaOpt {
+func (o TextAreaOptions) LinkClickedEvent(linkClickedFunc func(args *LinkEventArgs)) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkClickedFunc = linkClickedFunc
 	}
@@ -325,7 +325,7 @@ func (o TextAreaOptions) LinkClickedEvent(linkClickedFunc LinkHandlerFunc) TextA
 
 // LinkCursorEnteredEvent sets a function told of the pointer entering a
 // link in the text; with ProcessBBCode only.
-func (o TextAreaOptions) LinkCursorEnteredEvent(linkCursorEnteredFunc LinkHandlerFunc) TextAreaOpt {
+func (o TextAreaOptions) LinkCursorEnteredEvent(linkCursorEnteredFunc func(args *LinkEventArgs)) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkCursorEnteredFunc = linkCursorEnteredFunc
 	}
@@ -333,7 +333,7 @@ func (o TextAreaOptions) LinkCursorEnteredEvent(linkCursorEnteredFunc LinkHandle
 
 // LinkCursorExitedEvent sets a function told of the pointer leaving a link
 // in the text; with ProcessBBCode only.
-func (o TextAreaOptions) LinkCursorExitedEvent(linkCursorExitedFunc LinkHandlerFunc) TextAreaOpt {
+func (o TextAreaOptions) LinkCursorExitedEvent(linkCursorExitedFunc func(args *LinkEventArgs)) TextAreaOpt {
 	return func(l *TextArea) {
 		l.linkCursorExitedFunc = linkCursorExitedFunc
 	}

@@ -8,7 +8,6 @@ import (
 	"testing"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
@@ -209,9 +208,9 @@ func TestText_LinkFocusIsTold(t *testing.T) {
 			is := is.New(t)
 			txt := linkText(t, c.label, new([]linkTold))
 			var told []string
-			txt.GetWidget().FocusEvent.AddHandler(event.WrapHandler(func(a *widget.FocusEventArgs) {
+			txt.GetWidget().FocusEvent.AddHandler(func(a *widget.FocusEventArgs) {
 				told = append(told, fmt.Sprint(widget.LinkOf(a.Widget), " ", a.Focused))
-			}))
+			})
 			_, drv := column(t, txt)
 			for range c.tabs {
 				drv.Key(ebiten.KeyTab)
@@ -256,7 +255,7 @@ func TestText_LinksOfAnInactiveTextTakeNoFocus(t *testing.T) {
 			ui, drv := column(t, txt, b)
 			set(txt.GetWidget())
 			focused := 0
-			txt.GetWidget().FocusEvent.AddHandler(func(any) { focused++ })
+			txt.GetWidget().FocusEvent.AddHandler(func(*widget.FocusEventArgs) { focused++ })
 			drv.Key(ebiten.KeyTab)
 			is.Equal(ui.GetFocusedWidget(), b)
 			is.Equal(focused, 0) // no link of it took the focus

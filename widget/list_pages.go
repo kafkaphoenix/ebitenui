@@ -3,8 +3,6 @@ package widget
 import (
 	"slices"
 	"strconv"
-
-	"github.com/ebitenui/ebitenui/event"
 )
 
 // Pages shows the list's entries a page at a time, whole: as many as fit
@@ -208,5 +206,5 @@ func (l *List) turnByKeys(actions *Actions) {
 
 // pageWheel hands the view's wheel to the pages.
 func (l *List) pageWheel() {
-	l.pane.view.GetWidget().ScrolledEvent.AddHandler(event.WrapHandler(l.pageByWheel))
+	l.pane.view.GetWidget().ScrolledEvent.AddHandler(l.pageByWheel)
 }

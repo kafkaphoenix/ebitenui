@@ -11,15 +11,12 @@ import (
 
 // recorder returns events that note their name and argument in the order
 // handled.
-func recorder(names ...string) ([]*event.Event, *[]string) {
+func recorder(names ...string) ([]*event.Event[string], *[]string) {
 	var told []string
-	events := make([]*event.Event, len(names))
+	events := make([]*event.Event[string], len(names))
 	for i, name := range names {
-		events[i] = &event.Event{}
-		events[i].AddHandler(func(a any) {
-			s, _ := a.(string)
-			told = append(told, name+s)
-		})
+		events[i] = &event.Event[string]{}
+		events[i].AddHandler(func(s *string) { told = append(told, name+*s) })
 	}
 	return events, &told
 }
@@ -32,7 +29,7 @@ func TestQueue_Run(t *testing.T) {
 	var q, other event.Queue
 	events, told := recorder("a", "b")
 	a, b := events[0], events[1]
-	a.AddHandler(func(any) { b.Fire(&q, "1") })
+	a.AddHandler(func(*string) { b.Fire(&q, "1") })
 	b.Fire(&q, "0")
 	a.Fire(&q, "")
 
@@ -52,7 +49,7 @@ func TestQueue_RunFromAHandler(t *testing.T) {
 	var q event.Queue
 	events, told := recorder("a", "b", "c")
 	waiting := -1
-	events[0].AddHandler(func(any) {
+	events[0].AddHandler(func(*string) {
 		waiting = q.Len()
 		q.Run()
 	})
@@ -90,7 +87,7 @@ func TestQueue_MoveToFromAHandler(t *testing.T) {
 	is := is.New(t)
 	var q, to event.Queue
 	events, told := recorder("a", "b", "c")
-	events[1].AddHandler(func(any) { q.MoveTo(&to) })
+	events[1].AddHandler(func(*string) { q.MoveTo(&to) })
 	for _, e := range events {
 		e.Fire(&q, "")
 	}
@@ -101,33 +98,38 @@ func TestQueue_MoveToFromAHandler(t *testing.T) {
 	is.Equal(*told, []string{"a", "b", "c"})
 }
 
-// held is an event's arguments holding memory.
+// held is what an event's arguments, or a call, hold.
 type held struct{ _ [64]byte }
 
-// A queue keeps none of the arguments of the events it handled or moved
-// on, those fired as it runs included.
+// A queue keeps nothing the events it handled or moved on held, nor the
+// functions it called, those queued as it runs included.
 func TestQueue_KeepsNothingItHandled(t *testing.T) {
 	var q, to event.Queue
-	e := &event.Event{}
-	e.AddHandler(func(a any) {
-		if _, ok := a.(string); ok {
+	var e event.Event[*held]
+	e.AddHandler(func(a **held) {
+		if *a == nil {
 			e.Fire(&q, &held{}) // one fired as they run
 		}
 	})
-	gone := func(fire func(any)) weak.Pointer[held] { // the arguments' last reference the queue's
-		a := &held{}
-		fire(a)
-		return weak.Make(a)
+	gone := func(queue func(*held)) weak.Pointer[held] { // its last reference the queue's
+		h := &held{}
+		queue(h)
+		return weak.Make(h)
 	}
-	ran := gone(func(a any) { e.Fire(&q, a) })
-	e.Fire(&q, "")
+	fire := func(h *held) { e.Fire(&q, h) }
+	ran := gone(fire)
+	called := gone(func(h *held) { q.Call(func() { runtime.KeepAlive(h) }) })
+	e.Fire(&q, nil)
 	q.Run()
-	moved := gone(func(a any) { e.Fire(&q, a) })
+	moved := gone(fire)
 	q.MoveTo(&to)
 	to.Run()
 	runtime.GC()
 	if ran.Value() != nil {
 		t.Error("a queue keeps the arguments of an event it handled")
+	}
+	if called.Value() != nil {
+		t.Error("a queue keeps a function it called")
 	}
 	if moved.Value() != nil {
 		t.Error("a queue keeps the arguments of an event it moved")
@@ -136,15 +138,28 @@ func TestQueue_KeepsNothingItHandled(t *testing.T) {
 	runtime.KeepAlive(&to)
 }
 
+// A function called through a queue runs in its turn among the events.
+func TestQueue_Call(t *testing.T) {
+	is := is.New(t)
+	var q event.Queue
+	events, told := recorder("a", "b")
+	events[0].Fire(&q, "")
+	q.Call(func() { *told = append(*told, "called") })
+	events[1].Fire(&q, "")
+	is.Equal(q.Len(), 3)
+	q.Run()
+	is.Equal(*told, []string{"a", "called", "b"})
+}
+
 // A queue's run takes back its room: firing as many again allocates
 // nothing.
 func TestQueue_RunReusesItsRoom(t *testing.T) {
 	var q event.Queue
-	e := &event.Event{}
-	e.AddHandler(func(any) {})
+	e := &event.Event[struct{}]{}
+	e.AddHandler(func(*struct{}) {})
 	if n := testing.AllocsPerRun(1, func() {
 		for range 1000 {
-			e.Fire(&q, nil)
+			e.Fire(&q, struct{}{})
 		}
 		q.Run()
 	}); n != 0 {
@@ -156,11 +171,11 @@ func TestQueue_RunReusesItsRoom(t *testing.T) {
 // queue.
 func BenchmarkQueue_Run(b *testing.B) {
 	var q event.Queue
-	e := &event.Event{}
-	e.AddHandler(func(any) {})
+	e := &event.Event[struct{}]{}
+	e.AddHandler(func(*struct{}) {})
 	for b.Loop() {
 		for range 100 {
-			e.Fire(&q, nil)
+			e.Fire(&q, struct{}{})
 		}
 		q.Run()
 	}

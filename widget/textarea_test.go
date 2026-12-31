@@ -146,7 +146,7 @@ func TestTextArea_MaxLines(t *testing.T) {
 func TestTextArea_LinksAndTags(t *testing.T) {
 	is := is.New(t)
 	var told []string
-	tell := func(what string) widget.LinkHandlerFunc {
+	tell := func(what string) func(args *widget.LinkEventArgs) {
 		return func(a *widget.LinkEventArgs) { told = append(told, what+" "+a.ID) }
 	}
 	wide := widget.TextAreaOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(300, 60)))

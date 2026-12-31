@@ -63,7 +63,7 @@ type List struct {
 	definedParams  ListParams
 	computedParams ListParams
 
-	EntrySelectedEvent *event.Event
+	EntrySelectedEvent event.Event[ListEntrySelectedEventArgs]
 
 	containerOpts []ContainerOpt
 	scrollbars    [2]ScrollbarPolicy // vertical, horizontal
@@ -169,10 +169,6 @@ type ListEntrySelectedEventArgs struct {
 	PreviousEntry any
 }
 
-// ListEntrySelectedHandlerFunc is a function told of the entry selected
-// (ListOpts.EntrySelectedHandler).
-type ListEntrySelectedHandlerFunc func(args *ListEntrySelectedEventArgs)
-
 // ListOptions is the type of ListOpts, whose methods are the options of
 // NewList.
 type ListOptions struct {
@@ -186,7 +182,6 @@ var ListOpts ListOptions
 // one it needs.
 func NewList(opts ...ListOpt) *List {
 	l := &List{
-		EntrySelectedEvent: &event.Event{},
 
 		focusIndex:     0,
 		prevFocusIndex: -1,
@@ -503,9 +498,9 @@ func (o ListOptions) EntryTextPosition(h TextPosition, v TextPosition) ListOpt {
 
 // EntrySelectedHandler is called as the entry selected changes: chosen,
 // set, or nil as the selected entry is removed.
-func (o ListOptions) EntrySelectedHandler(f ListEntrySelectedHandlerFunc) ListOpt {
+func (o ListOptions) EntrySelectedHandler(f func(args *ListEntrySelectedEventArgs)) ListOpt {
 	return func(l *List) {
-		l.EntrySelectedEvent.AddHandler(event.WrapHandler(f))
+		l.EntrySelectedEvent.AddHandler(f)
 	}
 }
 
@@ -981,7 +976,7 @@ func (l *List) setSelectedEntry(e any, user bool) {
 		l.selectedEntry = e
 		l.resetFocusIndex()
 
-		event.FireNew(l.EntrySelectedEvent, l.GetWidget().Queue(), ListEntrySelectedEventArgs{
+		l.EntrySelectedEvent.Fire(l.GetWidget().Queue(), ListEntrySelectedEventArgs{
 			List:          l,
 			Entry:         e,
 			PreviousEntry: prev,

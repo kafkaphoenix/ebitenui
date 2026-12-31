@@ -445,7 +445,7 @@ func TestChecklist_FocusFollowsTheItems(t *testing.T) {
 func TestChecklist_ToggleOutOfRange(t *testing.T) {
 	c := newChecklist(t, 200, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "a", Tickable: true}))
 	told := 0
-	c.ItemChangedEvent.AddHandler(func(any) { told++ })
+	c.ItemChangedEvent.AddHandler(func(*widget.ChecklistItemChangedEventArgs) { told++ })
 	c.Toggle(-1)
 	c.Toggle(1)
 	c.GetWidget().Queue().Run()

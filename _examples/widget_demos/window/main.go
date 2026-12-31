@@ -159,7 +159,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		}),
 	)
 	// The window's own close button closes it too.
-	win.ClosedEvent.AddHandler(func(any) { btn.SetText("Open " + label) })
+	win.ClosedEvent.AddHandler(func(*widget.WindowClosedEventArgs) { btn.SetText("Open " + label) })
 
 	return btn
 }

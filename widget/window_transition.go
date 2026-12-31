@@ -3,8 +3,6 @@ package widget
 import (
 	"image"
 	"math"
-
-	"github.com/ebitenui/ebitenui/event"
 )
 
 // WindowTransition makes a window ease into place when it is added to a
@@ -42,14 +40,6 @@ func (o WindowOptions) Transition(t WindowTransition) WindowOpt {
 			return
 		}
 		w.transition = &t
-		w.transitionEnded = &event.Event{}
-		w.transitionEnded.AddHandler(func(any) {
-			if w.closing && w.progress == 0 && w.remove != nil {
-				remove := w.remove
-				w.remove = nil
-				remove()
-			}
-		})
 	}
 }
 
@@ -88,7 +78,13 @@ func (w *Window) updateTransition() {
 	w.container.GetWidget().markChanged()
 	w.applyTransition()
 	if w.closing && w.progress == 0 {
-		w.transitionEnded.Fire(w.container.GetWidget().Queue(), nil)
+		w.container.GetWidget().Queue().Call(func() {
+			if w.closing && w.progress == 0 && w.remove != nil {
+				remove := w.remove
+				w.remove = nil
+				remove()
+			}
+		})
 	}
 }
 

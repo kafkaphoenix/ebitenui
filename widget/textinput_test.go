@@ -10,7 +10,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -85,9 +84,9 @@ func TestTextInput_BackspaceAndDelete(t *testing.T) {
 			ti.SetCursorPosition(c.caret)
 			render(ti)
 			var told []string
-			ti.ChangedEvent.AddHandler(event.WrapHandler(func(a *widget.TextInputChangedEventArgs) {
+			ti.ChangedEvent.AddHandler(func(a *widget.TextInputChangedEventArgs) {
 				told = append(told, a.InputText)
-			}))
+			})
 
 			c.edit(ti)
 			updateOnce(ti, &widget.UpdateObject{})

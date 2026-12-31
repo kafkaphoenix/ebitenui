@@ -117,7 +117,7 @@ func TestList_AnEntryWidgetPassesItsEventsOnWhileShown(t *testing.T) {
 			tc.change(list)
 			drv.Frames(2)
 			passed := 0
-			ui.Container.GetWidget().ContextMenuEvent.AddHandler(func(any) { passed++ })
+			ui.Container.GetWidget().ContextMenuEvent.AddHandler(func(*widget.ContextMenuEventArgs) { passed++ })
 			first.GetWidget().FireContextMenuEvent(first.GetWidget(), center(first.GetWidget().Rect))
 			drv.Frames(1)
 			is.Equal(passed, tc.passed)

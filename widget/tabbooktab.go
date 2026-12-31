@@ -23,10 +23,6 @@ type TabBookTabSelectedEventArgs struct {
 	PreviousTab *TabBookTab
 }
 
-// TabBookTabSelectedHandlerFunc is a function told of a tab book's tab
-// shown changed (TabBookOpts.TabSelectedHandler).
-type TabBookTabSelectedHandlerFunc func(args *TabBookTabSelectedEventArgs)
-
 // TabParams are a tab's look: the background its page draws without one of
 // its own (Theme.TabTheme).
 type TabParams struct {

@@ -1,6 +1,7 @@
 package ebitenui_test
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"slices"
@@ -513,6 +514,31 @@ func TestUI_Typing(t *testing.T) {
 
 			tc.set(s)
 			is.Equal(s.ui.Typing(), tc.typing)
+		})
+	}
+}
+
+// A press's handler that gives the focus keeps it given, however deep the
+// widget pressed is: the UI takes the focus from what had it before the
+// handlers run.
+func TestUI_FocusGivenByAPressHandler(t *testing.T) {
+	for _, depth := range []int{0, 1, 5} {
+		t.Run(fmt.Sprintf("%d deep", depth), func(t *testing.T) {
+			is := is.New(t)
+			ui := &ebitenui.UI{PrimaryTheme: themes.GetBasicDarkTheme()}
+			first, given := widget.NewCheckbox(), widget.NewCheckbox()
+			pressed := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(40, 40),
+				widget.Opts.MouseButtonPressedHandler(func(*widget.MouseButtonPressedEventArgs) { ui.SetFocusedWidget(given) })))
+			held := pressed
+			for range depth {
+				held = column(held)
+			}
+			ui.Container = column(held, first, given)
+			drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+			drv.Frames(1)
+			ui.SetFocusedWidget(first)
+			drv.ClickIn(pressed.GetWidget().Rect)
+			is.True(ui.GetFocusedWidget() == given)
 		})
 	}
 }

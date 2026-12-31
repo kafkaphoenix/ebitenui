@@ -35,7 +35,7 @@ const defaultToastDuration = 3 * time.Second
 type Toast struct {
 	// DismissedEvent tells of the player dismissing a message or content
 	// (Dismissible).
-	DismissedEvent *event.Event
+	DismissedEvent event.Event[ToastDismissedEventArgs]
 
 	duration, fade time.Duration
 	padding        *Insets
@@ -77,7 +77,7 @@ var ToastOpts ToastOptions
 
 // NewToast returns a toast, hidden.
 func NewToast(opts ...ToastOpt) *Toast {
-	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration}
+	t := &Toast{duration: defaultToastDuration}
 	for _, o := range opts {
 		o(t)
 	}
@@ -122,7 +122,7 @@ func (o ToastOptions) Dismissible() ToastOpt {
 
 // DismissedHandler is told as the player dismisses a message or content.
 func (o ToastOptions) DismissedHandler(f func(args *ToastDismissedEventArgs)) ToastOpt {
-	return func(t *Toast) { t.DismissedEvent.AddHandler(event.WrapHandler(f)) }
+	return func(t *Toast) { t.DismissedEvent.AddHandler(f) }
 }
 
 // TextOpts configures the message's text: its face, color and position.
@@ -304,7 +304,7 @@ func (t *Toast) updateSwipe() {
 // dismiss dismisses what the toast shows for the player and tells of it:
 // at once after a swipe, else fading out over its fade from where it is.
 func (t *Toast) dismiss(swiped bool) {
-	event.FireNew(t.DismissedEvent, t.GetWidget().Queue(), ToastDismissedEventArgs{Toast: t, Message: t.message, Content: t.content})
+	t.DismissedEvent.Fire(t.GetWidget().Queue(), ToastDismissedEventArgs{Toast: t, Message: t.message, Content: t.content})
 	if f := t.fadeUpdates(); f > 0 && !swiped {
 		t.left = min(t.left, max(1, int(math.Ceil(float64(t.opacity())*float64(f)))))
 		t.dismissed = true

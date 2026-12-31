@@ -8,7 +8,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -49,9 +48,9 @@ func TestScrollContainer_DragToScroll(t *testing.T) {
 	d := uitest.Use(t)
 	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	var moves []float64
-	s.ScrollMovedEvent.AddHandler(event.WrapHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
+	s.ScrollMovedEvent.AddHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
 		moves = append(moves, a.Top)
-	}))
+	})
 
 	pointerAt(s, s, d, 60, true) // below the view
 	pointerAt(s, s, d, 20, true)

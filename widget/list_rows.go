@@ -5,7 +5,6 @@ import (
 	"image/color"
 	"slices"
 
-	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -580,14 +579,14 @@ func (r *listRows) GetFocusers() []Focuser {
 // selects the entry under it unless the list is disabled.
 func (r *listRows) watchPointer() {
 	w := r.widget
-	w.CursorEnterEvent.AddHandler(event.WrapHandler(func(a *CursorEnterEventArgs) {
+	w.CursorEnterEvent.AddHandler(func(a *CursorEnterEventArgs) {
 		r.hovering, r.hoverY = true, w.Rect.Min.Y+a.OffsetY
-	}))
-	w.CursorMoveEvent.AddHandler(event.WrapHandler(func(a *CursorMoveEventArgs) {
+	})
+	w.CursorMoveEvent.AddHandler(func(a *CursorMoveEventArgs) {
 		r.hoverY = w.Rect.Min.Y + a.OffsetY
-	}))
-	w.CursorExitEvent.AddHandler(func(any) { r.hovering = false })
-	w.MouseButtonPressedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonPressedEventArgs) {
+	})
+	w.CursorExitEvent.AddHandler(func(*CursorExitEventArgs) { r.hovering = false })
+	w.MouseButtonPressedEvent.AddHandler(func(a *MouseButtonPressedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft {
 			r.pressed = r.entryAt(w.Rect.Min.Y + a.OffsetY)
 			r.downOn = r.pressed
@@ -595,17 +594,17 @@ func (r *listRows) watchPointer() {
 				r.selectAt(w.Rect.Min.Y + a.OffsetY)
 			}
 		}
-	}))
-	w.MouseButtonReleasedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonReleasedEventArgs) {
+	})
+	w.MouseButtonReleasedEvent.AddHandler(func(a *MouseButtonReleasedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft {
 			r.pressed = -1
 		}
-	}))
-	w.MouseButtonClickedEvent.AddHandler(event.WrapHandler(func(a *MouseButtonClickedEventArgs) {
+	})
+	w.MouseButtonClickedEvent.AddHandler(func(a *MouseButtonClickedEventArgs) {
 		if a.Button == ebiten.MouseButtonLeft && !*r.list.computedParams.SelectPressed && r.entryAt(w.Rect.Min.Y+a.OffsetY) == r.downOn {
 			r.selectAt(w.Rect.Min.Y + a.OffsetY)
 		}
-	}))
+	})
 }
 
 // selectAt selects the entry whose row holds y, as the player chose it (a

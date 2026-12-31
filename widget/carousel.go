@@ -48,7 +48,7 @@ type Carousel struct {
 	definedParams  CarouselParams
 	computedParams CarouselParams
 
-	PageChangedEvent *event.Event
+	PageChangedEvent event.Event[CarouselPageChangedEventArgs]
 
 	pages   []PreferredSizeLocateableWidget
 	current int
@@ -92,10 +92,6 @@ type CarouselPageChangedEventArgs struct {
 	Page, Previous int
 }
 
-// CarouselPageChangedHandlerFunc is a function told of the page shown
-// changed (CarouselOpts.PageChangedHandler).
-type CarouselPageChangedHandlerFunc func(args *CarouselPageChangedEventArgs)
-
 // CarouselOpt is an option of NewCarousel: it configures the carousel.
 type CarouselOpt func(c *Carousel)
 
@@ -109,9 +105,8 @@ var CarouselOpts CarouselOptions
 // NewCarousel returns a carousel, on its first page, sliding in 0.3 s.
 func NewCarousel(opts ...CarouselOpt) *Carousel {
 	c := &Carousel{
-		PageChangedEvent: &event.Event{},
-		from:             -1,
-		slideTime:        300 * time.Millisecond,
+		from:      -1,
+		slideTime: 300 * time.Millisecond,
 	}
 	for _, o := range opts {
 		o(c)
@@ -180,8 +175,8 @@ func (o CarouselOptions) AdvanceWhenDone() CarouselOpt {
 
 // PageChangedHandler sets a function told of the page shown changed
 // (PageChangedEvent).
-func (o CarouselOptions) PageChangedHandler(f CarouselPageChangedHandlerFunc) CarouselOpt {
-	return func(c *Carousel) { c.PageChangedEvent.AddHandler(event.WrapHandler(f)) }
+func (o CarouselOptions) PageChangedHandler(f func(args *CarouselPageChangedEventArgs)) CarouselOpt {
+	return func(c *Carousel) { c.PageChangedEvent.AddHandler(f) }
 }
 
 // ArrowImage sets the images of the arrows' buttons.
@@ -318,7 +313,7 @@ func (c *Carousel) move(to, dir int) {
 	}
 	c.widget.markChanged()
 	c.updateArrows()
-	event.FireNew(c.PageChangedEvent, c.GetWidget().Queue(), CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
+	c.PageChangedEvent.Fire(c.GetWidget().Queue(), CarouselPageChangedEventArgs{Carousel: c, Page: to, Previous: prev})
 }
 
 // updateArrows disables an arrow that can't move the carousel. One that

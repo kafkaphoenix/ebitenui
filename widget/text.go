@@ -98,9 +98,9 @@ type Text struct {
 
 	links *textLinks // its links as focus stops, made as it first gives them or an option sets them
 
-	LinkClickedEvent       *event.Event
-	LinkCursorEnteredEvent *event.Event
-	LinkCursorExitedEvent  *event.Event
+	LinkClickedEvent       event.Event[LinkEventArgs]
+	LinkCursorEnteredEvent event.Event[LinkEventArgs]
+	LinkCursorExitedEvent  event.Event[LinkEventArgs]
 }
 
 type textMeasurements struct {
@@ -167,10 +167,6 @@ type LinkEventArgs struct {
 	OffsetY int
 }
 
-// LinkHandlerFunc is a function told of a link of a text clicked, entered
-// or left (TextOpts.LinkClickedHandler and the like).
-type LinkHandlerFunc func(args *LinkEventArgs)
-
 // TextPosition is where a text sits along an axis of its room: at its
 // start, center or end.
 type TextPosition int
@@ -205,10 +201,7 @@ var TextOpts TextOptions
 // options, then its UI's theme; Validate panics if it has no face or color.
 func NewText(opts ...TextOpt) *Text {
 	t := &Text{
-		LinkClickedEvent:       &event.Event{},
-		LinkCursorEnteredEvent: &event.Event{},
-		LinkCursorExitedEvent:  &event.Event{},
-		marquee:                textMarquee{speed: 30, wait: time.Second},
+		marquee: textMarquee{speed: 30, wait: time.Second},
 	}
 
 	for _, o := range opts {
@@ -371,30 +364,30 @@ func (o TextOptions) MaxWidth(maxWidth float64) TextOpt {
 
 // LinkClickedHandler sets a function told of a link clicked
 // (LinkClickedEvent); with ProcessBBCode only.
-func (o TextOptions) LinkClickedHandler(f LinkHandlerFunc) TextOpt {
+func (o TextOptions) LinkClickedHandler(f func(args *LinkEventArgs)) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkClickedEvent.AddHandler(event.WrapHandler(f))
+			b.LinkClickedEvent.AddHandler(f)
 		}
 	}
 }
 
 // LinkCursorEnteredHandler sets a function told of the pointer entering a
 // link (LinkCursorEnteredEvent); with ProcessBBCode only.
-func (o TextOptions) LinkCursorEnteredHandler(f LinkHandlerFunc) TextOpt {
+func (o TextOptions) LinkCursorEnteredHandler(f func(args *LinkEventArgs)) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkCursorEnteredEvent.AddHandler(event.WrapHandler(f))
+			b.LinkCursorEnteredEvent.AddHandler(f)
 		}
 	}
 }
 
 // LinkCursorExitedHandler sets a function told of the pointer leaving a
 // link (LinkCursorExitedEvent); with ProcessBBCode only.
-func (o TextOptions) LinkCursorExitedHandler(f LinkHandlerFunc) TextOpt {
+func (o TextOptions) LinkCursorExitedHandler(f func(args *LinkEventArgs)) TextOpt {
 	return func(b *Text) {
 		if f != nil {
-			b.LinkCursorExitedEvent.AddHandler(event.WrapHandler(f))
+			b.LinkCursorExitedEvent.AddHandler(f)
 		}
 	}
 }
@@ -568,13 +561,13 @@ func (t *Text) handleLinkEvents() {
 		t.widget.claimHover()
 	}
 	if was != nil && (is == nil || !sameLink(is, was)) {
-		t.fireLink(t.LinkCursorExitedEvent, was, t.widget.cursorOffset())
+		t.fireLink(&t.LinkCursorExitedEvent, was, t.widget.cursorOffset())
 	}
 	if is != nil && (was == nil || !sameLink(is, was)) {
-		t.fireLink(t.LinkCursorEnteredEvent, is, t.widget.cursorOffset())
+		t.fireLink(&t.LinkCursorEnteredEvent, is, t.widget.cursorOffset())
 	}
 	if is != nil && t.widget.Input().MouseButtonJustPressedLayer(ebiten.MouseButtonLeft, t.widget.EffectiveInputLayer()) {
-		t.fireLink(t.LinkClickedEvent, is, t.widget.cursorOffset())
+		t.fireLink(&t.LinkClickedEvent, is, t.widget.cursorOffset())
 	}
 	t.hoveredLink = is
 }
@@ -651,8 +644,8 @@ func (t *Text) hovers(l *linkData) bool {
 
 // fireLink tells e of link l, and of off, where the pointer is from the
 // text's corner.
-func (t *Text) fireLink(e *event.Event, l *linkData, off image.Point) {
-	event.FireNew(e, t.GetWidget().Queue(), LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: maps.Clone(l.args), OffsetX: off.X, OffsetY: off.Y})
+func (t *Text) fireLink(e *event.Event[LinkEventArgs], l *linkData, off image.Point) {
+	e.Fire(t.GetWidget().Queue(), LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: maps.Clone(l.args), OffsetX: off.X, OffsetY: off.Y})
 }
 
 func (t *Text) draw(screen *ebiten.Image) {

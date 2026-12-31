@@ -27,7 +27,7 @@ type TabBook struct {
 	definedParams  TabBookParams
 	computedParams TabBookParams
 
-	TabSelectedEvent *event.Event
+	TabSelectedEvent event.Event[TabBookTabSelectedEventArgs]
 
 	tabs          []*TabBookTab
 	containerOpts []ContainerOpt
@@ -93,7 +93,6 @@ var TabBookOpts TabBookOptions
 // it needs.
 func NewTabBook(opts ...TabBookOpt) *TabBook {
 	t := &TabBook{
-		TabSelectedEvent: &event.Event{},
 
 		tabToButton: map[*TabBookTab]*Button{},
 	}
@@ -279,9 +278,9 @@ func (o TabBookOptions) InitialTab(tab *TabBookTab) TabBookOpt {
 
 // TabSelectedHandler sets a function told of the tab shown changed
 // (TabSelectedEvent).
-func (o TabBookOptions) TabSelectedHandler(f TabBookTabSelectedHandlerFunc) TabBookOpt {
+func (o TabBookOptions) TabSelectedHandler(f func(args *TabBookTabSelectedEventArgs)) TabBookOpt {
 	return func(t *TabBook) {
-		t.TabSelectedEvent.AddHandler(event.WrapHandler(f))
+		t.TabSelectedEvent.AddHandler(f)
 	}
 }
 
@@ -508,7 +507,7 @@ func (t *TabBook) SetTab(tab *TabBookTab) {
 	t.flipBook.SetPage(tab)
 	btn.SetState(Checked)
 	t.tabInView = false // the strip scrolls to it as it is laid out
-	event.FireNew(t.TabSelectedEvent, t.GetWidget().Queue(), TabBookTabSelectedEventArgs{
+	t.TabSelectedEvent.Fire(t.GetWidget().Queue(), TabBookTabSelectedEventArgs{
 		TabBook:     t,
 		Tab:         tab,
 		PreviousTab: previousTab,

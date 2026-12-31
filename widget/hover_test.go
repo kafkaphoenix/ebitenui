@@ -105,7 +105,7 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 	}{
 		{"button", func(tell func(string)) widget.PreferredSizeLocateableWidget {
 			n := newNineSliceEmpty()
-			on := func(what string) widget.ButtonCursorHoverHandlerFunc {
+			on := func(what string) func(args *widget.ButtonHoverEventArgs) {
 				return func(*widget.ButtonHoverEventArgs) { tell(what) }
 			}
 			return widget.NewButton(widget.ButtonOpts.Image(&widget.ButtonImage{Idle: n, Pressed: n}),
@@ -114,7 +114,7 @@ func TestWidgets_HoverEventsOnlyWhileEnabled(t *testing.T) {
 				widget.ButtonOpts.CursorExitedHandler(on("exited")))
 		}},
 		{"text input", func(tell func(string)) widget.PreferredSizeLocateableWidget {
-			on := func(what string) widget.TextInputCursorHoverHandlerFunc {
+			on := func(what string) func(args *widget.TextInputHoverEventArgs) {
 				return func(*widget.TextInputHoverEventArgs) { tell(what) }
 			}
 			return widget.NewTextInput(widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.White}),

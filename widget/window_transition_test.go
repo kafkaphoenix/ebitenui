@@ -54,7 +54,7 @@ func TestWindow_TransitionOut(t *testing.T) {
 
 	w := newTransitionWindow(rising)
 	removed, closed := 0, 0
-	w.ClosedEvent.AddHandler(func(any) { closed++ })
+	w.ClosedEvent.AddHandler(func(*widget.WindowClosedEventArgs) { closed++ })
 	w.SetCloseFunction(func() { removed++ })
 	stepWindow(w, 4)
 

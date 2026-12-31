@@ -47,7 +47,7 @@ type SearchBar struct {
 	definedParams  SearchBarParams
 	computedParams SearchBarParams
 
-	ChangedEvent *event.Event
+	ChangedEvent event.Event[SearchBarChangedEventArgs]
 
 	inputOpts  []TextInputOpt
 	delay      time.Duration
@@ -121,10 +121,6 @@ func (m *searchMatcher) matches(text string) bool {
 	return strings.Contains(text, m.query)
 }
 
-// SearchBarChangedHandlerFunc is a function told of the search changed
-// (SearchBarOpts.ChangedHandler).
-type SearchBarChangedHandlerFunc func(args *SearchBarChangedEventArgs)
-
 // SearchBarOpt is an option of NewSearchBar: it configures the search bar.
 type SearchBarOpt func(s *SearchBar)
 
@@ -139,9 +135,8 @@ var SearchBarOpts SearchBarOptions
 // player stops typing.
 func NewSearchBar(opts ...SearchBarOpt) *SearchBar {
 	s := &SearchBar{
-		ChangedEvent: &event.Event{},
-		delay:        250 * time.Millisecond,
-		matcher:      newSearchMatcher("", false, false),
+		delay:   250 * time.Millisecond,
+		matcher: newSearchMatcher("", false, false),
 	}
 	for _, o := range opts {
 		o(s)
@@ -169,8 +164,8 @@ func (o SearchBarOptions) Delay(d time.Duration) SearchBarOpt {
 
 // ChangedHandler sets a function told of the search changed, once the text
 // has stood for Delay (ChangedEvent).
-func (o SearchBarOptions) ChangedHandler(f SearchBarChangedHandlerFunc) SearchBarOpt {
-	return func(s *SearchBar) { s.ChangedEvent.AddHandler(event.WrapHandler(f)) }
+func (o SearchBarOptions) ChangedHandler(f func(args *SearchBarChangedEventArgs)) SearchBarOpt {
+	return func(s *SearchBar) { s.ChangedEvent.AddHandler(f) }
 }
 
 // Background sets the field drawn behind the bar.
@@ -292,7 +287,7 @@ func (s *SearchBar) fire(q string) {
 	s.clear.GetWidget().SetVisibility(visibleIf(q != ""))
 	if changed {
 		s.matcher = newSearchMatcher(q, s.matchCase, s.regex)
-		event.FireNew(s.ChangedEvent, s.GetWidget().Queue(), SearchBarChangedEventArgs{
+		s.ChangedEvent.Fire(s.GetWidget().Queue(), SearchBarChangedEventArgs{
 			SearchBar: s, Query: q, MatchCase: s.matchCase, Regex: s.regex, Err: s.matcher.err, matcher: s.matcher,
 		})
 	}
