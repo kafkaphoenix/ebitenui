@@ -29,6 +29,8 @@ Documentation on how to use and extend Ebiten UI is available at [ebitenui.githu
 
 Every widget, what it is for, its main options and the demo that shows it: [docs/widgets.md](docs/widgets.md).
 
+How the library works, for changing it or making widgets of your own: [docs/architecture.md](docs/architecture.md).
+
 ![Screenshots](_media/ebitenui.gif)
 
 Quick Start
