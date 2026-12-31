@@ -66,18 +66,14 @@ func TestNewAdvancedNineSliceColor_SizedBySlices(t *testing.T) {
 	is.Equal(n.Image().Bounds().Size(), image.Pt(4+1+2, 1+1+3))
 }
 
+// Cut by a border alone, an image's middle column and row are what its
+// borders leave of its width and of its height, which may differ.
 func Test_NewNineSliceBorder(t *testing.T) {
 	is := is.New(t)
 
-	img := ebiten.NewImage(20, 20)
-	n := eimage.NewNineSliceBorder(img, 3)
-
-	is.Equal(n.Widths()[0], 3)
-	is.Equal(n.Widths()[1], 20-3*2)
-	is.Equal(n.Widths()[2], 3)
-	is.Equal(n.Heights()[0], 3)
-	is.Equal(n.Heights()[1], 20-3*2)
-	is.Equal(n.Heights()[2], 3)
+	n := eimage.NewNineSliceBorder(ebiten.NewImage(20, 12), 3)
+	is.Equal(n.Widths(), [3]int{3, 14, 3})
+	is.Equal(n.Heights(), [3]int{3, 6, 3})
 }
 
 // A nine-slice is drawn when any of it lands on the image, and skipped when
