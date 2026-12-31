@@ -853,7 +853,7 @@ func (b *Button) SetGraphicImage(graphicImage *GraphicImage) {
 		was := b.graphic.Image.Bounds().Size()
 		b.showState() // the image its state shows, measured as it is laid out before it draws
 		if b.graphic.Image.Bounds().Size() != was {
-			b.widget.relayoutTree()
+			b.widget.RelayoutTree()
 		}
 	}
 }

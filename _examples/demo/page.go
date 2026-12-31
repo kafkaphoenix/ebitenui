@@ -409,9 +409,6 @@ func comboButtonPage(res *uiResources) *page {
 		func(e any) string {
 			return fmt.Sprintf("Entry %d", e.(int))
 		},
-		func(_ *widget.ListComboButtonEntrySelectedEventArgs) {
-			c.RequestRelayout()
-		},
 		res)
 	c.AddChild(cb)
 
@@ -1288,7 +1285,7 @@ func anchorLayoutPage(res *uiResources) *page {
 			ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
 			ald.HorizontalPosition = widget.Anchor(indexCheckbox(hCBs, args.Active))
 			sp.GetWidget().LayoutData = ald
-			p.RequestRelayout()
+			sp.GetWidget().RelayoutTree()
 		}),
 	)
 
@@ -1318,7 +1315,7 @@ func anchorLayoutPage(res *uiResources) *page {
 			ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
 			ald.VerticalPosition = widget.Anchor(indexCheckbox(vCBs, args.Active))
 			sp.GetWidget().LayoutData = ald
-			p.RequestRelayout()
+			sp.GetWidget().RelayoutTree()
 		}),
 	)
 
@@ -1336,7 +1333,7 @@ func anchorLayoutPage(res *uiResources) *page {
 		ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
 		ald.StretchHorizontal = args.State == widget.Checked
 		sp.GetWidget().LayoutData = ald
-		p.RequestRelayout()
+		sp.GetWidget().RelayoutTree()
 
 		hPosC.GetWidget().Disabled = args.State == widget.Checked
 	}, res)
@@ -1346,7 +1343,7 @@ func anchorLayoutPage(res *uiResources) *page {
 		ald := sp.GetWidget().LayoutData.(widget.AnchorLayoutData)
 		ald.StretchVertical = args.State == widget.Checked
 		sp.GetWidget().LayoutData = ald
-		p.RequestRelayout()
+		sp.GetWidget().RelayoutTree()
 
 		vPosC.GetWidget().Disabled = args.State == widget.Checked
 	}, res)

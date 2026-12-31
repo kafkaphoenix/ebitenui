@@ -735,7 +735,7 @@ func (c *Checklist) layout() {
 	if w != c.prefW || h != c.prefH {
 		c.prefW, c.prefH = w, h
 		if c.laidOut {
-			c.widget.relayoutTree()
+			c.widget.RelayoutTree()
 		}
 	}
 	c.laidOut = true

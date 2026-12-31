@@ -26,8 +26,8 @@ type Widget struct {
 
 	// LayoutData specifies additional optional data for a Layouter that is used to layout this widget's
 	// parent container. The exact type depends on the layout being used, for example, GridLayout requires
-	// GridLayoutData to be used. Set in place, it takes effect as the container is laid out again:
-	// the container's RequestRelayout has that in the frame it comes.
+	// GridLayoutData to be used. Set in place, it takes effect as the container is laid out again,
+	// which RelayoutTree has in the frame it comes.
 	LayoutData any
 
 	// MinWidth is the least width the widget prefers. A look's MinSize, as
@@ -174,11 +174,10 @@ type Renderer interface {
 	Render(screen *ebiten.Image)
 }
 
-// UpdateObject is what the UI passes down an update: what its widgets ask
-// of it (a relayout, ephemeral windows closed), its debug mode, the
-// update's navigation actions, and its double-click and repeat settings.
+// UpdateObject is what the UI passes down an update: whether its widgets
+// ask it to close its ephemeral windows, its debug mode, the update's
+// navigation actions, and its double-click and repeat settings.
 type UpdateObject struct {
-	RelayoutRequested     bool
 	CloseEphemeralWindows bool
 	DebugMode             bool
 	// Actions are the update's navigation actions; the focused widget
@@ -822,11 +821,27 @@ func (w *Widget) endPresses(all bool) {
 	}
 }
 
+// RelayoutTree has the widget's tree, its UI's container or its window,
+// laid out again from the top before it next draws, as something its parents
+// lay it out by changed: its preferred size, its children, whether it
+// shows, its LayoutData. The library's widgets ask as theirs change, but for
+// a LayoutData set in place; a widget of a game's own asks as its preferred
+// size does. The change may come in an update, a handler, or between
+// frames; more than one a frame lays the tree out once. A tree in no UI is
+// laid out as it joins one. RequestRelayout is for a container's own
+// children, in the room it has.
+func (w *Widget) RelayoutTree() {
+	r := w.root()
+	if s := r.uiState; s != nil && !slices.Contains(s.relayouts, r) {
+		s.relayouts = append(s.relayouts, r)
+	}
+}
+
 // SetVisibility changes the visibility of the Widget.
 func (w *Widget) SetVisibility(v Visibility) {
 	if w.visibility != v {
 		w.visibility = v
-		w.relayoutTree()
+		w.RelayoutTree()
 		releaseBuffers(w.self) // hidden, it isn't drawn; shown, it was hidden and holds none
 	}
 }
@@ -1167,7 +1182,7 @@ func (w *Widget) atLeastMin(width, height int) (int, int) {
 func (w *Widget) minSize() image.Point {
 	m := image.Pt(w.MinWidth, w.MinHeight)
 	if w.minToldOnce && m != w.minTold {
-		w.relayoutTree()
+		w.RelayoutTree()
 	}
 	w.minTold, w.minToldOnce = m, true
 	return m
@@ -1313,7 +1328,7 @@ func (w *Widget) SetTheme(theme *Theme) {
 	v, ok := w.self.(interface{ Validate() })
 	if top, in := w.root().self.(interface{ IsValidated() bool }); ok && in && top.IsValidated() {
 		v.Validate()
-		w.relayoutTree()
+		w.RelayoutTree()
 	}
 }
 

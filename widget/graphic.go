@@ -186,7 +186,7 @@ func (g *Graphic) PreferredSize() (int, int) {
 	g.init.Do()
 	s := g.size()
 	if g.toldOnce && s != g.told {
-		g.widget.relayoutTree()
+		g.widget.RelayoutTree()
 	}
 	g.told, g.toldOnce = s, true
 	return g.widget.atLeastMin(s.X, s.Y)
@@ -237,7 +237,7 @@ func (g *Graphic) Update(updObj *UpdateObject) {
 
 	if s := g.size(); g.toldOnce && s != g.told { // an Image set in place, of another size
 		g.told = s
-		g.widget.relayoutTree()
+		g.widget.RelayoutTree()
 	}
 
 	g.widget.Update(updObj)

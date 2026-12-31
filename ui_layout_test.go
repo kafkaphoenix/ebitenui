@@ -186,6 +186,62 @@ func TestUI_AChangeLaysOutOnce(t *testing.T) {
 	is.Equal(layout.layouts, before+1)
 }
 
+// grower is a widget of a game's own, 40 wide and high tall, that grows
+// to grows in an update when that is set, asking for a layout.
+type grower struct {
+	*widget.Container
+	high, grows int
+}
+
+func (g *grower) PreferredSize() (int, int) { return 40, g.high }
+
+func (g *grower) Update(updObj *widget.UpdateObject) {
+	if g.grows > 0 {
+		g.grow(g.grows)
+		g.grows = 0
+	}
+	g.Container.Update(updObj)
+}
+
+func (g *grower) grow(high int) {
+	g.high = high
+	g.GetWidget().RelayoutTree()
+}
+
+// A widget of a game's own that asks for a layout as its preferred size
+// changes is laid out for it in the frame that draws next, in an update or
+// between frames, in the UI's container or a window: the container holding
+// it grows, and the widget after that moves. The other tree stays as it is.
+func TestUI_RelayoutTree(t *testing.T) {
+	is := is.New(t)
+	inUI, inWindow := &grower{Container: box(0, 0), high: 20}, &grower{Container: box(0, 0), high: 20}
+	afterUI, afterWindow := box(10, 10), box(10, 10)
+	other := &countedLayout{Layouter: widget.NewRowLayout()}
+	ui := &ebitenui.UI{Container: column(column(inUI), afterUI), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui.AddWindow(windowOf(column(column(inWindow), afterWindow, widget.NewContainer(widget.ContainerOpts.Layout(other)))))
+	drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	drv.Frames(1)
+	is.Equal(afterUI.GetWidget().Rect.Min.Y, 25) // 20 and the spacing
+	is.Equal(afterWindow.GetWidget().Rect.Min.Y, 35)
+
+	before := other.layouts
+	inUI.grows = 50 // in the update
+	drv.Frames(1)
+	is.Equal(afterUI.GetWidget().Rect.Min.Y, 55)
+	inUI.grow(30) // between frames
+	drv.Frames(1)
+	is.Equal(afterUI.GetWidget().Rect.Min.Y, 35)
+	is.Equal(other.layouts, before) // the window as it was
+
+	inWindow.grows = 50
+	drv.Frames(1)
+	is.Equal(afterWindow.GetWidget().Rect.Min.Y, 65)
+	inWindow.grow(30)
+	drv.Frames(1)
+	is.Equal(afterWindow.GetWidget().Rect.Min.Y, 45)
+	is.True(other.layouts > before)
+}
+
 // A widget a handler hides, as a click's, gives its room up in the frame it
 // goes: the widget after it moves up.
 func TestUI_AWidgetAHandlerHidesGivesItsRoomAtOnce(t *testing.T) {
@@ -203,7 +259,6 @@ func TestUI_AWidgetAHandlerHidesGivesItsRoomAtOnce(t *testing.T) {
 	is.Equal(after.GetWidget().Rect.Min.Y, 25) // under the button, at once
 }
 
-// windowOf returns a window of contents at 10, 10, 100 by 180 pixels.
 // walked counts the walks laying the interface out that reach it.
 type walked struct {
 	*widget.Container
@@ -270,6 +325,7 @@ func TestUI_AViewsContentGrown(t *testing.T) {
 	}
 }
 
+// windowOf returns a window of contents at 10, 10, 100 by 180 pixels.
 func windowOf(contents *widget.Container) *widget.Window {
 	w := widget.NewWindow(widget.WindowOpts.Contents(contents))
 	w.SetLocation(image.Rect(10, 10, 110, 190))

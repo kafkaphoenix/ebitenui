@@ -216,7 +216,7 @@ func (p *Prompt) fit() {
 		p.slot = p.slot.Add(img.Pt(e, e))
 	}
 	if p.slot != was {
-		p.widget.relayoutTree()
+		p.widget.RelayoutTree()
 	}
 	p.place()
 }
