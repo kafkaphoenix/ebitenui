@@ -4,7 +4,7 @@ import (
 	"image"
 )
 
-// RowLayout layouts widgets in either a single row or a single column,
+// RowLayout places widgets in either a single row or a single column,
 // optionally stretching them in the other direction.
 //
 // Each widget gets its preferred size in the layout's direction, so widgets
@@ -12,7 +12,7 @@ import (
 // whose RowLayoutData has Fill takes the room the others leave instead,
 // shrinking to it or growing.
 //
-// Widget.LayoutData of widgets being layouted by RowLayout need to be of type RowLayoutData.
+// A widget's LayoutData in it, if any, is a RowLayoutData.
 type RowLayout struct {
 	direction Direction
 	padding   *Insets

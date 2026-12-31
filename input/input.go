@@ -10,36 +10,28 @@ import (
 // the devices: a gamepad's virtual pointer, say (UI.CursorUpdater). Its
 // Update and Draw run as the UI's do.
 type CursorUpdater interface {
-	// Called every Update call from Ebiten
-	// Note that before this is called the current cursor shape is reset to DEFAULT every cycle
+	// Update is called as each update of the UI begins, its cursor's shape
+	// back at CursorDefault, and AfterUpdate as it ends.
 	Update()
-	// Called at the end of every Update call
 	AfterUpdate()
-	// Called at the beginning of every Draw call.
+	// Draw is called as each draw of the UI begins, and AfterDraw as it
+	// ends.
 	Draw(screen *ebiten.Image)
-	// Called at the end of every Draw call
 	AfterDraw(screen *ebiten.Image)
-	// MouseButtonPressed returns whether mouse button b is currently pressed.
+	// MouseButtonPressed reports whether mouse button b is held,
+	// MouseButtonJustPressed whether it went down this update, and
+	// MouseButtonJustReleased whether it was let go.
 	MouseButtonPressed(b ebiten.MouseButton) bool
-	// MouseButtonJustPressed returns whether mouse button b has just been pressed.
-	// It only returns true during the first frame that the button is pressed.
 	MouseButtonJustPressed(b ebiten.MouseButton) bool
-	// MouseButtonJustReleased returns whether mouse button b has just been released.
-	// It only returns true during the first frame that the button is released.
 	MouseButtonJustReleased(b ebiten.MouseButton) bool
-	// CursorPosition returns the current cursor position.
-	// If you define a CursorPosition that doesn't align with a system cursor you will need to
-	// set the CursorDrawMode to Custom. This is because ebiten doesn't have a way to set the
-	// cursor location manually
+	// CursorPosition returns where the pointer is, in the UI's pixels. The
+	// system's cursor stays where the mouse is: a pointer elsewhere needs an
+	// image for each shape (GetCursorImage) to be seen.
 	CursorPosition() (int, int)
-	// Returns the image to use as the cursor
-	// EbitenUI by default will look for the following cursors:
-	//  "EWResize"
-	//  "NSResize"
-	//  "Default"
+	// GetCursorImage returns the image drawn at the pointer for the shape
+	// name, one of the Cursor names, or nil for the system's own, and
+	// GetCursorOffset how far from the pointer it is drawn.
 	GetCursorImage(name string) *ebiten.Image
-	// Returns how far from the CursorPosition to offset the cursor image.
-	// This is best used with cursors such as resizing.
 	GetCursorOffset(name string) image.Point
 }
 

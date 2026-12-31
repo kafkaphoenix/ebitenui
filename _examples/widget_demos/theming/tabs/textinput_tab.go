@@ -41,7 +41,7 @@ func NewTextInputTab() *widget.TabBookTab {
 			fmt.Println("Text Submitted: ", args.InputText)
 		}),
 
-		// This is called whenver there is a change to the text
+		// This is called whenever there is a change to the text
 		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
 			fmt.Println("Text Changed: ", args.InputText)
 		}),
@@ -68,7 +68,7 @@ func NewTextInputTab() *widget.TabBookTab {
 			fmt.Println("Text Submitted: ", args.InputText)
 		}),
 
-		// This is called whenver there is a change to the text
+		// This is called whenever there is a change to the text
 		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
 			fmt.Println("Text Changed: ", args.InputText)
 		}),

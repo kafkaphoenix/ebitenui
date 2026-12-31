@@ -54,7 +54,7 @@ func main() {
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			// A single column
 			widget.GridLayoutOpts.Columns(1),
-			// The objects are streched horizontally.
+			// The objects are stretched horizontally.
 			// Only the second object is stretched vertically to create a header
 			widget.GridLayoutOpts.Stretch([]bool{true}, []bool{false, true}),
 		)),
@@ -194,9 +194,9 @@ func main() {
 			flipBook.SetPage(args.Entry.(ListEntry).widget)
 		}),
 	)
-	// The following line is needed if you dont set a selected entry in the combobox
+	// The following line is needed if you don't set a selected entry in the combobox
 	// since the callback for the combobox isn't called when selecting the first entry
-	// flipBook.SetPage(entrys[0].(ListEntry).widget)
+	// flipBook.SetPage(entries[0].(ListEntry).widget)
 	rootContainer.AddChild(comboBox)
 	rootContainer.AddChild(flipBook)
 

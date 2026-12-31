@@ -39,7 +39,7 @@ func NewProgressBarTab() *widget.TabBookTab {
 		widget.ProgressBarOpts.WidgetOpts(
 			// Set the minimum size for the progress bar.
 			// This is necessary if you wish to have the progress bar be larger than
-			// the provided track image. In this exampe since we are using NineSliceColor
+			// the provided track image. In this example since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
 			widget.Opts.MinSize(200, 20),
 		),

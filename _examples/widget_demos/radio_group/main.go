@@ -158,7 +158,7 @@ func main() {
 		// variadic method.
 		widget.RadioGroupOpts.Elements(button1, button2, button3),
 
-		// This function allows you to select which element should be selected initialially
+		// This function allows you to select which element should be selected initially
 		// widget.RadioGroupOpts.InitialElement(button2),
 
 		// This callback method gets called when the Active widget is changed.

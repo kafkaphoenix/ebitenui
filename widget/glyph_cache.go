@@ -68,7 +68,7 @@ func (c *GlyphCache) text(s string, face text.Face, layout text.LayoutOptions) l
 	return t
 }
 
-// Draw draws s in face as text.Draw does, with options's layout, GeoM,
+// Draw draws s in face as text.Draw does, with the layout of options, GeoM,
 // color scale and the rest; nil options draw at the origin, untinted.
 // Color glyphs, such as emoji, keep their own colors and take only the
 // color scale's alpha.
