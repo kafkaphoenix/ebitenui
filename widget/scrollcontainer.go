@@ -385,10 +385,6 @@ func (s *ScrollContainer) placeContent() {
 
 	if rect != s.content.GetWidget().Rect {
 		s.content.SetLocation(rect)
-
-		if r, ok := s.content.(Relayoutable); ok {
-			r.RequestRelayout()
-		}
 	}
 }
 

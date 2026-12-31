@@ -37,6 +37,19 @@ func TestComboButton_ContentWidth(t *testing.T) {
 	}
 }
 
+// Opened as wide as it prefers, asked once more after it is laid out, a
+// combo button's content isn't laid out again.
+func TestComboButton_ContentLaidOutOnce(t *testing.T) {
+	is := is.New(t)
+	child := &placedWidget{simpleWidget: newSimpleWidget(10, 10, nil)}
+	content := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
+	content.AddChild(child)
+	b := newComboButton(content, widget.ComboButtonOpts.ContentWidth(widget.ComboWidthContent))
+	b.SetContentVisible(true)
+	render(b)
+	is.Equal(child.placed, 1)
+}
+
 // A list combo button's list is as wide as its button, wider than the
 // list's entries; with ComboWidthContent, as wide as they are from the
 // first time it opens, its labels measured or not; a theme's width is

@@ -278,13 +278,6 @@ func (c *ComboButton) relayoutContent() {
 			l.SetLocation(cr)
 		}
 	}
-
-	r, ok := c.content.(Relayoutable)
-	if !ok {
-		return
-	}
-
-	r.RequestRelayout()
 }
 
 // contentRect is where the open content goes: under the button, as big as
