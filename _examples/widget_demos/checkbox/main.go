@@ -4,13 +4,13 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"fmt"
 	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -40,7 +40,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container lays its children out one under the other
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -155,13 +155,9 @@ func (g *game) Draw(screen *ebiten.Image) {
 
 func loadCheckboxImage() (*widget.CheckboxImage, error) {
 	load := func(name string) (*image.NineSlice, error) {
-		b, err := embeddedAssets.ReadFile("assets/" + name + ".png")
+		i, _, err := ebitenutil.NewImageFromFileSystem(embeddedAssets, "assets/"+name+".png")
 		if err != nil {
-			return nil, fmt.Errorf("reading %s: %w", name, err)
-		}
-		i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
-		if err != nil {
-			return nil, fmt.Errorf("decoding %s: %w", name, err)
+			return nil, fmt.Errorf("loading %s: %w", name, err)
 		}
 		return image.NewFixedNineSlice(i), nil
 	}

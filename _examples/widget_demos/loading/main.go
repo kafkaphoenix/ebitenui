@@ -5,11 +5,11 @@
 package main
 
 import (
-	"image/color"
 	"log"
 	"time"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -18,7 +18,7 @@ import (
 
 func main() {
 	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout(widget.AnchorLayoutOpts.Padding(widget.NewInsetsSimple(30)))))
 	at := func(h, v widget.Anchor, stretch bool) widget.LoadingOpt {
 		return widget.LoadingOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{

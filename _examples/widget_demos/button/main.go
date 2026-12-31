@@ -11,6 +11,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -33,24 +34,16 @@ func main() {
 	buttons := map[*widget.TabBookTab]*widget.Button{}
 	for i, t := range tabs {
 		contents, button := t.page()
-		pageTabs[i] = page(t.label, contents)
+		pageTabs[i] = page.New(t.label, contents)
 		buttons[pageTabs[i]] = button
 	}
 	g.btn = buttons[pageTabs[0]]
-	book := widget.NewTabBook(
+	root := page.Book(
 		widget.TabBookOpts.Tabs(pageTabs...),
 		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
 			g.btn = buttons[args.Tab] // the keys act on the shown tab's button
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(book)
 
 	// construct the UI, its tabs in the theme's look
 	g.ui = &ebitenui.UI{
@@ -68,15 +61,6 @@ func main() {
 	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // Game object used by ebiten: the UI, and the shown tab's button the keys

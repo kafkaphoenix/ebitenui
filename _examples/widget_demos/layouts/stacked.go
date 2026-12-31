@@ -5,6 +5,7 @@ import (
 	"image/color"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
@@ -13,10 +14,9 @@ import (
 // stackedPage is a StackedLayout: its children one over the other, a
 // button hidden under another on top, which alone takes the clicks.
 func stackedPage() *widget.Container {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
-	// load images for button states: idle, hover, and pressed
-	buttonImage2 := loadButtonImage2()
+	// the images of each button in each state, in shades of a color
+	topImage := look.Button(look.Gray)
+	underneathImage := look.Button(color.NRGBA{10, 170, 180, 255})
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -39,11 +39,11 @@ func stackedPage() *widget.Container {
 		),
 
 		// specify the images to use
-		widget.ButtonOpts.Image(buttonImage2),
+		widget.ButtonOpts.Image(underneathImage),
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Hidden", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -82,11 +82,11 @@ func stackedPage() *widget.Container {
 		),
 
 		// specify the images to use
-		widget.ButtonOpts.Image(buttonImage),
+		widget.ButtonOpts.Image(topImage),
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Top Button", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -106,39 +106,11 @@ func stackedPage() *widget.Container {
 
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewStackedLayout(widget.StackedLayoutOpts.Padding(widget.NewInsetsSimple(25)))),
 	)
 
 	rootContainer.AddChild(underneathContainer)
 	rootContainer.AddChild(onTopContainer)
 	return rootContainer
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
-}
-
-func loadButtonImage2() *widget.ButtonImage {
-	idle := image.NewBorderedNineSliceColor(color.NRGBA{R: 10, G: 170, B: 180, A: 255}, color.NRGBA{90, 90, 90, 255}, 3)
-
-	hover := image.NewBorderedNineSliceColor(color.NRGBA{R: 10, G: 130, B: 150, A: 255}, color.NRGBA{70, 70, 70, 255}, 3)
-
-	pressed := image.NewAdvancedNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255}, image.NewBorder(3, 2, 2, 2, color.NRGBA{70, 70, 70, 255}))
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

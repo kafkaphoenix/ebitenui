@@ -9,6 +9,7 @@ import (
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -38,8 +39,8 @@ combo_box widget demo prior to working with this one.
 */
 
 func main() {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load text font
 	face := fonts.Regular(16)
@@ -47,7 +48,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
@@ -149,7 +150,9 @@ func main() {
 	entries = append(entries, ListEntry{"Green page", tabGreen})
 	entries = append(entries, ListEntry{"Blue page", tabBlue})
 
-	// construct a combobox
+	// construct a combobox, its list as wide as its button
+	listParams := look.List(&face)
+	listParams.MinSize = &img.Point{150, 0}
 	comboBox := widget.NewListComboButton(
 		widget.ListComboButtonOpts.Entries(entries),
 		widget.ListComboButtonOpts.InitialEntry(entries[1]),
@@ -173,41 +176,7 @@ func main() {
 			},
 			MinSize: &img.Point{150, 0},
 		}),
-		widget.ListComboButtonOpts.ListParams(&widget.ListParams{
-			// Set how wide the dropdown list should be
-			MinSize: &img.Point{150, 0},
-			ScrollContainerImage: &widget.ScrollContainerImage{
-				Idle:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Disabled: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				Mask:     image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-			},
-			Slider: &widget.SliderParams{
-				// Set the background images/color for the background of the slider track
-				TrackImage: &widget.SliderTrackImage{
-					Idle:  image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-					Hover: image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255}),
-				},
-				HandleImage:   buttonImage,
-				MinHandleSize: new(5),
-				// Set how wide the track should be
-				TrackPadding: widget.NewInsetsSimple(2),
-			},
-			// Set the font for the list options
-			EntryFace: &face,
-			// Set the colors for the list
-			EntryColor: &widget.ListEntryColor{
-				Selected:                   color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused selected entry
-				Unselected:                 color.NRGBA{254, 255, 255, 255},             // Foreground color for the unfocused unselected entry
-				SelectedBackground:         color.NRGBA{R: 130, G: 130, B: 200, A: 255}, // Background color for the unfocused selected entry
-				SelectedFocusedBackground:  color.NRGBA{R: 130, G: 130, B: 170, A: 255}, // Background color for the focused selected entry
-				FocusedBackground:          color.NRGBA{R: 170, G: 170, B: 180, A: 255}, // Background color for the focused unselected entry
-				DisabledUnselected:         color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled unselected entry
-				DisabledSelected:           color.NRGBA{100, 100, 100, 255},             // Foreground color for the disabled selected entry
-				DisabledSelectedBackground: color.NRGBA{100, 100, 100, 255},             // Background color for the disabled selected entry
-			},
-			// Padding for each entry
-			EntryTextPadding: widget.NewInsetsSimple(5),
-		}),
+		widget.ListComboButtonOpts.ListParams(listParams),
 		// Define how the entry is displayed
 		widget.ListComboButtonOpts.EntryLabelFunc(
 			func(e any) string {
@@ -269,24 +238,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	pressedHover := image.NewNineSliceColor(color.NRGBA{R: 110, G: 110, B: 110, A: 255})
-
-	disabled := image.NewNineSliceColor(color.NRGBA{R: 80, G: 80, B: 140, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:         idle,
-		Hover:        hover,
-		Pressed:      pressed,
-		PressedHover: pressedHover,
-		Disabled:     disabled,
-	}
 }

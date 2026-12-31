@@ -11,6 +11,7 @@ import (
 	"syscall/js"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -41,7 +42,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy.
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use a row layout to layout the textinput widgets
 		widget.ContainerOpts.Layout(widget.NewRowLayout(

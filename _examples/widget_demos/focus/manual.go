@@ -2,9 +2,9 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
@@ -19,12 +19,12 @@ var face text.Face
 // and D move the focus up, left, down and right, and Q, E, Z and C
 // along the diagonals, while its tab shows.
 func manualPage() *widget.Container {
-	buttonImage = loadButtonImage()
+	buttonImage = look.Button(look.Gray)
 	face = fonts.Regular(12)
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewGridLayout(
 			// Define number of columns in the grid
@@ -139,7 +139,7 @@ func createButton(label string) *widget.Button {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text(label, &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -158,18 +158,4 @@ func createButton(label string) *widget.Button {
 		// Indicate that this button should not be submitted when enter or space are pressed
 		// widget.ButtonOpts.DisableDefaultKeys(),
 	)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

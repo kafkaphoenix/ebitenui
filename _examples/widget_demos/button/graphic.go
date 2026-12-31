@@ -5,6 +5,7 @@ import (
 	"image/color"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
@@ -24,7 +25,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 	// construct a new container that serves as the root of the UI hierarchy.
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background.
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget.
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
@@ -53,7 +54,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 
 		// specify the button's text, the font face, and the color.
 		widget.ButtonOpts.Text("Button With Graphic", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 		widget.ButtonOpts.TextProcessBBCode(false),
 		// specify that the button's text needs some padding for correct display.
@@ -157,7 +158,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		widget.ButtonOpts.Image(buttonImage),
 		widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: buttonIcon, Disabled: buttonDisabledIcon}),
 		widget.ButtonOpts.GraphicBeforeText(),
-		widget.ButtonOpts.Text("Icon First", &face, &widget.ButtonTextColor{Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff}}),
+		widget.ButtonOpts.Text("Icon First", &face, &widget.ButtonTextColor{Idle: look.Text}),
 		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
 	))
 	// construct the UI.

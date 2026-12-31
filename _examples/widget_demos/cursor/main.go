@@ -6,7 +6,6 @@
 package main
 
 import (
-	"bytes"
 	"embed"
 	"fmt"
 	"image"
@@ -15,6 +14,8 @@ import (
 	"sync"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	e_image "github.com/ebitenui/ebitenui/image"
@@ -35,8 +36,8 @@ type game struct {
 }
 
 func main() {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -45,7 +46,7 @@ func main() {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
@@ -95,7 +96,7 @@ func main() {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -120,21 +121,16 @@ func main() {
 	// construct the UI
 	// The shapes as a tab, the updater's another, in the theme's look: the
 	// updater gives the pointer only while its tab shows.
-	updater, updated := CreateUpdater(), page("Updater", updaterPage())
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(page("Shapes", rootContainer), updated),
+	updater, updated := CreateUpdater(), page.New("Updater", updaterPage())
+	tabs := page.Book(
+		widget.TabBookOpts.Tabs(page.New("Shapes", rootContainer), updated),
 		widget.TabBookOpts.TabSelectedHandler(func(args *widget.TabBookTabSelectedEventArgs) {
 			ui.CursorUpdater = nil
 			if args.Tab == updated {
 				ui.CursorUpdater = updater
 			}
 		}),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	tabs := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
-	tabs.AddChild(book)
 	ui.Container = tabs
 	ui.PrimaryTheme = themes.GetBasicDarkTheme()
 
@@ -184,27 +180,9 @@ func (g *game) Draw(screen *ebiten.Image) {
 	g.ui.Draw(screen)
 }
 
-func loadButtonImage() *widget.ButtonImage {
-	idle := e_image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := e_image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := e_image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
-}
-
 // cursorSheet is the demo's sheet of cursors, decoded once.
 var cursorSheet = sync.OnceValue(func() *ebiten.Image {
-	b, err := embeddedAssets.ReadFile("assets/cursor.png")
-	if err != nil {
-		log.Fatal(err)
-	}
-	i, _, err := ebitenutil.NewImageFromReader(bytes.NewReader(b))
+	i, _, err := ebitenutil.NewImageFromFileSystem(embeddedAssets, "assets/cursor.png")
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -220,12 +198,3 @@ func loadNormalCursorImage() *ebiten.Image  { return cursorAt(image.Rect(0, 0, 1
 func loadNSCursorImage() *ebiten.Image      { return cursorAt(image.Rect(0, 16, 16, 32)) }
 func loadHoverCursorImage() *ebiten.Image   { return cursorAt(image.Rect(16, 0, 32, 16)) }
 func loadPressedCursorImage() *ebiten.Image { return cursorAt(image.Rect(32, 0, 48, 16)) }
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
-}

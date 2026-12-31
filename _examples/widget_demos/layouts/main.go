@@ -3,33 +3,24 @@
 package main
 
 import (
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/image"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
 func main() {
-	book := widget.NewTabBook(
+	root := page.Book(
 		widget.TabBookOpts.Tabs(
-			page("Anchor", anchorPage()),
-			page("Grid", gridPage()),
-			page("Row", rowPage()),
-			page("Stacked", stackedPage()),
+			page.New("Anchor", anchorPage()),
+			page.New("Grid", gridPage()),
+			page.New("Row", rowPage()),
+			page.New("Stacked", stackedPage()),
 		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(book)
 
 	// construct the UI, its tabs in the theme's look
 	g := &game{ui: &ebitenui.UI{
@@ -47,15 +38,6 @@ func main() {
 	if err := ebiten.RunGame(g); err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // Game object used by ebiten.

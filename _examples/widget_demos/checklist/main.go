@@ -6,11 +6,11 @@
 package main
 
 import (
-	"image/color"
 	"log"
 	"strconv"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
@@ -72,7 +72,7 @@ func main() {
 	)
 
 	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(look.Backdrop)),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(24)), widget.RowLayoutOpts.Spacing(36))))
 	root.AddChild(

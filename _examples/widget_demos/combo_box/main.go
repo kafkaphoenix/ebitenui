@@ -6,13 +6,13 @@ package main
 
 import (
 	"fmt"
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
-	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -26,8 +26,8 @@ type game struct {
 }
 
 func main() {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -40,32 +40,21 @@ func main() {
 		{"Content", contentPage},
 		{"Choice", choicePage},
 	}
+	// each page at its tab's top, centered
 	pageTabs := make([]*widget.TabBookTab, len(tabs))
 	for i, t := range tabs {
-		pageTabs[i] = page(t.label, t.page(buttonImage, &face))
+		pageTabs[i] = page.At(t.label, t.page(buttonImage, &face), widget.AnchorLayoutData{
+			HorizontalPosition: widget.AnchorCenter,
+			VerticalPosition:   widget.AnchorStart,
+			Padding:            widget.NewInsetsSimple(30),
+		})
 	}
-	book := widget.NewTabBook(
-		widget.TabBookOpts.Tabs(pageTabs...),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
-	)
-
-	// construct a new container that serves as the root of the UI hierarchy
-	rootContainer := widget.NewContainer(
-		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-
-		// the container will use an anchor layout to layout its single child widget
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	rootContainer.AddChild(book)
 
 	// construct the UI, its tabs and the content's check boxes in the theme's look
 	ui := ebitenui.UI{
 		KeyFocus:     true,
 		ManageCursor: true,
-		Container:    rootContainer,
+		Container:    page.Book(widget.TabBookOpts.Tabs(pageTabs...)),
 		PrimaryTheme: themes.GetBasicDarkTheme(),
 	}
 
@@ -82,19 +71,6 @@ func main() {
 	if err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents at its top, centered.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{
-		HorizontalPosition: widget.AnchorCenter,
-		VerticalPosition:   widget.AnchorStart,
-		Padding:            widget.NewInsetsSimple(30),
-	}
-	tab.AddChild(contents)
-	return tab
 }
 
 // column is a page's widgets, one under the other.
@@ -137,18 +113,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 100, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

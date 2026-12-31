@@ -17,6 +17,8 @@ import (
 	"strings"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
+	"github.com/ebitenui/ebitenui/_examples/internal/page"
 
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/image"
@@ -40,23 +42,15 @@ type game struct {
 
 func main() {
 	g := game{}
-	tabs := widget.NewTabBook(
+	root := page.Book(
 		widget.TabBookOpts.Tabs(
-			page("Editable", editablePage(&g)),
-			page("Long", longPage()),
-			page("Inventory", inventoryPage()),
-			page("Notices", noticesPage()),
-			page("Quests", questsPage()),
+			page.New("Editable", editablePage(&g)),
+			page.New("Long", longPage()),
+			page.New("Inventory", inventoryPage()),
+			page.New("Notices", noticesPage()),
+			page.New("Quests", questsPage()),
 		),
-		widget.TabBookOpts.ContainerOpts(widget.ContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
-			StretchHorizontal: true, StretchVertical: true,
-		}))),
 	)
-	root := widget.NewContainer(
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
-		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
-	)
-	root.AddChild(tabs)
 
 	// construct the UI, its tabs in the theme's look
 	g.ui = &ebitenui.UI{
@@ -75,15 +69,6 @@ func main() {
 	if err != nil {
 		log.Println(err)
 	}
-}
-
-// page is a tab labeled label showing contents, stretched over it.
-func page(label string, contents *widget.Container) *widget.TabBookTab {
-	tab := widget.NewTabBookTab(widget.TabBookTabOpts.Label(label),
-		widget.TabBookTabOpts.ContainerOpts(widget.ContainerOpts.Layout(widget.NewAnchorLayout())))
-	contents.GetWidget().LayoutData = widget.AnchorLayoutData{StretchHorizontal: true, StretchVertical: true}
-	tab.AddChild(contents)
-	return tab
 }
 
 // longPage is a list of a hundred thousand entries. A click selects an
@@ -319,8 +304,8 @@ func questsPage() *widget.Container {
 // editablePage is a list of 21 entries and buttons that add an entry,
 // remove the one selected or clear them all.
 func editablePage(g *game) *widget.Container {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -336,7 +321,7 @@ func editablePage(g *game) *widget.Container {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 
 		// the container will use an anchor layout to layout its single child widget
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
@@ -451,7 +436,7 @@ func editablePage(g *game) *widget.Container {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Add Entry", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -481,7 +466,7 @@ func editablePage(g *game) *widget.Container {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Remove Entry", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -507,7 +492,7 @@ func editablePage(g *game) *widget.Container {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Clear", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display
@@ -563,18 +548,4 @@ func (g *game) Update() error {
 func (g *game) Draw(screen *ebiten.Image) {
 	// draw the UI onto the screen
 	g.ui.Draw(screen)
-}
-
-func loadButtonImage() *widget.ButtonImage {
-	idle := image.NewNineSliceColor(color.NRGBA{R: 170, G: 170, B: 180, A: 255})
-
-	hover := image.NewNineSliceColor(color.NRGBA{R: 130, G: 130, B: 150, A: 255})
-
-	pressed := image.NewNineSliceColor(color.NRGBA{R: 255, G: 100, B: 120, A: 255})
-
-	return &widget.ButtonImage{
-		Idle:    idle,
-		Hover:   hover,
-		Pressed: pressed,
-	}
 }

@@ -6,6 +6,7 @@ import (
 	"image/color"
 
 	"github.com/ebitenui/ebitenui/_examples/internal/fonts"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 
 	e_image "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
@@ -113,8 +114,8 @@ func (cu *cursorUpdater) GetCursorOffset(_ string) image.Point {
 
 // updaterPage is buttons for the updater's pointer to hover and click.
 func updaterPage() *widget.Container {
-	// load images for button states: idle, hover, and pressed
-	buttonImage := loadButtonImage()
+	// the images of a button in each state, in shades of gray
+	buttonImage := look.Button(look.Gray)
 
 	// load button text font
 	face := fonts.Regular(20)
@@ -122,7 +123,7 @@ func updaterPage() *widget.Container {
 	// construct a new container that serves as the root of the UI hierarchy
 	rootContainer := widget.NewContainer(
 		// the container will use a plain color as its background
-		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(look.Backdrop)),
 
 		widget.ContainerOpts.Layout(widget.NewRowLayout(
 			widget.RowLayoutOpts.Direction(widget.DirectionVertical),
@@ -149,7 +150,7 @@ func updaterPage() *widget.Container {
 
 		// specify the button's text, the font face, and the color
 		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
-			Idle: color.NRGBA{0xdf, 0xf4, 0xff, 0xff},
+			Idle: look.Text,
 		}),
 
 		// specify that the button's text needs some padding for correct display

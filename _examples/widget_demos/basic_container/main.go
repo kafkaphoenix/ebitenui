@@ -3,10 +3,10 @@
 package main
 
 import (
-	"image/color"
 	"log"
 
 	"github.com/ebitenui/ebitenui"
+	"github.com/ebitenui/ebitenui/_examples/internal/look"
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -24,7 +24,7 @@ func main() {
 	rootContainer := widget.NewContainer(
 		// The container will use a plain color as its background. This is not required if you wish
 		// the container to be transparent.
-		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0x13, 0x1a, 0x22, 0xff})),
+		widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(look.Backdrop)),
 		// Containers have the concept of a Layout. This is how children of this container should be
 		// displayed within the bounds of this container.
 		// The container will use an anchor layout to layout its single child widget
