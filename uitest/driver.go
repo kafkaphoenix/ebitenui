@@ -4,6 +4,7 @@ import (
 	"image"
 	"testing"
 
+	"github.com/ebitenui/ebitenui"
 	"github.com/hajimehoshi/ebiten/v2"
 )
 
@@ -19,13 +20,22 @@ type Driver struct {
 	screen *ebiten.Image
 }
 
-// New makes the input read the driver's devices until the test ends (see
-// Use) and drives an interface on a screen width by height: update and draw
-// run one frame of it, ui.Update and ui.Draw for an ebitenui.UI, or a game's
-// own around one.
-func New(t testing.TB, width, height int, update func(), draw func(screen *ebiten.Image)) *Driver {
+// New drives ui on a screen width by height, giving it the driver's devices.
+func New(t testing.TB, width, height int, ui *ebitenui.UI) *Driver {
 	t.Helper()
-	return &Driver{Devices: Use(t), update: update, draw: draw, screen: ebiten.NewImage(width, height)}
+	d := NewGame(t, width, height, ui.Update, ui.Draw)
+	ui.Devices = d.Devices
+	return d
+}
+
+// NewGame drives a game's own loop, or several UIs, on a screen width by
+// height: update and draw run one frame of it. The test gives its UIs the
+// driver's devices (ebitenui.UI.Devices).
+func NewGame(t testing.TB, width, height int, update func(), draw func(screen *ebiten.Image)) *Driver {
+	t.Helper()
+	d := &Driver{Devices: &Devices{}, update: update, draw: draw, screen: ebiten.NewImage(width, height)}
+	t.Cleanup(func() { d.screen.Deallocate() })
+	return d
 }
 
 // Resize gives the interface a screen width by height from the next

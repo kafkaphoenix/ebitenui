@@ -40,7 +40,7 @@ func TestUI_RenderHooksAroundTheContainer(t *testing.T) {
 		ui.AddWindow(widget.NewWindow(contents, widget.WindowOpts.DrawLayer(w.layer),
 			widget.WindowOpts.Location(image.Rect(0, 0, 64, 64))))
 	}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	is.Equal(order, []string{"under", "pre", "container", "post", "over"})
 }
@@ -82,8 +82,9 @@ func BenchmarkUIs(b *testing.B) {
 		for _, n := range []int{1, 10, 100, 1000} {
 			for _, mode := range []string{"shared", "own"} {
 				b.Run(fmt.Sprintf("%s/%d/%s", dev.name, n, mode), func(b *testing.B) {
-					dev.set(uitest.Use(b))
-					benchUIs(b, n, mode == "shared")
+					d := &uitest.Devices{}
+					dev.set(d)
+					benchUIs(b, d, n, mode == "shared")
 				})
 			}
 		}
@@ -91,10 +92,10 @@ func BenchmarkUIs(b *testing.B) {
 }
 
 // benchUIs updates n UIs a frame, after their first update.
-func benchUIs(b *testing.B, n int, shared bool) {
+func benchUIs(b *testing.B, devices *uitest.Devices, n int, shared bool) {
 	uis := make([]*ebitenui.UI, n)
 	for i := range uis {
-		uis[i] = &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: i == 0}
+		uis[i] = &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: i == 0, Devices: devices}
 		uis[i].Update() // its first update, setting it up
 	}
 	var snap input.Snapshot
@@ -105,7 +106,7 @@ func benchUIs(b *testing.B, n int, shared bool) {
 	}
 	if shared {
 		update = func() {
-			snap.Read()
+			snap.Read(devices)
 			for _, u := range uis {
 				u.UpdateFrom(&snap)
 			}
@@ -124,7 +125,7 @@ func benchUIs(b *testing.B, n int, shared bool) {
 func TestUIChangedAsTheCaretBlinks(t *testing.T) {
 	ui, _ := inputUI("")
 	ui.KeyFocus = true
-	d := uitest.New(t, 200, 50, ui.Update, ui.Draw)
+	d := uitest.New(t, 200, 50, ui)
 	d.Frames(3)
 	ui.Changed() // what the frames so far did
 
@@ -158,7 +159,7 @@ func changedOver(d *uitest.Driver, ui *ebitenui.UI, n int) []int {
 // and no more once it is in.
 func TestUIChangedAsAWindowComesIn(t *testing.T) {
 	ui := &ebitenui.UI{KeyFocus: true, Container: widget.NewContainer()}
-	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	d := uitest.New(t, 200, 100, ui)
 	d.Frames(1)
 	w := widget.NewWindow(
 		widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(50, 50))),
@@ -181,7 +182,7 @@ func TestUIChangedAsAGIFPlays(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(g)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}
-	d := uitest.New(t, 100, 100, ui.Update, ui.Draw)
+	d := uitest.New(t, 100, 100, ui)
 	d.Frames(1)
 	if at := changedOver(d, ui, 12); len(at) != 4 || at[1]-at[0] != 3 {
 		t.Errorf("over 12 updates of frames of 3 updates, the UI changed by itself at %v", at)
@@ -196,7 +197,7 @@ func TestUIChangedAsATooltipShows(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(target)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}
-	d := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	d := uitest.New(t, 200, 100, ui)
 	d.Frames(1)
 	d.Cursor = image.Pt(20, 20)
 	if at := changedOver(d, ui, 10); len(at) != 1 {
@@ -221,7 +222,7 @@ func TestUIChangedAsAListGlides(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(scroll)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}
-	d := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+	d := uitest.New(t, 200, 200, ui)
 	d.Frames(1)
 	d.Cursor = image.Pt(50, 90)
 	d.Mouse[ebiten.MouseButtonLeft] = true
@@ -273,7 +274,7 @@ func TestUIChangedOwnWidgetsOnly(t *testing.T) {
 // and mouse again.
 func TestUI_DeviceHandlers(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	var devices []input.Device
 	type pads struct {
 		n         int
@@ -282,7 +283,7 @@ func TestUI_DeviceHandlers(t *testing.T) {
 	var told []pads
 	ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true,
 		DeviceHandler:   func(dv input.Device) { devices = append(devices, dv) },
-		GamepadsHandler: func(n int, connected bool) { told = append(told, pads{n, connected}) },
+		GamepadsHandler: func(n int, connected bool) { told = append(told, pads{n, connected}) }, Devices: d,
 	}
 	ui.Update()
 	is.Equal(len(devices)+len(told), 0) // nothing yet
@@ -304,13 +305,13 @@ func TestUI_DeviceHandlers(t *testing.T) {
 // and it needs no key focus.
 func TestUI_DeviceFromTheGame(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
 	game := input.DeviceKeyboardMouse
 	var devices []input.Device
 	ui := &ebitenui.UI{Container: widget.NewContainer(), KeyFocus: true,
 		Device:        func() input.Device { return game },
-		DeviceHandler: func(dv input.Device) { devices = append(devices, dv) },
+		DeviceHandler: func(dv input.Device) { devices = append(devices, dv) }, Devices: d,
 	}
 	ui.Update()
 	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true // the UI's own rule: the gamepad
@@ -348,7 +349,7 @@ func TestUI_ScreenTransform(t *testing.T) {
 	g.Scale(2, 2)
 	g.Translate(100, 50)
 	ui.ScreenTransform = g
-	d := uitest.New(t, 400, 300, ui.Update, ui.Draw)
+	d := uitest.New(t, 400, 300, ui)
 	d.Frames(1)
 
 	d.Click(image.Pt(30, 20)) // the button's place in the UI
@@ -387,7 +388,7 @@ func TestUI_CursorUpdaterGivesThePointer(t *testing.T) {
 	ui, clicks := buttonUI(image.Rect(0, 0, 100, 50))
 	p := &uitest.Pointer{At: image.Pt(50, 25)}
 	ui.CursorUpdater = p
-	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 100, ui)
 	drv.Frames(1)
 	p.Down = true
 	drv.Frames(1)

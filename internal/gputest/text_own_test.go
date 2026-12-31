@@ -29,7 +29,7 @@ func TestText_OwnTexturesGivenBack(t *testing.T) {
 	txt := widget.NewText(widget.TextOpts.TextFace(face), widget.TextOpts.TextColor(color.White))
 	root := widget.NewContainer()
 	root.AddChild(txt)
-	ui := &ebitenui.UI{Container: root, TextCache: true}
+	ui := &ebitenui.UI{Container: root, TextCache: true, Devices: &uitest.Devices{}}
 	memory := func(label string) (used int64) {
 		gputest.Frame(func(screen *ebiten.Image) {
 			var d ebiten.DebugInfo

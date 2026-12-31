@@ -38,7 +38,7 @@ func placed(t *testing.T, w widget.PreferredSizeLocateableWidget, rect image.Rec
 	root.AddChild(w)
 	w.SetLocation(rect)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(1)
 	return ui, drv
 }
@@ -98,7 +98,7 @@ func TestText_EllipsisInNoTheme(t *testing.T) {
 	root.AddChild(txt)
 	ui := &ebitenui.UI{Container: root}
 	txt.SetLocation(image.Rect(10, 10, 110, 40))
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Cursor = image.Pt(50, 25)
 	drv.Frames(60)
 	tip := txt.CutTip()
@@ -389,7 +389,7 @@ func TestButton_TextOverflow(t *testing.T) {
 	root.AddChild(b)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	b.SetLocation(image.Rect(0, 0, 120, 40))
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(2)
 	is.True(strings.HasSuffix(b.Text().DrawnLines()[0], "…"))
 }
@@ -431,7 +431,7 @@ func TestButton_CutLabelShowsItsTip(t *testing.T) {
 	root.AddChild(b)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
 	b.SetLocation(image.Rect(10, 10, 110, 40))
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Cursor = image.Pt(50, 25)
 	drv.Frames(40) // past the tooltip's half second
 	tip := b.Text().CutTip()

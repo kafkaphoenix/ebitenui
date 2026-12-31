@@ -13,7 +13,6 @@ import (
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/themes"
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -79,7 +78,7 @@ func TestText_LinkHover(t *testing.T) {
 	before, _ := text.Measure("go further ", face, 0)
 	link, _ := text.Measure("there", face, 0)
 	at := image.Pt(int(before+link/2), int(tw.Measurements().LineHeight()/2)) // from the text's corner
-	inputOf(tw).point(uitest.Use(t), 20+at.X, 10+at.Y, false)
+	inputOf(tw).point(devices(t), 20+at.X, 10+at.Y, false)
 
 	tw.Update(&widget.UpdateObject{})
 	tw.GetWidget().Queue().Run()
@@ -434,7 +433,7 @@ func TestText_LinkOutOfViewTakesNoInput(t *testing.T) {
 	)
 	scroll.SetLocation(image.Rect(0, 0, 100, 50))
 	render(scroll)
-	d := uitest.Use(t)
+	d := devices(t)
 	var layers input.Layers
 	layers.Setup([]input.Layerer{scroll})
 	press := func() { // and let go

@@ -10,7 +10,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/widget"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
@@ -76,7 +75,6 @@ func TestTextInput_BackspaceAndDelete(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 
-			uitest.Use(t)
 			ti := newTextInput(t)
 			ti.GetWidget().Disabled = c.disabled
 			ti.SetText("foo")
@@ -121,7 +119,7 @@ func TestTextInput_DoInsert(t *testing.T) {
 func TestTextInput_TypingWithControlHeld(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := newTextInput(t)
 	ti.Focus(true)
 	for i, s := range []struct {

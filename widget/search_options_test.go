@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -85,7 +84,7 @@ func TestSearchBar_OptionsTellAtOnce(t *testing.T) {
 // switches the toggles too. Without, it has none.
 func TestSearchBar_Toggles(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	s, got := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle(), widget.SearchBarOpts.Delay(0))
 	typeAndWait(s, d, "ice", 0, nil)
 	click := func(b *widget.Button) {

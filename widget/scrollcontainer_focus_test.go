@@ -34,7 +34,7 @@ func around(t *testing.T, middle widget.PreferredSizeLocateableWidget, view *wid
 		widget.RowLayoutOpts.Direction(dir), widget.RowLayoutOpts.Spacing(10))))
 	root.AddChild(v.before, middle, v.after)
 	v.ui = &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, GamepadFocus: true}
-	v.drv = uitest.New(t, 640, 480, v.ui.Update, v.ui.Draw)
+	v.drv = uitest.New(t, 640, 480, v.ui)
 	v.drv.Pads = make([]uitest.Pad, 1)
 	v.drv.Frames(2)
 	return v

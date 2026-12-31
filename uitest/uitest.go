@@ -5,19 +5,16 @@
 // tilts sticks, so a test presses where a player would instead of firing
 // widget events.
 //
-// The stand-in replaces the process's devices, which each UI reads; a UI's
-// cursor updater still takes the pointer's place, as it does in a game,
-// and Pointer stands in for one.
-// Each UI's input is its own and goes with it, so each test's UIs start as
-// new windows do: nothing held, hovered, or just let go.
+// A test gives its UI the devices (ebitenui.UI.Devices), as New does; a UI's
+// cursor updater still takes the pointer's place, as it does in a game, and
+// Pointer stands in for one.
 package uitest
 
 import (
 	"image"
-	"testing"
 
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/hajimehoshi/ebiten/v2"
+	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 )
 
 // Devices is a mouse, a keyboard, gamepads and a screen a test sets. The
@@ -47,6 +44,13 @@ type Devices struct {
 	// Unfocused makes the game's window one without the focus, as while it
 	// is minimized.
 	Unfocused bool
+
+	// ComposerHandles is whether the platform's text input takes a tick's
+	// keys, ComposerUpdates how many ticks it ran for, and OnEndComposer is
+	// called as its session ends, committing what is composed or not.
+	ComposerHandles bool
+	ComposerUpdates int
+	OnEndComposer   func(commit bool)
 }
 
 // Pad is a gamepad, with the standard layout unless Nonstandard: one
@@ -57,16 +61,17 @@ type Pad struct {
 	Nonstandard bool
 }
 
-// Use puts the returned devices in place of the process's until the test
-// ends, for every UI to read: a UI's input is its own and goes with it, so
-// a new UI starts as a new window's, nothing held nor just let go.
-func Use(t testing.TB) *Devices {
-	t.Helper()
-	d := &Devices{}
-	old := internalinput.Process
-	internalinput.Process = d
-	t.Cleanup(func() { internalinput.Process = old })
-	return d
+// UpdateComposer counts the tick and reports ComposerHandles.
+func (d *Devices) UpdateComposer(*textinput.Composer) (handled bool) {
+	d.ComposerUpdates++
+	return d.ComposerHandles
+}
+
+// EndComposer calls OnEndComposer, if set.
+func (d *Devices) EndComposer(_ *textinput.Composer, commit bool) {
+	if d.OnEndComposer != nil {
+		d.OnEndComposer(commit)
+	}
 }
 
 // IsMouseButtonPressed reports whether Mouse holds button b.

@@ -135,7 +135,7 @@ func show(t *testing.T, b widgetcatalog.Built, h holder, attach func(c *contract
 		root.AddChild(held)
 		c.shown = b.Shown.GetWidget()
 	}
-	c.drv = uitest.New(t, 640, 480, c.ui.Update, c.ui.Draw)
+	c.drv = uitest.New(t, 640, 480, c.ui)
 	c.drv.Cursor = img.Pt(635, 475) // away from every widget
 	c.drv.Pads = make([]uitest.Pad, 1)
 	if attach != nil {
@@ -255,12 +255,13 @@ func TestContract_SettledLaysNothingOut(t *testing.T) {
 			t.Run(h.name+"/"+e.String(), func(t *testing.T) {
 				c := show(t, e.Make(), h, nil)
 				s, asked := stateOf(c.shown), 0
-				drv := uitest.New(t, 640, 480, func() { // c's frames, counting those a layout is asked in before the draw
+				drv := uitest.NewGame(t, 640, 480, func() { // c's frames, counting those a layout is asked in before the draw
 					c.ui.Update()
 					if len(s.Relayouts()) > 0 {
 						asked++
 					}
 				}, c.ui.Draw)
+				c.ui.Devices = drv.Devices
 				drv.Cursor, drv.Pads = c.drv.Cursor, c.drv.Pads
 				c.ui.PrimaryTheme = themes.GetBasicLightTheme()
 				drv.Frames(3) // the switch laid out, and what it asked again

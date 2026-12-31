@@ -35,7 +35,7 @@ func sizedPane(t *testing.T, content widget.PreferredSizeLocateableWidget, opts 
 	root.AddChild(pane)
 	pane.SetLocation(image.Rect(0, 0, 200, 150))
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(2)
 	return pane, drv
 }
@@ -174,7 +174,7 @@ func TestTextArea_StartsAtItsEnd(t *testing.T) {
 	root.AddChild(a)
 	a.SetLocation(image.Rect(0, 0, 200, 100))
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(3)
 	sc := a.ScrollContainer()
 	is.Equal(sc.ContentRect().Max.Y, sc.ViewRect().Max.Y) // its end at the view's
@@ -297,7 +297,7 @@ func TestScrollPane_InListsAndTextAreas(t *testing.T) {
 	l.SetLocation(image.Rect(0, 0, 200, 150))
 	a.SetLocation(image.Rect(0, 200, 300, 300))
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	sideways := false
 	frames := func(n int) {
 		for range n {

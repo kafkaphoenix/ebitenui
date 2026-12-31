@@ -17,7 +17,7 @@ func TestDefaultStick(t *testing.T) {
 	is.Equal(input.DefaultStick(), input.StickSettings{Press: 0.5, Release: 0.33, DeadZone: 0.2, Scroll: 12})
 	var none *input.State
 	is.Equal(none.Stick(), input.DefaultStick())
-	is.Equal(newUI().Stick(), input.DefaultStick())
+	is.Equal(newUI(&uitest.Devices{}).Stick(), input.DefaultStick())
 }
 
 // A stick points a way from Press, and keeps pointing it down to Release;
@@ -67,9 +67,9 @@ func TestStickSettings_Speed(t *testing.T) {
 // leave a stick at its middle out: the keyboard and mouse stay in hand.
 func TestState_StickSettings(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
-	u := newUI()
+	u := newUI(d)
 	u.GamepadCommands = true
 	u.SetStick(&input.StickSettings{})
 	u.update()

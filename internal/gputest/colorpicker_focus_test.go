@@ -22,7 +22,6 @@ import (
 // place. Unfocused, nothing is drawn there. The field is focused first, so
 // a swatch's frame comes after the field's.
 func TestColorPicker_FramesThePartHoldingTheFocus(t *testing.T) {
-	uitest.Use(t)
 	white, black, none, green := color.RGBA{255, 255, 255, 255}, color.RGBA{0, 0, 0, 255}, color.RGBA{}, color.RGBA{0, 255, 0, 255}
 	edged := color.RGBA{64, 64, 64, 255} // white a quarter over black
 	frame := eimage.NewBorderedNineSliceColor(color.Transparent, green, 1)
@@ -56,7 +55,7 @@ func TestColorPicker_FramesThePartHoldingTheFocus(t *testing.T) {
 			p := widget.NewColorPicker(append([]widget.ColorPickerOpt{widget.ColorPickerOpts.WheelSize(100)}, c.opts...)...)
 			root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
 			root.AddChild(p)
-			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 			// pixels draws a frame and returns the pixels at c.at.
 			pixels := func() []color.RGBA {
 				got := make([]color.RGBA, len(c.at))

@@ -70,10 +70,10 @@ func checkStateAllocs(t *testing.T, c widgetCase, s caseState) {
 // draw counted once, as the game loop runs them.
 func caseAllocs(t *testing.T, c widgetCase, s caseState, cached bool) (upd, drw uint64) {
 	t.Helper()
-	e := &caseEnv{devices: uitest.Use(t)}
+	e := &caseEnv{devices: &uitest.Devices{}}
 	e.root = widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical),
 		widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(20)))))
-	e.ui = &ebitenui.UI{Container: e.root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, TextCache: cached}
+	e.ui = &ebitenui.UI{Container: e.root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, TextCache: cached, Devices: e.devices}
 	e.shown = c.make(e)
 	var upds, drws [measuredFrames]uint64
 	var w screenWatch

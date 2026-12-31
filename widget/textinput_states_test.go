@@ -17,7 +17,7 @@ import (
 // image and a color for each state, and the stand-in devices.
 func statesInput(t *testing.T, images *widget.TextInputImage, colors *widget.TextInputColor, opts ...widget.TextInputOpt) (*widget.TextInput, *uitest.Devices) {
 	t.Helper()
-	d := uitest.Use(t)
+	d := devices(t)
 	ti := widget.NewTextInput(append(opts, widget.TextInputOpts.Face(loadFont(t)),
 		widget.TextInputOpts.Image(images), widget.TextInputOpts.Color(colors))...)
 	ti.SetText("text")

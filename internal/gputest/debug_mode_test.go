@@ -17,11 +17,11 @@ import (
 // In debug mode the widget the pointer is on shows its rect outlined in
 // white; out of debug mode, or with the pointer off it, it shows nothing.
 func TestUI_DebugModeOutlinesTheWidgetPointedAt(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	box := widget.NewContainer()
 	root := widget.NewContainer() // no layout: the box stays where it is put
 	root.AddChild(box)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{Container: root, Devices: d}
 	box.SetLocation(image.Rect(20, 20, 60, 40))
 	white := color.RGBA{255, 255, 255, 255}
 	for _, c := range []struct {

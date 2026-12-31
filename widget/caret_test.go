@@ -4,7 +4,6 @@ import (
 	"image/color"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 )
 
@@ -49,7 +48,6 @@ func TestCaret_BlinksInUpdates(t *testing.T) {
 // nothing, so a game skipping still frames stays still. Focused, it blinks
 // again at once.
 func TestTextInput_CaretBlinksOnlyFocused(t *testing.T) {
-	uitest.Use(t) // the input as a new window's: nothing just released, as a click
 	ti := newTextInput(t)
 	count := changesOf(ti)
 	from := count()

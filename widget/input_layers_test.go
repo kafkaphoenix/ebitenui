@@ -75,7 +75,7 @@ func TestElevateLayer_BlocksWhatIsUnderWithinItsRect(t *testing.T) {
 	under.SetLocation(img.Rect(0, 0, 200, 60))
 	over.SetLocation(img.Rect(0, 0, 100, 60))
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 
 	drv.ClickIn(img.Rect(40, 20, 60, 40))

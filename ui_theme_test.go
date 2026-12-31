@@ -140,12 +140,13 @@ func TestUI_ThemeSwitchedLaidOutInItsFrame(t *testing.T) {
 				ui.AddWindow(w)
 			}
 			var next *widget.Theme
-			drv := uitest.New(t, 640, 480, func() {
+			drv := uitest.NewGame(t, 640, 480, func() {
 				ui.Update()
 				if next != nil {
 					ui.PrimaryTheme, next = next, nil
 				}
 			}, ui.Draw)
+			ui.Devices = drv.Devices
 			drv.Frames(1)
 			was := checked.GetWidget().Rect.Dy()
 			next = &widget.Theme{TextTheme: &widget.TextParams{Face: uitest.Face(32), Color: color.White}}

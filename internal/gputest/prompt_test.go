@@ -89,12 +89,12 @@ func (s *promptScreen) frame(measure bool) (pixels promptPixels) {
 // from the middle of its top clockwise, at half its hold over the cap's
 // right half only, then all round, drawing allocating nothing a frame.
 func TestPrompt_DrawsItsRing(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	p := widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Key(ebiten.KeyF, ""),
 		widget.PromptOpts.Hold(time.Second))
 	root := widget.NewContainer()
 	root.AddChild(p)
-	s := &promptScreen{ui: &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}, p: p, allocs: -1}
+	s := &promptScreen{ui: &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, Devices: d}, p: p, allocs: -1}
 	p.SetLocation(image.Rect(20, 20, 220, 70))
 	s.frame(false)
 	idle := s.frame(false)
@@ -155,7 +155,7 @@ func TestPrompt_DrawsItsBackground(t *testing.T) {
 		p := widget.NewPrompt(widget.PromptOpts.Text("Speak"), widget.PromptOpts.Key(ebiten.KeyE, ""), widget.PromptOpts.Params(params))
 		root := widget.NewContainer()
 		root.AddChild(p)
-		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+		ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 		p.SetLocation(image.Rect(20, 20, 220, 70))
 		var corner color.Color
 		for range 2 {
@@ -176,7 +176,7 @@ func TestPrompt_DrawsItsBackground(t *testing.T) {
 // always in those colors is; enabled again, in its colors. Its texts
 // cached or not.
 func TestPrompt_DisabledColors(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Cursor = image.Pt(600, 400) // away
 	slate, grey := color.NRGBA{90, 110, 130, 255}, color.NRGBA{122, 122, 122, 255}
 	prompt := func(params *widget.PromptParams) widget.PreferredSizeLocateableWidget {
@@ -192,7 +192,7 @@ func TestPrompt_DisabledColors(t *testing.T) {
 	} {
 		always := &widget.PromptParams{CapColor: c.disabled, TextColor: c.disabled, DisabledCapColor: c.disabled, DisabledTextColor: c.disabled}
 		for _, cached := range []bool{false, true} {
-			alike := disabledAlike(prompt(c.look), prompt(always), cached)
+			alike := disabledAlike(d, prompt(c.look), prompt(always), cached)
 			if alike != [3]bool{false, true, false} {
 				t.Errorf("%s, cached %v: drawn alike enabled, disabled, enabled again: %v", name, cached, alike)
 			}
@@ -209,7 +209,7 @@ func TestPrompt_DisabledInItsColors(t *testing.T) {
 		widget.PromptOpts.Params(&widget.PromptParams{CapFace: face, TextFace: face, CapColor: blue}))
 	root := widget.NewContainer()
 	root.AddChild(p)
-	s := &promptScreen{ui: &ebitenui.UI{Container: root}, p: p, allocs: -1}
+	s := &promptScreen{ui: &ebitenui.UI{Container: root, Devices: &uitest.Devices{}}, p: p, allocs: -1}
 	p.SetLocation(image.Rect(20, 20, 220, 70))
 	s.frame(false)
 	enabled := s.frame(false)
@@ -226,12 +226,12 @@ func TestPrompt_DisabledInItsColors(t *testing.T) {
 // as a key's box with round corners: past the cap's bottom right on its
 // diagonal, the corner of the ring's room left empty.
 func TestPrompt_GamepadRingIsRound(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	b := ebiten.StandardGamepadButtonRightLeft
 	p := widget.NewPrompt(widget.PromptOpts.Text("Pay respects"), widget.PromptOpts.Button(b, "X"), widget.PromptOpts.Hold(time.Second))
 	root := widget.NewContainer()
 	root.AddChild(p)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true, Devices: d}
 	p.SetLocation(image.Rect(20, 20, 220, 70))
 	d.Pads = make([]uitest.Pad, 1)
 	var shot [80][80]color.RGBA

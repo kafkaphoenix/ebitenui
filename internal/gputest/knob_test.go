@@ -10,6 +10,7 @@ import (
 	"github.com/ebitenui/ebitenui"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -21,7 +22,7 @@ func TestKnob_Draws(t *testing.T) {
 	k := widget.NewKnob(widget.KnobOpts.MinMax(0, 100), widget.KnobOpts.InitialCurrent(50))
 	root := widget.NewContainer()
 	root.AddChild(k)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	k.SetLocation(image.Rect(20, 20, 68, 68)) // 48 across, its middle at 44, 44
 	at := func(points ...image.Point) (got []color.RGBA, allocs float64) {
 		allocs = -1

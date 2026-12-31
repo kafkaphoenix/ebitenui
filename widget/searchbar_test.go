@@ -50,7 +50,7 @@ func typeAndWait(s *widget.SearchBar, d *uitest.Devices, chars string, n int, ac
 func TestSearchBar_TellsOnAPause(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s, got := newSearchBar(t)
 	pause := ebiten.TPS() / 4
 	typeAndWait(s, d, "ore", pause-1, nil)
@@ -78,7 +78,7 @@ func TestSearchBar_TellsOnAPause(t *testing.T) {
 func TestSearchBar_Clears(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s, got := newSearchBar(t, widget.SearchBarOpts.Delay(0))
 	is.True(!s.ClearButton().GetWidget().IsVisible())
 	typeAndWait(s, d, "ice", 0, nil)
@@ -147,7 +147,6 @@ func TestSearchBar_IdleUpdateAllocatesNothing(t *testing.T) {
 		"with its toggles": {widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle()},
 	} {
 		t.Run(name, func(t *testing.T) {
-			uitest.Use(t)
 			s, _ := newSearchBar(t, opts...)
 			s.SetQuery("ice")
 			if n := updateAllocs(s); n != 0 {

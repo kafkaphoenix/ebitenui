@@ -19,7 +19,7 @@ func column(t *testing.T, widgets ...widget.PreferredSizeLocateableWidget) (*ebi
 		widget.RowLayoutOpts.Direction(widget.DirectionVertical), widget.RowLayoutOpts.Spacing(10))))
 	root.AddChild(widgets...)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), KeyFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return ui, drv
 }

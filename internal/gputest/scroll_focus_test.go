@@ -20,7 +20,6 @@ import (
 // disabled, focused or not: blue, then red, then blue, then green, in its
 // padding beside the content.
 func TestScrollContainer_DrawsItsFocusedImage(t *testing.T) {
-	uitest.Use(t)
 	blue, red, green := color.RGBA{0, 0, 255, 255}, color.RGBA{255, 0, 0, 255}, color.RGBA{0, 255, 0, 255}
 	view := widget.NewScrollContainer(
 		widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 300))),
@@ -34,7 +33,7 @@ func TestScrollContainer_DrawsItsFocusedImage(t *testing.T) {
 		widget.ScrollContainerOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{MaxWidth: 200, MaxHeight: 100})))
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(view)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	// edge draws a frame and returns the color in the view's padding.
 	edge := func() (c color.RGBA) {
 		gputest.Frame(func(screen *ebiten.Image) {
@@ -64,7 +63,6 @@ func TestScrollContainer_DrawsItsFocusedImage(t *testing.T) {
 // A disabled scroll container without a Disabled image draws its Idle one
 // faded, at 0.35 of its alpha: 89 of 255.
 func TestScrollContainer_DisabledFades(t *testing.T) {
-	uitest.Use(t)
 	blue := color.RGBA{0, 0, 255, 255}
 	view := widget.NewScrollContainer(
 		widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 300))),
@@ -74,7 +72,7 @@ func TestScrollContainer_DisabledFades(t *testing.T) {
 	view.GetWidget().Disabled = true
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(view)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	var got color.RGBA
 	for range 2 {
 		gputest.Frame(func(screen *ebiten.Image) {

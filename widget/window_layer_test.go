@@ -42,7 +42,7 @@ func TestWindow_ClickRaisesItInItsDrawLayer(t *testing.T) {
 			is := is.New(t)
 			var clicks []string
 			ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme(), DisableWindowRelayering: c.uiOff}
-			drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+			drv := uitest.New(t, 640, 480, ui)
 			ui.AddWindow(clickedWindow(&clicks, "a", img.Rect(0, 0, 200, 200), nil, c.a...))
 			ui.AddWindow(clickedWindow(&clicks, "b", img.Rect(100, 100, 300, 300), nil, c.b...))
 			drv.Frames(1)
@@ -60,7 +60,7 @@ func TestWindow_AClickClosingAWindowUnderStillLands(t *testing.T) {
 	is := is.New(t)
 	var clicks []string
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	popup := clickedWindow(&clicks, "popup", img.Rect(0, 0, 100, 100), nil, widget.WindowOpts.CloseMode(widget.WindowCloseClickOut))
 	ui.AddWindow(popup)
 	ui.AddWindow(clickedWindow(&clicks, "a", img.Rect(200, 200, 400, 400), nil))
@@ -80,7 +80,7 @@ func TestWindow_ClosedInTheUpdateTakesNoClick(t *testing.T) {
 	is := is.New(t)
 	var clicks []string
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	popup := clickedWindow(&clicks, "popup", img.Rect(0, 0, 100, 100), nil, widget.WindowOpts.CloseMode(widget.WindowCloseClickOut))
 	ui.AddWindow(popup)
 	tip := clickedWindow(&clicks, "tip", img.Rect(200, 200, 300, 300), nil)
@@ -188,7 +188,7 @@ func TestWindow_UnderTheContainerWorkedOutOnce(t *testing.T) {
 		root.AddChild(widget.NewButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(20, 8))))
 	}
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	var clicks []string
 	ui.AddWindow(clickedWindow(&clicks, "window", img.Rect(0, 0, 600, 470), nil, widget.WindowOpts.DrawLayer(-1)))
 	drv.Cursor = img.Pt(500, 460) // on the window, off every button

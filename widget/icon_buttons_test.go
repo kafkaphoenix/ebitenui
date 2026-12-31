@@ -31,7 +31,7 @@ func TestIconButtons_IconsCentered(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(c, s)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	s.TextInput().SetText("Jup") // the clear button shown
 	drv.Frames(2)

@@ -23,7 +23,7 @@ func placedWindow(t *testing.T, contents *widget.Container, at, size image.Point
 	ui.AddWindow(w)
 	_, h := w.GetContainer().PreferredSize()
 	w.SetLocation(image.Rect(at.X, at.Y, at.X+size.X, at.Y+h))
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(2)
 	return w, ui, drv
 }
@@ -32,7 +32,7 @@ func placedWindow(t *testing.T, contents *widget.Container, at, size image.Point
 func openWindow(t *testing.T, w *widget.Window) (*ebitenui.UI, *uitest.Driver) {
 	t.Helper()
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	ui.AddWindow(w)
 	drv.Frames(1)
 	return ui, drv
@@ -128,7 +128,7 @@ func TestWindow_ReopenedInTheUIsNewTheme(t *testing.T) {
 	contents.AddChild(label)
 	w := widget.NewWindow(contents, widget.WindowOpts.Location(image.Rect(0, 0, 100, 40)))
 	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: first}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	closeWindow := ui.AddWindow(w)
 	drv.Frames(1)
 	is.Equal(label.ComputedParams().Color, color.White)

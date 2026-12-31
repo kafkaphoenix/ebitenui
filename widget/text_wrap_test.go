@@ -54,7 +54,7 @@ func TestText_WrapTallensItsPlace(t *testing.T) {
 	column := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	column.AddChild(txt)
 	ui := &ebitenui.UI{Container: column, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 320, 240, ui.Update, ui.Draw)
+	drv := uitest.New(t, 320, 240, ui)
 	drv.Frames(3)
 	is.Equal(txt.GetWidget().Rect.Dx(), 100)
 	is.True(len(txt.DrawnLines()) > 1)

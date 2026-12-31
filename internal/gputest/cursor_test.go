@@ -22,7 +22,7 @@ import (
 // shown for a shape it has none for. With the pointer off the screen, or
 // not managing the cursor, it leaves the cursor be.
 func TestUI_ManagesTheCursor(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	var white *ebiten.Image
 	gputest.Frame(func(*ebiten.Image) {
 		white = ebiten.NewImage(2, 2)
@@ -31,7 +31,7 @@ func TestUI_ManagesTheCursor(t *testing.T) {
 	box := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.CursorHovered(input.CursorPointer)))
 	root := widget.NewContainer() // no layout: the box stays where it is put
 	root.AddChild(box)
-	ui := &ebitenui.UI{Container: root}
+	ui := &ebitenui.UI{Container: root, Devices: d}
 	box.SetLocation(image.Rect(0, 0, 40, 40))
 	on, drawnAt := image.Pt(20, 20), image.Pt(23, 24) // the pointer; an image there by (3, 4)
 	for _, c := range []struct {

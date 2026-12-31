@@ -83,7 +83,7 @@ The library's own tests are external packages (`package widget_test`); what they
 
 ```go
 ui := &ebitenui.UI{Container: root, KeyFocus: true}
-drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+drv := uitest.New(t, 640, 480, ui)
 drv.Frames(1)                        // laid out
 drv.ClickIn(button.GetWidget().Rect) // pressed and released over two frames
 drv.DoubleClick(image.Pt(40, 20))

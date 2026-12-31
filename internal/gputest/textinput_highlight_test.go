@@ -22,7 +22,7 @@ import (
 // its start to the end of its first line, whole lines between, and to its
 // end on its last. Its runes are 7 pixels wide, its lines 13 tall.
 func TestTextInput_HighlightsEachLineSelected(t *testing.T) {
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	face := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	none := eimage.NewNineSliceColor(color.Transparent)
 	ti := widget.NewTextInput(widget.TextInputOpts.Multiline(true), widget.TextInputOpts.Face(face),
@@ -31,7 +31,7 @@ func TestTextInput_HighlightsEachLineSelected(t *testing.T) {
 		widget.TextInputOpts.Image(&widget.TextInputImage{Idle: none, Highlight: eimage.NewNineSliceColor(color.White)}))
 	root := widget.NewContainer() // no layout: the input stays where it is put
 	root.AddChild(ti)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: d}
 	ti.SetLocation(image.Rect(0, 0, 200, 100))
 	ti.SetText("abcd\nefgh\nijkl")
 	ui.SetFocusedWidget(ti)

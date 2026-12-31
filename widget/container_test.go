@@ -176,7 +176,7 @@ func TestContainer_ChildAddedByAHandlerLaidOutAtOnce(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewAnchorLayout()))
 	root.AddChild(box)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 
 	drv.ClickIn(add.GetWidget().Rect)

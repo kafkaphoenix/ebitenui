@@ -11,6 +11,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -25,7 +26,7 @@ func TestSlider_DrawsMarks(t *testing.T) {
 		widget.SliderOpts.WidgetOpts(widget.Opts.MinSize(216, 20)))
 	root := widget.NewContainer()
 	root.AddChild(s)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	s.SetLocation(image.Rect(0, 0, 216, 50))
 	var mark color.Color
 	label := false

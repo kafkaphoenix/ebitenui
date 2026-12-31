@@ -233,7 +233,7 @@ func clickChecklist(c *widget.Checklist, d *uitest.Devices, p, q img.Point) {
 func TestChecklist_Ticks(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c := newChecklist(t, 300, widget.ChecklistOpts.Items(
 		widget.ChecklistItem{Label: "Pack", Tickable: true}, widget.ChecklistItem{Label: "Launch"},
 		widget.ChecklistItem{Label: "Wave", Tickable: true}))
@@ -267,7 +267,7 @@ func TestChecklist_Ticks(t *testing.T) {
 func TestChecklist_Keys(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c := newChecklist(t, 300, widget.ChecklistOpts.Items(
 		widget.ChecklistItem{Label: "Read"}, widget.ChecklistItem{Label: "Pack", Tickable: true},
 		widget.ChecklistItem{Label: "Launch"}, widget.ChecklistItem{Label: "Wave", Tickable: true}))
@@ -389,7 +389,7 @@ func TestChecklist_Theme(t *testing.T) {
 func TestChecklist_Changes(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c := newChecklist(t, 300, widget.ChecklistOpts.Items(widget.ChecklistItem{Label: "Pack", Tickable: true}))
 	d.Cursor = img.Pt(400, 400)
 	updateChecklist(c, 2, &widget.UpdateObject{})

@@ -20,7 +20,6 @@ import (
 // faded with a source half seen through. Hidden, or unfocused, the source
 // shows no frame.
 func TestDragAndDrop_FramesItsFocusedSource(t *testing.T) {
-	uitest.Use(t)
 	white, black, green := color.RGBA{255, 255, 255, 255}, color.RGBA{0, 0, 0, 255}, color.RGBA{0, 255, 0, 255}
 	edge := []image.Point{{0, 8}, {1, 8}, {2, 8}} // from the source's top left, across the frame's left edge
 	for _, c := range []struct {
@@ -41,7 +40,7 @@ func TestDragAndDrop_FramesItsFocusedSource(t *testing.T) {
 			root := widget.NewContainer() // no layout: the source stays where it is put
 			root.AddChild(source)
 			source.SetLocation(image.Rect(40, 40, 140, 80))
-			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+			ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 			pixels := func() []color.RGBA {
 				return framePixels(ui, func() image.Point { return source.GetWidget().Rect.Min }, edge)
 			}

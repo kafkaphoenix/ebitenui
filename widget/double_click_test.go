@@ -24,7 +24,7 @@ type clicker struct {
 
 func newClicker(t *testing.T) *clicker {
 	t.Helper()
-	c := &clicker{d: uitest.Use(t), doubles: map[ebiten.MouseButton]int{}}
+	c := &clicker{d: devices(t), doubles: map[ebiten.MouseButton]int{}}
 	c.w = widget.NewWidget(widget.Opts.MouseButtonDoubleClickedHandler(func(a *widget.MouseButtonDoubleClickedEventArgs) {
 		c.doubles[a.Button]++
 		c.at = append(c.at, img.Pt(a.OffsetX, a.OffsetY))
@@ -164,7 +164,7 @@ func TestUI_DoubleClickSettings(t *testing.T) {
 		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 		root.AddChild(area)
 		ui := &ebitenui.UI{Container: root, DoubleClick: settings}
-		drv := uitest.New(t, 200, 200, ui.Update, ui.Draw)
+		drv := uitest.New(t, 200, 200, ui)
 		drv.Frames(1)
 		drv.DoubleClick(img.Pt(50, 50))
 		drv.Frames(1)

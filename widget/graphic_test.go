@@ -4,7 +4,6 @@ import (
 	img "image"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 
@@ -101,7 +100,7 @@ func TestGraphic_HoverAndPressed(t *testing.T) {
 	is := is.New(t)
 
 	idle, hover, pressed, disabled := ebiten.NewImage(2, 2), ebiten.NewImage(2, 2), ebiten.NewImage(2, 2), ebiten.NewImage(2, 2)
-	d := uitest.Use(t)
+	d := devices(t)
 	shown := func(g *widget.Graphic, x int, down bool) *ebiten.Image {
 		pointAt(g, d, img.Pt(x, 10), down)
 		return g.ImageForTest()
@@ -151,7 +150,7 @@ func TestGraphic_PressedByATouch(t *testing.T) {
 	idle, pressed := ebiten.NewImage(2, 2), ebiten.NewImage(2, 2)
 	g := newGraphic(widget.GraphicOpts.Images(&widget.GraphicImage{Idle: idle, Pressed: pressed}))
 	g.SetLocation(img.Rect(0, 0, 20, 20))
-	d := uitest.Use(t)
+	d := devices(t)
 	touch := func(on bool) *ebiten.Image {
 		d.Touches = d.Touches[:0]
 		if on {

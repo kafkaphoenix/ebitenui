@@ -57,7 +57,7 @@ func TestUI_ModalWindowBlocksTheWidgetsUnder(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(b)
 	ui := &ebitenui.UI{KeyFocus: true, Container: root}
-	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 100, ui)
 	drv.Frames(1)
 	drv.Click(image.Pt(50, 25))
 	is.Equal(clicks, 1) // clickable

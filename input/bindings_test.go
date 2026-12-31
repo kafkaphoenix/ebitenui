@@ -28,8 +28,8 @@ func pressedOf(u *ui, cs ...input.Command) []input.Command {
 // Ctrl+Tab still moves it on, and Ctrl+Shift+Tab only presses.
 func TestBindings_LongestCombinationWins(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	var b input.Bindings
 	b[input.CommandFocusNext] = []input.Binding{input.Key(ebiten.KeyTab)}
 	b[input.CommandFocusPrevious] = []input.Binding{input.Key(ebiten.KeyTab).With(input.ModShift)}
@@ -63,8 +63,8 @@ func TestBindings_LongestCombinationWins(t *testing.T) {
 // selecting as the text moves. A key bound alone acts with it held.
 func TestBindings_ModifierKeyAlone(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	d.Keys[ebiten.KeyShift] = true
 	u.update()
 	is.Equal(pressedOf(u, input.CommandTextSelect, input.CommandTextLeft), []input.Command{input.CommandTextSelect})
@@ -77,9 +77,9 @@ func TestBindings_ModifierKeyAlone(t *testing.T) {
 // GamepadCommands; each command tells which gave it.
 func TestBindings_GamepadsOnlyWithGamepadCommands(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
-	u := newUI()
+	u := newUI(d)
 	back := input.CommandBack
 	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightRight] = true
 	u.update()
@@ -102,9 +102,9 @@ func TestBindings_GamepadsOnlyWithGamepadCommands(t *testing.T) {
 // once past half, until it falls under a third; pushed the other way, 0.
 func TestBindings_StickPushedItsWay(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
-	u := newUI()
+	u := newUI(d)
 	u.GamepadCommands = true
 	up := input.CommandUp // the left stick pushed up, negative
 	for i, s := range []struct {
@@ -127,8 +127,8 @@ func TestBindings_StickPushedItsWay(t *testing.T) {
 // second while the first is held presses nothing new.
 func TestBindings_JustPressedAsACommand(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	press := input.CommandPress // Enter or Space
 	for i, s := range []struct {
 		enter, space, just bool
@@ -228,8 +228,8 @@ func hold(d *uitest.Devices, b input.Binding) {
 // With no bindings set, each default binding held gives its command.
 func TestBindings_EveryDefaultGivesItsCommand(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	u.GamepadCommands = true
 	for c, bs := range input.DefaultBindings() {
 		for _, b := range bs {
@@ -279,8 +279,8 @@ func TestBindings_EveryCommandRebinds(t *testing.T) {
 			input.Pad(ebiten.StandardGamepadButtonCenterLeft), stickFree(defaults[c])} {
 			t.Run(c.String()+"/"+sourceNames[to.Source], func(t *testing.T) {
 				is := is.New(t)
-				d := uitest.Use(t)
-				u := newUI()
+				d := &uitest.Devices{}
+				u := newUI(d)
 				u.GamepadCommands = true
 				b := input.DefaultBindings()
 				b[c] = []input.Binding{to}
@@ -342,8 +342,8 @@ func TestBindings_EveryCommandRebinds(t *testing.T) {
 // it set changes them too.
 func TestBindings_Set(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
-	u := newUI()
+	d := &uitest.Devices{}
+	u := newUI(d)
 	b := input.DefaultBindings()
 	b[input.CommandFocusNext] = []input.Binding{input.Key(ebiten.KeyF)}
 	u.SetBindings(&b)

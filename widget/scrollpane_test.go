@@ -52,7 +52,7 @@ func paneUI(t *testing.T, content widget.PreferredSizeLocateableWidget, opts ...
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(pane)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
-	return pane, uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	return pane, uitest.New(t, 640, 480, ui)
 }
 
 // A pane shows its scrollbar beside the view from its first frame while

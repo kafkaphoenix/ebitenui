@@ -10,6 +10,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -37,7 +38,7 @@ func BenchmarkScrollViews(b *testing.B) {
 		root.AddChild(widget.NewTextInput(widget.TextInputOpts.Placeholder("Search the notices"),
 			widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(300, 0))))
 	}
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	frame := func(screen *ebiten.Image) {
 		ui.Update()
 		ui.Draw(screen)

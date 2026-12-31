@@ -7,7 +7,6 @@ import (
 	"time"
 
 	eimage "github.com/ebitenui/ebitenui/image"
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -68,7 +67,6 @@ func TestLoading_BarSweeps(t *testing.T) {
 // changes nothing.
 func TestLoading_Tips(t *testing.T) {
 	is := is.New(t)
-	uitest.Use(t) // the window focused, as a new one's
 
 	slow := widget.LoadingOpts.Period(1000 * time.Second) // so that the spinner keeps still
 	one := newLoading(t, img.Rect(0, 0, 200, 60), widget.LoadingOpts.Spinner(), slow, widget.LoadingOpts.Tips([]string{"only"}, time.Second))
@@ -150,7 +148,7 @@ func TestLoading_Theme(t *testing.T) {
 // unread; the spinner, there to show work goes on, keeps turning.
 func TestLoading_TipsWaitWhileUnfocused(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	l := newLoading(t, img.Rect(0, 0, 200, 60), widget.LoadingOpts.Spinner(), widget.LoadingOpts.Tips([]string{"a", "b", "c"}, time.Second))
 	d.Unfocused = true
 	steps := 0

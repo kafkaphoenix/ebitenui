@@ -126,7 +126,7 @@ func TestCarousel_SlidesFromItsSide(t *testing.T) {
 func TestCarousel_AutoAdvance(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Cursor = img.Pt(400, 400) // away
 	c, _ := newCarousel(2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.Loop(), widget.CarouselOpts.SlideTime(0))
 	updateCarousel(c, ebiten.TPS()-1)
@@ -186,7 +186,7 @@ func TestCarousel_Steps(t *testing.T) {
 func TestCarousel_ArrowsAndDots(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	next, prev := c.NextButton().GetWidget().Rect, c.PrevButton().GetWidget().Rect
 	is.Equal(next, img.Rect(300-4-24, 90-16, 300-4, 90+16))
@@ -228,7 +228,7 @@ func drag(c *widget.Carousel, d *uitest.Devices, x0, x1 int) {
 func TestCarousel_Swipe(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	c, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	drag(c, d, 200, 100) // 100 left
 	is.Equal(c.Page(), 1)
@@ -257,7 +257,7 @@ func TestCarousel_Swipe(t *testing.T) {
 // left it: let go half way, the new page is about half way in.
 func TestCarousel_SwipeSlidesOnFromWhereItIs(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	c, pages := newCarousel(3, widget.CarouselOpts.SlideTime(500*time.Millisecond))
 	area := c.PageRect()
 	drag(c, d, 250, 100) // 150 left: half the page
@@ -290,7 +290,6 @@ func TestCarousel_PreferredSize(t *testing.T) {
 
 // An update of a still carousel allocates nothing.
 func TestCarousel_IdleUpdateAllocatesNothing(t *testing.T) {
-	uitest.Use(t)
 	c, _ := newCarousel(3)
 	updateCarousel(c, 1)
 	if n := updateAllocs(c); n != 0 {
@@ -336,7 +335,7 @@ func keyCarousel(t *testing.T, opts ...widget.CarouselOpt) (*widget.Carousel, []
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Spacing(10))))
 	root.AddChild(before, c)
 	ui := &ebitenui.UI{Container: root, KeyFocus: true, GamepadFocus: true}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	return c, buttons, ui, drv
 }
@@ -406,7 +405,7 @@ func TestCarousel_UIFollowsThePagesFocus(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(c)
 	ui := &ebitenui.UI{Container: root, KeyFocus: true, PrimaryTheme: themes.GetBasicDarkTheme()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Frames(1)
 	drv.ClickIn(in.GetWidget().Rect)
 	is.True(in.IsFocused())
@@ -445,7 +444,7 @@ func TestCarousel_Theme(t *testing.T) {
 // from where it was.
 func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't hold it
 	c, _ := newCarousel(3, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
 	updateCarousel(c, ebiten.TPS()/2)
@@ -460,7 +459,7 @@ func TestCarousel_AutoAdvanceWaitsWhileUnfocused(t *testing.T) {
 // A carousel without dots takes no click on its bottom row, where they
 // would be, for a page.
 func TestCarousel_NoDotsNoDotClicks(t *testing.T) {
-	d := uitest.Use(t)
+	d := devices(t)
 	dotted, _ := newCarousel(3, widget.CarouselOpts.SlideTime(0))
 	dot := center(dotted.DotRect(2)).Sub(dotted.GetWidget().Rect.Max) // from the bottom right corner
 	c, _ := newCarousel(3, widget.CarouselOpts.NoDots(), widget.CarouselOpts.SlideTime(0))

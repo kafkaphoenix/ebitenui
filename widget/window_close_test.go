@@ -50,7 +50,7 @@ func TestWindow_APressFromBeforeItOpenedKeepsItOpen(t *testing.T) {
 	contents := widget.NewContainer(widget.ContainerOpts.WidgetOpts(widget.Opts.MinSize(200, 100)))
 	w := widget.NewWindow(contents, widget.WindowOpts.CloseMode(widget.WindowCloseClick))
 	ui := &ebitenui.UI{Container: widget.NewContainer()}
-	drv := uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	drv := uitest.New(t, 640, 480, ui)
 	drv.Press(image.Pt(400, 400))
 	ui.AddWindow(w)
 	w.SetLocation(image.Rect(50, 50, 250, 150))

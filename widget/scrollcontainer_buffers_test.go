@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/themes"
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -36,7 +35,6 @@ func newScrollIn(content widget.PreferredSizeLocateableWidget) *widget.ScrollCon
 // frame of it: an update and a draw. The input starts over for it.
 func newBufferUI(t *testing.T, children ...widget.PreferredSizeLocateableWidget) (*ebitenui.UI, *widget.Container, func()) {
 	t.Helper()
-	uitest.Use(t)
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(children...)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}

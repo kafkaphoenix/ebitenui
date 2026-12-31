@@ -45,7 +45,7 @@ func nearly(a, b float64) bool { return math.Abs(a-b) < 1e-9 }
 func TestScrollContainer_DragToScroll(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	var moves []float64
 	s.ScrollMovedEvent.AddHandler(func(a *widget.ScrollContainerScrollMovedEventArgs) {
@@ -77,7 +77,7 @@ func TestScrollContainer_DragToScroll(t *testing.T) {
 func TestScrollContainer_DragKeepsMoving(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	pointerAt(s, s, d, 49, true)
 	for y := 39; y >= 19; y -= 10 { // 10 px an update
@@ -113,7 +113,7 @@ func TestScrollContainer_DragKeepsMoving(t *testing.T) {
 func TestScrollContainer_FlingStopsAtTheEnd(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil, widget.ScrollContainerOpts.DragToScroll())
 	pointerAt(s, s, d, 49, true)
 	for y := 29; y >= 9; y -= 20 { // 20 px an update
@@ -134,7 +134,7 @@ func TestScrollContainer_FlingStopsAtTheEnd(t *testing.T) {
 func TestScrollContainer_DraggedPressClicksNothing(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	clicks := 0
 	b := newButton(widget.ButtonOpts.WidgetOpts(widget.Opts.MinSize(50, 20)),
 		widget.ButtonOpts.ClickedHandler(func(*widget.ButtonClickedEventArgs) { clicks++ }))
@@ -155,7 +155,7 @@ func TestScrollContainer_DraggedPressClicksNothing(t *testing.T) {
 func TestScrollContainer_NoDragByDefault(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil)
 	pointerAt(s, s, d, 40, true)
 	pointerAt(s, s, d, 0, true)
@@ -167,7 +167,7 @@ func TestScrollContainer_NoDragByDefault(t *testing.T) {
 func TestList_DragToScroll(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := devices(t)
 	entries := make([]any, 30)
 	for i := range entries {
 		entries[i] = fmt.Sprint("entry ", i)
@@ -190,7 +190,7 @@ func TestList_DragToScroll(t *testing.T) {
 // glide.
 func TestScrollContainer_FingerDragsAlways(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 	s := newDragScroll(nil) // no DragToScroll
 	finger := func(y int, down bool) {
 		d.Touches = d.Touches[:0]

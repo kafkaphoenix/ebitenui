@@ -8,7 +8,6 @@ import (
 	"github.com/ebitenui/ebitenui"
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
-	internalinput "github.com/ebitenui/ebitenui/internal/input"
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -20,18 +19,19 @@ import (
 // ui is a UI's input over the devices, with the key focus.
 type ui struct {
 	input.State
-	snap input.Snapshot
+	snap    input.Snapshot
+	devices *uitest.Devices
 }
 
-func newInput() *ui {
-	u := &ui{}
+func newInput(d *uitest.Devices) *ui {
+	u := &ui{devices: d}
 	u.KeyFocus = true
 	return u
 }
 
 // update starts a frame of the UI's input, reading the devices.
 func (u *ui) update() {
-	u.snap.Read()
+	u.snap.Read(u.devices)
 	u.Update(&u.snap)
 }
 
@@ -41,8 +41,8 @@ func (u *ui) update() {
 func TestMouse(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newInput()
+	d := &uitest.Devices{}
+	u := newInput(d)
 	d.Cursor = image.Pt(5, 6)
 	b := ebiten.MouseButtonRight
 	for i, s := range []struct{ down, pressed, just, released bool }{
@@ -66,7 +66,7 @@ func TestMouse(t *testing.T) {
 func TestNothingOfWhatIsNotThere(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
+	d := &uitest.Devices{}
 	d.Pads = make([]uitest.Pad, 1)
 	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true
 	d.Pads[0].Axes[ebiten.StandardGamepadAxisLeftStickHorizontal] = 1
@@ -91,8 +91,8 @@ func TestNothingOfWhatIsNotThere(t *testing.T) {
 func TestWheelAndTextOnce(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newInput()
+	d := &uitest.Devices{}
+	u := newInput(d)
 	d.WheelX, d.WheelY = 1, -2
 	d.ScrollX, d.ScrollY = 3, -4.5
 	d.Chars = []rune("hé")
@@ -109,26 +109,11 @@ func TestWheelAndTextOnce(t *testing.T) {
 	u.AfterUpdate()
 }
 
-// Use puts the stand-in in place of the process's devices for the test,
-// and the devices back as it ends.
-func TestUsePutsTheDevicesBack(t *testing.T) {
-	before := internalinput.Process
-	t.Run("a test", func(t *testing.T) {
-		d := uitest.Use(t)
-		if internalinput.Process != d {
-			t.Error("the stand-in isn't the process's devices")
-		}
-	})
-	if internalinput.Process != before {
-		t.Error("the devices aren't back after the test")
-	}
-}
-
 // The window reads as focused unless the test says it isn't, as when it
 // is minimized.
 func TestWindowFocus(t *testing.T) {
-	d := uitest.Use(t)
-	u := newInput()
+	d := &uitest.Devices{}
+	u := newInput(d)
 	u.update()
 	if !u.WindowFocused() {
 		t.Error("unfocused before the test says so")
@@ -161,7 +146,7 @@ func newUI(t *testing.T) (*uitest.Driver, *widget.Button, *widget.TextInput, *in
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Direction(widget.DirectionVertical))))
 	root.AddChild(button, field)
 	ui := &ebitenui.UI{Container: root, KeyFocus: true}
-	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 100, ui)
 	drv.Frames(1)
 	return drv, button, field, clicks
 }
@@ -198,15 +183,16 @@ func TestDriverDoubleClick(t *testing.T) {
 func TestDriverWheel(t *testing.T) {
 	is := is.New(t)
 
-	u := newInput()
+	u := newInput(nil)
 	var read [][4]float64
-	drv := uitest.New(t, 10, 10, func() {
+	drv := uitest.NewGame(t, 10, 10, func() {
 		u.update()
 		wx, wy := u.Wheel()
 		sx, sy := u.ScrollDelta()
 		read = append(read, [4]float64{wx, wy, sx, sy})
 		u.AfterUpdate()
 	}, func(*ebiten.Image) {})
+	u.devices = drv.Devices
 	drv.Wheel(1, -0.5)
 	drv.Frames(1)
 	is.Equal(read, [][4]float64{{1, -0.5, 100, -50}, {}})
@@ -266,7 +252,7 @@ func TestDriverButton(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(button)
 	ui := &ebitenui.UI{Container: root, KeyFocus: true, GamepadFocus: true}
-	drv := uitest.New(t, 200, 100, ui.Update, ui.Draw)
+	drv := uitest.New(t, 200, 100, ui)
 	drv.Frames(1)
 	ui.SetFocusedWidget(button)
 	drv.Button(ebiten.StandardGamepadButtonRightBottom)
@@ -281,7 +267,7 @@ func recording[T any](t *testing.T, f func(d *uitest.Devices) T) (*uitest.Driver
 	t.Helper()
 	var got []T
 	var drv *uitest.Driver
-	drv = uitest.New(t, 10, 10, func() { got = append(got, f(drv.Devices)) }, func(*ebiten.Image) {})
+	drv = uitest.NewGame(t, 10, 10, func() { got = append(got, f(drv.Devices)) }, func(*ebiten.Image) {})
 	return drv, &got
 }
 
@@ -339,7 +325,7 @@ func TestDriverFrames(t *testing.T) {
 	is := is.New(t)
 
 	var updates, draws int
-	drv := uitest.New(t, 10, 10, func() { updates++ }, func(screen *ebiten.Image) {
+	drv := uitest.NewGame(t, 10, 10, func() { updates++ }, func(screen *ebiten.Image) {
 		is.Equal(screen.Bounds().Size(), image.Pt(10, 10))
 		draws++
 	})
@@ -351,7 +337,7 @@ func TestDriverFrames(t *testing.T) {
 func TestDriverResize(t *testing.T) {
 	is := is.New(t)
 	var sizes []image.Point
-	drv := uitest.New(t, 10, 10, func() {}, func(screen *ebiten.Image) { sizes = append(sizes, screen.Bounds().Size()) })
+	drv := uitest.NewGame(t, 10, 10, func() {}, func(screen *ebiten.Image) { sizes = append(sizes, screen.Bounds().Size()) })
 	drv.Frames(1)
 	drv.Resize(30, 20)
 	drv.Frames(1)
@@ -363,8 +349,8 @@ func TestDriverResize(t *testing.T) {
 func TestScreenTransformScalesThePan(t *testing.T) {
 	is := is.New(t)
 
-	d := uitest.Use(t)
-	u := newInput()
+	d := &uitest.Devices{}
+	u := newInput(d)
 	var g ebiten.GeoM
 	g.Scale(2, 2)
 	u.SetScreenTransform(g)

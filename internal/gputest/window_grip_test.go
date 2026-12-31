@@ -11,6 +11,7 @@ import (
 	eimage "github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/internal/gputest"
 	"github.com/ebitenui/ebitenui/themes"
+	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 )
@@ -22,7 +23,7 @@ func TestWindow_GripOverContents(t *testing.T) {
 	contents := widget.NewContainer(widget.ContainerOpts.BackgroundImage(eimage.NewNineSliceColor(red)))
 	w := widget.NewWindow(contents, widget.WindowOpts.Resizeable(), widget.WindowOpts.ResizeGrip(),
 		widget.WindowOpts.Location(image.Rect(50, 50, 250, 170)))
-	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme()}
+	ui := &ebitenui.UI{Container: widget.NewContainer(), PrimaryTheme: themes.GetBasicDarkTheme(), Devices: &uitest.Devices{}}
 	ui.AddWindow(w)
 	var line, between color.Color
 	for range 2 {

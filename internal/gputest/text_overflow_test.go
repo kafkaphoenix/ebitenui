@@ -26,7 +26,7 @@ func overflowDrawn(overflow widget.TextOverflow, h widget.TextPosition, cached b
 		widget.TextOpts.Marquee(120, 0), widget.TextOpts.Position(h, widget.TextPositionCenter))
 	root := widget.NewContainer()
 	root.AddChild(txt)
-	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached}
+	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme(), TextCache: cached, Devices: &uitest.Devices{}}
 	txt.SetLocation(image.Rect(10, 10, 110, 40))
 	for i := range frames {
 		gputest.Frame(func(screen *ebiten.Image) {
@@ -68,7 +68,6 @@ func inkAround(screen *ebiten.Image, r image.Rectangle) (outside, inside bool, i
 // its room's left, what shows moving on, its text cached or not,
 // allocating nothing a frame; a text without overflow draws past it.
 func TestText_MarqueeClips(t *testing.T) {
-	uitest.Use(t) // devices with the window focused: the marquee scrolls
 	if outside, _, _, _ := overflowDrawn(widget.TextOverflowNone, widget.TextPositionStart, false, 2); !outside {
 		t.Fatal("a text without overflow drew within its room: the check sees nothing")
 	}

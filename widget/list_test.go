@@ -66,7 +66,7 @@ func TestList_SelectEntry(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			is := is.New(t)
 
-			d := uitest.Use(t)
+			d := devices(t)
 			var told []any
 			l := newList(t, widget.ListOpts.Entries(entries), widget.ListOpts.EntryLabelFunc(label),
 				widget.ListOpts.EntrySelectedHandler(func(args *widget.ListEntrySelectedEventArgs) { told = append(told, args.Entry) }))
@@ -143,7 +143,7 @@ func TestList_EntrySelectedEvent_IncludesList(t *testing.T) {
 
 func TestList_EntrySelectedEvent_User_AllowReselect(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 
 	entries := []any{"first", "second", "third"}
 
@@ -232,7 +232,7 @@ func listUI(t *testing.T, theme *widget.Theme, l *widget.List) (*ebitenui.UI, *u
 		widget.GridLayoutOpts.Stretch([]bool{true}, []bool{true}), widget.GridLayoutOpts.Padding(&widget.Insets{Right: 440, Bottom: 340}))))
 	root.AddChild(l)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme, KeyFocus: true}
-	return ui, uitest.New(t, 640, 480, ui.Update, ui.Draw)
+	return ui, uitest.New(t, 640, 480, ui)
 }
 
 // height is entry e's widget's height in pagedList and arrowsList: 30 and
@@ -298,7 +298,7 @@ func TestList_SelectsOnReleaseOrPress(t *testing.T) {
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			is := is.New(t)
-			d := uitest.Use(t)
+			d := devices(t)
 			told := 0
 			l := newList(t, append(tc.opts, widget.ListOpts.Entries([]any{"a", "b"}), widget.ListOpts.EntryLabelFunc(label),
 				widget.ListOpts.AllowReselect(), widget.ListOpts.EntrySelectedHandler(func(*widget.ListEntrySelectedEventArgs) { told++ }))...)
@@ -317,7 +317,7 @@ func TestList_SelectsOnReleaseOrPress(t *testing.T) {
 // the entry, and UpdateEntry builds the widget again.
 func TestList_EntryWidgets(t *testing.T) {
 	is := is.New(t)
-	d := uitest.Use(t)
+	d := devices(t)
 
 	built := map[any]int{}
 	widgets := map[any]*simpleWidget{}
@@ -587,7 +587,7 @@ func TestList_RowsFollowTheEntries(t *testing.T) {
 func TestList_EnterAndSpaceChooseTheFocusedEntry(t *testing.T) {
 	for _, key := range []ebiten.Key{ebiten.KeyEnter, ebiten.KeySpace} {
 		t.Run(key.String(), func(t *testing.T) {
-			d := uitest.Use(t)
+			d := devices(t)
 			var chosen []any
 			l := newList(t, widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label),
 				widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))
@@ -625,7 +625,7 @@ func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 	var chosen []any
 	l := newList(t, widget.ListOpts.Entries([]any{"a", "b", "c"}), widget.ListOpts.EntryLabelFunc(label),
 		widget.ListOpts.EntrySelectedHandler(func(a *widget.ListEntrySelectedEventArgs) { chosen = append(chosen, a.Entry) }))
-	d := uitest.Use(t)
+	d := devices(t)
 	pointAt(l, d, center(l.Rows().RowRect(0)), true)
 	pointAt(l, d, center(l.Rows().RowRect(1)), false)
 	if len(chosen) != 0 {
@@ -637,7 +637,7 @@ func TestList_APressMovedOffChoosesNothing(t *testing.T) {
 // whole list, and the vertical scrollbar counts the pixels.
 func TestList_AWheelNotchScrollsThreeRows(t *testing.T) {
 	l, screen := longList(t, 10_000)
-	scrollList(l, uitest.Use(t), screen, -1, 0)
+	scrollList(l, devices(t), screen, -1, 0)
 	sc := l.ScrollContainer()
 	row, _ := l.Rows().RowSpan(1)
 	if got := scrolled(sc); got != 3*row {
@@ -721,6 +721,6 @@ func TestList_ScrollbarsInTheThemesSliderLook(t *testing.T) {
 	root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))
 	root.AddChild(l)
 	ui := &ebitenui.UI{Container: root, PrimaryTheme: theme}
-	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	uitest.New(t, 640, 480, ui).Frames(1)
 	is.True(l.VSlider().ComputedParams().HandleImage.Idle == theme.SliderTheme.HandleImage.Idle)
 }

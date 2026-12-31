@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/matryer/is"
@@ -44,7 +43,7 @@ func TestHiddenAnimationsPause(t *testing.T) {
 	l.GetWidget().SetVisibility(widget.VisibilityShow)
 	is.Equal(marks(l, ebiten.TPS()), 8) // a turn, as if never paused
 
-	d := uitest.Use(t)
+	d := devices(t)
 	d.Cursor = img.Pt(400, 400) // away, so hovering doesn't pause it
 	c, _ := newCarousel(2, widget.CarouselOpts.AutoAdvance(time.Second), widget.CarouselOpts.SlideTime(0))
 	c.GetWidget().SetVisibility(widget.VisibilityNone)
