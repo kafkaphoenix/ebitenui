@@ -71,19 +71,19 @@ func TestNothingOfWhatIsNotThere(t *testing.T) {
 	d.Pads[0].Buttons[ebiten.StandardGamepadButtonRightBottom] = true
 	d.Pads[0].Axes[ebiten.StandardGamepadAxisLeftStickHorizontal] = 1
 	d.Touches, d.FirstTouchID = []image.Point{{5, 6}}, 10
-	x, y := d.TouchPosition(10)
-	is.Equal([]any{d.IsStandardGamepadButtonPressed(0, ebiten.StandardGamepadButtonRightBottom), d.StandardGamepadAxisValue(0, ebiten.StandardGamepadAxisLeftStickHorizontal), x, y},
-		[]any{true, 1.0, 5, 6}) // the ones there
-	for _, id := range []ebiten.TouchID{9, 11} {
-		x, y = d.TouchPosition(id)
-		is.Equal([]int{x, y}, []int{0, 0})
+	pad := func(id ebiten.GamepadID) []any {
+		b := ebiten.StandardGamepadButtonRightBottom
+		return []any{d.IsStandardGamepadButtonPressed(id, b), d.StandardGamepadButtonValue(id, b), d.StandardGamepadAxisValue(id, ebiten.StandardGamepadAxisLeftStickHorizontal)}
 	}
-	is.True(!d.IsStandardGamepadButtonPressed(1, ebiten.StandardGamepadButtonRightBottom))
-	is.Equal(d.StandardGamepadAxisValue(1, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
+	is.Equal(pad(0), []any{true, 1.0, 1.0}) // the one there
+	is.Equal(pad(1), []any{false, 0.0, 0.0})
+	for id, want := range map[ebiten.TouchID]image.Point{9: {}, 10: {5, 6}, 11: {}} {
+		x, y := d.TouchPosition(id)
+		is.Equal([]any{id, image.Pt(x, y)}, []any{id, want})
+	}
 
 	d.Pads[0].Nonstandard = true
-	is.True(!d.IsStandardGamepadButtonPressed(0, ebiten.StandardGamepadButtonRightBottom))
-	is.Equal(d.StandardGamepadAxisValue(0, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
+	is.Equal(pad(0), []any{false, 0.0, 0.0})
 }
 
 // The wheel's turn, the pixels it scrolls and the text typed count for one

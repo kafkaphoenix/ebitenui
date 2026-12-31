@@ -125,6 +125,13 @@ func (Ebitengine) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.S
 	return ebiten.IsStandardGamepadButtonPressed(id, b)
 }
 
+// StandardGamepadButtonValue returns how far down gamepad id's button b is,
+// from 0 to 1. A UI asks only whether one is held: this is for a game that
+// reads its own input from the same devices.
+func (Ebitengine) StandardGamepadButtonValue(id ebiten.GamepadID, b ebiten.StandardGamepadButton) float64 {
+	return ebiten.StandardGamepadButtonValue(id, b)
+}
+
 // StandardGamepadAxisValue returns where gamepad id's axis a is, from -1 to
 // 1.
 func (Ebitengine) StandardGamepadAxisValue(id ebiten.GamepadID, a ebiten.StandardGamepadAxis) float64 {

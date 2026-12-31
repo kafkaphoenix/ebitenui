@@ -121,6 +121,15 @@ func (d *Devices) IsStandardGamepadButtonPressed(id ebiten.GamepadID, b ebiten.S
 	return d.IsStandardGamepadLayoutAvailable(id) && d.Pads[id].Buttons[b]
 }
 
+// StandardGamepadButtonValue returns how far down pad id's button b is: 1
+// held, 0 not, as for a pad not connected or Nonstandard.
+func (d *Devices) StandardGamepadButtonValue(id ebiten.GamepadID, b ebiten.StandardGamepadButton) float64 {
+	if d.IsStandardGamepadButtonPressed(id, b) {
+		return 1
+	}
+	return 0
+}
+
 // StandardGamepadAxisValue returns where pad id's axis a is; 0 for a pad
 // not connected or Nonstandard, as Ebitengine has it.
 func (d *Devices) StandardGamepadAxisValue(id ebiten.GamepadID, a ebiten.StandardGamepadAxis) float64 {
