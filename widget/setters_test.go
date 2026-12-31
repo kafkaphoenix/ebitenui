@@ -269,6 +269,21 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 	}
 }
 
+// A widget takes a theme at once under a game's own container at the top of
+// its UI, one another container held before too.
+func TestSetters_ThemeUnderAGamesContainer(t *testing.T) {
+	is := is.New(t)
+	txt := widget.NewText(widget.TextOpts.TextLabel("short"))
+	top := &countedValidations{Container: widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout()))}
+	top.AddChild(txt)
+	widget.NewContainer().AddChild(top)() // held, then taken out
+	ui := &ebitenui.UI{Container: top, PrimaryTheme: themes.GetBasicDarkTheme()}
+	uitest.New(t, 640, 480, ui.Update, ui.Draw).Frames(1)
+	light := themes.GetBasicLightTheme()
+	txt.GetWidget().SetTheme(light)
+	is.Equal(txt.ComputedParams().Color, light.TextTheme.Color)
+}
+
 // A widget given again the theme it has asks for no layout: its look is
 // as it was.
 func TestSetters_SameThemeLaysNothingOut(t *testing.T) {

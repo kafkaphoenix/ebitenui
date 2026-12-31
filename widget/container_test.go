@@ -17,13 +17,15 @@ import (
 	"github.com/matryer/is"
 )
 
-// control is a widget 50 pixels square that counts how often it is drawn
-// and sets its input layers up, and runs onRender as it is drawn.
+// control is a widget 50 pixels square that counts how often it is
+// validated, is drawn and sets its input layers up, and runs onRender as it
+// is drawn.
 type control struct {
-	widget   *widget.Widget
-	renders  int
-	setups   int
-	onRender func()
+	widget    *widget.Widget
+	validates int
+	renders   int
+	setups    int
+	onRender  func()
 }
 
 func newControl() *control { return &control{widget: widget.NewWidget()} }
@@ -31,7 +33,7 @@ func newControl() *control { return &control{widget: widget.NewWidget()} }
 func (c *control) GetWidget() *widget.Widget     { return c.widget }
 func (c *control) PreferredSize() (int, int)     { return 50, 50 }
 func (c *control) SetLocation(_ image.Rectangle) {}
-func (c *control) Validate()                     {}
+func (c *control) Validate()                     { c.validates++ }
 
 func (c *control) Render(_ *ebiten.Image) {
 	c.renders++
@@ -42,16 +44,17 @@ func (c *control) Render(_ *ebiten.Image) {
 
 func (c *control) SetupInputLayer(_ *input.Layers) { c.setups++ }
 
-// A container is validated as Validate runs, as its UI does before laying
-// it out, and validates a child added after as it joins.
-func TestContainer_IsValidated(t *testing.T) {
+// A container validates its children as it is validated, which its UI does
+// before laying it out, and a child added after as it joins.
+func TestContainer_ValidatesItsChildren(t *testing.T) {
 	is := is.New(t)
-	c, child := widget.NewContainer(), widget.NewContainer()
-	is.True(!c.IsValidated())
+	c, before, after := widget.NewContainer(), newControl(), newControl()
+	c.AddChild(before)
+	is.Equal(before.validates, 0)
 	c.Validate()
-	is.True(c.IsValidated())
-	c.AddChild(child)
-	is.True(child.IsValidated())
+	is.Equal(before.validates, 1)
+	c.AddChild(after)
+	is.Equal(after.validates, 1)
 }
 
 // A container passes its draw and its input layers' setup on to each

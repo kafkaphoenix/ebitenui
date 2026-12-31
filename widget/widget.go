@@ -316,7 +316,6 @@ type Containerer interface {
 	RemoveChild(child PreferredSizeLocateableWidget)
 	RemoveChildren()
 	Children() []PreferredSizeLocateableWidget
-	IsValidated() bool
 }
 
 // CursorEnterEventArgs are the arguments for cursor enter events.
@@ -1326,7 +1325,7 @@ func (w *Widget) SetTheme(theme *Theme) {
 	}
 	w.theme = theme
 	v, ok := w.self.(interface{ Validate() })
-	if top, in := w.root().self.(interface{ IsValidated() bool }); ok && in && top.IsValidated() {
+	if top, in := w.root().self.(interface{ isValidated() bool }); ok && in && top.isValidated() {
 		v.Validate()
 		w.RelayoutTree()
 	}
