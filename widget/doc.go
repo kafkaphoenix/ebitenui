@@ -1,3 +1,3 @@
-// Package widget contains various widget implementations such as buttons, checkboxes, combo boxes, lists etc.
-// It also provides several different layout mechanisms to automatically layout widgets according to different rules.
+// Package widget contains the widgets, such as buttons, check boxes, combo boxes and lists, and the layouts
+// that place them. See docs/widget.md for what each is for and the demo that shows it.
 package widget
