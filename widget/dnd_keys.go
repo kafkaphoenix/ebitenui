@@ -66,7 +66,7 @@ func (d *DragAndDrop) moveByKeys(source HasWidget, actions *Actions, srcX, srcY 
 		if k.target != nil {
 			from = k.target.GetWidget().Rect
 		}
-		next, ok := nav.Nearest(from, way, d.AvailableDropTargets, func(t HasWidget) (image.Rectangle, bool) {
+		next, ok := nav.Nearest(from, way, d.dropTargets, func(t HasWidget) (image.Rectangle, bool) {
 			at := rectCenter(t.GetWidget().Rect)
 			args.TargetX, args.TargetY = at.X, at.Y
 			return t.GetWidget().Rect, takes(t, source, args)

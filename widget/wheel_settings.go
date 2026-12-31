@@ -17,9 +17,8 @@ type WheelSettings struct {
 func DefaultWheel() WheelSettings { return WheelSettings{Speed: 1} }
 
 // SetWheel sets the wheel settings the UI's widgets read; nil, DefaultWheel.
-// It keeps w, so changes take effect as they are read. The UI calls it;
-// applications don't need to.
-func (s *UIState) SetWheel(w *WheelSettings) { s.wheel = w }
+// It keeps w, so changes take effect as they are read.
+func (s *uiState) SetWheel(w *WheelSettings) { s.wheel = w }
 
 // wheelSettings returns the wheel settings of the widget's UI, or the
 // defaults in none.

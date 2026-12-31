@@ -1,4 +1,4 @@
-package colorutil_test
+package widget_test
 
 import (
 	"fmt"
@@ -6,27 +6,24 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/ebitenui/ebitenui/utilities/colorutil"
+	"github.com/ebitenui/ebitenui/widget"
 )
 
-// Any text parses or reports an error, never panics: a hex color as CSS
-// writes it parses to its own color, opaque without alpha, and any other
-// text reports an error.
-func FuzzHexToColor(f *testing.F) {
+// Any text parses or is refused, never panics: a hex color as CSS writes it
+// parses to its own color, opaque without alpha, and any other text is
+// refused.
+func FuzzHexColor(f *testing.F) {
 	for _, s := range []string{"#ff8800", "00FF00", "#fff", "#F808", "#ff880088", "", "#", "#zz0000", "#12345", "#1234567", "-1", "+ff", "#+ff", "##fff"} {
 		f.Add(s)
 	}
 	f.Fuzz(func(t *testing.T, s string) {
-		c, err := colorutil.HexToColor(s)
-		want, ok := longForm(s)
-		if !ok {
-			if err == nil {
-				t.Errorf("%q gave %#v, want an error", s, c)
-			}
-			return
+		c, ok := widget.HexColor(s)
+		want, isColor := longForm(s)
+		if ok != isColor {
+			t.Fatalf("%q gave %#v, %t, want %q, %t", s, c, ok, want, isColor)
 		}
-		if err != nil {
-			t.Fatalf("%q: %v", s, err)
+		if !ok {
+			return
 		}
 		n, isNRGBA := c.(color.NRGBA)
 		if got := fmt.Sprintf("%02x%02x%02x%02x", n.R, n.G, n.B, n.A); !isNRGBA || got != want {

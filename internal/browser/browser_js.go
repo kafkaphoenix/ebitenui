@@ -7,8 +7,6 @@ import (
 	"strconv"
 	"syscall/js"
 	"unicode/utf8"
-
-	"github.com/ebitenui/ebitenui/utilities/mobile"
 )
 
 // The page's one hidden input, shared by the text inputs: the focused one
@@ -54,13 +52,14 @@ func IsMobile() bool {
 }
 
 // Prompt has the hidden input take a text input's typing: the on-screen
-// keyboard of mode shows, from value with the caret at rune caret, the
-// hidden input at y on the page, ins told of the typing and all of
-// selecting all. The keyboard opens at the next touch on the canvas.
-func Prompt(mode mobile.InputMode, value string, caret int, y int, ins InsertFunc, all SelectAllFunc) {
+// keyboard of mode, an inputmode attribute's value, shows, from value with
+// the caret at rune caret, the hidden input at y on the page, ins told of
+// the typing and all of selecting all. The keyboard opens at the next touch
+// on the canvas.
+func Prompt(mode, value string, caret int, y int, ins InsertFunc, all SelectAllFunc) {
 	insert, selectAll = ins, all
 	p := document.Call("getElementById", "tempInput")
-	p.Call("setAttribute", "inputmode", string(mode))
+	p.Call("setAttribute", "inputmode", mode)
 	p.Set("value", value)
 	at := unitsAt(value, caret)
 	p.Call("setSelectionRange", at, at)

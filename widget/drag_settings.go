@@ -33,9 +33,8 @@ func (s DragSettings) slowed(v float64) float64 {
 }
 
 // SetDrag sets the drag settings the UI's widgets read; nil, DefaultDrag.
-// It keeps d, so changes take effect as they are read. The UI calls it;
-// applications don't need to.
-func (s *UIState) SetDrag(d *DragSettings) { s.drag = d }
+// It keeps d, so changes take effect as they are read.
+func (s *uiState) SetDrag(d *DragSettings) { s.drag = d }
 
 // dragSettings returns the drag settings of the widget's UI, or the
 // defaults in none.

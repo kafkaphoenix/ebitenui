@@ -2,8 +2,6 @@
 
 package browser
 
-import "github.com/ebitenui/ebitenui/utilities/mobile"
-
 // IsMobile reports whether the game runs in a mobile browser: never outside
 // a browser.
 func IsMobile() bool {
@@ -12,7 +10,7 @@ func IsMobile() bool {
 
 // Prompt has the hidden input take a text input's typing. Outside a browser
 // it does nothing.
-func Prompt(_ mobile.InputMode, _ string, _ int, _ int, _ InsertFunc, _ SelectAllFunc) {}
+func Prompt(_, _ string, _ int, _ int, _ InsertFunc, _ SelectAllFunc) {}
 
 // Select selects the hidden input's text between two places. Outside a
 // browser it does nothing.

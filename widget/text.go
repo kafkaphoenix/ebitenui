@@ -11,7 +11,6 @@ import (
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
-	"github.com/ebitenui/ebitenui/utilities/colorutil"
 	"github.com/frustra/bbcode"
 	"github.com/go-text/typesetting/segmenter"
 	"github.com/hajimehoshi/ebiten/v2"
@@ -333,7 +332,7 @@ func (o TextOptions) Position(h TextPosition, v TextPosition) TextOpt {
 // ProcessBBCode sets whether the text takes these BBCode tags:
 //   - [color=#FFFFFF]text[/color] draws text in a color, written as CSS
 //     writes it: an optional # and three, four, six or eight hex digits
-//     (#fff, #ffff, #ffffff, #ffffffff; colorutil.HexToColor); a color
+//     (#fff, #ffff, #ffffff, #ffffffff); a color
 //     tag naming no color keeps the color it is in;
 //   - [link=id name1=value1 ... nameN=valueN]text[/link] makes text a link,
 //     telling its handlers its id, its arguments, named in lower case, and
@@ -868,7 +867,7 @@ func (t *Text) openTag(tag *bbcode.BBOpeningTag, c color.Color, link *linkData) 
 	taken := t.StripBBCode || t.ProcessBBCode
 	switch {
 	case tag.Name == ColorTag && taken:
-		if parsed, err := colorutil.HexToColor(tag.Value); err == nil {
+		if parsed, ok := hexColor(tag.Value); ok {
 			c = parsed
 		}
 		t.tagColors = append(t.tagColors, c)

@@ -1,6 +1,7 @@
 package ebitenui_test
 
 import (
+	"fmt"
 	"image"
 	"image/color"
 	"testing"
@@ -114,6 +115,49 @@ func TestUI_LayoutPlacesAnchoredWindows(t *testing.T) {
 	is.Equal(inside.GetWidget().Rect, image.Rect(370, 280, 430, 320)) // on another screen
 	ui.Draw(ebiten.NewImage(400, 600))
 	is.Equal(inside.GetWidget().Rect, image.Rect(170, 280, 230, 320)) // drawn on the first again
+}
+
+// Whichever comes first, a layout, a draw or an update, as the UI starts or
+// as the game sets another container, the interface is laid out as in every
+// frame after: a text wraps at its width, asking to be laid out again for
+// its lines, and what is under it comes after the last.
+func TestUI_LaidOutWhicheverComesFirst(t *testing.T) {
+	screen := ebiten.NewImage(100, 200)
+	frames := func(ui *ebitenui.UI, n int) {
+		for range n {
+			ui.Update()
+			ui.Draw(screen)
+		}
+	}
+	for _, c := range []struct {
+		name  string
+		first func(ui *ebitenui.UI)
+	}{
+		{"Layout", func(ui *ebitenui.UI) { ui.Layout(100, 200) }},
+		{"Draw", func(ui *ebitenui.UI) { ui.Draw(screen) }},
+		{"Update", func(ui *ebitenui.UI) { frames(ui, 1) }},
+	} {
+		for _, another := range []bool{false, true} {
+			t.Run(fmt.Sprintf("%s/another container=%t", c.name, another), func(t *testing.T) {
+				is := is.New(t)
+				words := widget.NewText(widget.TextOpts.TextLabel("words enough to wrap at the width they are given"),
+					widget.TextOpts.Overflow(widget.TextOverflowWrap),
+					widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})))
+				under := box(10, 10)
+				ui := &ebitenui.UI{Container: column(), PrimaryTheme: themes.GetBasicDarkTheme()}
+				if another {
+					frames(ui, 2)
+				}
+				ui.Container = column(words, under)
+				c.first(ui)
+				at := under.GetWidget().Rect
+				frames(ui, 3)
+				is.Equal(at, under.GetWidget().Rect)
+				_, line := widget.NewText(widget.TextOpts.Text("words", goFace(16), color.White)).PreferredSize()
+				is.True(at.Min.Y > 3*line) // under several lines
+			})
+		}
+	}
 }
 
 // UI.Layout keeps a hidden container's children where they are, as Draw

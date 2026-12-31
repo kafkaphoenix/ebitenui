@@ -4,7 +4,7 @@ package widget
 // the size of what they show, and canvases with a size of their own on a
 // picture that size. They give them back as they stop showing: hidden, or
 // a widget holding them hidden, removed from its container, or in a window
-// gone from its UI. Shown and drawn again, they make them anew. Each widget
+// or a container gone from its UI. Shown and drawn again, they make them anew. Each widget
 // holding other widgets passes it on. A text input holds none: a
 // single-line one clips its text, and a multiline one's pane has an opaque
 // mask, which clips as well.
@@ -86,8 +86,3 @@ func (r *listRows) releaseBuffers() {
 		releaseBuffers(r.labels[i].row)
 	}
 }
-
-// ReleaseBuffers gives back the images the window's widgets draw through,
-// a scroll container's or a text input's; its UI calls it as the window
-// goes. A widget drawn again makes its own anew.
-func (w *Window) ReleaseBuffers() { releaseBuffers(w.Contents) }

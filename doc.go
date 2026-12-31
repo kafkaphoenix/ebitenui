@@ -1,2 +1,8 @@
-// Package ebitenui contains the main UI type that renders a complete user interface.
+// Package ebitenui renders complete user interfaces in Ebitengine games. A UI
+// holds a tree of widgets, of package widget, in the look of a theme:
+//
+//	ui := &ebitenui.UI{Container: root, PrimaryTheme: themes.GetBasicDarkTheme()}
+//
+// The game calls ui.Update in its Update and ui.Draw in its Draw, over what
+// it draws itself.
 package ebitenui

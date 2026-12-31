@@ -15,7 +15,6 @@ import (
 	"github.com/ebitenui/ebitenui/image"
 	"github.com/ebitenui/ebitenui/input"
 	"github.com/ebitenui/ebitenui/internal/browser"
-	"github.com/ebitenui/ebitenui/utilities/mobile"
 	"github.com/hajimehoshi/ebiten/v2"
 	"github.com/hajimehoshi/ebiten/v2/exp/textinput"
 	"github.com/hajimehoshi/ebiten/v2/text/v2"
@@ -67,7 +66,7 @@ type TextInput struct {
 	inputText       string
 	validationFunc  TextInputValidationFunc
 	placeholderText string
-	mobileInputMode mobile.InputMode
+	mobileInputMode InputMode
 
 	widgetOpts     []Opt
 	init           *multiOnce
@@ -220,7 +219,7 @@ func NewTextInput(opts ...TextInputOpt) *TextInput {
 		init:          &multiOnce{},
 		commandToFunc: map[textInputControlCommand]textInputCommandFunc{},
 
-		mobileInputMode: mobile.TEXT,
+		mobileInputMode: InputModeText,
 		dragStartIndex:  -1,
 	}
 
@@ -437,7 +436,7 @@ func (o TextInputOptions) SubmitOnEnter(submitOnEnter bool) TextInputOpt {
 // MobileInputMode sets the keyboard a mobile browser shows for the input.
 //
 // https://css-tricks.com/everything-you-ever-wanted-to-know-about-inputmode
-func (o TextInputOptions) MobileInputMode(mobileInputMode mobile.InputMode) TextInputOpt {
+func (o TextInputOptions) MobileInputMode(mobileInputMode InputMode) TextInputOpt {
 	return func(t *TextInput) {
 		t.mobileInputMode = mobileInputMode
 	}
@@ -1174,7 +1173,7 @@ func (t *TextInput) Focus(focused bool) {
 	t.focused = focused
 
 	if focused && !t.ime {
-		browser.Prompt(t.mobileInputMode, t.inputText, t.cursorPosition, t.widget.Rect.Min.Y, t.setJSText, t.SelectAll)
+		browser.Prompt(string(t.mobileInputMode), t.inputText, t.cursorPosition, t.widget.Rect.Min.Y, t.setJSText, t.SelectAll)
 	}
 	if !focused {
 		t.endIME(true)
