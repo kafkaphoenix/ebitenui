@@ -80,7 +80,8 @@ func NewNineSliceSimple(image *ebiten.Image, borderWidthHeight int, centerWidthH
 // left and right column and the height of the top and bottom row. The center column and row take the rest
 // of the image: its width and height minus 2*borderWidthHeight.
 func NewNineSliceBorder(image *ebiten.Image, borderWidthHeight int) *NineSlice {
-	return NewNineSliceSimple(image, borderWidthHeight, image.Bounds().Dx()-borderWidthHeight*2)
+	border, size := borderWidthHeight, image.Bounds().Size()
+	return NewNineSlice(image, [3]int{border, size.X - 2*border, border}, [3]int{border, size.Y - 2*border, border})
 }
 
 // NewNineSliceColor constructs a new NineSlice that when drawn fills with
