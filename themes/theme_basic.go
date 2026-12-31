@@ -96,7 +96,7 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	entryImage := s.entries(&entryColor)
 	list := func(minWidth int) *widget.ListParams {
 		return &widget.ListParams{
-			EntryFace:                   &face,
+			EntryFace:                   face,
 			EntryTextPadding:            widget.NewInsetsSimple(5),
 			EntryTextHorizontalPosition: new(widget.TextPositionStart),
 			EntryTextVerticalPosition:   new(widget.TextPositionCenter),
@@ -113,14 +113,14 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	button := func() *widget.ButtonParams {
 		return &widget.ButtonParams{
 			TextColor:    &widget.ButtonTextColor{Idle: p.text, Hover: p.text, Pressed: p.text},
-			TextFace:     &face,
+			TextFace:     face,
 			Image:        &widget.ButtonImage{Idle: buttonIdle, Hover: buttonHover, Pressed: buttonPressed},
 			TextPadding:  &widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5},
 			TextPosition: &widget.TextPositioning{VTextPosition: widget.TextPositionCenter, HTextPosition: widget.TextPositionCenter},
 		}
 	}
 	label := func() *widget.LabelParams {
-		return &widget.LabelParams{Face: &face, Color: &widget.LabelColor{Idle: p.text, Disabled: p.labelDisabled}}
+		return &widget.LabelParams{Face: face, Color: &widget.LabelColor{Idle: p.text, Disabled: p.labelDisabled}}
 	}
 	comboButton := button()
 	comboButton.MinSize = &img.Point{200, 0}
@@ -130,16 +130,16 @@ func basicTheme(p palette, s shape) *widget.Theme {
 	}
 
 	return &widget.Theme{
-		DefaultFace:      &face,
+		DefaultFace:      face,
 		DefaultTextColor: p.text,
 		ButtonTheme:      button(),
 		PanelTheme:       &widget.PanelParams{BackgroundImage: s.fill(p.panel)},
 		LabelTheme:       label(),
-		TextTheme:        &widget.TextParams{Face: &face, Color: p.text, LinkColor: link()},
+		TextTheme:        &widget.TextParams{Face: face, Color: p.text, LinkColor: link()},
 		TabbookTheme: &widget.TabBookParams{
 			TabButton: &widget.ButtonParams{
 				TextColor: &widget.ButtonTextColor{Idle: p.text, Hover: p.text, Pressed: p.text},
-				TextFace:  &face,
+				TextFace:  face,
 				Image: &widget.ButtonImage{
 					Idle: s.fill(p.button.idle.fill), Hover: s.fill(p.button.hover.fill), Pressed: s.fill(p.button.pressed.fill),
 				},
@@ -150,14 +150,14 @@ func basicTheme(p palette, s shape) *widget.Theme {
 		},
 		TabTheme: &widget.TabParams{BackgroundImage: s.fill(p.tab)},
 		TextInputTheme: &widget.TextInputParams{
-			Face:      &face,
+			Face:      face,
 			Image:     &widget.TextInputImage{Highlight: s.highlight(), Idle: field, Disabled: fieldDisabled},
 			Color:     &widget.TextInputColor{Idle: p.text, Caret: p.text, Disabled: p.inputDisabled, DisabledCaret: p.inputDisabled},
 			Padding:   widget.NewInsetsSimple(5),
 			Scrollbar: scrollbar(),
 		},
 		TextAreaTheme: &widget.TextAreaParams{
-			Face:                   &face,
+			Face:                   face,
 			StripBBCode:            new(true),
 			ControlWidgetSpacing:   new(2),
 			TextPadding:            &widget.Insets{Right: 18},
@@ -205,11 +205,11 @@ func basicTheme(p palette, s shape) *widget.Theme {
 			MaxContentHeight: new(200),
 		},
 		CheckboxTheme: &widget.CheckboxParams{Label: label(), Image: checkboxImage(p, s)},
-		WindowTheme:   windowLook(p, s, &face),
+		WindowTheme:   windowLook(p, s, face),
 		KnobTheme:     knobLook(p),
 		PromptTheme: &widget.PromptParams{ // a cap in the text's color, its name in the panel's; disabled, a label's
-			CapColor: p.text, CapFace: &face, CapTextColor: p.panel,
-			TextFace: &face, TextColor: p.text, Spacing: new(8),
+			CapColor: p.text, CapFace: face, CapTextColor: p.panel,
+			TextFace: face, TextColor: p.text, Spacing: new(8),
 			DisabledCapColor: p.labelDisabled, DisabledTextColor: p.labelDisabled,
 			RingColor: p.text, RingWidth: new(3),
 		},
@@ -240,7 +240,7 @@ func knobLook(p palette) *widget.KnobParams {
 // windowLook is a window's title bar, the title in the text's color on the
 // title's, its buttons clear until hovered, and its grip, dim: their icons
 // drawn once for every window of the theme.
-func windowLook(p palette, s shape, face *text.Face) *widget.WindowParams {
+func windowLook(p palette, s shape, face text.Face) *widget.WindowParams {
 	small := s.upTo(smallRadius)
 	icon := func(kind widget.WindowIcon) *widget.GraphicImage {
 		return &widget.GraphicImage{Idle: widget.NewWindowIcon(kind, 14, p.text)}

@@ -28,7 +28,7 @@ type TextInputParams struct {
 	Image                *TextInputImage
 	Color                *TextInputColor
 	Padding              *Insets
-	Face                 *text.Face
+	Face                 text.Face
 	RepeatDelay          *time.Duration
 	RepeatInterval       *time.Duration
 	Secure               *bool
@@ -256,7 +256,7 @@ func (t *TextInput) earlyParams() {
 
 func (t *TextInput) populateComputedParams() {
 	var themed TextInputParams
-	var face *text.Face
+	var face text.Face
 	if theme := t.GetWidget().GetTheme(); theme != nil {
 		face = theme.DefaultFace
 		if theme.TextInputTheme != nil {
@@ -355,7 +355,7 @@ func (o TextInputOptions) Padding(i *Insets) TextInputOpt {
 
 // Face sets the face of the input's text; it is required, here or by the
 // theme.
-func (o TextInputOptions) Face(f *text.Face) TextInputOpt {
+func (o TextInputOptions) Face(f text.Face) TextInputOpt {
 	return func(t *TextInput) {
 		t.definedParams.Face = f
 	}
@@ -1164,7 +1164,7 @@ func (t *TextInput) createWidget() {
 }
 
 func (t *TextInput) initWidget() {
-	_, height := text.Measure(" ", *t.computedParams.Face, 0)
+	_, height := text.Measure(" ", t.computedParams.Face, 0)
 	h := int(math.Round(height))
 
 	t.caret.Color = t.computedParams.Color.Caret
@@ -1180,8 +1180,8 @@ func (t *TextInput) initWidget() {
 
 // fontAdvanceAt returns the distance, rounded to a pixel, from the start of s
 // to the caret before its rune p, measured within s as it is drawn using f.
-func fontAdvanceAt(s string, p int, f *text.Face) int {
-	return int(math.Round(text.AdvanceAt(s, runeOffset(s, p), *f)))
+func fontAdvanceAt(s string, p int, f text.Face) int {
+	return int(math.Round(text.AdvanceAt(s, runeOffset(s, p), f)))
 }
 
 // runeOffset returns the byte index of the rune p of s, or len(s) if s has
@@ -1200,7 +1200,7 @@ func runeOffset(s string, p int) int {
 // drawn in f, x 0 at its start: before the rune x lands on or after it,
 // whichever is nearer (before for a tie), the start for x before it and
 // the end for x past it.
-func fontStringIndex(r []rune, f *text.Face, x int) int {
+func fontStringIndex(r []rune, f text.Face, x int) int {
 	s := string(r)
 	p := sort.Search(len(r), func(i int) bool { return fontAdvanceAt(s, i+1, f) > x }) // the rune x lands on
 	if p < len(r) && fontAdvanceAt(s, p+1, f)-x < x-fontAdvanceAt(s, p, f) {

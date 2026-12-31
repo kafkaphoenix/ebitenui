@@ -23,7 +23,7 @@ func TestTextInput_CaretAtDrawnGlyphs(t *testing.T) {
 
 	face := loadFont(t)
 	s := "To Wa AV"
-	for _, g := range text.AppendLazyGlyphs(nil, s, *face, nil) {
+	for _, g := range text.AppendLazyGlyphs(nil, s, face, nil) {
 		p := utf8.RuneCountInString(s[:g.StartIndexInBytes])
 		is.Equal(widget.FontAdvanceAt(s, p, face), int(math.Round(g.OriginX))) // caret before the rune
 	}

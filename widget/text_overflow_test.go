@@ -45,7 +45,7 @@ func placed(t *testing.T, w widget.PreferredSizeLocateableWidget, rect image.Rec
 
 // width is how wide s is in the dark theme's face.
 func width(s string) float64 {
-	w, _ := text.Measure(s, *themes.GetBasicDarkTheme().DefaultFace, 0)
+	w, _ := text.Measure(s, themes.GetBasicDarkTheme().DefaultFace, 0)
 	return w
 }
 
@@ -137,7 +137,7 @@ func TestText_EllipsisInItsPaddedRoom(t *testing.T) {
 // An ellipsis ends a cut line with "…" in a face that has it and with
 // "..." in one without it, as much of the line as fits before it.
 func TestText_EllipsisInItsFace(t *testing.T) {
-	noto := *loadFont(t)
+	noto := loadFont(t)
 	basic := text.Face(text.NewGoXFace(basicfont.Face7x13)) // no "…"
 	parsed, err := opentype.Parse(notoSans)
 	if err != nil {
@@ -171,7 +171,7 @@ func TestText_EllipsisInItsFace(t *testing.T) {
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			is := is.New(t)
-			txt, _, _ := overflowText(t, longTitle, widget.TextOpts.Text(longTitle, &c.face, color.White), widget.TextOpts.Overflow(widget.TextOverflowEllipsis))
+			txt, _, _ := overflowText(t, longTitle, widget.TextOpts.Text(longTitle, c.face, color.White), widget.TextOpts.Overflow(widget.TextOverflowEllipsis))
 			line := txt.DrawnLines()[0]
 			is.True(strings.HasSuffix(line, c.mark))
 			kept := strings.TrimSuffix(line, c.mark)
@@ -188,7 +188,7 @@ func TestText_EllipsisInItsFace(t *testing.T) {
 func TestText_EllipsisInANewFace(t *testing.T) {
 	is := is.New(t)
 	basic := text.Face(text.NewGoXFace(basicfont.Face7x13))
-	txt, _, drv := overflowText(t, longTitle, widget.TextOpts.Text(longTitle, &basic, color.White), widget.TextOpts.Overflow(widget.TextOverflowEllipsis))
+	txt, _, drv := overflowText(t, longTitle, widget.TextOpts.Text(longTitle, basic, color.White), widget.TextOpts.Overflow(widget.TextOverflowEllipsis))
 	is.True(strings.HasSuffix(txt.DrawnLines()[0], "..."))
 	txt.SetFace(loadFont(t))
 	drv.Frames(1)
@@ -200,7 +200,7 @@ func TestText_EllipsisInANewFace(t *testing.T) {
 // and a rune more would not fit.
 func TestEllipsis_FitsEveryWidth(t *testing.T) {
 	face := loadFont(t)
-	w := func(s string) float64 { w, _ := text.Measure(s, *face, 0); return w }
+	w := func(s string) float64 { w, _ := text.Measure(s, face, 0); return w }
 	var e widget.Ellipsis
 	for width := 20; float64(width) < w(longTitle)+2; width++ {
 		room := float64(width)

@@ -53,7 +53,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		}),
 
 		// specify the button's text, the font face, and the color.
-		widget.ButtonOpts.Text("Button With Graphic", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Button With Graphic", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 		widget.ButtonOpts.TextProcessBBCode(false),
@@ -158,7 +158,7 @@ func graphicPage() (*widget.Container, *widget.Button) {
 		widget.ButtonOpts.Image(buttonImage),
 		widget.ButtonOpts.Graphic(&widget.GraphicImage{Idle: buttonIcon, Disabled: buttonDisabledIcon}),
 		widget.ButtonOpts.GraphicBeforeText(),
-		widget.ButtonOpts.Text("Icon First", &face, &widget.ButtonTextColor{Idle: look.Text}),
+		widget.ButtonOpts.Text("Icon First", face, &widget.ButtonTextColor{Idle: look.Text}),
 		widget.ButtonOpts.TextPadding(&widget.Insets{Left: 30, Right: 30, Top: 5, Bottom: 5}),
 	))
 	// construct the UI.

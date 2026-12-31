@@ -75,7 +75,7 @@ func TestText_LinkHover(t *testing.T) {
 	tw.Label = "go further [link=home To=door]there[/link] now"
 	render(tw)
 
-	face := *loadFont(t)
+	face := loadFont(t)
 	before, _ := text.Measure("go further ", face, 0)
 	link, _ := text.Measure("there", face, 0)
 	at := image.Pt(int(before+link/2), int(tw.Measurements().LineHeight()/2)) // from the text's corner
@@ -102,7 +102,7 @@ func TestText_LinksOfOneID(t *testing.T) {
 		widget.TextOpts.LinkCursorExitedHandler(func(a *widget.LinkEventArgs) { told = append(told, "left "+a.Value) }))
 	_, drv := column(t, txt)
 	r := txt.GetWidget().Rect
-	here, _ := text.Measure("here or ", *themes.GetBasicDarkTheme().DefaultFace, 0)
+	here, _ := text.Measure("here or ", themes.GetBasicDarkTheme().DefaultFace, 0)
 	drv.Cursor = r.Min.Add(image.Pt(5, r.Dy()/2))
 	drv.Frames(1)
 	drv.Cursor = r.Min.Add(image.Pt(int(here)+5, r.Dy()/2))
@@ -148,10 +148,10 @@ func TestText_LinkToldOnceAsItsLabelChanges(t *testing.T) {
 func TestText_GlyphsFollowText(t *testing.T) {
 	is := is.New(t)
 
-	small := *loadFont(t)
+	small := loadFont(t)
 	goFace, ok := small.(*text.GoTextFace)
 	is.True(ok)
-	var big text.Face = &text.GoTextFace{Source: goFace.Source, Size: 30}
+	big := &text.GoTextFace{Source: goFace.Source, Size: 30}
 
 	screen := ebiten.NewImage(400, 200)
 	draw := func(tw *widget.Text) {
@@ -164,13 +164,13 @@ func TestText_GlyphsFollowText(t *testing.T) {
 	for _, change := range []func(tw *widget.Text){
 		func(*widget.Text) {},
 		func(tw *widget.Text) { tw.Label = "another label\nwith [color=#00ff00]two[/color] lines" },
-		func(tw *widget.Text) { tw.SetFace(&big) },
+		func(tw *widget.Text) { tw.SetFace(big) },
 	} {
 		change(plain)
 		draw(plain)
 		total := 0
 		for i, line := range plain.Measurements().ProcessedLineTexts() {
-			want := visibleGlyphs(line, *plain.ComputedParams().Face)
+			want := visibleGlyphs(line, plain.ComputedParams().Face)
 			is.True(slices.Equal(plain.Measurements().ProcessedLineGlyphs()[i], want)) // line glyphs
 			total += len(want)
 		}
@@ -180,7 +180,7 @@ func TestText_GlyphsFollowText(t *testing.T) {
 		draw(bbcode)
 		for _, pieces := range bbcode.Measurements().ProcessedLines() {
 			for _, piece := range pieces {
-				is.True(slices.Equal(piece.Glyphs(), visibleGlyphs(piece.Text(), *bbcode.ComputedParams().Face))) // piece glyphs
+				is.True(slices.Equal(piece.Glyphs(), visibleGlyphs(piece.Text(), bbcode.ComputedParams().Face))) // piece glyphs
 			}
 		}
 	}
@@ -214,11 +214,11 @@ func TestText_LabelSetInPlaceAndMeasured(t *testing.T) {
 func TestText_FaceChangedInPlace(t *testing.T) {
 	is := is.New(t)
 
-	goFace, ok := (*loadFont(t)).(*text.GoTextFace)
+	goFace, ok := (loadFont(t)).(*text.GoTextFace)
 	is.True(ok)
 	face := *goFace
-	var tf text.Face = &face
-	tw := widget.NewText(widget.TextOpts.Text("Hello", &tf, color.White))
+	tf := &face
+	tw := widget.NewText(widget.TextOpts.Text("Hello", tf, color.White))
 	render(tw)
 	before := tw.Measurements().BoundingBoxWidth()
 
@@ -232,15 +232,15 @@ func TestText_FaceChangedInPlace(t *testing.T) {
 func TestText_SetFaceLaysOutAgain(t *testing.T) {
 	is := is.New(t)
 
-	limited := text.NewLimitedFace(*loadFont(t))
+	limited := text.NewLimitedFace(loadFont(t))
 	limited.AddUnicodeRange('a', 'b') // 'c' falls back to the missing glyph
-	var tf text.Face = limited
-	tw := widget.NewText(widget.TextOpts.Text("abc", &tf, color.White))
+	tf := limited
+	tw := widget.NewText(widget.TextOpts.Text("abc", tf, color.White))
 	render(tw)
 	before := slices.Clone(tw.Measurements().ProcessedLineGlyphs()[0])
 
 	limited.AddUnicodeRange('c', 'c') // the same metrics
-	tw.SetFace(&tf)
+	tw.SetFace(tf)
 	render(tw)
 
 	got := tw.Measurements().ProcessedLineGlyphs()[0]
@@ -252,7 +252,7 @@ func TestText_SetFaceLaysOutAgain(t *testing.T) {
 func TestText_WrapKeepsALinkWithItsPunctuation(t *testing.T) {
 	is := is.New(t)
 
-	face := *loadFont(t)
+	face := loadFont(t)
 	fits, _ := text.Measure("Something about a very important thing", face, 0)
 	dot, _ := text.Measure(".", face, 0)
 	tw := newText(t, "Something about a very important [link=foo]thing[/link].",
@@ -267,7 +267,7 @@ func TestText_WrapWithoutSpaces(t *testing.T) {
 	is := is.New(t)
 
 	const label = "日本語の文章は空白なしで折り返します"
-	face := *loadFont(t)
+	face := loadFont(t)
 	five, _ := text.Measure("日本語の文", face, 0)
 	tw := newText(t, label, widget.TextOpts.MaxWidth(five+1))
 
@@ -282,7 +282,7 @@ func TestText_WrapWithoutSpaces(t *testing.T) {
 // MaxWidth, and each line is as wide as its words.
 func TestText_WrapsWithItsPadding(t *testing.T) {
 	is := is.New(t)
-	face := *loadFont(t)
+	face := loadFont(t)
 	pad := widget.Insets{Left: 10, Right: 30}
 	long, _ := text.Measure("abcdefghij", face, 0)
 	tw := newText(t, "ab abcdefghij", widget.TextOpts.MaxWidth(long+40+1), widget.TextOpts.Padding(&pad))
@@ -406,7 +406,7 @@ func TestText_PreferredSize(t *testing.T) {
 			is := is.New(t)
 			w, h := newText(t, tc.label, tc.opts...).PreferredSize()
 			pw, ph := newText(t, tc.label, append(tc.opts, widget.TextOpts.Padding(&pad))...).PreferredSize()
-			wide, _ := text.Measure(tc.widest, *loadFont(t), 0)
+			wide, _ := text.Measure(tc.widest, loadFont(t), 0)
 			is.Equal(w, int(math.Ceil(wide)))  // as wide as its widest line
 			is.Equal(pw-w, pad.Left+pad.Right) // its padding at the sides
 			is.Equal(ph-h, pad.Top+pad.Bottom) // and above and below

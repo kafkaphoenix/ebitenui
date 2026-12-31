@@ -11,7 +11,7 @@ import (
 // takes where neither gives them. A UI has one (UI.PrimaryTheme); a widget
 // may have its own over its parent's (Widget.SetTheme).
 type Theme struct {
-	DefaultFace      *text.Face
+	DefaultFace      text.Face
 	DefaultTextColor color.Color
 
 	ButtonTheme          *ButtonParams

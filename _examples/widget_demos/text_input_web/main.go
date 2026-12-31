@@ -72,7 +72,7 @@ func main() {
 		}),
 
 		// Set the font face and size for the widget.
-		widget.TextInputOpts.Face(&face),
+		widget.TextInputOpts.Face(face),
 
 		// Set the colors for the text and caret.
 		widget.TextInputOpts.Color(&widget.TextInputColor{

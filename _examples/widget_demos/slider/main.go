@@ -104,7 +104,7 @@ func main() {
 			widget.SliderMark{Value: 100, Label: "Full"},
 		),
 		widget.SliderOpts.MarkImage(image.NewNineSliceColor(color.NRGBA{180, 180, 180, 255})),
-		widget.SliderOpts.MarkLabel(&face, color.White),
+		widget.SliderOpts.MarkLabel(face, color.White),
 		widget.SliderOpts.SnapToMarks(),
 		widget.SliderOpts.ChangedHandler(func(args *widget.SliderChangedEventArgs) {
 			fmt.Println("marked", args.Current)

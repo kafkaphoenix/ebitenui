@@ -52,7 +52,7 @@ func main() {
 	center := widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})
 
 	rootContainer.AddChild(widget.NewText(
-		widget.TextOpts.Text("C clicks the first, D disables it", &face, color.White),
+		widget.TextOpts.Text("C clicks the first, D disables it", face, color.White),
 		widget.TextOpts.WidgetOpts(center),
 	))
 
@@ -82,7 +82,7 @@ func main() {
 			// Set the images
 			widget.CheckboxOpts.Image(checkboxImage),
 			// Set the label
-			widget.CheckboxOpts.Text(label, &face, &widget.LabelColor{
+			widget.CheckboxOpts.Text(label, face, &widget.LabelColor{
 				Idle:     color.White,
 				Disabled: color.White,
 			}),

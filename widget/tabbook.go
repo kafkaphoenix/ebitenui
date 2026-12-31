@@ -216,7 +216,7 @@ func (o TabBookOptions) TabButtonSpacing(s int) TabBookOpt {
 
 // TabButtonText sets the face and colors of the tab buttons' labels; a face
 // and an idle color are required, here or by the theme.
-func (o TabBookOptions) TabButtonText(face *text.Face, color *ButtonTextColor) TabBookOpt {
+func (o TabBookOptions) TabButtonText(face text.Face, color *ButtonTextColor) TabBookOpt {
 	return func(t *TabBook) {
 		if t.definedParams.TabButton == nil {
 			t.definedParams.TabButton = &ButtonParams{}

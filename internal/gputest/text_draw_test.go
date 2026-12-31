@@ -33,12 +33,12 @@ type drawn struct {
 // the link's, idle or hovered. Its texts cached or not.
 func TestText_DrawsAsTextDraw(t *testing.T) {
 	d := uitest.Use(t) // the pointer where the test puts it
-	face := text.Face(uitest.Face(13))
+	face := uitest.Face(13)
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(colorFont))
 	if err != nil {
 		t.Fatal(err)
 	}
-	var colored text.Face = &text.GoTextFace{Source: src, Size: 24}
+	colored := &text.GoTextFace{Source: src, Size: 24}
 	ink := color.NRGBA{R: 140, G: 150, B: 170, A: 153}
 	red := color.NRGBA{R: 255, A: 255}
 	black := color.NRGBA{A: 255}
@@ -92,7 +92,7 @@ var drawAt = image.Pt(10, 6)
 // opts, drawn by its UI on its second frame, its texts cached or not: the
 // first lays it out, as its UI first draws.
 func textDrawn(label string, face text.Face, ink color.Color, opts []widget.TextOpt, cached bool) []byte {
-	txt := widget.NewText(append([]widget.TextOpt{widget.TextOpts.Text(label, &face, ink)}, opts...)...)
+	txt := widget.NewText(append([]widget.TextOpt{widget.TextOpts.Text(label, face, ink)}, opts...)...)
 	root := widget.NewContainer() // no layout: the text stays where it is put
 	root.AddChild(txt)
 	ui := &ebitenui.UI{Container: root, TextCache: cached}

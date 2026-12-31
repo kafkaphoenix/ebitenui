@@ -44,7 +44,7 @@ func main() {
 		iter := i
 		Option1 := widget.NewText(
 			widget.TextOpts.Position(widget.TextPositionCenter, widget.TextPositionCenter),
-			widget.TextOpts.Text(fmt.Sprint("Label: ", iter), &face, color.White),
+			widget.TextOpts.Text(fmt.Sprint("Label: ", iter), face, color.White),
 			widget.TextOpts.WidgetOpts(widget.Opts.MinSize(100, 0)),
 		)
 		tooltipContainer.AddChild(Option1)
@@ -89,7 +89,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #1 (after 0.5 s)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #1 (after 0.5 s)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -111,7 +111,7 @@ func main() {
 	rootContainer.AddChild(widget.NewText(
 		widget.TextOpts.Text("Rest the pointer on a button or press it long with a finger. "+
 			"Tab, the arrow keys or a gamepad's D-pad move the focus: the focused button shows its tooltip by itself.",
-			&hintFace, color.White),
+			hintFace, color.White),
 		widget.TextOpts.MaxWidth(340),
 	))
 
@@ -120,7 +120,7 @@ func main() {
 
 	// Use the NewTextToolTip convenience method to create the tooltip
 	btn2ToolTip := widget.NewTextToolTip("Label: 1\nLabel: 2\nLabel: 3\nLabel: 4\nLabel: 5",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 
 	// The NewTextToolTip defaults to follow the cursor
@@ -142,7 +142,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #2 (after 0.8 s)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #2 (after 0.8 s)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -164,7 +164,7 @@ func main() {
 
 	// Use the NewTextToolTip convenience method to create the tooltip
 	btn3ToolTip := widget.NewTextToolTip("This Tooltip uses\n'widget.ToolTipPositionAbsolute'\nto always appear at X: 200 / Y: 100!",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 
 	// The NewTextToolTip defaults to follow the cursor
@@ -191,7 +191,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #3 (at once)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #3 (at once)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -213,7 +213,7 @@ func main() {
 
 	// Use the NewTextToolTip convenience method to create the tooltip
 	btn4ToolTip := widget.NewTextToolTip("This Tooltip uses\n'widget.ToolTipPositionScreen'\nto always appear center screen!",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 
 	// The NewTextToolTip defaults to follow the cursor
@@ -242,7 +242,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #4 (at once)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #4 (at once)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -261,7 +261,7 @@ func main() {
 	)
 
 	btn5_1ToolTip := widget.NewTextToolTip("Multiple ToolTip(1)!",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 
 	// The NewTextToolTip defaults to follow the cursor
@@ -275,7 +275,7 @@ func main() {
 	btn5_1ToolTip.Delay = 0
 
 	btn5_2ToolTip := widget.NewTextToolTip("M(2)-Hover me!",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 
 	// The NewTextToolTip defaults to follow the cursor
@@ -304,7 +304,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hover for tooltip #5 (at once)", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hover for tooltip #5 (at once)", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -325,7 +325,7 @@ func main() {
 	// A disabled button shows no tooltip; this one's, with ShowOnDisabled,
 	// tells why it is disabled.
 	lockedToolTip := widget.NewTextToolTip("Unlocked at level 5",
-		&face, color.White,
+		face, color.White,
 		tipImage)
 	lockedToolTip.ShowOnDisabled = true
 	locked := widget.NewButton(
@@ -336,7 +336,7 @@ func main() {
 			widget.Opts.ToolTip(lockedToolTip),
 		),
 		widget.ButtonOpts.Image(buttonImage),
-		widget.ButtonOpts.Text("Locked: hover for why", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Locked: hover for why", face, &widget.ButtonTextColor{
 			Idle:     look.Text,
 			Disabled: color.NRGBA{0x8a, 0x93, 0x9b, 0xff},
 		}),

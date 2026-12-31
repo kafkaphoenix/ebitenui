@@ -12,7 +12,7 @@ import (
 // left nil takes its theme's (Theme.LabelTheme), then the theme's face and
 // text color.
 type LabelParams struct {
-	Face    *text.Face
+	Face    text.Face
 	Color   *LabelColor
 	Padding *Insets
 }
@@ -101,7 +101,7 @@ func (o LabelOptions) TextOpts(opts ...TextOpt) LabelOpt {
 }
 
 // Text sets the label's text, face and colors.
-func (o LabelOptions) Text(label string, face *text.Face, color *LabelColor) LabelOpt {
+func (o LabelOptions) Text(label string, face text.Face, color *LabelColor) LabelOpt {
 	return func(l *Label) {
 		l.Label = label
 		l.definedParams.Face = face
@@ -117,7 +117,7 @@ func (o LabelOptions) LabelText(label string) LabelOpt {
 }
 
 // LabelFace sets the label's face; it is required, here or by the theme.
-func (o LabelOptions) LabelFace(face *text.Face) LabelOpt {
+func (o LabelOptions) LabelFace(face text.Face) LabelOpt {
 	return func(l *Label) {
 		l.definedParams.Face = face
 	}

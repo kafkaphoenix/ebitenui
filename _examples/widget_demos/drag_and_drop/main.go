@@ -46,7 +46,7 @@ func (dnd *dndWidget) Create(_ widget.HasWidget) (*widget.Container, any) {
 			widget.ContainerOpts.BackgroundImage(image.NewNineSliceColor(color.NRGBA{0, 200, 100, 255})),
 		)
 
-		dnd.text = widget.NewText(widget.TextOpts.Text("Cannot Drop", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+		dnd.text = widget.NewText(widget.TextOpts.Text("Cannot Drop", face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
 		})))
@@ -144,7 +144,7 @@ func main() {
 		),
 	)
 
-	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click\nOr Tab, Enter", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+	leftSide.AddChild(widget.NewText(widget.TextOpts.Text("Drag from Here\nOr Ctrl-Click\nOr Tab, Enter", face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	}))))
@@ -175,7 +175,7 @@ func main() {
 			}),
 		),
 	)
-	rightTopText = widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Drag to here\n(allowed)\n%d", count), &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+	rightTopText = widget.NewText(widget.TextOpts.Text(fmt.Sprintf("Drag to here\n(allowed)\n%d", count), face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	})))
@@ -201,7 +201,7 @@ func main() {
 		),
 	)
 
-	rightBottom.AddChild(widget.NewText(widget.TextOpts.Text("Drag to here\n(not allowed)", &face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
+	rightBottom.AddChild(widget.NewText(widget.TextOpts.Text("Drag to here\n(not allowed)", face, color.Black), widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 		HorizontalPosition: widget.AnchorCenter,
 		VerticalPosition:   widget.AnchorCenter,
 	}))))

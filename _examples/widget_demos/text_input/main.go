@@ -60,11 +60,11 @@ func main() {
 	)
 
 	// a standard input, as newInput makes each
-	g.standardTextInput = newInput(&face, widget.TextInputOpts.Placeholder("Standard Textbox"))
+	g.standardTextInput = newInput(face, widget.TextInputOpts.Placeholder("Standard Textbox"))
 	rootContainer.AddChild(g.standardTextInput)
 
 	// a disabled input, its text in a color of its own
-	disabledTextInput := newInput(&face,
+	disabledTextInput := newInput(face,
 		widget.TextInputOpts.Placeholder("Disabled Textbox"),
 		widget.TextInputOpts.Color(&widget.TextInputColor{
 			Disabled:      color.NRGBA{255, 200, 200, 255},
@@ -75,7 +75,7 @@ func main() {
 	rootContainer.AddChild(disabledTextInput)
 
 	// a password's input: its text hidden
-	secureTextInput := newInput(&face,
+	secureTextInput := newInput(face,
 		widget.TextInputOpts.Placeholder("Password Textbox"),
 		widget.TextInputOpts.Secure(true),
 	)
@@ -84,7 +84,7 @@ func main() {
 	// an input taking its text through the platform's text input: an IME
 	// composes in place (Japanese, Chinese, Korean...), and on iOS and Android
 	// a virtual keyboard shows while the input has focus
-	rootContainer.AddChild(newInput(&face,
+	rootContainer.AddChild(newInput(face,
 		widget.TextInputOpts.Placeholder("IME and virtual keyboard Textbox"),
 		widget.TextInputOpts.IME(),
 	))
@@ -92,7 +92,7 @@ func main() {
 	// Validation is called whenever the text changes and accepts it, or
 	// returns what to put in its place, nil for the text as it was: here no
 	// more than five runes, and next all capitals
-	maxLenTextInput := newInput(&face,
+	maxLenTextInput := newInput(face,
 		widget.TextInputOpts.Placeholder("Max length (5) Textbox"),
 		widget.TextInputOpts.Validation(func(newInputText string) (bool, *string) {
 			return utf8.RuneCountInString(newInputText) <= 5, nil
@@ -102,7 +102,7 @@ func main() {
 	maxLenTextInput.SetText("123456")
 	rootContainer.AddChild(maxLenTextInput)
 
-	allCapsTextInput := newInput(&face,
+	allCapsTextInput := newInput(face,
 		widget.TextInputOpts.Placeholder("All Caps Textbox"),
 		widget.TextInputOpts.Validation(func(newInputText string) (bool, *string) {
 			return false, new(strings.ToUpper(newInputText))
@@ -116,7 +116,7 @@ func main() {
 	// newline, text wraps at the widget's edge, and the Up and Down arrow keys
 	// move between lines. Lines past its height scroll, by the wheel, a finger
 	// or the scrollbar shown beside them
-	multilineTextInput := newInput(&face,
+	multilineTextInput := newInput(face,
 		widget.TextInputOpts.Placeholder("Multiline Textbox"),
 		widget.TextInputOpts.Multiline(true),
 		widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(0, 80)),
@@ -138,7 +138,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Update Text", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Update Text", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -243,7 +243,7 @@ func (g *game) Draw(screen *ebiten.Image) {
 
 // newInput returns an input in face: a gray field that prints what is typed
 // in it and what is submitted, and what opts add or set in its place.
-func newInput(face *text.Face, opts ...widget.TextInputOpt) *widget.TextInput {
+func newInput(face text.Face, opts ...widget.TextInputOpt) *widget.TextInput {
 	return widget.NewTextInput(append([]widget.TextInputOpt{
 		widget.TextInputOpts.WidgetOpts(
 			// Set the layout information to center the textbox in the parent

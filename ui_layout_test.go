@@ -153,7 +153,7 @@ func TestUI_LaidOutWhicheverComesFirst(t *testing.T) {
 				at := under.GetWidget().Rect
 				frames(ui, 3)
 				is.Equal(at, under.GetWidget().Rect)
-				_, line := widget.NewText(widget.TextOpts.Text("words", goFace(16), color.White)).PreferredSize()
+				_, line := widget.NewText(widget.TextOpts.Text("words", uitest.Face(16), color.White)).PreferredSize()
 				is.True(at.Min.Y > 3*line) // under several lines
 			})
 		}

@@ -70,7 +70,7 @@ func main() {
 	const help = "Click outside to close.\nResizable.\nUses the system cursor for E/W.\nUses a custom cursor for N/S."
 	for _, o := range []widget.TextOverflow{widget.TextOverflowWrap, widget.TextOverflowEllipsis} {
 		winContainer.AddChild(widget.NewText(
-			widget.TextOpts.Text(help, &face, color.White),
+			widget.TextOpts.Text(help, face, color.White),
 			widget.TextOpts.Overflow(o),
 			widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Stretch: true})),
 		))
@@ -95,7 +95,7 @@ func main() {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Hello, World!", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Hello, World!", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 

@@ -48,7 +48,7 @@ func main() {
 			VerticalPosition:   widget.AnchorCenter,
 		})),
 		widget.ButtonOpts.Image(buttonImage),
-		widget.ButtonOpts.Text("Open dialog", &face, buttonText),
+		widget.ButtonOpts.Text("Open dialog", face, buttonText),
 		widget.ButtonOpts.TextPadding(widget.NewInsetsSimple(10)),
 		widget.ButtonOpts.ClickedHandler(func(_ *widget.ButtonClickedEventArgs) {
 			dialog := widget.NewDialog(
@@ -65,11 +65,11 @@ func main() {
 				// Wrap the title and the message at a width
 				widget.DialogOpts.MaxWidth(280),
 				// Set the look of the dialog
-				widget.DialogOpts.TitleText(&face, color.White),
-				widget.DialogOpts.MessageText(&face, color.NRGBA{R: 190, G: 200, B: 215, A: 255}),
+				widget.DialogOpts.TitleText(face, color.White),
+				widget.DialogOpts.MessageText(face, color.NRGBA{R: 190, G: 200, B: 215, A: 255}),
 				widget.DialogOpts.ButtonParams(&widget.ButtonParams{
 					Image:       buttonImage,
-					TextFace:    &face,
+					TextFace:    face,
 					TextColor:   buttonText,
 					TextPadding: widget.NewInsetsSimple(8),
 				}),

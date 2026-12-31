@@ -138,7 +138,7 @@ func createButton(label string) *widget.Button {
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text(label, &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text(label, face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 

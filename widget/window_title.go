@@ -175,7 +175,7 @@ func (t *windowTitle) icon(given *GraphicImage, kind WindowIcon, p WindowParams)
 	}
 	drawn := map[WindowIcon]**GraphicImage{WindowIconClose: &t.icons.CloseIcon, WindowIconMinimize: &t.icons.MinimizeIcon, WindowIconRestore: &t.icons.RestoreIcon}[kind]
 	if *drawn == nil && p.TitleFace != nil && p.TitleColor != nil {
-		*drawn = &GraphicImage{Idle: NewWindowIcon(kind, iconSize(*p.TitleFace), p.TitleColor)}
+		*drawn = &GraphicImage{Idle: NewWindowIcon(kind, iconSize(p.TitleFace), p.TitleColor)}
 	}
 	return *drawn
 }

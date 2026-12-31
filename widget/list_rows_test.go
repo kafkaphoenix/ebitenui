@@ -18,12 +18,12 @@ import (
 // showList makes a list 200 by 100 pixels with its required looks and
 // draws it a few frames, so its rows in view are laid out.
 func showList(opts ...widget.ListOpt) {
-	var face text.Face = uitest.Face(12)
+	face := uitest.Face(12)
 	none := eimage.NewNineSliceColor(color.Transparent)
 	l := widget.NewList(append([]widget.ListOpt{
 		widget.ListOpts.ScrollContainerImage(&widget.ScrollContainerImage{Idle: none, Mask: none}),
 		widget.ListOpts.SliderParams(&widget.SliderParams{TrackImage: &widget.SliderTrackImage{}, HandleImage: &widget.ButtonImage{Idle: none, Pressed: none}}),
-		widget.ListOpts.EntryFontFace(&face),
+		widget.ListOpts.EntryFontFace(face),
 		widget.ListOpts.EntryColor(&widget.ListEntryColor{
 			Unselected: color.White, Selected: color.White, DisabledUnselected: color.White, DisabledSelected: color.White,
 			SelectedBackground: color.Transparent, DisabledSelectedBackground: color.Transparent,
@@ -117,14 +117,14 @@ func bigFaced(src *text.GoTextFaceSource, small bool) *widget.Theme {
 	if small {
 		size = 8
 	}
-	var face text.Face = &text.GoTextFace{Source: src, Size: size}
-	theme.ListTheme.EntryFace, theme.ButtonTheme.TextFace = &face, &face
+	face := &text.GoTextFace{Source: src, Size: size}
+	theme.ListTheme.EntryFace, theme.ButtonTheme.TextFace = face, face
 	return theme
 }
 
 // faceSource is the source of the dark theme's face.
 func faceSource() *text.GoTextFaceSource {
-	face, _ := (*themes.GetBasicDarkTheme().DefaultFace).(*text.GoTextFace)
+	face, _ := (themes.GetBasicDarkTheme().DefaultFace).(*text.GoTextFace)
 	return face.Source
 }
 

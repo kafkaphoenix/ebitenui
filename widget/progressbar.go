@@ -19,7 +19,7 @@ type ProgressBarParams struct {
 	TrackImage   *ProgressBarImage
 	FillImage    *ProgressBarImage
 	TrackPadding *Insets
-	LabelFace    *text.Face
+	LabelFace    text.Face
 	LabelColor   color.Color
 	MarkImage    *ProgressBarMarkImage
 	MarkWidth    *int
@@ -275,7 +275,7 @@ func (o ProgressBarOptions) Label(label func(p *ProgressBar) string) ProgressBar
 }
 
 // LabelFace sets the label's face over the theme's.
-func (o ProgressBarOptions) LabelFace(face *text.Face) ProgressBarOpt {
+func (o ProgressBarOptions) LabelFace(face text.Face) ProgressBarOpt {
 	return func(p *ProgressBar) { p.definedParams.LabelFace = face }
 }
 

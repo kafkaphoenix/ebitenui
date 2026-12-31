@@ -180,7 +180,7 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 	large := text.Face(uitest.Face(40))
 	largeText := *themes.GetBasicDarkTheme() // the dark theme, its texts in a larger face
 	params := *largeText.TextTheme
-	params.Face = &large
+	params.Face = large
 	largeText.TextTheme = &params
 	for _, c := range []struct {
 		name string
@@ -215,7 +215,7 @@ func TestSetters_SizeLaidOutInItsFrame(t *testing.T) {
 		}},
 		{"a text's face", func() (widget.PreferredSizeLocateableWidget, func()) {
 			txt := widget.NewText(widget.TextOpts.TextLabel("short"))
-			return txt, func() { txt.SetFace(&large) }
+			return txt, func() { txt.SetFace(large) }
 		}},
 		{"a text's padding", func() (widget.PreferredSizeLocateableWidget, func()) {
 			txt := widget.NewText(widget.TextOpts.TextLabel("short"))

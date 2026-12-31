@@ -16,7 +16,7 @@ import (
 // ResizeGrip shows. The theme's WindowTheme gives them; WindowOpts.Params
 // lays a window's own over it.
 type WindowParams struct {
-	TitleFace       *text.Face
+	TitleFace       text.Face
 	TitleColor      color.Color
 	TitleBackground *eimage.NineSlice
 	TitlePadding    *Insets

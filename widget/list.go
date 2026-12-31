@@ -22,7 +22,7 @@ import (
 // view's image and padding. A field left nil takes its theme's
 // (Theme.ListTheme), then the default.
 type ListParams struct {
-	EntryFace                   *text.Face
+	EntryFace                   text.Face
 	EntryColor                  *ListEntryColor
 	EntryImage                  *ListEntryImage
 	EntryTextPadding            *Insets
@@ -449,7 +449,7 @@ func (o ListOptions) EntrySortFunc(f ListEntrySortFunc) ListOpt {
 
 // EntryFontFace sets the face of the entries' labels; a list of labels
 // requires it, here or by the theme.
-func (o ListOptions) EntryFontFace(f *text.Face) ListOpt {
+func (o ListOptions) EntryFontFace(f text.Face) ListOpt {
 	return func(l *List) {
 		l.definedParams.EntryFace = f
 	}

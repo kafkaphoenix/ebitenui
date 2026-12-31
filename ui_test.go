@@ -13,15 +13,8 @@ import (
 	"github.com/ebitenui/ebitenui/uitest"
 	"github.com/ebitenui/ebitenui/widget"
 	"github.com/hajimehoshi/ebiten/v2"
-	"github.com/hajimehoshi/ebiten/v2/text/v2"
 	"github.com/matryer/is"
 )
-
-// goFace returns Go Regular at size, as the widgets' options take a face.
-func goFace(size float64) *text.Face {
-	var face text.Face = uitest.Face(size)
-	return &face
-}
 
 // The render hooks run around the container: the windows under it draw,
 // then the pre-render hook, the container, the post-render hook, and the

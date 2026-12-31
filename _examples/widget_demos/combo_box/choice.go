@@ -18,7 +18,7 @@ type swatch struct {
 // choicePage shows a select combo button: its content offers choices, the
 // game sets the one chosen, which the button shows, and a text tells of
 // the change.
-func choicePage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Container {
+func choicePage(buttonImage *widget.ButtonImage, face text.Face) *widget.Container {
 	c := column()
 	c.AddChild(widget.NewText(widget.TextOpts.Text("A select combo button shows the choice", face, color.White)))
 	told := widget.NewText(widget.TextOpts.Text("Chosen: none yet", face, color.White))

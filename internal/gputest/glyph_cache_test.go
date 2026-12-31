@@ -33,7 +33,7 @@ var colorFont []byte
 // glyphs: the first time, when it is laid out, and again from the cache;
 // then without options.
 func TestGlyphCache_DrawsAsTextDraw(t *testing.T) {
-	face := text.Face(uitest.Face(13))
+	face := uitest.Face(13)
 	src, err := text.NewGoTextFaceSource(bytes.NewReader(colorFont))
 	if err != nil {
 		t.Fatal(err)
@@ -97,7 +97,7 @@ func drawsAsTextDraw(t *testing.T, name string, c *widget.GlyphCache, s string, 
 // Drawing 50 labels a frame from the cache, against text.Draw: the CPU's
 // work and the GPU's.
 func BenchmarkGlyphCache_Draw(b *testing.B) {
-	face := text.Face(uitest.Face(13))
+	face := uitest.Face(13)
 	labels := make([]string, 50)
 	for i := range labels {
 		labels[i] = fmt.Sprintf("Label %d · %d m", i, 1_000+37*i)

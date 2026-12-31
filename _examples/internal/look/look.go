@@ -38,7 +38,7 @@ func shade(c color.NRGBA, by float64) color.NRGBA {
 }
 
 // List returns the parameters of a list, its entries in face.
-func List(face *text.Face) *widget.ListParams {
+func List(face text.Face) *widget.ListParams {
 	field := image.NewNineSliceColor(Field)
 	return &widget.ListParams{
 		ScrollContainerImage: &widget.ScrollContainerImage{Idle: field, Disabled: field, Mask: field},

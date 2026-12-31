@@ -48,7 +48,7 @@ type TableParams struct {
 	HeaderImage     *ButtonImage
 	HeaderTextColor color.Color
 	TextColor       color.Color
-	Face            *text.Face
+	Face            text.Face
 	CellPadding     *Insets
 	SortAscending   *ebiten.Image
 	SortDescending  *ebiten.Image
@@ -200,7 +200,7 @@ func (o TableOptions) HeaderImage(i *ButtonImage) TableOpt {
 }
 
 // Face sets the face of the cells' and the header's text.
-func (o TableOptions) Face(f *text.Face) TableOpt {
+func (o TableOptions) Face(f text.Face) TableOpt {
 	return func(t *Table) { t.definedParams.Face = f }
 }
 
@@ -427,7 +427,7 @@ func (t *Table) PlaceChildren() {
 func (t *Table) Validate() {
 	p := t.computeParams()
 	t.computedParams = p
-	_, lineH := text.Measure(" ", *p.Face, 0)
+	_, lineH := text.Measure(" ", p.Face, 0)
 	t.cellH = int(lineH) + p.CellPadding.Top + p.CellPadding.Bottom
 	t.fitWidths()
 	if p.List != nil {
@@ -448,7 +448,7 @@ func (t *Table) computeParams() TableParams {
 	if theme != nil && theme.TableTheme != nil {
 		p = *theme.TableTheme
 	}
-	var face *text.Face
+	var face text.Face
 	var ink color.Color = color.White
 	var header *ButtonImage
 	if theme != nil {
@@ -491,7 +491,7 @@ func (t *Table) fitWidths() {
 	markW := p.SortAscending.Bounds().Dx() + 4
 	for i, c := range t.columns {
 		if t.widths[i] == 0 {
-			t.widths[i] = max(60, int(math.Ceil(text.AdvanceAt(c.Header, len(c.Header), *p.Face)))+p.CellPadding.Left+p.CellPadding.Right+markW)
+			t.widths[i] = max(60, int(math.Ceil(text.AdvanceAt(c.Header, len(c.Header), p.Face)))+p.CellPadding.Left+p.CellPadding.Right+markW)
 		}
 	}
 	t.fitted = slices.Clone(t.widths)

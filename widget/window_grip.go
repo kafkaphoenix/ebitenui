@@ -47,7 +47,7 @@ func (g *windowGrip) Validate() {
 		return
 	}
 	if g.drawn == nil && p.TitleFace != nil && p.TitleColor != nil {
-		g.drawn = NewWindowIcon(WindowIconGrip, iconSize(*p.TitleFace), p.TitleColor)
+		g.drawn = NewWindowIcon(WindowIconGrip, iconSize(p.TitleFace), p.TitleColor)
 	}
 	g.icon = g.drawn
 }

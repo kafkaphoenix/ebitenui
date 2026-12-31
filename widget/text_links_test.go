@@ -60,7 +60,7 @@ func TestText_LinksTakeTheFocus(t *testing.T) {
 			is.Equal(focusedLink(ui), "a")
 			c.next(drv)
 			is.Equal(focusedLink(ui), "b")
-			face := *loadFont(t)
+			face := loadFont(t)
 			one, _ := text.Measure("one", face, 0)
 			and, _ := text.Measure(" and ", face, 0)
 			corner := ui.GetFocusedWidget().GetWidget().Rect.Min.Sub(txt.GetWidget().Rect.Min)
@@ -121,7 +121,7 @@ func TestText_LinkStopsBeforeAUI(t *testing.T) {
 // A link holding the focus moves with its text: its label, its place, its
 // width as it is centered, and a marquee's scroll.
 func TestText_FocusedLinkMovesWithItsText(t *testing.T) {
-	so, _ := text.Measure("so ", *themes.GetBasicDarkTheme().DefaultFace, 0)
+	so, _ := text.Measure("so ", themes.GetBasicDarkTheme().DefaultFace, 0)
 	for _, c := range []struct {
 		name  string
 		opts  []widget.TextOpt

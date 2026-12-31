@@ -216,7 +216,7 @@ func TestTable_FitsTextInAFaceWithoutAnEllipsis(t *testing.T) {
 
 	basic := text.Face(text.NewGoXFace(basicfont.Face7x13))
 	rows := []any{&body{"Mars and its moons, Phobos and Deimos", 6.42e23, 1659}}
-	tb := newTable(t, 500, rows, widget.TableOpts.Face(&basic))
+	tb := newTable(t, 500, rows, widget.TableOpts.Face(basic))
 	tb.SetColumnWidth(0, 50)
 	tb.SetColumnWidth(1, 50)
 	drawTable(tb)

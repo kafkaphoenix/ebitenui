@@ -120,14 +120,14 @@ func (t *ToolTip) Validate() {
 //
 // face, color and background may be nil: the tooltip then takes its theme's
 // text face and color and its theme's panel background.
-func NewTextToolTip(label string, face *text.Face, color color.Color, background *e_image.NineSlice) *ToolTip {
+func NewTextToolTip(label string, face text.Face, color color.Color, background *e_image.NineSlice) *ToolTip {
 	tip, _ := newTextToolTip(label, face, color, background, true)
 	return tip
 }
 
 // newTextToolTip makes a text tooltip as NewTextToolTip does, its text
 // processing BBCode or not, and returns its text too.
-func newTextToolTip(label string, face *text.Face, color color.Color, background *e_image.NineSlice, bbcode bool) (*ToolTip, *Text) {
+func newTextToolTip(label string, face text.Face, color color.Color, background *e_image.NineSlice, bbcode bool) (*ToolTip, *Text) {
 	c := newThemedPanel(
 		ContainerOpts.BackgroundImage(background),
 		ContainerOpts.Layout(NewAnchorLayout(AnchorLayoutOpts.Padding(&Insets{

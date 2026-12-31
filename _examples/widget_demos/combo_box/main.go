@@ -34,7 +34,7 @@ func main() {
 
 	tabs := []struct {
 		label string
-		page  func(*widget.ButtonImage, *text.Face) *widget.Container
+		page  func(*widget.ButtonImage, text.Face) *widget.Container
 	}{
 		{"List", listPage},
 		{"Content", contentPage},
@@ -43,7 +43,7 @@ func main() {
 	// each page at its tab's top, centered
 	pageTabs := make([]*widget.TabBookTab, len(tabs))
 	for i, t := range tabs {
-		pageTabs[i] = page.At(t.label, t.page(buttonImage, &face), widget.AnchorLayoutData{
+		pageTabs[i] = page.At(t.label, t.page(buttonImage, face), widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorStart,
 			Padding:            widget.NewInsetsSimple(30),

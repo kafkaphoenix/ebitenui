@@ -80,7 +80,7 @@ func main() {
 
 	// The keys' hints, shown while they move a window (UI.MovingWindow).
 	hintFace := fonts.Regular(14)
-	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), &hintFace, look.Text),
+	hint := widget.NewText(widget.TextOpts.Text(keysHint(false), hintFace, look.Text),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.RowLayoutData{Position: widget.RowLayoutPositionCenter})))
 	centerContainer.AddChild(hint)
 
@@ -124,7 +124,7 @@ func createButton(ui *ebitenui.UI, win *widget.Window, label string, winPos imag
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Open "+label, &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Open "+label, face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -195,7 +195,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Open 1", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Open 1", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -212,7 +212,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Open 2222222222", &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Open 2222222222", face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -230,7 +230,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 		widget.ButtonOpts.Image(buttonImage),
 
 		// specify the button's text, the font face, and the color
-		widget.ButtonOpts.Text("Open "+label, &face, &widget.ButtonTextColor{
+		widget.ButtonOpts.Text("Open "+label, face, &widget.ButtonTextColor{
 			Idle: look.Text,
 		}),
 
@@ -300,7 +300,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 			// Resized by its edges, or both ways by the grip at its corner.
 			widget.WindowOpts.Resizeable(),
 			widget.WindowOpts.ResizeGrip(),
-			widget.WindowOpts.Params(titleLook(&titleFace)),
+			widget.WindowOpts.Params(titleLook(titleFace)),
 			// Minimized, the title says so.
 			widget.WindowOpts.MinimizedHandler(func(args *widget.WindowMinimizedEventArgs) {
 				title := label + " Title"
@@ -318,7 +318,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 		widget.ContainerOpts.Layout(widget.NewAnchorLayout()),
 	)
 	titleContainer.AddChild(widget.NewText(
-		widget.TextOpts.Text(label+": keeps to a grid", &titleFace, color.NRGBA{254, 255, 255, 255}),
+		widget.TextOpts.Text(label+": keeps to a grid", titleFace, color.NRGBA{254, 255, 255, 255}),
 		widget.TextOpts.WidgetOpts(widget.Opts.LayoutData(widget.AnchorLayoutData{
 			HorizontalPosition: widget.AnchorCenter,
 			VerticalPosition:   widget.AnchorCenter,
@@ -337,7 +337,7 @@ func createWindow(_ *ebitenui.UI, label string, titled bool, extra ...widget.Win
 
 // titleLook is the look of a title bar built from a title, in face, given
 // here; a theme gives it with its WindowTheme.
-func titleLook(face *text.Face) *widget.WindowParams {
+func titleLook(face text.Face) *widget.WindowParams {
 	return &widget.WindowParams{
 		TitleFace:       face,
 		TitleColor:      color.NRGBA{254, 255, 255, 255},
@@ -360,11 +360,11 @@ func createNote() *widget.Window {
 		widget.ContainerOpts.BackgroundImage(e_image.NewNineSliceColor(color.NRGBA{100, 100, 100, 255})),
 		widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(widget.NewInsetsSimple(10)))),
 	)
-	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.\nA click outside closes it.", &face, color.White)))
+	contents.AddChild(widget.NewText(widget.TextOpts.Text("Text only: Tab reaches the title.\nA click outside closes it.", face, color.White)))
 	return widget.NewWindow(
 		widget.WindowOpts.Contents(contents),
 		widget.WindowOpts.Title("Window 4 Title"),
-		widget.WindowOpts.Params(titleLook(&titleFace)),
+		widget.WindowOpts.Params(titleLook(titleFace)),
 		widget.WindowOpts.Draggable(),
 		widget.WindowOpts.CloseMode(widget.WindowCloseClickOut),
 	)

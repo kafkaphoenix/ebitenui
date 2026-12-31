@@ -172,7 +172,7 @@ func TestWindow_TitleCutBeforeItsButtons(t *testing.T) {
 	title := longTitle + ", and longer still"
 	w, _, _ := titledWindow(t, widget.WindowOpts.Title(title))
 	measure := func(s string) float64 {
-		v, _ := text.Measure(s, *w.TitleText().ComputedParams().Face, 0)
+		v, _ := text.Measure(s, w.TitleText().ComputedParams().Face, 0)
 		return v
 	}
 	is.True(measure(title) > 240) // wider than the window
@@ -238,7 +238,7 @@ func TestWindow_TitleParams(t *testing.T) {
 	drawn, _ := plain.TitleButtons()
 	icon := iconOf(drawn)
 	is.True(icon != nil) // drawn
-	m := (*ui.PrimaryTheme.WindowTheme.TitleFace).Metrics()
+	m := ui.PrimaryTheme.WindowTheme.TitleFace.Metrics()
 	is.True(float64(icon.Bounds().Dy()) <= (m.HAscent+m.HDescent)*3/4)
 	plain.GetContainer().Validate() // validated again, as on a change of theme
 	is.True(iconOf(drawn) == icon)  // the same, not drawn again

@@ -11,7 +11,7 @@ import (
 // contentPage shows a combo button opening content of the game's own: a
 // panel of check boxes, drawn in the theme's look, the button telling how
 // many are ticked.
-func contentPage(buttonImage *widget.ButtonImage, face *text.Face) *widget.Container {
+func contentPage(buttonImage *widget.ButtonImage, face text.Face) *widget.Container {
 	c := column()
 	c.AddChild(widget.NewText(widget.TextOpts.Text("A combo button opens any content", face, color.White)))
 
