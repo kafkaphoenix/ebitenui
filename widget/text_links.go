@@ -98,7 +98,6 @@ func (t *Text) linkStops() *textLinks {
 // the link focused as a click on it does, telling LinkClickedEvent of the
 // link's top left corner.
 func (t *Text) GetFocusers() []Focuser {
-	t.init.Do()
 	if t.computedParams.Padding == nil { // not validated yet, as before it joins a UI
 		t.populateComputedParams()
 	}

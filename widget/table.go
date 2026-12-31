@@ -107,8 +107,6 @@ type Table struct {
 	ellipsis   ellipsis  // cutting a header's or cell's text short
 	cut        cutTip    // a cut header's or cell's text, whole
 	hovered    tableCell // the header or cell the pointer was last on
-
-	init *multiOnce
 }
 
 // TableRowEventArgs tell which row was chosen or activated: Row is nil
@@ -137,12 +135,11 @@ func NewTable(opts ...TableOpt) *Table {
 	t := &Table{
 		RowSelectedEvent:  &event.Event{},
 		RowActivatedEvent: &event.Event{},
-		init:              &multiOnce{},
 	}
 	for _, o := range opts {
 		o(t)
 	}
-	t.init.Append(t.createWidget)
+	t.createWidget()
 	return t
 }
 
@@ -243,27 +240,23 @@ func (t *Table) Rows() []any { return slices.Clone(t.rows) }
 // ShownRows returns a copy of the rows shown, in their order: sorted, and
 // those the filter keeps.
 func (t *Table) ShownRows() []any {
-	t.init.Do()
 	return t.list.ShownEntries()
 }
 
 // SetRows sets the rows, sorted as the table is.
 func (t *Table) SetRows(rows []any) {
-	t.init.Do()
 	t.rows = slices.Clone(rows)
 	t.reorder()
 }
 
 // AddRow adds a row, in its place in the order.
 func (t *Table) AddRow(row any) {
-	t.init.Do()
 	t.rows = append(t.rows, row)
 	t.reorder()
 }
 
 // RemoveRow removes a row.
 func (t *Table) RemoveRow(row any) {
-	t.init.Do()
 	if i := slices.Index(t.rows, row); i >= 0 {
 		t.rows = slices.Delete(t.rows, i, i+1)
 		t.reorder()
@@ -272,21 +265,18 @@ func (t *Table) RemoveRow(row any) {
 
 // UpdateRow shows a row again, as it changed, sorted again.
 func (t *Table) UpdateRow(row any) {
-	t.init.Do()
 	t.reorder()
 	t.list.UpdateEntry(row)
 }
 
 // SetFilter shows only the rows f keeps, as a search does; nil shows all.
 func (t *Table) SetFilter(f func(row any) bool) {
-	t.init.Do()
 	t.list.SetFilter(f)
 }
 
 // SortBy sorts the rows by these keys, the first first; none keeps them
 // as given, and a key on an unsortable column sorts nothing.
 func (t *Table) SortBy(keys ...TableSort) {
-	t.init.Do()
 	t.sorts = append(t.sorts[:0], keys...)
 	t.reorder()
 }
@@ -298,20 +288,17 @@ func (t *Table) SortedBy() []TableSort { return slices.Clone(t.sorts) }
 // while the rows hold them or the table isn't the focus: for showing the
 // controls that act there.
 func (t *Table) HeaderFocus() int {
-	t.init.Do()
 	return t.header.keyed()
 }
 
 // FocusedRow returns the row the keys are on (List.FocusedEntry), or nil
 // while the header holds them or the table isn't the focus.
 func (t *Table) FocusedRow() any {
-	t.init.Do()
 	return t.list.FocusedEntry()
 }
 
 // SelectedRow returns the row chosen, or nil.
 func (t *Table) SelectedRow() any {
-	t.init.Do()
 	return t.list.SelectedEntry()
 }
 
@@ -319,7 +306,6 @@ func (t *Table) SelectedRow() any {
 // (RowSelectedEvent); nil clears the choice, and a row the table doesn't
 // hold changes nothing.
 func (t *Table) SetSelectedRow(row any) {
-	t.init.Do()
 	t.list.SetSelectedEntry(row)
 }
 
@@ -327,7 +313,6 @@ func (t *Table) SetSelectedRow(row any) {
 // its place among the rows shown (List.ScrollToIndex); a row filtered out,
 // or not the table's, scrolls nothing.
 func (t *Table) ScrollToRow(row any) {
-	t.init.Do()
 	if i := slices.Index(t.list.entries, row); i >= 0 {
 		t.list.ScrollToIndex(i)
 	}
@@ -336,13 +321,11 @@ func (t *Table) ScrollToRow(row any) {
 // ColumnWidth returns column i's width, in pixels: before the table is
 // first validated, 0 for a column fitted to its header then.
 func (t *Table) ColumnWidth(i int) int {
-	t.init.Do()
 	return t.widths[i]
 }
 
 // SetColumnWidth sets column i's width, no narrower than its MinWidth.
 func (t *Table) SetColumnWidth(i, w int) {
-	t.init.Do()
 	w = max(w, t.columns[i].MinWidth)
 	if w == t.widths[i] {
 		return
@@ -404,7 +387,6 @@ func (t *Table) reorder() {
 
 // GetWidget returns the widget of the table's container.
 func (t *Table) GetWidget() *Widget {
-	t.init.Do()
 	return t.container.GetWidget()
 }
 
@@ -412,7 +394,6 @@ func (t *Table) takesPointerAt(x, y int) bool { return takesPointer(t.container,
 
 // SetLocation places the table in rect.
 func (t *Table) SetLocation(rect img.Rectangle) {
-	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
@@ -420,7 +401,6 @@ func (t *Table) SetLocation(rect img.Rectangle) {
 // a column resized after, the table keeps its width, its rows scrolling
 // sideways when wider.
 func (t *Table) PreferredSize() (int, int) {
-	t.init.Do()
 	w, h := t.container.PreferredSize()
 	if t.prefW == 0 || slices.Equal(t.widths, t.fitted) {
 		t.prefW = w // at the widths as first fitted
@@ -430,33 +410,28 @@ func (t *Table) PreferredSize() (int, int) {
 
 // RequestRelayout marks the table to be laid out again.
 func (t *Table) RequestRelayout() {
-	t.init.Do()
 	t.container.RequestRelayout()
 }
 
 // SetupInputLayer adds the input layers of the table's header and body.
 func (t *Table) SetupInputLayer(layers *input.Layers) {
-	t.init.Do()
 	t.container.SetupInputLayer(layers)
 }
 
 // GetFocusers returns the body, which takes the keys as a list does, and
 // hands them to the header and back (Table).
 func (t *Table) GetFocusers() []Focuser {
-	t.init.Do()
 	return []Focuser{t.list}
 }
 
 // PlaceChildren places the header and the body's rows in view.
 func (t *Table) PlaceChildren() {
-	t.init.Do()
 	t.container.PlaceChildren()
 }
 
 // Validate takes the look, from the options, the theme or defaults, and
 // fits each column without a width to its header.
 func (t *Table) Validate() {
-	t.init.Do()
 	p := t.computeParams()
 	t.computedParams = p
 	_, lineH := text.Measure(" ", *p.Face, 0)
@@ -570,7 +545,6 @@ func sortMark(up bool, c color.Color) *ebiten.Image {
 // header take the keys while it holds them, or take them from the body as
 // it leaves Up at its first row.
 func (t *Table) Update(updObj *UpdateObject) {
-	t.init.Do()
 	t.showCutTip()
 	t.container.Update(updObj)
 	t.header.takeKeys(updObj.Actions)
@@ -639,7 +613,6 @@ func (t *Table) cutText(c tableCell) (string, bool) {
 // Render draws the body, and then the header, so the header follows the
 // body's sideways scroll of this frame.
 func (t *Table) Render(screen *ebiten.Image) {
-	t.init.Do()
 	t.container.GetWidget().Render(screen)
 	t.container.draw(screen)
 	t.container.doLayout()

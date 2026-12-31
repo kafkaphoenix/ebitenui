@@ -55,7 +55,6 @@ func (b *Button) Attention() ButtonAttention { return b.attention }
 // SetAttention sets how the button calls attention, from the start of its
 // motion; ButtonAttentionNone stops it.
 func (b *Button) SetAttention(a ButtonAttention) {
-	b.init.Do()
 	b.attention, b.attentionState.tick = a, 0
 	b.widget.markChanged()
 }

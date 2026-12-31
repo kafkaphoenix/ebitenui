@@ -26,7 +26,6 @@ type Label struct {
 	computedParams LabelParams
 
 	textOpts []TextOpt
-	init     *multiOnce
 	text     *Text
 }
 
@@ -52,16 +51,13 @@ var LabelOpts LabelOptions
 // options, then its UI's theme; Validate panics without a face or an idle
 // color.
 func NewLabel(opts ...LabelOpt) *Label {
-	l := &Label{
-		init: &multiOnce{},
-	}
-
-	l.init.Append(l.createWidget)
+	l := &Label{}
 
 	for _, o := range opts {
 		o(l)
 	}
 
+	l.createWidget()
 	return l
 }
 
@@ -69,7 +65,6 @@ func NewLabel(opts ...LabelOpt) *Label {
 // defaults, and gives it to its text; it panics without a face or an idle
 // color.
 func (l *Label) Validate() {
-	l.init.Do()
 	l.populateComputedParams()
 
 	if l.computedParams.Color == nil {
@@ -145,7 +140,6 @@ func (o LabelOptions) LabelPadding(padding *Insets) LabelOpt {
 
 // GetWidget returns the label's widget.
 func (l *Label) GetWidget() *Widget {
-	l.init.Do()
 	return l.text.GetWidget()
 }
 
@@ -154,27 +148,22 @@ func (l *Label) takesPointerAt(x, y int) bool { return l.text.takesPointerAt(x, 
 // GetFocusers returns the links of the label's text as focus stops, with
 // TextOpts.ProcessBBCode (Text.GetFocusers).
 func (l *Label) GetFocusers() []Focuser {
-	l.init.Do()
 	l.text.Label = l.Label
 	return l.text.GetFocusers()
 }
 
 // SetLocation places the label in rect.
 func (l *Label) SetLocation(rect image.Rectangle) {
-	l.init.Do()
 	l.text.SetLocation(rect)
 }
 
 // PreferredSize is the preferred size of the label's text.
 func (l *Label) PreferredSize() (int, int) {
-	l.init.Do()
 	return l.text.PreferredSize()
 }
 
 // Render draws the label's text, in its color for the label's state.
 func (l *Label) Render(screen *ebiten.Image) {
-	l.init.Do()
-
 	l.text.Label = l.Label
 
 	disabled := l.text.GetWidget().IsDisabled()
@@ -191,7 +180,6 @@ func (l *Label) Render(screen *ebiten.Image) {
 // Update updates the label's text, a Label set in place laid out from
 // this update.
 func (l *Label) Update(updObj *UpdateObject) {
-	l.init.Do()
 	l.text.Label = l.Label
 	l.text.Update(updObj)
 }
@@ -199,7 +187,6 @@ func (l *Label) Update(updObj *UpdateObject) {
 // SetLabel sets the label's text, laid out as Text.SetLabel lays out its
 // label.
 func (l *Label) SetLabel(label string) {
-	l.init.Do()
 	l.Label = label
 	l.text.SetLabel(label)
 }

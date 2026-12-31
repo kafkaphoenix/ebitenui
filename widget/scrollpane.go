@@ -66,7 +66,6 @@ type ScrollPane struct {
 	sliderOpts    []SliderOpt
 	containerOpts []ContainerOpt
 
-	init      *multiOnce
 	container *Container
 	grid      *GridLayout // the view, the vertical scrollbar beside it, the horizontal under them
 	view      *ScrollContainer
@@ -88,11 +87,11 @@ var ScrollPaneOpts ScrollPaneOptions
 
 // NewScrollPane returns a scroll pane; its content is required.
 func NewScrollPane(opts ...ScrollPaneOpt) *ScrollPane {
-	p := &ScrollPane{focusAt: 0.5, init: &multiOnce{}}
-	p.init.Append(p.createWidget)
+	p := &ScrollPane{focusAt: 0.5}
 	for _, o := range opts {
 		o(p)
 	}
+	p.createWidget()
 	return p
 }
 
@@ -158,28 +157,24 @@ func (o ScrollPaneOptions) ContainerOpts(opts ...ContainerOpt) ScrollPaneOpt {
 
 // View returns the scroll container the content shows in.
 func (p *ScrollPane) View() *ScrollContainer {
-	p.init.Do()
 	return p.view
 }
 
 // VerticalScrollbar returns the vertical scrollbar, nil with
 // ScrollbarNever: its range is the pixels of content below the view.
 func (p *ScrollPane) VerticalScrollbar() *Slider {
-	p.init.Do()
 	return p.bars[axisY]
 }
 
 // HorizontalScrollbar returns the horizontal scrollbar, nil with
 // ScrollbarNever: its range is the pixels of content beside the view.
 func (p *ScrollPane) HorizontalScrollbar() *Slider {
-	p.init.Do()
 	return p.bars[axisX]
 }
 
 // SetMaxHeight caps the view's height, in pixels, from the next layout on;
 // 0 leaves it uncapped.
 func (p *ScrollPane) SetMaxHeight(h int) {
-	p.init.Do()
 	if h == p.maxHeight {
 		return
 	}
@@ -191,19 +186,16 @@ func (p *ScrollPane) SetMaxHeight(h int) {
 
 // GetWidget implements HasWidget.
 func (p *ScrollPane) GetWidget() *Widget {
-	p.init.Do()
 	return p.container.GetWidget()
 }
 
 // PreferredSize implements PreferredSizer.
 func (p *ScrollPane) PreferredSize() (int, int) {
-	p.init.Do()
 	return p.container.PreferredSize()
 }
 
 // SetLocation implements Locateable.
 func (p *ScrollPane) SetLocation(rect img.Rectangle) {
-	p.init.Do()
 	p.container.SetLocation(rect)
 }
 
@@ -213,19 +205,16 @@ func (p *ScrollPane) Validate() {
 	if p.content == nil {
 		panic("ScrollPane: Content is required.")
 	}
-	p.init.Do()
 	p.container.Validate()
 }
 
 // RequestRelayout implements Relayoutable.
 func (p *ScrollPane) RequestRelayout() {
-	p.init.Do()
 	p.container.RequestRelayout()
 }
 
 // SetupInputLayer implements input.Layerer.
 func (p *ScrollPane) SetupInputLayer(layers *input.Layers) {
-	p.init.Do()
 	p.container.SetupInputLayer(layers)
 }
 
@@ -233,7 +222,6 @@ func (p *ScrollPane) SetupInputLayer(layers *input.Layers) {
 // was scrolled after the update: by the wheel, or to a widget given the
 // focus.
 func (p *ScrollPane) Render(screen *ebiten.Image) {
-	p.init.Do()
 	p.follow(axisY, &p.view.ScrollTop)
 	p.follow(axisX, &p.view.ScrollLeft)
 	p.container.Render(screen)
@@ -243,7 +231,6 @@ func (p *ScrollPane) Render(screen *ebiten.Image) {
 // the last layout and keeps them and the view's scroll together, so what
 // is drawn next shows both as they are.
 func (p *ScrollPane) Update(updObj *UpdateObject) {
-	p.init.Do()
 	p.container.Update(updObj)
 	p.fit()
 }
@@ -253,7 +240,6 @@ func (p *ScrollPane) Update(updObj *UpdateObject) {
 // content overflows it, without the scrollbars: one stop, scrolling both
 // ways (ScrollContainer.Focus).
 func (p *ScrollPane) GetFocusers() []Focuser {
-	p.init.Do()
 	if fs := p.view.GetFocusers(); len(fs) == 1 && fs[0] == &p.view.focus {
 		return fs
 	}
@@ -263,7 +249,6 @@ func (p *ScrollPane) GetFocusers() []Focuser {
 // GetDropTargets returns the drop targets the pane and its content are and
 // hold.
 func (p *ScrollPane) GetDropTargets() []HasWidget {
-	p.init.Do()
 	return p.container.appendChildDropTargets(appendDropTarget(nil, p))
 }
 

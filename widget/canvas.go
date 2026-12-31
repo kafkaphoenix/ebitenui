@@ -38,7 +38,6 @@ type Canvas struct {
 	op      ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *multiOnce
 	widget     *Widget
 }
 
@@ -73,11 +72,11 @@ var CanvasOpts CanvasOptions
 
 // NewCanvas returns a canvas, as big as its minimum size, or 64 by 64.
 func NewCanvas(opts ...CanvasOpt) *Canvas {
-	c := &Canvas{init: &multiOnce{}}
-	c.init.Append(c.createWidget)
+	c := &Canvas{}
 	for _, o := range opts {
 		o(c)
 	}
+	c.createWidget()
 	return c
 }
 
@@ -113,7 +112,6 @@ func (o CanvasOptions) Filter(f ebiten.Filter) CanvasOpt {
 
 // SetDrawFunc changes what draws the canvas's content.
 func (c *Canvas) SetDrawFunc(f CanvasDrawFunc) {
-	c.init.Do()
 	c.draw = f
 	c.widget.markChanged()
 }
@@ -121,29 +119,25 @@ func (c *Canvas) SetDrawFunc(f CanvasDrawFunc) {
 // MarkChanged tells UI.Changed the canvas's picture changed, for a game
 // drawing only frames that show something new.
 func (c *Canvas) MarkChanged() {
-	c.init.Do()
 	c.widget.markChanged()
 }
 
 // GetWidget returns the canvas's widget.
 func (c *Canvas) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // SetLocation places the canvas in rect.
 func (c *Canvas) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	c.widget.Rect = rect
 }
 
-// Validate makes the canvas's widget; a canvas takes nothing of a theme.
-func (c *Canvas) Validate() { c.init.Do() }
+// Validate does nothing: a canvas takes nothing of a theme.
+func (c *Canvas) Validate() {}
 
 // PreferredSize is its minimum size, or without one its picture's size,
 // or 64 by 64.
 func (c *Canvas) PreferredSize() (int, int) {
-	c.init.Do()
 	m := c.widget.minSize()
 	switch {
 	case m != img.Point{}:
@@ -157,7 +151,6 @@ func (c *Canvas) PreferredSize() (int, int) {
 // PictureRect is where its picture shows on the screen, as its scale puts
 // it in its place; its place without a picture of its own.
 func (c *Canvas) PictureRect() img.Rectangle {
-	c.init.Do()
 	r := c.widget.Rect
 	if c.size == (img.Point{}) || c.scale == CanvasScaleStretch {
 		return r
@@ -192,14 +185,12 @@ func (c *Canvas) ToPicture(p img.Point) (img.Point, bool) {
 
 // Update updates the canvas's widget, which tells of the pointer over it.
 func (c *Canvas) Update(updObj *UpdateObject) {
-	c.init.Do()
 	c.widget.Update(updObj)
 }
 
 // Render calls the draw function on the part of screen the canvas covers,
 // or on its picture, then scaled to its place.
 func (c *Canvas) Render(screen *ebiten.Image) {
-	c.init.Do()
 	c.widget.Render(screen)
 	if c.draw == nil {
 		return

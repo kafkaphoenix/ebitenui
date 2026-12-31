@@ -130,7 +130,6 @@ type ProgressBar struct {
 
 	hovering bool // the pointer over the bar: its images' Hover shown
 
-	init   *multiOnce
 	widget *Widget
 }
 
@@ -168,16 +167,14 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 		FilledEvent:       &event.Event{},
 		EmptiedEvent:      &event.Event{},
 		MarkPassedEvent:   &event.Event{},
-		init:              &multiOnce{},
 	}
-
-	pb.init.Append(pb.createWidget)
 
 	for _, o := range opts {
 		o(pb)
 	}
 	pb.level = pb.levelOf(pb.current)
 
+	pb.createWidget()
 	return pb
 }
 
@@ -185,7 +182,6 @@ func NewProgressBar(opts ...ProgressBarOpt) *ProgressBar {
 // the defaults, and gives its label its face and color; it panics without a
 // track image or its Idle.
 func (p *ProgressBar) Validate() {
-	p.init.Do()
 	p.populateComputedParams()
 
 	if p.computedParams.TrackImage == nil {
@@ -367,14 +363,12 @@ func (o ProgressBarOptions) LevelChangedHandler(f func(args *ProgressBarLevelCha
 
 // GetWidget returns the progress bar's widget.
 func (p *ProgressBar) GetWidget() *Widget {
-	p.init.Do()
 	return p.widget
 }
 
 // PreferredSize is the least size of the track's idle image, at least its
 // widget's minimum size.
 func (p *ProgressBar) PreferredSize() (int, int) {
-	p.init.Do()
 	if p.computedParams.TrackPadding == nil { // not validated yet, as before it joins a UI
 		p.populateComputedParams()
 	}
@@ -387,22 +381,18 @@ func (p *ProgressBar) PreferredSize() (int, int) {
 
 // SetLocation places the progress bar in rect.
 func (p *ProgressBar) SetLocation(rect img.Rectangle) {
-	p.init.Do()
 	p.widget.Rect = rect
 }
 
 // Render draws the track, the fill up to the value, the marks over it and
 // the label over all.
 func (p *ProgressBar) Render(screen *ebiten.Image) {
-	p.init.Do()
 	p.widget.Render(screen)
 	p.draw(screen)
 }
 
 // Update updates the progress bar's widget.
 func (p *ProgressBar) Update(updObj *UpdateObject) {
-	p.init.Do()
-
 	p.widget.Update(updObj)
 }
 

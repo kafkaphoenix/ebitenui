@@ -88,7 +88,6 @@ type Prompt struct {
 	activated     bool // told of, until let go
 	device        input.Device
 	widgetOpts    []Opt
-	init          *multiOnce
 	widget        *Widget
 	capText, text *Text
 	caps          [2]*ebiten.Image // each device's cap
@@ -118,11 +117,11 @@ var PromptOpts PromptOptions
 
 // NewPrompt makes a prompt from opts.
 func NewPrompt(opts ...PromptOpt) *Prompt {
-	p := &Prompt{ActivatedEvent: &event.Event{}, init: &multiOnce{}}
-	p.init.Append(p.createWidget)
+	p := &Prompt{ActivatedEvent: &event.Event{}}
 	for _, o := range opts {
 		o(p)
 	}
+	p.createWidget()
 	return p
 }
 
@@ -174,7 +173,6 @@ func (o PromptOptions) WidgetOpts(opts ...Opt) PromptOpt {
 
 // GetWidget returns the prompt's widget.
 func (p *Prompt) GetWidget() *Widget {
-	p.init.Do()
 	return p.widget
 }
 
@@ -191,7 +189,6 @@ func (p *Prompt) HoldProgress() float64 {
 // defaults: a white cap, a black name, white text and ring, in the theme's
 // face and text color; it draws its caps when what they show changed.
 func (p *Prompt) Validate() {
-	p.init.Do()
 	p.populateComputedParams()
 	c := &p.computedParams
 	p.capText.SetFace(c.CapFace)
@@ -224,7 +221,6 @@ func (p *Prompt) fit() {
 // SetText sets what the input does, shown after the cap, laid out as
 // Text.SetLabel lays out its label.
 func (p *Prompt) SetText(label string) {
-	p.init.Do()
 	p.text.SetLabel(label)
 	p.changed()
 }
@@ -232,7 +228,6 @@ func (p *Prompt) SetText(label string) {
 // SetKey sets the keyboard's key, as Key does: as a game's keys are bound
 // anew.
 func (p *Prompt) SetKey(k ebiten.Key, name string) {
-	p.init.Do()
 	PromptOpts.Key(k, name)(p)
 	p.changed()
 }
@@ -240,7 +235,6 @@ func (p *Prompt) SetKey(k ebiten.Key, name string) {
 // SetButton sets the gamepad's button, as Button does: as a game's buttons
 // are bound anew.
 func (p *Prompt) SetButton(b ebiten.StandardGamepadButton, name string) {
-	p.init.Do()
 	PromptOpts.Button(b, name)(p)
 	p.changed()
 }
@@ -322,7 +316,6 @@ func (p *Prompt) shows(last input.Device) input.Device {
 // PreferredSize is the size of the prompt's cap, with the ring's room, the
 // spacing and its text, in its padding: at least its widget's minimum size.
 func (p *Prompt) PreferredSize() (int, int) {
-	p.init.Do()
 	if p.computedParams.Spacing == nil { // not validated yet, as before it joins a UI
 		p.populateComputedParams()
 	}
@@ -334,7 +327,6 @@ func (p *Prompt) PreferredSize() (int, int) {
 
 // SetLocation places the prompt in rect.
 func (p *Prompt) SetLocation(rect img.Rectangle) {
-	p.init.Do()
 	p.widget.Rect = rect
 	p.place()
 }
@@ -359,7 +351,6 @@ func (p *Prompt) place() {
 // it fills the ring and tells of it once held for the hold, or at once
 // without one.
 func (p *Prompt) Update(updObj *UpdateObject) {
-	p.init.Do()
 	p.widget.Update(updObj)
 	if !p.widget.IsVisible() {
 		p.letGo()
@@ -447,7 +438,6 @@ func (p *Prompt) drawRing(screen *ebiten.Image) {
 // hold's ring and its text, the cap and the text in their colors for the
 // prompt's state.
 func (p *Prompt) Render(screen *ebiten.Image) {
-	p.init.Do()
 	p.widget.Render(screen)
 	c := &p.computedParams
 	if b := c.Background; b != nil {

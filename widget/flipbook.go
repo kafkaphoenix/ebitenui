@@ -13,7 +13,6 @@ type FlipBook struct {
 	containerOpts    []ContainerOpt
 	anchorLayoutOpts []AnchorLayoutOpt
 
-	init          *multiOnce
 	container     *Container
 	removeCurrent RemoveChildFunc
 }
@@ -31,16 +30,13 @@ var FlipBookOpts FlipBookOptions
 
 // NewFlipBook constructs a new FlipBook configured with opts.
 func NewFlipBook(opts ...FlipBookOpt) *FlipBook {
-	f := &FlipBook{
-		init: &multiOnce{},
-	}
-
-	f.init.Append(f.createWidget)
+	f := &FlipBook{}
 
 	for _, o := range opts {
 		o(f)
 	}
 
+	f.createWidget()
 	return f
 }
 
@@ -60,7 +56,6 @@ func (o FlipBookOptions) Padding(i *Insets) FlipBookOpt {
 
 // GetWidget implements HasWidget.
 func (f *FlipBook) GetWidget() *Widget {
-	f.init.Do()
 	return f.container.GetWidget()
 }
 
@@ -68,51 +63,43 @@ func (f *FlipBook) takesPointerAt(x, y int) bool { return takesPointer(f.contain
 
 // PreferredSize implements PreferredSizer.
 func (f *FlipBook) PreferredSize() (int, int) {
-	f.init.Do()
 	return f.container.PreferredSize()
 }
 
 // SetLocation implements Locateable.
 func (f *FlipBook) SetLocation(rect img.Rectangle) {
-	f.init.Do()
 	f.container.SetLocation(rect)
 }
 
 // Validate validates the page shown, in the UI's theme, as a container
 // validates its children.
 func (f *FlipBook) Validate() {
-	f.init.Do()
 	f.container.Validate()
 }
 
 // RequestRelayout implements Relayoutable.
 func (f *FlipBook) RequestRelayout() {
-	f.init.Do()
 	f.container.RequestRelayout()
 }
 
 // SetupInputLayer implements input.Layerer.
 func (f *FlipBook) SetupInputLayer(layers *input.Layers) {
-	f.init.Do()
 	f.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.
 func (f *FlipBook) Render(screen *ebiten.Image) {
-	f.init.Do()
 	f.container.Render(screen)
 }
 
 // Update updates the flip book and the page shown.
 func (f *FlipBook) Update(updObj *UpdateObject) {
-	f.init.Do()
 	f.container.Update(updObj)
 }
 
 // WidgetAt returns the widget shown at x, y: on its page, as a container
 // finds it there, or the flip book itself; nil off it.
 func (f *FlipBook) WidgetAt(x int, y int) HasWidget {
-	f.init.Do()
 	w := f.container.WidgetAt(x, y)
 	if w == HasWidget(f.container) { // on the book, off its page
 		return f
@@ -123,14 +110,12 @@ func (f *FlipBook) WidgetAt(x int, y int) HasWidget {
 // GetFocusers returns what the page shown holds that takes the focus, so
 // keys and gamepads reach it.
 func (f *FlipBook) GetFocusers() []Focuser {
-	f.init.Do()
 	return f.container.GetFocusers()
 }
 
 // GetDropTargets returns the drop targets the flip book and its page are
 // and hold.
 func (f *FlipBook) GetDropTargets() []HasWidget {
-	f.init.Do()
 	return f.container.appendChildDropTargets(appendDropTarget(nil, f))
 }
 
@@ -145,8 +130,6 @@ func (f *FlipBook) createWidget() {
 // Note that when switching to a new page, it may be necessary to re-layout parent containers if the pages
 // are of different sizes.
 func (f *FlipBook) SetPage(page PreferredSizeLocateableWidget) {
-	f.init.Do()
-
 	if f.removeCurrent != nil {
 		f.removeCurrent()
 	}

@@ -279,14 +279,12 @@ func lineAt(lines []wrappedLine, cursor int) (int, int) {
 // CursorMoveUp moves the caret of a multiline input to the line above, in
 // the same column where that line is long enough.
 func (t *TextInput) CursorMoveUp() {
-	t.init.Do()
 	t.moveLines(-1)
 }
 
 // CursorMoveDown moves the caret of a multiline input to the line below,
 // in the same column where that line is long enough.
 func (t *TextInput) CursorMoveDown() {
-	t.init.Do()
 	t.moveLines(1)
 }
 

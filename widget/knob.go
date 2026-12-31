@@ -148,7 +148,6 @@ type Knob struct {
 	op       ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *multiOnce
 	widget     *Widget
 }
 
@@ -173,8 +172,7 @@ var KnobOpts KnobOptions
 // Min unless InitialCurrent says otherwise, turning a step of 1.
 func NewKnob(opts ...KnobOpt) *Knob {
 	const notGiven = math.MinInt // no InitialCurrent
-	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}, init: &multiOnce{}}
-	k.init.Append(k.createWidget)
+	k := &Knob{Max: 100, Current: notGiven, step: 1, ChangedEvent: &event.Event{}}
 	for _, o := range opts {
 		o(k)
 	}
@@ -182,6 +180,7 @@ func NewKnob(opts ...KnobOpt) *Knob {
 		k.Current = k.Min
 	}
 	k.lastCurrent = k.Current
+	k.createWidget()
 	return k
 }
 
@@ -227,13 +226,11 @@ func (o KnobOptions) WidgetOpts(opts ...Opt) KnobOpt {
 
 // GetWidget returns the knob's widget.
 func (k *Knob) GetWidget() *Widget {
-	k.init.Do()
 	return k.widget
 }
 
 // Focus gives the knob the focus, or takes it away.
 func (k *Knob) Focus(focused bool) {
-	k.init.Do()
 	if focused != k.focused {
 		k.widget.FireFocusEvent(k, focused, img.Point{-1, -1})
 	}
@@ -264,7 +261,6 @@ func (k *Knob) across() float64 {
 // over defaults, drawing its own face and indicator when what they show
 // changed.
 func (k *Knob) Validate() {
-	k.init.Do()
 	var themed *KnobParams
 	defaults := &KnobParams{FaceColor: color.NRGBA{120, 120, 120, 255}, IndicatorColor: color.White,
 		TrackColor: color.NRGBA{80, 80, 80, 255}, FillColor: color.White, ArcWidth: new(4), Size: new(48)}
@@ -297,7 +293,6 @@ func (k *Knob) drawOwn() {
 // PreferredSize is the knob's Size, 48 pixels by default, square: at least
 // its widget's minimum size.
 func (k *Knob) PreferredSize() (int, int) {
-	k.init.Do()
 	s := 48
 	if k.computedParams.Size != nil {
 		s = *k.computedParams.Size
@@ -307,14 +302,12 @@ func (k *Knob) PreferredSize() (int, int) {
 
 // SetLocation places the knob in rect.
 func (k *Knob) SetLocation(rect img.Rectangle) {
-	k.init.Do()
 	k.widget.Rect = rect
 }
 
 // Update turns the knob as dragged and with the keys while focused, and
 // tells of the value changed; hidden or disabled, a drag ends.
 func (k *Knob) Update(updObj *UpdateObject) {
-	k.init.Do()
 	k.widget.Update(updObj)
 	in := k.widget.Input()
 	if k.dragging && (k.widget.IsDisabled() || !k.widget.IsVisible() || !in.MouseButtonPressed(ebiten.MouseButtonLeft)) {
@@ -398,7 +391,6 @@ func (k *Knob) face() *ebiten.Image {
 // Render draws the knob in the largest square centered in its rectangle:
 // its track, its fill up to the value, its face and its indicator.
 func (k *Knob) Render(screen *ebiten.Image) {
-	k.init.Do()
 	k.widget.Render(screen)
 	p := &k.computedParams
 	if p.Size == nil {

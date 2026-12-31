@@ -36,7 +36,6 @@ type ListComboButton struct {
 
 	EntrySelectedEvent *event.Event
 
-	init       *multiOnce
 	widget     *Widget
 	widgetOpts []Opt
 	entries    []any
@@ -85,23 +84,19 @@ var ListComboButtonOpts ListComboButtonOptions
 func NewListComboButton(opts ...ListComboButtonOpt) *ListComboButton {
 	l := &ListComboButton{
 		EntrySelectedEvent: &event.Event{},
-
-		init: &multiOnce{},
 	}
-
-	l.init.Append(l.createWidget)
 
 	for _, o := range opts {
 		o(l)
 	}
 
+	l.createWidget()
 	return l
 }
 
 // Validate gives the list and the button their look, from the options,
 // then the theme.
 func (l *ListComboButton) Validate() {
-	l.init.Do()
 	l.populateComputedParams()
 	p := l.computedParams
 	l.list.definedParams = *p.List
@@ -259,7 +254,6 @@ func (o ListComboButtonOptions) DisableDefaultKeys(val bool) ListComboButtonOpt 
 // Focus gives the combo button the focus, or takes it away, closing the
 // list.
 func (l *ListComboButton) Focus(focused bool) {
-	l.init.Do()
 	if focused != l.button.button.button.focused { // a change of the focus only
 		l.GetWidget().FireFocusEvent(l, focused, image.Point{-1, -1})
 	}
@@ -271,7 +265,6 @@ func (l *ListComboButton) Focus(focused bool) {
 
 // IsFocused reports whether the combo button has the focus.
 func (l *ListComboButton) IsFocused() bool {
-	l.init.Do()
 	return l.button.button.button.focused
 }
 
@@ -301,7 +294,6 @@ func (l *ListComboButton) FocusPrevious() {
 // SelectFocused chooses the entry focused in the list, as Activate there
 // does: the list closes and the button shows it.
 func (l *ListComboButton) SelectFocused() {
-	l.init.Do()
 	if i := l.list.focusIndex; i >= 0 && i < len(l.list.entries) {
 		l.choose(l.list.entries[i])
 	}
@@ -310,7 +302,6 @@ func (l *ListComboButton) SelectFocused() {
 // FocusedEntry returns the entry the open list's keys are on
 // (List.FocusedEntry), or nil while the list is closed.
 func (l *ListComboButton) FocusedEntry() any {
-	l.init.Do()
 	return l.list.FocusedEntry()
 }
 
@@ -323,14 +314,12 @@ func (l *ListComboButton) choose(e any) {
 
 // GetWidget returns the combo button's widget.
 func (l *ListComboButton) GetWidget() *Widget {
-	l.init.Do()
 	return l.widget
 }
 
 // GetDropTargets returns the drop targets the button is and its open list
 // holds: the widgets of its entries in view (EntryWidgetFunc).
 func (l *ListComboButton) GetDropTargets() []HasWidget {
-	l.init.Do()
 	return l.button.button.appendHeldDropTargets(appendDropTarget(nil, l))
 }
 
@@ -339,13 +328,11 @@ func (l *ListComboButton) takesPointerAt(x, y int) bool { return takesPointer(l.
 // PreferredSize is the preferred size of the combo button's button, at
 // least its widget's minimum size.
 func (l *ListComboButton) PreferredSize() (int, int) {
-	l.init.Do()
 	return l.widget.atLeastMin(l.button.PreferredSize())
 }
 
 // SetLocation places the combo button in rect.
 func (l *ListComboButton) SetLocation(rect image.Rectangle) {
-	l.init.Do()
 	l.widget.Rect = rect
 	l.button.SetLocation(rect)
 }
@@ -353,23 +340,18 @@ func (l *ListComboButton) SetLocation(rect image.Rectangle) {
 // SetupInputLayer adds the input layers of the combo button's button and
 // open list.
 func (l *ListComboButton) SetupInputLayer(layers *input.Layers) {
-	l.init.Do()
 	l.button.SetupInputLayer(layers)
 }
 
 // Render draws the combo button and, while open, its list, over the UI's
 // other widgets.
 func (l *ListComboButton) Render(screen *ebiten.Image) {
-	l.init.Do()
-
 	l.button.Render(screen)
 }
 
 // Update updates the combo button and its open list, and opens and closes
 // the list by the keys and a gamepad while it has the focus.
 func (l *ListComboButton) Update(updObj *UpdateObject) {
-	l.init.Do()
-
 	l.widget.Update(updObj)                              // its own widget: tooltips, hover and the events set on it
 	l.button.button.button.keysAway = l.ContentVisible() // the open list takes Press, choosing
 	l.button.Update(updObj)                              // the open list takes its actions here
@@ -448,7 +430,6 @@ func (l *ListComboButton) createWidget() {
 // of a change (EntrySelectedEvent); nil clears the selection, and an entry
 // the list doesn't hold changes nothing.
 func (l *ListComboButton) SetSelectedEntry(e any) {
-	l.init.Do()
 	if e != nil && !l.list.holds(e) {
 		return
 	}
@@ -462,7 +443,6 @@ func (l *ListComboButton) SetSelectedEntry(e any) {
 // among them; else the first is, as when the combo button is made, or
 // none without entries, told as SetSelectedEntry tells.
 func (l *ListComboButton) SetEntries(e []any) {
-	l.init.Do()
 	l.list.SetEntries(e)
 	if s := l.SelectedEntry(); s == nil || !l.list.holds(s) {
 		var next any
@@ -475,13 +455,11 @@ func (l *ListComboButton) SetEntries(e []any) {
 
 // SelectedEntry returns the entry selected.
 func (l *ListComboButton) SelectedEntry() any {
-	l.init.Do()
 	return l.button.SelectedEntry()
 }
 
 // SetContentVisible opens the list, focused, or closes it.
 func (l *ListComboButton) SetContentVisible(v bool) {
-	l.init.Do()
 	l.list.Focus(v)
 	l.button.SetContentVisible(v)
 	if !v {
@@ -491,12 +469,10 @@ func (l *ListComboButton) SetContentVisible(v bool) {
 
 // ContentVisible reports whether the list is open.
 func (l *ListComboButton) ContentVisible() bool {
-	l.init.Do()
 	return l.button.ContentVisible()
 }
 
 // Label returns the label the button shows.
 func (l *ListComboButton) Label() string {
-	l.init.Do()
 	return l.button.Label()
 }

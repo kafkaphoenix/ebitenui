@@ -43,7 +43,6 @@ type Toast struct {
 	textOpts       []TextOpt
 	dismissible    bool
 
-	init      *multiOnce
 	container *Container
 	text      *Text
 	message   string
@@ -78,11 +77,11 @@ var ToastOpts ToastOptions
 
 // NewToast returns a toast, hidden.
 func NewToast(opts ...ToastOpt) *Toast {
-	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration, init: &multiOnce{}}
-	t.init.Append(t.createWidget)
+	t := &Toast{DismissedEvent: &event.Event{}, duration: defaultToastDuration}
 	for _, o := range opts {
 		o(t)
 	}
+	t.createWidget()
 	return t
 }
 
@@ -136,7 +135,6 @@ func (o ToastOptions) TextOpts(opts ...TextOpt) ToastOpt {
 // content showing: a toast hidden fades in, one showing shows the new
 // message at once, its time starting over.
 func (t *Toast) Show(message string) {
-	t.init.Do()
 	t.text.Label = message
 	t.show(t.text)
 	t.message, t.content = message, nil
@@ -144,7 +142,6 @@ func (t *Toast) Show(message string) {
 
 // ShowContent shows content, any widget, as Show shows a message.
 func (t *Toast) ShowContent(content PreferredSizeLocateableWidget) {
-	t.init.Do()
 	t.show(content)
 }
 
@@ -168,7 +165,6 @@ func (t *Toast) show(content PreferredSizeLocateableWidget) {
 
 // Hide hides the toast at once.
 func (t *Toast) Hide() {
-	t.init.Do()
 	t.message, t.content, t.left, t.dismissed = "", nil, 0, false
 	t.swipe.down, t.swipe.moving, t.swipe.offset = false, false, 0
 	t.look()
@@ -185,68 +181,57 @@ func (t *Toast) Showing() bool { return t.left > 0 }
 // GetFocusers returns what the content showing holds that takes the focus;
 // none while the toast is hidden.
 func (t *Toast) GetFocusers() []Focuser {
-	t.init.Do()
 	return t.container.GetFocusers()
 }
 
 // GetDropTargets returns the drop targets the toast is and the content
 // showing holds.
 func (t *Toast) GetDropTargets() []HasWidget {
-	t.init.Do()
 	return t.container.appendChildDropTargets(appendDropTarget(nil, t))
 }
 
 // Container returns the toast's container.
 func (t *Toast) Container() *Container {
-	t.init.Do()
 	return t.container
 }
 
 // Text returns the message's text.
 func (t *Toast) Text() *Text {
-	t.init.Do()
 	return t.text
 }
 
 // GetWidget implements HasWidget.
 func (t *Toast) GetWidget() *Widget {
-	t.init.Do()
 	return t.container.GetWidget()
 }
 
 // PreferredSize implements PreferredSizer.
 func (t *Toast) PreferredSize() (int, int) {
-	t.init.Do()
 	return t.container.PreferredSize()
 }
 
 // SetLocation implements Locateable.
 func (t *Toast) SetLocation(rect img.Rectangle) {
-	t.init.Do()
 	t.container.SetLocation(rect)
 }
 
 // Validate validates the toast and what it shows in the UI's theme.
 func (t *Toast) Validate() {
-	t.init.Do()
 	t.container.Validate()
 }
 
 // RequestRelayout implements Relayoutable.
 func (t *Toast) RequestRelayout() {
-	t.init.Do()
 	t.container.RequestRelayout()
 }
 
 // SetupInputLayer implements input.Layerer.
 func (t *Toast) SetupInputLayer(layers *input.Layers) {
-	t.init.Do()
 	t.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.
 func (t *Toast) Render(screen *ebiten.Image) {
-	t.init.Do()
 	t.container.Render(screen)
 }
 
@@ -255,7 +240,6 @@ func (t *Toast) Render(screen *ebiten.Image) {
 // to a Back no widget takes. While hidden, while the game's window is
 // unfocused, or while a press or the focus is in it, it counts nothing.
 func (t *Toast) Update(updObj *UpdateObject) {
-	t.init.Do()
 	t.container.Update(updObj)
 	w := t.container.GetWidget()
 	if t.left == 0 || !w.IsVisible() {

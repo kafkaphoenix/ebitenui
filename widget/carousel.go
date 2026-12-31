@@ -75,7 +75,6 @@ type Carousel struct {
 	dotOpts    ebiten.DrawImageOptions
 
 	widgetOpts []Opt
-	init       *multiOnce
 	widget     *Widget
 	ownDot     *ebiten.Image       // the dot it drew, without a DotImage
 	ownArrows  [2]*GraphicImage    // the arrows it drew, right and left
@@ -113,13 +112,12 @@ func NewCarousel(opts ...CarouselOpt) *Carousel {
 		PageChangedEvent: &event.Event{},
 		from:             -1,
 		slideTime:        300 * time.Millisecond,
-		init:             &multiOnce{},
 	}
-	c.init.Append(c.createWidget)
 	for _, o := range opts {
 		o(c)
 	}
 	c.done = make([]bool, len(c.pages))
+	c.createWidget()
 	return c
 }
 
@@ -236,7 +234,6 @@ func (c *Carousel) Page() int { return c.current }
 
 // Next moves to the next page, round to the first with Loop, if it may.
 func (c *Carousel) Next() {
-	c.init.Do()
 	to := c.current + 1
 	if to == len(c.pages) {
 		if !c.loop || c.steps {
@@ -251,7 +248,6 @@ func (c *Carousel) Next() {
 
 // Previous moves to the page before, round to the last with Loop.
 func (c *Carousel) Previous() {
-	c.init.Do()
 	to := c.current - 1
 	if to < 0 {
 		if !c.loop || c.steps {
@@ -264,7 +260,6 @@ func (c *Carousel) Previous() {
 
 // SetPage moves to page i, if it may.
 func (c *Carousel) SetPage(i int) {
-	c.init.Do()
 	if i == c.current || !c.canGo(i) {
 		return
 	}
@@ -278,7 +273,6 @@ func (c *Carousel) SetPage(i int) {
 // SetStepDone marks step i done or not, in Steps mode; with
 // AdvanceWhenDone, the step shown marked done moves on.
 func (c *Carousel) SetStepDone(i int, done bool) {
-	c.init.Do()
 	if i < 0 || i >= len(c.done) || c.done[i] == done {
 		return
 	}
@@ -356,14 +350,12 @@ func (c *Carousel) Sliding() bool { return c.from >= 0 }
 
 // GetWidget returns the carousel's widget.
 func (c *Carousel) GetWidget() *Widget {
-	c.init.Do()
 	return c.widget
 }
 
 // GetDropTargets returns the drop targets the carousel is and its page
 // shown holds.
 func (c *Carousel) GetDropTargets() []HasWidget {
-	c.init.Do()
 	ts := appendDropTarget(nil, c)
 	if len(c.pages) > 0 {
 		ts = appendDropTargets(ts, c.pages[c.current])
@@ -373,14 +365,12 @@ func (c *Carousel) GetDropTargets() []HasWidget {
 
 // SetLocation places the carousel in rect.
 func (c *Carousel) SetLocation(rect img.Rectangle) {
-	c.init.Do()
 	c.widget.Rect = rect
 }
 
 // Validate takes its look, draws its dot, makes its arrows' buttons once
 // and validates its pages.
 func (c *Carousel) Validate() {
-	c.init.Do()
 	c.populateComputedParams()
 	p := c.computedParams
 	c.dot = p.DotImage
@@ -510,7 +500,6 @@ func (c *Carousel) dotRow() int {
 
 // PreferredSize is its largest page's size, and the dots' row under it.
 func (c *Carousel) PreferredSize() (int, int) {
-	c.init.Do()
 	c.earlyParams()
 	w, h := 0, 0
 	for _, p := range c.pages {
@@ -559,7 +548,6 @@ func (c *Carousel) place() {
 
 // PlaceChildren places the page shown, its children and the arrows.
 func (c *Carousel) PlaceChildren() {
-	c.init.Do()
 	c.earlyParams()
 	c.place()
 	if len(c.pages) > 0 {
@@ -571,7 +559,6 @@ func (c *Carousel) PlaceChildren() {
 // Right while an arrow holds the focus, and runs the slide, the swipe and
 // AutoAdvance; hidden, it pauses.
 func (c *Carousel) Update(updObj *UpdateObject) {
-	c.init.Do()
 	c.widget.Update(updObj)
 	if len(c.pages) == 0 || !c.widget.IsVisible() { // paused while hidden, a swipe going let go of
 		c.dropSwipe()
@@ -730,7 +717,6 @@ func (c *Carousel) onArrow(x, y int) bool {
 // Render draws the page shown, or the pages a slide or a swipe shows, the
 // arrows and the dots.
 func (c *Carousel) Render(screen *ebiten.Image) {
-	c.init.Do()
 	c.widget.Render(screen)
 	if len(c.pages) == 0 {
 		return
@@ -817,7 +803,6 @@ func (c *Carousel) dotAt(x, y int) int {
 
 // SetupInputLayer sets up the arrows' and the page shown's input layers.
 func (c *Carousel) SetupInputLayer(layers *input.Layers) {
-	c.init.Do()
 	if c.prev != nil {
 		c.prev.SetupInputLayer(layers)
 		c.next.SetupInputLayer(layers)
@@ -832,7 +817,6 @@ func (c *Carousel) SetupInputLayer(layers *input.Layers) {
 // GetFocusers returns the arrows that can move it and what the page shown
 // holds that takes the focus, so keys and gamepads reach them.
 func (c *Carousel) GetFocusers() []Focuser {
-	c.init.Do()
 	var fs []Focuser
 	for _, a := range [...]*Button{c.prev, c.next} {
 		if a != nil && !a.GetWidget().IsDisabled() {

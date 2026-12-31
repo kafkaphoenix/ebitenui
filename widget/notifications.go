@@ -30,7 +30,6 @@ type Notifications struct {
 	toastOpts     []ToastOpt
 	containerOpts []ContainerOpt
 
-	init      *multiOnce
 	container *Container
 	toasts    []*Toast // made as needed, up to the limit, and reused
 	waiting   []notice
@@ -56,11 +55,11 @@ var NotificationsOpts NotificationsOptions
 
 // NewNotifications returns notifications showing nothing.
 func NewNotifications(opts ...NotificationsOpt) *Notifications {
-	n := &Notifications{limit: 1, init: &multiOnce{}}
-	n.init.Append(n.createWidget)
+	n := &Notifications{limit: 1}
 	for _, o := range opts {
 		o(n)
 	}
+	n.createWidget()
 	return n
 }
 
@@ -88,14 +87,12 @@ func (o NotificationsOptions) ContainerOpts(opts ...ContainerOpt) NotificationsO
 
 // Push adds a notice of content, which shows as soon as there is room.
 func (n *Notifications) Push(content PreferredSizeLocateableWidget) {
-	n.init.Do()
 	n.waiting = append(n.waiting, notice{content: content})
 	n.fill()
 }
 
 // PushText adds a notice of a message, shown in the toast's text.
 func (n *Notifications) PushText(message string) {
-	n.init.Do()
 	n.waiting = append(n.waiting, notice{message: message})
 	n.fill()
 }
@@ -105,7 +102,6 @@ func (n *Notifications) Waiting() int { return len(n.waiting) }
 
 // Clear takes every notice away, those showing and those waiting.
 func (n *Notifications) Clear() {
-	n.init.Do()
 	clear(n.waiting)
 	n.waiting = n.waiting[:0]
 	for _, t := range n.toasts {
@@ -117,70 +113,59 @@ func (n *Notifications) Clear() {
 // Container returns the notifications' container, its children the toasts
 // showing, top to bottom.
 func (n *Notifications) Container() *Container {
-	n.init.Do()
 	return n.container
 }
 
 // GetFocusers returns what the toasts showing hold that takes the focus.
 func (n *Notifications) GetFocusers() []Focuser {
-	n.init.Do()
 	return n.container.GetFocusers()
 }
 
 // GetDropTargets returns the drop targets the notices are and the toasts
 // showing hold.
 func (n *Notifications) GetDropTargets() []HasWidget {
-	n.init.Do()
 	return n.container.appendChildDropTargets(appendDropTarget(nil, n))
 }
 
 // GetWidget implements HasWidget.
 func (n *Notifications) GetWidget() *Widget {
-	n.init.Do()
 	return n.container.GetWidget()
 }
 
 // PreferredSize implements PreferredSizer.
 func (n *Notifications) PreferredSize() (int, int) {
-	n.init.Do()
 	return n.container.PreferredSize()
 }
 
 // SetLocation implements Locateable.
 func (n *Notifications) SetLocation(rect img.Rectangle) {
-	n.init.Do()
 	n.container.SetLocation(rect)
 }
 
 // Validate validates the notifications and the notices they show in the
 // UI's theme.
 func (n *Notifications) Validate() {
-	n.init.Do()
 	n.container.Validate()
 }
 
 // RequestRelayout implements Relayoutable.
 func (n *Notifications) RequestRelayout() {
-	n.init.Do()
 	n.container.RequestRelayout()
 }
 
 // SetupInputLayer implements input.Layerer.
 func (n *Notifications) SetupInputLayer(layers *input.Layers) {
-	n.init.Do()
 	n.container.SetupInputLayer(layers)
 }
 
 // Render implements Renderer.
 func (n *Notifications) Render(screen *ebiten.Image) {
-	n.init.Do()
 	n.container.Render(screen)
 }
 
 // Update counts an update of the notices showing, and shows those waiting
 // in the place of those gone; while hidden it does nothing.
 func (n *Notifications) Update(updObj *UpdateObject) {
-	n.init.Do()
 	if !n.container.GetWidget().IsVisible() {
 		return
 	}
