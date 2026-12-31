@@ -40,11 +40,7 @@ func (u *UI) raise(w *widget.Window) {
 func (u *UI) updateWindow(w *widget.Window) bool {
 	u.resetUpdateObject()
 	w.Update(u.updObj)
-	if !w.FocusedWindow {
-		return false
-	}
-	w.FocusedWindow = false
-	return true
+	return u.state().WindowPressed(w)
 }
 
 func (u *UI) setupInputLayers() {
@@ -205,7 +201,7 @@ func (u *UI) AddWindowQuietly(w *widget.Window, closeEphemeralWindows bool) widg
 		}
 	}
 
-	return w.GetCloseFunction()
+	return w.Close
 }
 
 // ThemeWindow gives a window the UI's theme, which it takes when it has
@@ -222,7 +218,7 @@ func (u *UI) ThemeWindow(w *widget.Window) {
 
 func (u *UI) addWindow(w *widget.Window) bool {
 	if u.IsWindowOpen(w) {
-		w.Reopen() // a window still on its way out comes back
+		u.state().ReopenWindow(w) // a window still on its way out comes back
 		return false
 	}
 
@@ -231,10 +227,7 @@ func (u *UI) addWindow(w *widget.Window) bool {
 	// added before its first update.
 	u.ThemeWindow(w)
 
-	closeFunc := func() {
-		u.removeWindow(w)
-	}
-	w.SetCloseFunction(closeFunc)
+	u.state().OpenWindow(w, func() { u.removeWindow(w) })
 
 	u.windows = append(u.windows, w)
 

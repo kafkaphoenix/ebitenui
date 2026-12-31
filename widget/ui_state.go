@@ -84,6 +84,20 @@ func (s *uiState) Detach(top *Widget) {
 // UI.
 func (s *uiState) SetTheme(top *Widget, theme *Theme) { top.uiTheme = theme }
 
+// OpenWindow has w closed by remove, which takes it out of the UI, as the UI
+// opens it.
+func (s *uiState) OpenWindow(w *Window, remove RemoveWindowFunc) { w.setCloseFunction(remove) }
+
+// ReopenWindow turns w, open and maybe on its way out, back toward its place.
+func (s *uiState) ReopenWindow(w *Window) { w.reopen() }
+
+// WindowPressed reports whether w was pressed since it was last asked.
+func (s *uiState) WindowPressed(w *Window) bool {
+	was := w.pressed
+	w.pressed = false
+	return was
+}
+
 // SetDropTargets gives a drag the widgets it may drop on, bottom to top as
 // their input layers stack; none as it ends.
 func (s *uiState) SetDropTargets(d *DragAndDrop, targets []HasWidget) { d.dropTargets = targets }

@@ -86,10 +86,8 @@ type Window struct {
 	// before, unless it moved out of the window meanwhile.
 	FocusOnOpen Focuser
 
-	// INTERNAL USE ONLY: Used to indicate that this window is the currently focused window.
-	FocusedWindow bool
-	// Sets whether the window should move to the top of the draw order when clicked
-	// Default: false.
+	// DisableRelayering, when true, keeps the window from moving over the
+	// others of its DrawLayer as it is pressed.
 	DisableRelayering bool
 
 	closeMode WindowCloseMode
@@ -122,6 +120,7 @@ type Window struct {
 	closing    bool        // running the way out
 	shownAt    image.Point // the offset the window shows at, from its place
 	pressSeen  bool        // a press seen shown, by a window closing on a click
+	pressed    bool        // pressed since its UI asked, to draw it over the others (uiState.WindowPressed)
 	open       bool        // opened by its UI and not closed since: closed, it tells it once
 	remove     func()      // removes the window from its UI, once out
 
@@ -469,9 +468,9 @@ func (w *Window) SetShader(shader *ContainerShader) {
 	}
 }
 
-// SetCloseFunction sets what closes the window, as its UI opens it: closed,
+// setCloseFunction sets what closes the window, as its UI opens it: closed,
 // it tells it once; closed again, nothing.
-func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
+func (w *Window) setCloseFunction(removeWindowFunc RemoveWindowFunc) {
 	w.open = true
 	remove := func() {
 		if !w.open {
@@ -493,12 +492,6 @@ func (w *Window) SetCloseFunction(removeWindowFunc RemoveWindowFunc) {
 		}
 		w.startTransition(remove)
 	}
-}
-
-// GetCloseFunction returns the function closing the window, set as its UI
-// opens it (SetCloseFunction); nil before.
-func (w *Window) GetCloseFunction() RemoveWindowFunc {
-	return w.closeFunc
 }
 
 // RequestRelayout marks the window to be laid out again before it is next
@@ -779,7 +772,7 @@ func (w *Window) createWidget() {
 
 	w.container.GetWidget().MouseButtonPressedEvent.AddHandler(func(_ *MouseButtonPressedEventArgs) {
 		if !w.DisableRelayering {
-			w.FocusedWindow = true
+			w.pressed = true
 		}
 	})
 }

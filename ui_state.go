@@ -21,6 +21,11 @@ type sharedState interface {
 	Relayouts() []*widget.Widget
 	ForgetRelayouts()
 
+	// Its windows.
+	OpenWindow(w *widget.Window, remove widget.RemoveWindowFunc)
+	ReopenWindow(w *widget.Window)
+	WindowPressed(w *widget.Window) bool
+
 	// An update.
 	SetTextCache(on bool)
 	SetWheel(w *widget.WheelSettings)

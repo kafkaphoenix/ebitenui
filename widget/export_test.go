@@ -329,6 +329,12 @@ func (x *Widget) SetUIState(s *UIState) { s.Attach(x) }
 // nil in no UI.
 func (x *Widget) UIStateOf() *uiState { return x.uiStateOf() }
 
+// SetCloseFunction sets what closes the window, as its UI does.
+func (x *Window) SetCloseFunction(remove RemoveWindowFunc) { x.setCloseFunction(remove) }
+
+// Reopen turns the window back on its way out, as its UI does.
+func (x *Window) Reopen() { x.reopen() }
+
 // SetMask gives the widget a mask, as a button ignoring its transparent
 // pixels reads one from its image.
 func (x *Widget) SetMask(mask []byte) { x.mask = mask }
