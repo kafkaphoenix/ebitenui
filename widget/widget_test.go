@@ -318,6 +318,7 @@ func updateAllocs(w widget.Updater) float64 {
 // UI's update does before its widgets update.
 func (in *testInput) update() {
 	in.snap.Read(current)
+	current.AfterUpdate()
 	in.Update(&in.snap)
 }
 

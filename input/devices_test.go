@@ -182,9 +182,10 @@ func newUI(d *uitest.Devices) *ui {
 	return u
 }
 
-// update starts a frame of the UI's input, reading the devices.
+// update starts a frame of the UI's input, the one reader of the devices.
 func (u *ui) update() {
 	u.snap.Read(u.devices)
+	u.devices.AfterUpdate()
 	u.Update(&u.snap)
 }
 

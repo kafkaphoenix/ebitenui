@@ -86,27 +86,62 @@ func TestNothingOfWhatIsNotThere(t *testing.T) {
 	is.Equal(d.StandardGamepadAxisValue(0, ebiten.StandardGamepadAxisLeftStickHorizontal), 0.0)
 }
 
-// The wheel turns, the pixels they scroll and the text typed count in the
-// next read only, as Ebitengine reports each frame's.
+// The wheel's turn, the pixels it scrolls and the text typed count for one
+// update, in which whatever reads them is told, as Ebitengine tells it.
 func TestWheelAndTextOnce(t *testing.T) {
 	is := is.New(t)
 
 	d := &uitest.Devices{}
-	u := newInput(d)
+	first, second := newInput(d), newInput(d)
 	d.WheelX, d.WheelY = 1, -2
 	d.ScrollX, d.ScrollY = 3, -4.5
 	d.Chars = []rune("hé")
-	u.update()
-	wx, wy := u.Wheel()
-	sx, sy := u.ScrollDelta()
-	is.Equal([]any{wx, wy, sx, sy, string(u.Chars())}, []any{1.0, -2.0, 3.0, -4.5, "hé"})
-	u.AfterUpdate()
+	for _, want := range [][]any{{1.0, -2.0, 3.0, -4.5, "hé"}, {0.0, 0.0, 0.0, 0.0, ""}} {
+		for _, u := range []*ui{first, second} {
+			u.update()
+			wx, wy := u.Wheel()
+			sx, sy := u.ScrollDelta()
+			is.Equal([]any{wx, wy, sx, sy, string(u.Chars())}, want)
+			u.AfterUpdate()
+		}
+		d.AfterUpdate()
+	}
+}
 
-	u.update()
-	wx, wy = u.Wheel()
-	sx, sy = u.ScrollDelta()
-	is.Equal([]any{wx, wy, sx, sy, len(u.Chars())}, []any{0.0, 0.0, 0.0, 0.0, 0})
-	u.AfterUpdate()
+// Of two UIs of a game, the wheel scrolls the one under the pointer and the
+// text goes to the one with the key focus, whichever updates first.
+func TestDriverOfTwoUIs(t *testing.T) {
+	is := is.New(t)
+	look := eimage.NewNineSliceColor(color.White)
+	var uis [2]*ebitenui.UI
+	var turns [2]int
+	var fields [2]*widget.TextInput
+	for i := range uis {
+		fields[i] = widget.NewTextInput(
+			widget.TextInputOpts.WidgetOpts(widget.Opts.MinSize(40, 30), widget.Opts.ScrolledHandler(func(*widget.ScrolledEventArgs) { turns[i]++ })),
+			widget.TextInputOpts.Image(&widget.TextInputImage{Idle: look}),
+			widget.TextInputOpts.Face(text.NewGoXFace(basicfont.Face7x13)),
+			widget.TextInputOpts.Color(&widget.TextInputColor{Idle: color.Black, Caret: color.Black}),
+		)
+		root := widget.NewContainer(widget.ContainerOpts.Layout(widget.NewRowLayout(widget.RowLayoutOpts.Padding(&widget.Insets{Left: 50 * i}))))
+		root.AddChild(fields[i])
+		uis[i] = &ebitenui.UI{Container: root}
+		fields[i].Focus(true)
+	}
+	drv := uitest.NewGame(t, 100, 40, func() { uis[0].Update(); uis[1].Update() }, func(screen *ebiten.Image) { uis[0].Draw(screen); uis[1].Draw(screen) })
+	uis[0].Devices, uis[1].Devices = drv.Devices, drv.Devices
+	drv.Frames(1)
+	var got [2][2]any
+	for i := range uis {
+		turns = [2]int{}
+		drv.Cursor = image.Pt(20+50*i, 15)
+		drv.Wheel(0, -1)
+		uis[i].KeyFocus, uis[1-i].KeyFocus = true, false
+		drv.Frames(1)
+		drv.Type("a")
+		got[i] = [2]any{turns, fields[i].GetText()}
+	}
+	is.Equal(got, [2][2]any{{[2]int{1, 0}, "a"}, {[2]int{0, 1}, "a"}})
 }
 
 // The window reads as focused unless the test says it isn't, as when it
