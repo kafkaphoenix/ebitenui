@@ -17,7 +17,8 @@ type Relayoutable interface {
 	RequestRelayout()
 }
 
-// Locateable is a widget that can be placed: SetLocation puts it in rect.
+// Locateable is a widget that can be placed: SetLocation puts it in rect,
+// and has it lay itself out again if that changes its place.
 type Locateable interface {
 	SetLocation(rect image.Rectangle)
 }

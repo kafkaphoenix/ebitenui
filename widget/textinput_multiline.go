@@ -171,11 +171,7 @@ func (t *TextInput) makePane() {
 // placePane puts a multiline input's pane over its text area, inside its
 // padding.
 func (t *TextInput) placePane() {
-	r := t.computedParams.Padding.Apply(t.widget.Rect)
-	if t.pane.GetWidget().Rect != r {
-		t.pane.SetLocation(r)
-		t.pane.RequestRelayout()
-	}
+	t.pane.SetLocation(t.computedParams.Padding.Apply(t.widget.Rect))
 }
 
 // followCaret scrolls a multiline input's lines to show the caret's line

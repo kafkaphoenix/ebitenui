@@ -84,7 +84,7 @@ The `own_widgets` demo has one of each kind.
 |---|---|
 | `GetWidget` | Returns its `Widget`, always the same |
 | `PreferredSize` | Its size, no less than its `Widget`'s `MinWidth` and `MinHeight`; when it changes, call `RelayoutTree` |
-| `SetLocation` | Sets `GetWidget().Rect` |
+| `SetLocation` | Sets `GetWidget().Rect`; if that changed, a widget with children lays them out again before it draws |
 | `Validate` | Takes its look from its options and `GetWidget().GetTheme()`, which may be nil |
 | `Render` | Calls `GetWidget().Render`, then draws in `Rect` |
 | `Update` | Calls `GetWidget().Update`, which fires its events; without it, no clicks and no tooltips |
