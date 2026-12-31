@@ -51,18 +51,6 @@ type TextInput struct {
 	definedParams  TextInputParams
 	computedParams TextInputParams
 
-	ChangedEvent event.Event[TextInputChangedEventArgs]
-	SubmitEvent  event.Event[TextInputChangedEventArgs]
-
-	// The pointer and the left button on the input, as a button's
-	// (textinput_states.go).
-	PressedEvent       event.Event[TextInputPressedEventArgs]
-	ReleasedEvent      event.Event[TextInputReleasedEventArgs]
-	ClickedEvent       event.Event[TextInputClickedEventArgs]
-	CursorEnteredEvent event.Event[TextInputHoverEventArgs]
-	CursorMovedEvent   event.Event[TextInputHoverEventArgs]
-	CursorExitedEvent  event.Event[TextInputHoverEventArgs]
-
 	inputText       string
 	validationFunc  TextInputValidationFunc
 	placeholderText string
@@ -107,6 +95,17 @@ type TextInput struct {
 	caretRect        img.Rectangle // the caret as last drawn, where the IME puts its window
 	shownFor         shownKey      // what shownText was made from
 	shownText        string        // the text as drawn
+
+	ChangedEvent event.Event[TextInputChangedEventArgs]
+	SubmitEvent  event.Event[TextInputChangedEventArgs]
+	// The pointer and the left button on the input, as a button's
+	// (textinput_states.go).
+	PressedEvent       event.Event[TextInputPressedEventArgs]
+	ReleasedEvent      event.Event[TextInputReleasedEventArgs]
+	ClickedEvent       event.Event[TextInputClickedEventArgs]
+	CursorEnteredEvent event.Event[TextInputHoverEventArgs]
+	CursorMovedEvent   event.Event[TextInputHoverEventArgs]
+	CursorExitedEvent  event.Event[TextInputHoverEventArgs]
 }
 
 // TextInputOpt is an option of NewTextInput: it configures the input.

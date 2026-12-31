@@ -45,14 +45,6 @@ type Button struct {
 	// Allows the user to disable space bar and enter automatically triggering a focused button.
 	DisableDefaultKeys bool
 
-	PressedEvent       event.Event[ButtonPressedEventArgs]
-	ReleasedEvent      event.Event[ButtonReleasedEventArgs]
-	ClickedEvent       event.Event[ButtonClickedEventArgs]
-	CursorEnteredEvent event.Event[ButtonHoverEventArgs]
-	CursorMovedEvent   event.Event[ButtonHoverEventArgs]
-	CursorExitedEvent  event.Event[ButtonHoverEventArgs]
-	StateChangedEvent  event.Event[ButtonChangedEventArgs]
-
 	widgetOpts   []Opt
 	graphicFirst bool // the graphic before the text, not after it
 	validated    bool
@@ -81,6 +73,14 @@ type Button struct {
 	maskSize img.Point        // and the size it was drawn at
 
 	focusLinks
+
+	PressedEvent       event.Event[ButtonPressedEventArgs]
+	ReleasedEvent      event.Event[ButtonReleasedEventArgs]
+	ClickedEvent       event.Event[ButtonClickedEventArgs]
+	CursorEnteredEvent event.Event[ButtonHoverEventArgs]
+	CursorMovedEvent   event.Event[ButtonHoverEventArgs]
+	CursorExitedEvent  event.Event[ButtonHoverEventArgs]
+	StateChangedEvent  event.Event[ButtonChangedEventArgs]
 }
 
 // ButtonOpt is an option of NewButton: it configures the button.
