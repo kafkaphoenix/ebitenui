@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"slices"
 	"time"
 	"unicode/utf8"
 
@@ -161,7 +162,7 @@ func (c *cutTip) show(w *Widget, label string, face *text.Face, ink color.Color)
 	}
 	c.hide()
 	c.on = w
-	w.ToolTips = append(w.ToolTips, c.tip)
+	w.ToolTips = append(slices.Clip(w.ToolTips), c.tip) // in a slice of its own, the game's as it was
 }
 
 // release ends the hold a press on the widget keeps on the tooltip until
@@ -181,11 +182,8 @@ func (c *cutTip) hide() {
 	}
 	c.on = nil
 	c.tip.hide(w)
-	for i, tip := range w.ToolTips {
-		if tip == c.tip {
-			w.ToolTips = append(w.ToolTips[:i], w.ToolTips[i+1:]...)
-			break
-		}
+	if i := slices.Index(w.ToolTips, c.tip); i >= 0 {
+		w.ToolTips = slices.Delete(w.ToolTips, i, i+1)
 	}
 }
 

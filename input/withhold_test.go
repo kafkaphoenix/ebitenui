@@ -33,6 +33,22 @@ func readKeys(u *ui) keysRead {
 	}
 }
 
+// The text typed is given as a copy: kept, it is as it was once more is
+// typed.
+func TestState_CharsAreACopy(t *testing.T) {
+	is := is.New(t)
+	d := uitest.Use(t)
+	u := newUI()
+	d.Chars = []rune("ab")
+	u.update()
+	kept := u.Chars()
+	u.AfterUpdate()
+	d.Chars = []rune("cd")
+	u.update()
+	is.Equal([]string{string(kept), string(u.Chars())}, []string{"ab", "cd"})
+	u.AfterUpdate()
+}
+
 // Keys withheld read as untouched for the rest of the update, as without
 // the key focus: the keys, the gamepads, the text typed and the commands;
 // the mouse still reads. The next update gives them back, a key held on

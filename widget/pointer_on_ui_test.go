@@ -85,6 +85,16 @@ func TestHover_TextLinksTakeThePointer(t *testing.T) {
 	is.True(!onUI(t, ui, drv, img.Pt(r.Min.X+3, center(r).Y)))
 }
 
+// A holder of a game's own takes the pointer where what it holds does.
+func TestTakesPointerAt_InAGamesHolder(t *testing.T) {
+	is := is.New(t)
+	b := widget.NewButton()
+	b.SetLocation(img.Rect(10, 10, 50, 30))
+	holder := &ownHolder{simpleWidget: newSimpleWidget(100, 100, nil), held: b}
+	is.True(widget.TakesPointerAt(holder, 20, 20))
+	is.True(!widget.TakesPointerAt(holder, 80, 80))
+}
+
 // Hidden, or in a hidden holder, a widget takes no pointer.
 func TestTakesPointerAt_Hidden(t *testing.T) {
 	is := is.New(t)

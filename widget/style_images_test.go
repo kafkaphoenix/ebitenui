@@ -21,8 +21,8 @@ func TestCarousel_OwnImages(t *testing.T) {
 	next := &widget.GraphicImage{Idle: ebiten.NewImage(8, 8), Disabled: ebiten.NewImage(8, 8)}
 	dot := ebiten.NewImage(12, 12)
 	c, _ := newCarousel(3, widget.CarouselOpts.ArrowGraphics(prev, next), widget.CarouselOpts.DotImage(dot))
-	is.True(c.PrevButton().GraphicImage() == prev)
-	is.True(c.NextButton().GraphicImage() == next)
+	is.Equal(*c.PrevButton().GraphicImage(), *prev)
+	is.Equal(*c.NextButton().GraphicImage(), *next)
 	is.True(c.Dot() == dot)
 	is.Equal(c.DotRect(0).Dx(), 12)
 

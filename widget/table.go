@@ -161,7 +161,8 @@ func (o TableOptions) Rows(rows []any) TableOpt {
 	return func(t *Table) { t.rows = slices.Clone(rows) }
 }
 
-// SortBy sorts the rows by these keys from the start, the first first.
+// SortBy sorts the rows by these keys from the start, the first first; a key
+// on an unsortable column sorts nothing.
 func (o TableOptions) SortBy(keys ...TableSort) TableOpt {
 	return func(t *Table) { t.sorts = append(t.sorts[:0], keys...) }
 }
@@ -236,11 +237,11 @@ func (o TableOptions) HighlightImage(i *image.NineSlice) TableOpt {
 	return func(t *Table) { t.definedParams.HighlightImage = i }
 }
 
-// Rows returns every row, as given.
-func (t *Table) Rows() []any { return t.rows }
+// Rows returns a copy of the table's rows, every one, as given.
+func (t *Table) Rows() []any { return slices.Clone(t.rows) }
 
-// ShownRows returns the rows shown, in their order: sorted, and those the
-// filter keeps.
+// ShownRows returns a copy of the rows shown, in their order: sorted, and
+// those the filter keeps.
 func (t *Table) ShownRows() []any {
 	t.init.Do()
 	return t.list.ShownEntries()
@@ -283,15 +284,15 @@ func (t *Table) SetFilter(f func(row any) bool) {
 }
 
 // SortBy sorts the rows by these keys, the first first; none keeps them
-// as given.
+// as given, and a key on an unsortable column sorts nothing.
 func (t *Table) SortBy(keys ...TableSort) {
 	t.init.Do()
 	t.sorts = append(t.sorts[:0], keys...)
 	t.reorder()
 }
 
-// SortedBy returns the sort's keys, the first first.
-func (t *Table) SortedBy() []TableSort { return t.sorts }
+// SortedBy returns a copy of the sort's keys, the first first.
+func (t *Table) SortedBy() []TableSort { return slices.Clone(t.sorts) }
 
 // HeaderFocus returns the column whose header cell holds the keys, or -1
 // while the rows hold them or the table isn't the focus: for showing the
@@ -327,7 +328,7 @@ func (t *Table) SetSelectedRow(row any) {
 // or not the table's, scrolls nothing.
 func (t *Table) ScrollToRow(row any) {
 	t.init.Do()
-	if i := slices.Index(t.list.ShownEntries(), row); i >= 0 {
+	if i := slices.Index(t.list.entries, row); i >= 0 {
 		t.list.ScrollToIndex(i)
 	}
 }
@@ -373,6 +374,8 @@ func (t *Table) sortClick(i int, more bool) {
 // reorder sorts the rows by the keys, stably, and gives them to the body,
 // keeping its selection; ranks follow the order.
 func (t *Table) reorder() {
+	// An unsortable column's key sorts nothing.
+	t.sorts = slices.DeleteFunc(t.sorts, func(k TableSort) bool { return t.columns[k.Column].Compare == nil })
 	clear(t.order) // holds no row taken away
 	t.order = append(t.order[:0], t.rows...)
 	if len(t.sorts) > 0 {

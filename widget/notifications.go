@@ -191,12 +191,12 @@ func (n *Notifications) Update(updObj *UpdateObject) {
 // fill takes the toasts gone out of the column, and shows waiting notices
 // in toasts free, up to the limit, at the bottom.
 func (n *Notifications) fill() {
-	for _, c := range n.container.Children() {
+	for _, c := range slices.Backward(n.container.children) { // from the last: those after one taken out move up
 		if t, ok := c.(*Toast); ok && !t.Showing() {
 			n.container.RemoveChild(t)
 		}
 	}
-	for len(n.waiting) > 0 && len(n.container.Children()) < n.limit {
+	for len(n.waiting) > 0 && len(n.container.children) < n.limit {
 		t := n.freeToast()
 		next := n.waiting[0]
 		n.waiting[0] = notice{}

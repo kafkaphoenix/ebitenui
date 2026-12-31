@@ -2,6 +2,7 @@ package widget
 
 import (
 	"image"
+	"slices"
 
 	"github.com/ebitenui/ebitenui/event"
 	"github.com/ebitenui/ebitenui/input"
@@ -169,7 +170,7 @@ func (o ListComboButtonOptions) Text(face *text.Face, image *GraphicImage, color
 // own copy.
 func (o ListComboButtonOptions) Entries(e []any) ListComboButtonOpt {
 	return func(l *ListComboButton) {
-		l.entries = e
+		l.entries = slices.Clone(e)
 	}
 }
 
@@ -407,6 +408,7 @@ func (l *ListComboButton) createWidget() {
 		listOpts = append(listOpts, ListOpts.MeasureLabels())
 	}
 	l.list = NewList(listOpts...)
+	l.entries = nil // the list's now
 	l.button = NewSelectComboButton(
 		SelectComboButtonOpts.ComboButtonOpts(
 			ComboButtonOpts.Content(l.list),

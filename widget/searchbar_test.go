@@ -126,7 +126,7 @@ func TestSearchBar_OwnImages(t *testing.T) {
 	field := eimage.NewNineSliceColor(color.Black)
 	s, _ := newSearchBar(t, widget.SearchBarOpts.Icon(icon), widget.SearchBarOpts.ClearIcon(cross), widget.SearchBarOpts.Background(field))
 	is.True(s.Icon().ImageForTest() == icon.Idle)
-	is.True(s.ClearButton().GraphicImage() == cross)
+	is.Equal(*s.ClearButton().GraphicImage(), *cross)
 	is.True(s.ComputedParams().Background == field)
 
 	themed := widget.NewSearchBar(widget.SearchBarOpts.TextInputOpts(widget.TextInputOpts.Face(loadFont(t)),

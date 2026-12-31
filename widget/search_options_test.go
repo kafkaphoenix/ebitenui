@@ -137,8 +137,8 @@ func TestSearchBar_ToggleImages(t *testing.T) {
 	face := &widget.ButtonImage{Idle: newNineSliceEmpty(), Pressed: newNineSliceEmpty()}
 	s, _ := newSearchBar(t, widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.RegexToggle(),
 		widget.SearchBarOpts.MatchCaseIcon(aa), widget.SearchBarOpts.RegexIcon(re), widget.SearchBarOpts.ToggleImage(face))
-	is.True(s.MatchCaseToggle().GraphicImage() == aa)
-	is.True(s.RegexToggle().GraphicImage() == re)
+	is.Equal(*s.MatchCaseToggle().GraphicImage(), *aa)
+	is.Equal(*s.RegexToggle().GraphicImage(), *re)
 	is.True(s.ComputedParams().ToggleImage == face)
 
 	themed := widget.NewSearchBar(widget.SearchBarOpts.MatchCaseToggle(), widget.SearchBarOpts.TextInputOpts(widget.TextInputOpts.Face(loadFont(t)),

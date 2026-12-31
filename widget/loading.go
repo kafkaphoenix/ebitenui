@@ -4,6 +4,7 @@ import (
 	img "image"
 	"image/color"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/ebitenui/ebitenui/image"
@@ -140,7 +141,7 @@ func (o LoadingOptions) Period(d time.Duration) LoadingOpt {
 
 // Tips shows tips under the indicator, the next every every, in turn.
 func (o LoadingOptions) Tips(tips []string, every time.Duration) LoadingOpt {
-	return func(l *Loading) { l.tips, l.tipEvery = tips, every }
+	return func(l *Loading) { l.tips, l.tipEvery = slices.Clone(tips), every }
 }
 
 // TrackImage sets the image of a bar's track.

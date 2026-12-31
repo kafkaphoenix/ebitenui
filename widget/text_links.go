@@ -110,7 +110,7 @@ func (t *Text) GetFocusers() []Focuser {
 		return nil
 	}
 	t.placeLinks()
-	return slices.Clip(t.links.focusers)
+	return slices.Clone(t.links.focusers)
 }
 
 // placeLinks puts the stop of each link the lines show where its first

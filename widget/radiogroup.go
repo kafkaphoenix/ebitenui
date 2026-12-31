@@ -1,6 +1,8 @@
 package widget
 
 import (
+	"slices"
+
 	"github.com/ebitenui/ebitenui/event"
 )
 
@@ -82,7 +84,7 @@ func (o RadioGroupOptions) Elements(e ...RadioGroupElement) RadioGroupOpt {
 				eletype.ToggleMode = true
 			}
 		}
-		r.elements = e
+		r.elements = slices.Clone(e)
 	}
 }
 

@@ -3,6 +3,7 @@ package widget
 import (
 	"image"
 	"image/color"
+	"maps"
 	"math"
 	"slices"
 	"strings"
@@ -665,7 +666,7 @@ func (t *Text) hovers(l *linkData) bool {
 // fireLink tells e of link l, and of off, where the pointer is from the
 // text's corner.
 func (t *Text) fireLink(e *event.Event, l *linkData, off image.Point) {
-	event.FireNew(e, t.GetWidget().Queue(), LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: l.args, OffsetX: off.X, OffsetY: off.Y})
+	event.FireNew(e, t.GetWidget().Queue(), LinkEventArgs{Text: t, Value: l.text, ID: l.id, Args: maps.Clone(l.args), OffsetX: off.X, OffsetY: off.Y})
 }
 
 func (t *Text) draw(screen *ebiten.Image) {

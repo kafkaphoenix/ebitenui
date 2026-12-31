@@ -48,7 +48,9 @@ func tileByTile(dst, src *ebiten.Image, b, m, w, h int, opts func(*ebiten.DrawIm
 // A nine-slice whose tiles are drawn at once lights the same pixels as
 // drawn tile by tile: its corners, edges and stretched middle in their
 // places, at a fractional place, color scaled over a blend, from a sub-image
-// of a larger image, mirrored, and a color's one tile.
+// of a larger image, mirrored, and a color's one tile. Each size and place
+// keeps the pixels' centers off the edges between texels: there either texel
+// is right, and which it is depends on where the image drawn on is in memory.
 func TestNineSliceDrawsAtOnceAsTileByTile(t *testing.T) {
 	src := ebiten.NewImage(40, 40)
 	for i := range uint8(9) { // each tile its own color, a pixel off in each corner
@@ -69,15 +71,15 @@ func TestNineSliceDrawsAtOnceAsTileByTile(t *testing.T) {
 		w, h int
 		opts func(*ebiten.DrawImageOptions)
 	}{
-		{"placed", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 50, 30, func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(10, 10) }},
-		{"at a fraction", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 37, 21, func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(70.5, 9.25) }},
-		{"scaled colors over a blend", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 30, 40, func(o *ebiten.DrawImageOptions) {
+		{"placed", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 52, 32, func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(10, 10) }},
+		{"at a fraction", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 37, 21, func(o *ebiten.DrawImageOptions) { o.GeoM.Translate(70.3, 9.6) }},
+		{"scaled colors over a blend", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 32, 40, func(o *ebiten.DrawImageOptions) {
 			o.GeoM.Translate(10, 50)
 			o.ColorScale.ScaleAlpha(0.5)
 			o.ColorScale.Scale(1, 0.5, 1, 1)
 			o.Blend = ebiten.BlendLighter
 		}},
-		{"mirrored", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 30, 20, func(o *ebiten.DrawImageOptions) {
+		{"mirrored", eimage.NewNineSliceSimple(part, 4, 4), part, 4, 4, 32, 20, func(o *ebiten.DrawImageOptions) {
 			o.GeoM.Scale(-1, 1)
 			o.GeoM.Translate(120, 60)
 		}},

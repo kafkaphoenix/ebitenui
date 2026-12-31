@@ -150,7 +150,7 @@ func (t *Toast) ShowContent(content PreferredSizeLocateableWidget) {
 
 // show shows content for the toast's duration, in place of what shows.
 func (t *Toast) show(content PreferredSizeLocateableWidget) {
-	if c := t.container.Children(); len(c) != 1 || c[0] != content {
+	if c := t.container.children; len(c) != 1 || c[0] != content {
 		t.container.RemoveChildren()
 		t.container.AddChild(content)
 	}
