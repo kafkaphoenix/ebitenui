@@ -1,5 +1,5 @@
-// Two widgets made outside the library, as a game makes its own; the
-// contract they keep is in docs/architecture.md.
+// Two widgets made outside the library, as a game makes its own; what they
+// keep to is in docs/widget.md, "Widgets of your own".
 //
 // A stepper (stepper.go) is made of the library's widgets: it embeds a
 // container, so it is a widget at once, and a settings page is a line for

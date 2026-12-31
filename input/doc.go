@@ -13,5 +13,5 @@
 // (SetStick, ebitenui.UI.Stick).
 //
 // Widget implementations should read their UI's input (widget.Widget.Input) rather than Ebitengine's
-// functions directly, and act on commands (State.CommandPressed) rather than on keys.
+// functions directly, and act on commands (State.CommandPressed) rather than on keys. See docs/input.md.
 package input

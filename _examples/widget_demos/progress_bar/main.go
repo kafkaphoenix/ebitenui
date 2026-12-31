@@ -61,7 +61,7 @@ func main() {
 		widget.ProgressBarOpts.WidgetOpts(
 			// Set the minimum size for the progress bar.
 			// This is necessary if you wish to have the progress bar be larger than
-			// the provided track image. In this exampe since we are using NineSliceColor
+			// the provided track image. In this example since we are using NineSliceColor
 			// which is 1px x 1px we must set a minimum size.
 			widget.Opts.MinSize(200, 20),
 		),
@@ -77,7 +77,7 @@ func main() {
 		),
 		// Set the min, max, and current values.
 		widget.ProgressBarOpts.Values(0, 10, 7),
-		// Set how much of the track is displayed when the bar is overlayed.
+		// Set how much of the track is displayed when the bar is overlaid.
 		widget.ProgressBarOpts.TrackPadding(&widget.Insets{
 			Top:    2,
 			Bottom: 2,
@@ -116,7 +116,7 @@ func main() {
 		),
 		// Set the min, max, and current values.
 		widget.ProgressBarOpts.Values(0, 10, 4),
-		// Set how much of the track is displayed when the bar is overlayed.
+		// Set how much of the track is displayed when the bar is overlaid.
 		widget.ProgressBarOpts.TrackPadding(&widget.Insets{
 			Left:  2,
 			Right: 2,

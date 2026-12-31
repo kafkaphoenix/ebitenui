@@ -21,7 +21,7 @@ func (u *UI) handleFocusEvent(a *widget.FocusEventArgs) {
 	case a.Widget == u.focusedWidget: // Current widget focus removed
 		u.focusedWidget = nil
 	case a.Widget == nil: // Clicked out of focusable widgets
-		// If we didnt just click on the same widget
+		// Unless the click was on the widget itself
 		if !u.focusedWidget.GetWidget().In(a.Location.X, a.Location.Y) {
 			u.focusedWidget.Focus(false)
 			u.focusedWidget = nil

@@ -7,7 +7,7 @@
 //
 // A test gives its UI the devices (ebitenui.UI.Devices), as New does; a UI's
 // cursor updater still takes the pointer's place, as it does in a game, and
-// Pointer stands in for one.
+// Pointer stands in for one. See docs/uitest.md.
 package uitest
 
 import (

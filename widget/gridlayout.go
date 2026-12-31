@@ -6,9 +6,10 @@ import (
 	"slices"
 )
 
-// GridLayout layouts widgets in a grid fashion, with columns or rows optionally being stretched or weighted.
+// GridLayout places widgets in columns and rows, each optionally stretched or
+// weighted.
 //
-// Widget.LayoutData of widgets being layouted by GridLayout need to be of type GridLayoutData.
+// A widget's LayoutData in it, if any, is a GridLayoutData.
 type GridLayout struct {
 	columns       int
 	padding       *Insets

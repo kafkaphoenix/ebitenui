@@ -38,8 +38,7 @@ func CreateUpdater() *cursorUpdater {
 	return &cu
 }
 
-// Called every Update call from Ebiten
-// Note that before this is called the current cursor shape is reset to DEFAULT every cycle.
+// Update moves the pointer as far as the mouse moved, and by the arrow keys.
 func (cu *cursorUpdater) Update() {
 	X, Y := ebiten.CursorPosition()
 	diffX := cu.systemPosition.X - X
@@ -70,43 +69,34 @@ func (cu *cursorUpdater) Draw(_ *ebiten.Image) {
 func (cu *cursorUpdater) AfterDraw(_ *ebiten.Image) {
 }
 
-// MouseButtonPressed returns whether mouse button b is currently pressed.
+// MouseButtonPressed reports whether mouse button b, or Space, is held.
 func (cu *cursorUpdater) MouseButtonPressed(b ebiten.MouseButton) bool {
 	return ebiten.IsMouseButtonPressed(b) || ebiten.IsKeyPressed(ebiten.KeySpace)
 }
 
-// MouseButtonJustPressed returns whether mouse button b has just been pressed.
-// It only returns true during the first frame that the button is pressed.
+// MouseButtonJustPressed reports whether mouse button b, or Space, went down.
 func (cu *cursorUpdater) MouseButtonJustPressed(b ebiten.MouseButton) bool {
 	return inpututil.IsMouseButtonJustPressed(b) || inpututil.IsKeyJustPressed(ebiten.KeySpace)
 }
 
-// MouseButtonJustPressed returns whether mouse button b has just been pressed.
-// It only returns true during the first frame that the button is pressed.
+// MouseButtonJustReleased reports whether mouse button b was let go.
 func (cu *cursorUpdater) MouseButtonJustReleased(b ebiten.MouseButton) bool {
 	return inpututil.IsMouseButtonJustReleased(b)
 }
 
-// CursorPosition returns the current cursor position.
-// If you define a CursorPosition that doesn't align with a system cursor you will need to
-// set the CursorDrawMode to Custom. This is because ebiten doesn't have a way to set the
-// cursor location manually.
+// CursorPosition returns where the pointer is. The system's cursor stays with
+// the mouse, so the pointer is seen by its images.
 func (cu *cursorUpdater) CursorPosition() (int, int) {
 	return cu.currentPosition.X, cu.currentPosition.Y
 }
 
-// Returns the image to use as the cursor
-// EbitenUI by default will look for the following cursors:
-//
-//	"EWResize"
-//	"NSResize"
-//	"Default"
+// GetCursorImage returns the image drawn at the pointer for a shape: the
+// default one, and two of the demo's own, which its button wishes for.
 func (cu *cursorUpdater) GetCursorImage(name string) *ebiten.Image {
 	return cu.cursorImages[name]
 }
 
-// Returns how far from the CursorPosition to offset the cursor image.
-// This is best used with cursors such as resizing.
+// GetCursorOffset returns how far from the pointer the image is drawn: at it.
 func (cu *cursorUpdater) GetCursorOffset(_ string) image.Point {
 	return image.Point{}
 }
@@ -213,7 +203,7 @@ func updaterPage() *widget.Container {
 			fmt.Println("Text Submitted: ", args.InputText)
 		}),
 
-		// This is called whenver there is a change to the text
+		// This is called whenever there is a change to the text
 		widget.TextInputOpts.ChangedHandler(func(args *widget.TextInputChangedEventArgs) {
 			fmt.Println("Text Changed: ", args.InputText)
 		}),

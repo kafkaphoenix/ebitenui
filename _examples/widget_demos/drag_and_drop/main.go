@@ -30,7 +30,7 @@ type dndWidget struct {
 	targetedWidget widget.HasWidget
 }
 
-// This method is used to create the drag element. It also allows you to provide abitrary drag data.
+// This method is used to create the drag element. It also allows you to provide arbitrary drag data.
 //
 // Note that you can return the same container each time if you do not need to recreate it.
 //

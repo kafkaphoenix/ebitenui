@@ -47,9 +47,9 @@ type Widget struct {
 	// Opts.TrackHover(false) stops them.
 	TrackHover bool
 
-	// This determines if the widget should use it's own layer.
-	// The new layer will be added in the order that the widget is added to the render tree.
-	// This means the last widiget added where this value is true will have the highest input layer.
+	// ElevateLayer gives the widget an input layer of its own. The layers
+	// are added in the order of the widgets in the tree, so of those with
+	// one, the last is on top.
 	ElevateLayer bool
 
 	hoverSaid               bool // TrackHover given as an option: the caller's or its kind's say
@@ -801,7 +801,7 @@ func (w *Widget) RelayoutTree() {
 	}
 }
 
-// SetVisibility changes the visibility of the Widget.
+// SetVisibility shows the widget, or hides it, keeping its room or not.
 func (w *Widget) SetVisibility(v Visibility) {
 	if w.visibility != v {
 		w.visibility = v
@@ -810,7 +810,8 @@ func (w *Widget) SetVisibility(v Visibility) {
 	}
 }
 
-// GetVisibility changes the visibility of the Widget.
+// GetVisibility returns whether the widget shows, and keeps its room
+// hidden (SetVisibility).
 func (w *Widget) GetVisibility() Visibility {
 	return w.visibility
 }

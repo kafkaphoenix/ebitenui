@@ -25,11 +25,7 @@ Ebiten UI is an extension to Ebitengine that provides the ability to render a co
 with widgets such as buttons, lists, combo boxes, and so on. It uses the [retained mode] model.
 All graphics used by Ebiten UI can be fully customized, so you can really make your UI your own.
 
-Documentation on how to use and extend Ebiten UI is available at [ebitenui.github.io](https://ebitenui.github.io).
-
-Every widget, what it is for, its main options and the demo that shows it: [docs/widgets.md](docs/widgets.md).
-
-How the library works, for changing it or making widgets of your own: [docs/architecture.md](docs/architecture.md).
+Documentation on how to use and extend Ebiten UI is available at [ebitenui.github.io](https://ebitenui.github.io), and here in [docs](#documentation), with a page for each package.
 
 ![Screenshots](_media/ebitenui.gif)
 
@@ -77,22 +73,29 @@ The examples can also be tested as WASM by running the following commands in the
 * Ebiten UI complete demo: `go run github.com/hajimehoshi/wasmserve@latest -http=:6262 ./demo`
 * Ebiten UI widget: `go run github.com/hajimehoshi/wasmserve@latest -http=:6262 ./widget_demos/<folder_name>`
 
+Documentation
+------
+Start with [Architecture](docs/architecture.md): the packages, how a frame runs and what each interface owns. Then the page of the package you use or change:
+
+* [Ebitenui](docs/ebitenui.md): `UI`, a complete interface: its settings, the focus, the windows, and several interfaces in one game.
+* [Widget](docs/widget.md): every widget, what it is for and the demo that shows it; the layouts; widgets of your own.
+* [Input](docs/input.md): the devices, the key and gamepad bindings, the input layers and the cursor.
+* [Event](docs/event.md): typed events and the queue they fire into.
+* [Image](docs/image.md): nine-slices, clipping and masks.
+* [Themes](docs/themes.md): the built-in themes, and making your own.
+* [Uitest](docs/uitest.md): playing the user in tests.
+
 Testing
 ------
-Package `uitest` plays a user on an interface in tests: it stands in for the mouse, the keyboard, the gamepads, the touch screen, the window's focus and a cursor updater (`Pointer`), and runs the interface frame by frame, so a test presses where a player would. Each interface's input is its own, so a new one starts as a new window does, nothing held, hovered or just let go; give it `KeyFocus` for it to take the keys and the gamepads. `Face` gives tests Go Regular, the themes' font, at any size, its source parsed once.
-
-The library's own tests are external packages (`package widget_test`); what they reach inside a package is in its `export_test.go`. Tests that read drawn pixels back need Ebitengine's game loop and a display: they sit in `internal/gputest`, which runs them inside the loop, built with the `gpu` tag (`go test -tags gpu ./internal/gputest/`). Among them, every widget has a case in `widget_cases_test.go`, idle and in use, whose frames allocate nothing unless the case allows some, saying why; an allowance is the most its frames allocate, the text cache on or off, so one left too high fails too. A widget without a case fails the table's coverage test.
+Package [`uitest`](docs/uitest.md) plays a user on an interface in tests, so a test presses where a player would:
 
 ```go
 ui := &ebitenui.UI{Container: root, KeyFocus: true}
 drv := uitest.New(t, 640, 480, ui)
 drv.Frames(1)                        // laid out
 drv.ClickIn(button.GetWidget().Rect) // pressed and released over two frames
-drv.DoubleClick(image.Pt(40, 20))
-drv.Wheel(0, -1)                     // a notch down, for a frame
 drv.Type("hello")
 drv.Key(ebiten.KeyEnter)
-drv.Resize(320, 240)                 // a smaller window from the next frame
 ```
 
 Development
